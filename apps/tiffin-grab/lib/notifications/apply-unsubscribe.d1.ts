@@ -4,7 +4,7 @@
 // The campaign label comes from `campaignFor` (Relay's campaign, injected); an unknown or absent campaign queues the block without one.
 import { verifyUnsubscribeToken } from "@relay/engine";
 import type { Db } from "@/db/d1/client";
-import { commit } from "@/lib/menu/batch.d1";
+import { commit, type AuditHook } from "@/lib/menu/batch.d1";
 import { queueBlockStmt } from "@/lib/relay/blocks.d1";
 
 export type UnsubscribeEffects = {
@@ -12,6 +12,7 @@ export type UnsubscribeEffects = {
   secret: string | null;
   campaignFor?(campaignId: string): Promise<{ ref: string; name: string } | null>;
   signal?: () => Promise<void>;
+  audit?: AuditHook;
   now?: number;
 };
 
@@ -25,5 +26,6 @@ export async function applyUnsubscribe(db: Db, url: URL, source: "link" | "one-c
   const from = campaignId && /^\d{1,18}$/.test(campaignId) ? await fx.campaignFor?.(campaignId) : null;
   await commit(db, [queueBlockStmt({ email: address, reason: "unsubscribe", stream: "marketing", source, campaignRef: from?.ref ?? null, campaignName: from?.name ?? null, createdAt: fx.now ?? Date.now() })], () => new Error("unreachable"));
   await fx.signal?.();
+  await fx.audit?.({ entity: "email_block", entityPublicId: address.trim().toLowerCase(), operation: "create", changes: { by: "customer" } });
   return { applied: true, address };
 }

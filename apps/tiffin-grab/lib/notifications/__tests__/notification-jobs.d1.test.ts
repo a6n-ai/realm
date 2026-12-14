@@ -137,7 +137,8 @@ describe("suppression, unsubscribe and the review nudge", () => {
   };
 
   it("a valid link queues a marketing opt-out once; a bad token, no secret or a non-email queues nothing", async () => {
-    const fx = { secret: SECRET, campaignFor: async () => ({ ref: "cmp_1", name: "Winter" }) };
+    const audited: unknown[] = [];
+    const fx = { secret: SECRET, campaignFor: async () => ({ ref: "cmp_1", name: "Winter" }), audit: async (e: unknown) => void audited.push(e) };
     expect(await applyUnsubscribe(h.db, link("Ana@X.ca"), "link", fx)).toEqual({ applied: true, address: "ana@x.ca" });
     await applyUnsubscribe(h.db, link("Ana@X.ca"), "one-click", fx);
     expect(await rows("ana@x.ca")).toBe(1);
@@ -147,6 +148,7 @@ describe("suppression, unsubscribe and the review nudge", () => {
     expect(await applyUnsubscribe(h.db, link("nosecret@x.ca"), "link", { secret: null })).toEqual({ applied: false, address: null });
     expect((await applyUnsubscribe(h.db, link("+16475551212"), "link", fx)).applied).toBe(false);
     expect(await rows("bad@x.ca") + (await rows("nosecret@x.ca"))).toBe(0);
+    expect(audited).toEqual(Array(2).fill({ entity: "email_block", entityPublicId: "ana@x.ca", operation: "create", changes: { by: "customer" } }));
     const url = link("camp@x.ca");
     url.searchParams.set("campaignId", "42");
     await applyUnsubscribe(h.db, url, "link", fx);
