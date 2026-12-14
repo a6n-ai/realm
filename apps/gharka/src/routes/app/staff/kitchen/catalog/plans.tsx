@@ -121,6 +121,7 @@ function PlanDialog({ plan, plans, sizes, onClose }: { plan: StaffPlanRow | null
           image: image.trim(),
           sizes: options.filter((s) => targets[s.key].on).map((s) => ({ key: s.key, kcal: Number(targets[s.key].kcal), protein: grams(targets[s.key].protein) })),
         };
+        if (!fields.sizes.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one size." });
         return plan ? updatePlanFn({ data: { id: plan.id, ...fields } }) : createPlanFn({ data: { ...fields, vegOnly, copyFromPlanId: copyFrom === "none" ? undefined : copyFrom } });
       }}
       success={plan ? "Plan saved" : "Plan added"}

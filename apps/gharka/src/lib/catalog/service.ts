@@ -178,10 +178,10 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     return keys.every((k) => on.has(k));
   };
 
-  const planSizeRows = (planId: string, sizes: UpdatePlanInput["sizes"], actor: Actor, at: number) =>
+  const planSizeRows = (planId: string, sizes: UpdatePlanInput["sizes"], actor: Actor, at: number, guard = sql`1`) =>
     sizes.map(
       (s) => sql`INSERT INTO plan_sizes (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, size_key, kcal, protein)
-        VALUES (${newId("pls")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${planId}, ${s.key}, ${s.kcal}, ${s.protein})`,
+        SELECT ${newId("pls")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${planId}, ${s.key}, ${s.kcal}, ${s.protein} WHERE ${guard}`,
     );
 
   return {
@@ -213,20 +213,26 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const before = new Set(ticked.map((s) => s.key));
       const after = new Set(input.sizes.map((s) => s.key));
       if (!(await onOffer([...after].filter((k) => !before.has(k))))) return invalid;
-      for (const key of before) {
-        if (after.has(key)) continue;
-        const names = await activeMealSizesUsing(db, org, key, input.id);
-        if (names.length) return { ok: false, code: "size_in_use", message: `Used by ${names.join(", ")}. Switch those meal sizes off first.` };
-      }
+      const removed = [...before].filter((k) => !after.has(k));
+      // The guard is in every write, so a meal size switched on since the page loaded still blocks the untick.
+      const free = removed.length
+        ? sql`NOT EXISTS (SELECT 1 FROM meal_sizes m WHERE m.organization_id = ${org} AND m.plan_id = ${input.id} AND m.active = 1 AND m.custom = 0
+            AND m.tier IN (${sql.join(removed.map((k) => sql`${k}`), sql`, `)}))`
+        : sql`1`;
       const at = Date.now();
       const [upd] = await atomic(db, () => [
         sql`UPDATE plans SET name = ${input.name}, description = ${input.description || null}, image = ${input.image || null}, updated_at = ${at}, updated_by = ${actor.userId}
-          WHERE id = ${input.id} AND organization_id = ${org}`,
+          WHERE id = ${input.id} AND organization_id = ${org} AND ${free}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "plan.update", input.id, input) },
-        sql`DELETE FROM plan_sizes WHERE plan_id = ${input.id} AND organization_id = ${org}`,
-        ...planSizeRows(input.id, input.sizes, actor, at),
+        sql`DELETE FROM plan_sizes WHERE plan_id = ${input.id} AND organization_id = ${org} AND ${free}`,
+        ...planSizeRows(input.id, input.sizes, actor, at, free),
       ]);
-      return changed(upd) ? { ok: true } : notFound;
+      if (changed(upd)) return { ok: true };
+      for (const key of removed) {
+        const names = await activeMealSizesUsing(db, org, key, input.id);
+        if (names.length) return { ok: false, code: "size_in_use", message: `Used by ${names.join(", ")}. Switch those meal sizes off first.` };
+      }
+      return notFound;
     },
 
     /** A plan made in the app. It takes another plan's dishes and recipes, so the kitchen has something to cook for it. */

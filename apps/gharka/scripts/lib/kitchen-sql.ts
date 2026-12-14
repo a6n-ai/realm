@@ -111,8 +111,9 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
 
   // Portion sizes and each plan's targets. Both only fill what is missing, so the owner's edits survive a reimport.
   const factor = (label: string) => num((sheets["Costing & Pricing"] ?? []).find((r) => String(r[0] ?? "").startsWith(label))?.[1]);
+  const scaleOf = (s: (typeof SEED_SIZES)[number]) => factor(s.setting) || s.fallback;
   out.push(`INSERT INTO portion_sizes (id, created_at, updated_at, organization_id, key, name, scale, sort_order)
-    SELECT v.* FROM (VALUES ${SEED_SIZES.map((s, i) => `(${id("psz")}, ${stamp}, ${org}, '${s.key}', '${s.name}', ${Math.round((factor(s.setting) || s.fallback) * 100)}, ${i})`).join(", ")}) v
+    SELECT v.* FROM (VALUES ${SEED_SIZES.map((s, i) => `(${id("psz")}, ${stamp}, ${org}, '${s.key}', '${s.name}', ${Math.round(scaleOf(s) * 100)}, ${i})`).join(", ")}) v
     WHERE NOT EXISTS (SELECT 1 FROM portion_sizes WHERE organization_id = ${org})`);
   const planSizes = [...targets].map(([k, t]) => {
     const [name, code] = k.split("|");
@@ -245,7 +246,7 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
     for (const tier of SEED_SIZES) {
       const price = prices.get(`${name}|${tier.code}`);
       if (!price) throw new Error(`Costing & Pricing has no price for ${name} ${tier.code}`);
-      const amount = (gu: number) => Math.round(gu * tier.fallback);
+      const amount = (gu: number) => Math.round(gu * scaleOf(tier));
       const key = `${plan}-${tier.key}-full`;
       const [kcalMin, kcalMax] = calorieRange(
         CATEGORIES.map((c) => ({ servings: servingsOf(amount(c.gu), c.unitSize), kcal: kcalOf(plan, c.key) })),

@@ -41,9 +41,10 @@ test("a new size gets a slug key that never changes", async () => {
 test("switching a size off is refused while an active meal size uses it, naming it", async () => {
   const size = await make();
   await mealSize(size.key, 1);
-  const off = { ...input, id: size.id, active: false };
+  const off = { ...input, id: size.id, name: "Renamed", active: false };
   expect(await svc().update(off, owner)).toEqual({ ok: false, code: "in_use", message: "Used by Balanced Small. Switch those meal sizes off first." });
-  expect((await svc().list())[0].active).toBe(true);
+  expect(await svc().list()).toEqual([size]);
+  expect(await env.DB.prepare("select count(*) as n from audit_log where action = 'portion_size.update'").first()).toEqual({ n: 0 });
   await run("update meal_sizes set active = 0 where id = 'msz_small'");
   expect(await svc().update(off, owner)).toEqual({ ok: true });
 });

@@ -17,6 +17,13 @@ describe("kitchenSql", () => {
     expect(all).toContain("7700"); // AED 77 a day
   });
 
+  it("scales a size and its meal size items by the workbook's factor", () => {
+    const costing = sheets["Costing & Pricing"].map((r) => (r[0] === "Tier factor – S" ? [r[0], 0.9] : r));
+    const sql = kitchenSql({ ...sheets, "Costing & Pricing": costing }, "org_1", 1000).statements.join("\n");
+    expect(sql).toContain("'small', 'Small', 90");
+    expect(sql).toContain("'balanced-small-full', 'Breakfast', 'breakfast', 180, 0");
+  });
+
   it("escapes quotes and takes the slot and category from the dish code", () => {
     expect(all).toContain("'Idli''s Plate'");
     expect(all).toContain("'D01-BF-V1', 1, 'BF', 'breakfast', 'V1'");

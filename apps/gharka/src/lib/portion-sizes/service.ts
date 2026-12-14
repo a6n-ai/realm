@@ -56,17 +56,19 @@ export function createPortionSizeService(db: CrmDb, org: string) {
       const { id, name, scale, sortOrder, active } = parsed.data;
       const key = await keyOf(id);
       if (key === undefined) return notFound;
-      if (!active) {
-        const names = await activeMealSizesUsing(db, org, key);
-        if (names.length) return { ok: false, code: "in_use", message: `Used by ${names.join(", ")}. Switch those meal sizes off first.` };
-      }
+      // The guard is in the update, so a meal size switched on since the page loaded still blocks it.
+      const free = active
+        ? sql``
+        : sql`AND NOT EXISTS (SELECT 1 FROM meal_sizes u WHERE u.organization_id = ${org} AND u.tier = portion_sizes.key AND u.active = 1 AND u.custom = 0)`;
       const [upd] = await atomic(db, () => [
         sql`UPDATE portion_sizes SET name = ${name}, scale = ${Math.round(scale * 100)}, sort_order = ${sortOrder}, active = ${active ? 1 : 0},
             updated_at = ${Date.now()}, updated_by = ${actor.userId}
-          WHERE id = ${id} AND organization_id = ${org}`,
+          WHERE id = ${id} AND organization_id = ${org} ${free}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "portion_size.update", id, parsed.data) },
       ]);
-      return (upd as { meta?: { changes?: number } })?.meta?.changes === 1 ? { ok: true } : notFound;
+      if ((upd as { meta?: { changes?: number } })?.meta?.changes === 1) return { ok: true };
+      const names = active ? [] : await activeMealSizesUsing(db, org, key);
+      return names.length ? { ok: false, code: "in_use", message: `Used by ${names.join(", ")}. Switch those meal sizes off first.` } : notFound;
     },
 
     async remove(id: string, actor: Actor): Promise<PortionResult> {
