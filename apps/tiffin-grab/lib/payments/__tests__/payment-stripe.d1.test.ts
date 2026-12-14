@@ -106,7 +106,8 @@ describe("settleStripePayment", () => {
     const { order, pay } = await seedPayment("pending");
     expect(await settleStripePayment({ paymentRef: pay.id }, "return")).toBe("paid");
     expect((await h.db.select().from(schema.payments).where(eq(schema.payments.id, pay.id)))[0]!.status).toBe("paid");
-    expect(await count(`select count(*) n from payment_effects where payment_id = '${pay.id}'`)).toBe(7);
+    expect(await count(`select count(*) n from payment_effects where payment_id = '${pay.id}'`)).toBe(8);
+    expect(await count(`select count(*) n from payment_effects where payment_id = '${pay.id}' and step = 'captured:d1'`)).toBe(1);
     expect(await count(`select count(*) n from orders where id = '${order.id}' and status = 'active'`)).toBe(1);
     expect(settle.verify.start.scheduleDeliveries).toHaveBeenCalledTimes(1);
     expect(settle.verify.notifyApproved).toHaveBeenCalledTimes(1);
@@ -114,6 +115,10 @@ describe("settleStripePayment", () => {
 
   it("a paid add-on payment whose effects are missing is resumed through the D1 add-on settle", async () => {
     const { order, pay } = await seedPayment("active", { status: "paid", capturedAt: Date.now() - 600_000, addonRequest: { selections: [], openTiffins: 10, amountDue: 50, taxes: [] } as never });
+    // A paid add-on with no capture marker was not captured by D1 (imported, or recorded by staff): a webhook for it applies and refunds nothing.
+    expect(await settleStripePayment({ paymentRef: pay.id }, "webhook")).toBe("already_paid");
+    expect(settle.addon.decide).not.toHaveBeenCalled();
+    await h.d1.exec(`insert into payment_effects (id, payment_id, step, done_at) values ('pfx_cap_${pay.id}', '${pay.id}', 'captured:d1', 1)`);
     expect(await settleStripePayment({ paymentRef: pay.id }, "webhook")).toBe("already_paid");
     expect(settle.addon.decide).toHaveBeenCalledTimes(1);
     expect(settle.addon.flag).toHaveBeenCalledWith(expect.anything(), order.id, expect.any(String), `addon_not_applied:${pay.id}`);

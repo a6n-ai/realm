@@ -53,11 +53,22 @@ export async function capturePayment(
       WHERE EXISTS (SELECT 1 FROM ledger_entries WHERE payment_id = ?1 AND type = 'payment')
         AND NOT EXISTS (SELECT 1 FROM order_activities WHERE order_id = ?5 AND type = 'payment_verified' AND note = ?6)`)
       .bind(paymentId, fromProvider, newActivityId(), now, pay.orderId, note, opts.actorId ?? null, order.organization_id),
+    // Proof this batch captured the payment: the repair sweeps and the add-on resume only touch payments that carry it, so a payment paid before
+    // D1 (imported) or recorded by staff, which never ran these steps, is never mistaken for one whose steps were lost.
+    d1.prepare(`
+      INSERT INTO payment_effects (id, payment_id, step, done_at)
+      SELECT ?3, ?1, ?4, ?2 WHERE EXISTS (SELECT 1 FROM payments WHERE id = ?1 AND status = 'paid' AND captured_at = ?2)
+      ON CONFLICT (payment_id, step) DO NOTHING`)
+      .bind(paymentId, now, newEffectId(), CAPTURED_MARKER),
   ]);
   return { won: (flipped!.results as unknown[]).length > 0, orderId: pay.orderId, userId: order.user_id };
 }
 
 const LEASE_MS = 120_000;
+
+/** Written inside the capture batch (readMarker prefix "captured"). */
+export const CAPTURED_MARKER = "captured:d1";
+export const capturedByD1 = async (db: Db, paymentId: string): Promise<boolean> => (await readMarker(db, paymentId, "captured")) != null;
 
 export type SettleStep = { name: string; run: () => Promise<void> };
 
@@ -95,6 +106,7 @@ export async function paymentsMissingEffects(db: Db, stepNames: readonly string[
   const rows = await db.all<{ id: string }>(sql`
     SELECT p.id FROM payments p
     WHERE p.status = 'paid' AND p.captured_at IS NOT NULL AND p.captured_at < ${cut} AND p.addon_request IS NULL
+      AND EXISTS (SELECT 1 FROM payment_effects c WHERE c.payment_id = p.id AND c.step = ${CAPTURED_MARKER})
       AND (SELECT count(*) FROM payment_effects e WHERE e.payment_id = p.id AND e.step IN (${sql.join(stepNames.map((n) => sql`${n}`), sql`, `)})) < ${stepNames.length}
     LIMIT 200`);
   return rows.map((r) => r.id);

@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { NotFoundError } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
 import { OrderBusyError, withOrderLock } from "./order-lock.d1";
-import { applyOnce, capturePayment, readMarker, runSettleSteps, type GatedWrite } from "@/lib/payments/settle.d1";
+import { applyOnce, CAPTURED_MARKER, capturePayment, readMarker, runSettleSteps, type GatedWrite } from "@/lib/payments/settle.d1";
 
 export type AddonDecision =
   /** Money recorded, nothing applied, staff must refund (void link, order not running, no receipt, bad selection). */
@@ -111,6 +111,7 @@ export async function addonPaymentsToResume(db: Db, olderThanMs = 60_000): Promi
   const rows = await db.all<{ id: string }>(sql`
     SELECT p.id FROM payments p
     WHERE p.status = 'paid' AND p.captured_at IS NOT NULL AND p.captured_at < ${cut} AND p.addon_request IS NOT NULL AND p.method = 'stripe'
+      AND EXISTS (SELECT 1 FROM payment_effects c WHERE c.payment_id = p.id AND c.step = ${CAPTURED_MARKER})
       AND (SELECT count(*) FROM payment_effects e WHERE e.payment_id = p.id AND e.step IN ('addon_decide', 'addon_flag', 'addon_refund')) < 3
     LIMIT 200`);
   return rows.map((r) => r.id);

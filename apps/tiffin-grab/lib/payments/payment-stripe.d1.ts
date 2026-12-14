@@ -25,6 +25,7 @@ import { PAY_IN_PROGRESS, withCustomerPayLock } from "./customer-pay-lock.d1";
 import { acquireLease, releaseLease } from "@/lib/runtime/lease.d1";
 import { settleDeps, sideEffects } from "./d1-seams";
 import { recordRefundDelta, completeRefund } from "./stripe-refund.d1";
+import { capturedByD1 } from "./settle.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { settleAddonPayment } from "../orders/addon-settle.d1";
 import { chargedCents } from "./stripe-charge.d1";
@@ -135,7 +136,7 @@ export async function settleStripePayment(
   if (!inStatuses(SETTLEABLE, pay.status)) {
     if (pay.status === "paid" && ref.piId && pay.providerRef && ref.piId !== pay.providerRef) await flagDuplicateCharge(pay, ref.piId, source);
     // A captured add-on whose decision or refund never finished must be resumed, not skipped (its steps are marked, so a finished one does nothing).
-    if (pay.status === "paid" && pay.addonRequest) await settleAddonPayment(db, pay.id, settleDeps().addon, { providerEventId: eventId ?? null });
+    if (pay.status === "paid" && pay.addonRequest && (await capturedByD1(db, pay.id))) await settleAddonPayment(db, pay.id, settleDeps().addon, { providerEventId: eventId ?? null });
     return "already_paid";
   }
   const piId = ref.piId ?? pay.providerRef;

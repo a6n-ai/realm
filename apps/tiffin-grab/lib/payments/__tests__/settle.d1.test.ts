@@ -115,10 +115,20 @@ describe("runSettleSteps", () => {
     const stale = await seedPay({ status: "paid", capturedAt: Date.now() - 600_000 });
     const fresh = await seedPay({ status: "paid", capturedAt: Date.now() });
     const finished = await seedPay({ status: "paid", capturedAt: Date.now() - 600_000 });
+    const imported = await seedPay({ status: "paid", capturedAt: Date.now() - 600_000 });
+    for (const x of [stale, fresh, finished]) await h.d1.exec(`insert into payment_effects (id, payment_id, step, done_at) values ('pfx_cap_${x.pay.id}', '${x.pay.id}', 'captured:d1', 1)`);
     await runSettleSteps(h.db, finished.pay.id, [{ name: "a", run: async () => {} }, { name: "b", run: async () => {} }]);
     const missing = await paymentsMissingEffects(h.db, ["a", "b"]);
     expect(missing).toContain(stale.pay.id);
     expect(missing).not.toContain(fresh.pay.id);
     expect(missing).not.toContain(finished.pay.id);
+    // Paid before D1 (imported) or recorded by staff: no capture marker, so never mistaken for lost steps.
+    expect(missing).not.toContain(imported.pay.id);
+  });
+
+  it("the capture batch writes the capture marker once, for the winner only", async () => {
+    const { pay } = await seedPay({ status: "awaiting_payment" });
+    await Promise.all([capturePayment(h.db, pay.id, { fromProvider: true }), capturePayment(h.db, pay.id, { fromProvider: true })]);
+    expect((await h.d1.prepare(`select count(*) n from payment_effects where payment_id = '${pay.id}' and step = 'captured:d1'`).first<{ n: number }>())!.n).toBe(1);
   });
 });

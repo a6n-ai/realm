@@ -42,12 +42,12 @@ describe("repairPaymentEffects", () => {
     const broken = deps({ notifyApproved: vi.fn().mockRejectedValue(new Error("down")) });
     await expect(verifyPayment(h.db, pay.id, broken.verify as never, { fromProvider: true })).rejects.toThrow("down");
     await h.d1.exec(`update payments set captured_at = ${OLD()} where id = '${pay.id}'`);
-    expect(await n(`select count(*) n from payment_effects where payment_id = '${pay.id}'`)).toBeLessThan(7);
+    expect(await n(`select count(*) n from payment_effects where payment_id = '${pay.id}'`)).toBeLessThan(8);
 
     const good = deps();
     const out = await repairPaymentEffects(h.db, good as unknown as SettleDeps);
     expect(out.resumed).toContain(pay.id);
-    expect(await n(`select count(*) n from payment_effects where payment_id = '${pay.id}'`)).toBe(7);
+    expect(await n(`select count(*) n from payment_effects where payment_id = '${pay.id}'`)).toBe(8);
     expect(good.verify.notifyApproved).toHaveBeenCalledTimes(1);
     expect(good.verify.start.scheduleDeliveries).not.toHaveBeenCalled();
     expect(await n(`select count(*) n from orders where id = '${order.id}' and status = 'active'`)).toBe(1);
@@ -58,10 +58,13 @@ describe("repairPaymentEffects", () => {
     const addonRequest = { selections: [], openTiffins: 10, amountDue: 30, taxes: [] };
     const ok = await seedPay("active", { status: "paid", capturedAt: OLD(), addonRequest } as never);
     const bad = await seedPay("active", { status: "paid", capturedAt: OLD(), addonRequest } as never);
+    const staffRecorded = await seedPay("active", { status: "paid", capturedAt: OLD(), addonRequest } as never);
+    for (const x of [ok, bad]) await h.d1.exec(`insert into payment_effects (id, payment_id, step, done_at) values ('pfx_cap_${x.pay.id}', '${x.pay.id}', 'captured:d1', 1)`);
     const d = deps({ decide: vi.fn(async (_db: unknown, p: { id: string }) => { if (p.id === bad.pay.id) throw new Error("boom"); return { kind: "not_applied", why: "test" }; }) });
     const out = await repairPaymentEffects(h.db, d as unknown as SettleDeps);
     expect(out.resumed).toContain(ok.pay.id);
     expect(out.failed).toContain(bad.pay.id);
+    expect([...out.resumed, ...out.failed]).not.toContain(staffRecorded.pay.id);
     expect(await n(`select count(*) n from payment_effects where payment_id = '${ok.pay.id}' and step in ('addon_decide','addon_flag','addon_refund')`)).toBe(3);
     expect(d.addon.flag).toHaveBeenCalledWith(expect.anything(), ok.order.id, expect.any(String), `addon_not_applied:${ok.pay.id}`);
   });
