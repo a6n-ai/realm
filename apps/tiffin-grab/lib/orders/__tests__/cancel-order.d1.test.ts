@@ -28,6 +28,18 @@ describe("cancelOrderD1", () => {
     expect(await h.db.select().from(s.relayOutbox).where(eq(s.relayOutbox.idempotencyKey, `order_cancelled:${order.id}:email`))).toHaveLength(1);
   });
 
+  it("an order that ends between the read and the commit takes no reversal and no notice from this cancel", async () => {
+    const { order, user } = await withDeliveries();
+    const streamFor = async () => {
+      await h.d1.exec(`update orders set status = 'cancelled' where id = '${order.id}'`);
+      return "transactional" as const;
+    };
+    await expect(cancelOrderD1(h.db, order.id, { streamFor })).rejects.toThrow();
+    expect(await h.db.select().from(s.relayOutbox).where(eq(s.relayOutbox.idempotencyKey, `order_cancelled:${order.id}:email`))).toHaveLength(0);
+    expect((await h.db.select().from(s.deliveries).where(eq(s.deliveries.orderId, order.id))).every((d) => d.status !== "cancelled")).toBe(true);
+    expect(user.id).toBeTruthy();
+  });
+
   it("a second cancel is refused; a completed plan is refused", async () => {
     const { order } = await withDeliveries();
     await cancelOrderD1(h.db, order.id);

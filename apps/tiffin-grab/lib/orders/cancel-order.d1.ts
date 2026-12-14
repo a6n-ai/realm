@@ -8,6 +8,7 @@ import { noticeStatementsD1, type StreamFor } from "@/lib/notifications/enqueue.
 import { orderBrand, orderTemplateVars } from "@/lib/notifications/events";
 import { reverseReferralStmts } from "@/lib/referrals/referrals.d1";
 import { reverseCoinAwardStmt, reverseCoinRedemptionStmts, type Stmt } from "@/lib/wallet/wallet.d1";
+import { guard } from "@/lib/menu/batch.d1";
 import { clearLookOutOnEnd } from "./look-out.d1";
 import type { UnpaidDeps } from "./unpaid-checkouts.d1";
 import { withOrderLock } from "./order-lock.d1";
@@ -36,6 +37,8 @@ export async function cancelOrderD1(db: Db, orderId: string, o: { actorId?: stri
     const hit = cal.cancelDeliveries();
     // The reversals ride the same batch as the status flip: a flip that fails takes no coins back from a live order, and a flip that lands
     // cannot lose them. Each is idempotent, and the "never paid" test sits inside the statement, so a payment that settles first keeps its coins.
+    // Fails the whole batch when the order ended after it was read: no reversal or notice may land for a cancel whose flip would match nothing.
+    cal.also({ toSQL: () => guard("EXISTS (SELECT 1 FROM orders WHERE id = ? AND status NOT IN ('cancelled','completed'))", [orderId]) as { sql: string; params: unknown[] } } as never);
     if (order.userId) {
       const as = (q: Stmt) => ({ toSQL: () => ({ sql: q.sql, params: q.params }) });
       for (const q of [
