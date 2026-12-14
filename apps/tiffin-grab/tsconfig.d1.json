@@ -17,5 +17,5 @@
       "@/*": ["./*"]
     }
   },
-  "include": ["db/d1/**/*.ts", "lib/**/*.d1.ts", "lib/**/*.d1.test.ts"]
+  "include": ["db/d1/**/*.ts", "lib/**/*.d1.ts", "lib/deliveries/calendar/**/*.ts", "lib/**/*.d1.test.ts"]
 }
