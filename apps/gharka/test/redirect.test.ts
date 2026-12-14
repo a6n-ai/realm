@@ -116,11 +116,14 @@ test("there is no sign-up page: an account is made inside the plan flow", async 
 });
 
 test("the old subscribe link carries the choices to the public stepper's account step", async () => {
-  const to = await redirectOf("/subscribe?plan=balanced&portion=medium&meals=full&days=6&start=2026-12-14");
+  let to = await redirectOf("/subscribe?plan=balanced&portion=medium&meals=full&days=6&start=2026-12-14");
+  // The router first rewrites the query with `legacy`, on the app host.
+  if (to.host === "app.localhost") to = await redirectOf(`${to.pathname}${to.search}`);
   expect(to.host).toBe("localhost");
   expect(to.pathname).toBe("/plan");
   expect(to.searchParams.get("step")).toBe("4");
-  expect(to.searchParams.get("days")).toBe("6");
+  // The old day count cannot be kept, so the stepper is told to say the picks changed.
+  expect(to.searchParams.get("legacy")).toBe("true");
 });
 
 test("settings lists Order periods and no catalog Delivery", async () => {

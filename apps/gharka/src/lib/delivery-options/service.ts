@@ -16,8 +16,14 @@ const audit = (actor: Actor, org: string, action: string, id: string, data: obje
 
 const writer = (db: CrmDb, org: string) =>
   async function write(actor: Actor, action: string, id: string, data: object, query: ReturnType<typeof sql>): Promise<OptionResult> {
-    const [res] = await atomic(db, () => [query, { onlyIfPreviousChanged: 1 as const, query: audit(actor, org, action, id, data) }]);
-    return (res as { meta: { changes: number } }).meta.changes > 0 ? { ok: true, id } : notFound;
+    try {
+      const [res] = await atomic(db, () => [query, { onlyIfPreviousChanged: 1 as const, query: audit(actor, org, action, id, data) }]);
+      return (res as { meta: { changes: number } }).meta.changes > 0 ? { ok: true, id } : notFound;
+    } catch (e) {
+      // The name check before the write can miss: another save in between, or a non-ASCII capital SQLite's lower() keeps.
+      if (/UNIQUE constraint failed/i.test(String((e as { cause?: unknown })?.cause ?? e))) return duplicate;
+      throw e;
+    }
   };
 
 type PeriodRow = {

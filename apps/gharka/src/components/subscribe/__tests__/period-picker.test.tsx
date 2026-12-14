@@ -41,3 +41,9 @@ test("the calendar fills every delivery day, presses the first one and skips a h
   expect(holiday).toContain('disabled=""');
   expect(holiday).not.toContain("delivery day");
 });
+
+test("Next Monday is offered only when the day set has Mondays", () => {
+  const start = (deliveryDays: number[]) => renderToStaticMarkup(<StartDate value="2026-12-15" days={2} rules={{ ...DEFAULT_RULES, deliveryDays }} earliest={fromIso("2026-12-15")} onPick={() => {}} />);
+  expect(start([1, 2])).toContain("Next Monday");
+  expect(start([2, 3, 4])).not.toContain("Next Monday");
+});

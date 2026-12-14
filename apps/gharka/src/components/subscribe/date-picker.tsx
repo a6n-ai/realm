@@ -53,9 +53,11 @@ export function StartDate({ value, days, rules, earliest, onPick }: { value: str
         <Quick on={value === toIso(earliest)} onClick={() => pick(earliest)}>
           As soon as possible
         </Quick>
-        <Quick on={value === toIso(monday)} onClick={() => pick(monday)}>
-          Next Monday
-        </Quick>
+        {rules.deliveryDays.includes(1) && (
+          <Quick on={value === toIso(monday)} onClick={() => pick(monday)}>
+            Next Monday
+          </Quick>
+        )}
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">

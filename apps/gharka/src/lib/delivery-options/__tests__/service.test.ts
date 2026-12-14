@@ -90,3 +90,18 @@ test("the form refuses an empty name, no day set and an empty day set", () => {
     expect(savePeriodSchema.safeParse(period(bad)).success, JSON.stringify(bad)).toBe(false);
   }
 });
+
+test("the form refuses a period a customer could stretch past 312 delivery days", () => {
+  const six = [["mon", "tue", "wed", "thu", "fri", "sat"]] as SavePeriodInput["daySets"];
+  const seven = [[...six[0], "sun"]] as SavePeriodInput["daySets"];
+  const ok = (over: Partial<SavePeriodInput>) => savePeriodSchema.safeParse(period({ maxCount: 1, days: 52, ...over })).success;
+  expect(ok({ unit: "weeks", daySets: six })).toBe(true);
+  expect(ok({ unit: "weeks", daySets: seven })).toBe(false);
+  expect(ok({ unit: "days", daySets: seven, maxCount: 6 })).toBe(true);
+  expect(ok({ unit: "days", daySets: seven, maxCount: 7 })).toBe(false);
+});
+
+test("a name clash only the unique index sees is still a duplicate", async () => {
+  await svc().save(period({ label: "Été" }), owner);
+  expect(await svc().save(period({ label: "Été" }), owner)).toEqual({ ok: false, code: "duplicate" });
+});

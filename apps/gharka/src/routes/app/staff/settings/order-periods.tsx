@@ -16,6 +16,7 @@ import { FormDialog } from "../../../../components/page/form-dialog";
 import { ActionButton, StatusBadge } from "../../../../components/page/row-actions";
 import { PeriodPicker } from "../../../../components/subscribe/period-picker";
 import { movePeriodFn, orderPeriodsFn, savePeriodFn, setPeriodActiveFn } from "../../../../lib/delivery-options/delivery-options.fns";
+import { savePeriodSchema } from "../../../../lib/delivery-options/schemas";
 import { errorText } from "../../../../lib/error-copy";
 import { DAY_SET_PRESETS, daySetLabel, defaultPick, lengthLabel, type OrderPeriod, type PeriodPick, type PeriodUnit, setKey } from "../../../../lib/order-periods/period";
 import { sortedWeekdays, WEEKDAY_CODES, type WeekdayCode } from "../../../../lib/rules";
@@ -135,7 +136,11 @@ function PeriodDialog({ period, onClose }: { period: OrderPeriod | null; onClose
     if (!sets.length) return { ok: false as const, code: "invalid", message: "Pick at least one set of days." };
     // Shortest week first: the first set is the one a customer starts on.
     const daySets = sets.map((s) => sortedWeekdays(s.split(","))).sort((a, b) => a.length - b.length);
-    const res = await savePeriodFn({ data: { id: period?.id, label, days: Number(days), unit, daySets, maxCount: Number(maxCount) } });
+    const data = { id: period?.id, label, days: Number(days), unit, daySets, maxCount: Number(maxCount) };
+    // The server's refusal carries no text, so say why here.
+    const checked = savePeriodSchema.safeParse(data);
+    if (!checked.success) return { ok: false as const, code: "invalid", message: checked.error.issues[0].message };
+    const res = await savePeriodFn({ data });
     return !res.ok && res.code === "duplicate" ? { ...res, message: "Another period has this name." } : res;
   };
 
