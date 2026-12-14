@@ -5,13 +5,14 @@ import { ConsoleLink } from "@foundry/ui/admin/router";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
+import { toast } from "@foundry/ui/admin/toast";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { OrderStatus, PaymentStatus, shortDate } from "../../../../components/orders/format";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
-import { cancelOrderFn, orderFn, pauseDayFn, resumeDayFn, startOrderFn } from "../../../../lib/orders/orders.fns";
+import { cancelOrderFn, orderFn, setOrderSlotFn, pauseDayFn, resumeDayFn, startOrderFn } from "../../../../lib/orders/orders.fns";
 import { OrderPayments } from "../../../../components/payments/order-payments";
 import { methodLabel } from "../../../../components/payments/format";
 import { orderPaymentsFn } from "../../../../lib/payments/payments.fns";
@@ -20,6 +21,7 @@ import { pctText } from "../../../../lib/discounts/pricing";
 import { formatAed } from "../../../../lib/plan-builder";
 import { dayNumbers, DEFAULT_RULES, deliveryDaysLabel } from "../../../../lib/rules";
 import { vatText } from "../../../../lib/vat";
+import { Choice } from "../../../../components/customers/forms";
 
 export const Route = createFileRoute("/app/staff/orders/$id")({
   loader: async ({ params }) => {
@@ -43,6 +45,8 @@ function Card({ title, children, className }: { title: string; children: ReactNo
   );
 }
 
+const NO_SLOT = "none";
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[8rem_minmax(0,1fr)] gap-2 py-1.5 text-sm">
@@ -60,6 +64,7 @@ const DAY_STATE = {
 
 const ACTIVITY: Record<string, (a: ActivityRow) => string> = {
   created: (a) => `Order created: ${a.data?.days} days from ${shortDate(String(a.data?.start ?? ""))}`,
+  slot_changed: (a) => `Delivery time: ${a.data?.from ?? "no slot"} to ${a.data?.to ?? "no slot"}`,
   started: (a) => `Order approved: first delivery ${shortDate(String(a.data?.start ?? ""))}`,
   paused: (a) => `Paused ${shortDate(String(a.data?.date ?? ""))}, added ${shortDate(String(a.data?.makeup ?? ""))}`,
   resumed: (a) => `Resumed ${shortDate(String(a.data?.date ?? ""))}`,
@@ -86,6 +91,20 @@ function OrderPage() {
   const today = data.today;
   const live = o.status === "active";
   const waiting = o.status === "pending";
+
+  async function changeSlot(slot: string | null) {
+    setBusy("slot");
+    try {
+      const res = await setOrderSlotFn({ data: { id: o!.id, slot } });
+      if (!res.ok) return toast.error(errorText(new Error(res.code)));
+      toast.success("Delivery time saved");
+      await router.invalidate();
+    } catch (err) {
+      toast.error(errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function start() {
     setBusy("start");
@@ -164,6 +183,22 @@ function OrderPage() {
               <Row label="Plan">{[o.planName, o.sizeName].filter(Boolean).join(", ")}</Row>
               <Row label="Meals">{o.mealsLabel}</Row>
               {o.deliveryWeekdays ? <Row label="Delivers">{deliveryDaysLabel({ ...DEFAULT_RULES, deliveryDays: dayNumbers(o.deliveryWeekdays) })}</Row> : null}
+              {data.slots.length || o.deliverySlot ? (
+                <Row label="Delivery time">
+                  {data.canUpdate && (live || waiting) ? (
+                    <Choice
+                      id="ord-slot"
+                      value={o.deliverySlot ?? NO_SLOT}
+                      disabled={busy === "slot"}
+                      onChange={(v) => void changeSlot(v === NO_SLOT ? null : v)}
+                      placeholder="No slot"
+                      options={[{ value: NO_SLOT, label: "No slot" }, ...[...new Set([...data.slots, ...(o.deliverySlot ? [o.deliverySlot] : [])])].map((s) => ({ value: s, label: s.replace("-", " – ") }))]}
+                    />
+                  ) : (
+                    (o.deliverySlot?.replace("-", " – ") ?? "No slot")
+                  )}
+                </Row>
+              ) : null}
               <Row label="Dates">{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`}</Row>
               <Row label="Price">{`${formatAed(o.pricePerDayAed)} a day × ${o.days}`}</Row>
               {o.discountAed > 0 ? <Row label="Discount">{`${pctText(o.discountPct)} · −${formatAed(o.discountAed)}`}</Row> : null}

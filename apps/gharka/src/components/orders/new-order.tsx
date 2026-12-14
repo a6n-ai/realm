@@ -79,6 +79,7 @@ function OrderForm({
   // Until staff pick one this set can deliver: the first day it can.
   const start = pickedStart >= toIso(earliest) && isDeliveryDay(fromIso(pickedStart), rules) ? pickedStart : toIso(earliest);
   const [notes, setNotes] = useState(prefill.notes ?? "");
+  const [slot, setSlot] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -104,7 +105,7 @@ function OrderForm({
     if (!sold) return setError("Pick an order period.");
     setPending(true);
     try {
-      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: start, addressId: address || undefined, notes, inquiryId, useCoins: coins.on } });
+      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: start, addressId: address || undefined, notes, inquiryId, useCoins: coins.on, deliverySlot: slot || undefined } });
       if (!res.ok) {
         if (res.code === "coins_changed") coins.reload();
         return setError(errorText(new Error(res.code)));
@@ -148,6 +149,11 @@ function OrderForm({
           ) : (
             <p className="text-sm text-muted-foreground">No address on file. Add one on the customer's page before the first delivery.</p>
           )}
+        </Field>
+      ) : null}
+      {data.slots.length ? (
+        <Field id="ord-slot" label="Delivery time">
+          <Choice id="ord-slot" value={slot} onChange={setSlot} placeholder="Pick a time slot" options={data.slots.map((s) => ({ value: s, label: s.replace("-", " – ") }))} />
         </Field>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">

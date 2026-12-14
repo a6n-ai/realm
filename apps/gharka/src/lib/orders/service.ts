@@ -53,7 +53,7 @@ export type SellableMealSize = { id: string; planKey: string; planName: string; 
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
-export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
+export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
 export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" };
 
 type Raw = Record<string, string | number | null>;
@@ -241,6 +241,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         discountPct: r.discount_pct as number,
         addressText: r.address_text as string | null,
         deliveryWeekdays: weekdaysOf(r.delivery_weekdays),
+        deliverySlot: r.delivery_slot as string | null,
         notes: r.notes as string | null,
         customerPhone: r.customer_phone as string | null,
         deliveries: deliveries.map((d) => ({ id: d.id as string, date: d.date as string, status: d.status as string, cutoffAt: d.cutoff_at as number, makeupFor: d.makeup_for as string | null, holidayId: d.holiday_id as string | null })),
@@ -296,6 +297,10 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (!customer) return { ok: false, code: "not_found" };
       const price = await priceFor(input.mealSizeId, sold, input.meals);
       if (!price) return { ok: false, code: "invalid" };
+      // Only a slot the kitchen offers today; none offered means no slot is kept.
+      const slots = await createSettingsService(db, org, now).deliverySlots();
+      if (input.deliverySlot && !slots.includes(input.deliverySlot)) return { ok: false, code: "invalid" };
+      const deliverySlot = slots.length ? (input.deliverySlot ?? null) : null;
 
       const [address] = await db.all<Raw>(sql`SELECT id, building, street, area, emirate, instructions FROM customer_addresses
         WHERE customer_id = ${input.customerId} AND organization_id = ${org} ${input.addressId ? sql`AND id = ${input.addressId}` : sql`AND is_default = 1`}`);
@@ -333,11 +338,11 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       // One waiting order each, checked in the write so two taps make one.
       const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending')` : sql`1 = 1`;
       const insert = sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
-            price_per_day, discount_pct, discount, total, coins_used, coin_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps)
+            price_per_day, discount_pct, discount, total, coins_used, coin_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps, delivery_slot)
           SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${sold.days}, ${JSON.stringify(sold.codes)},
-            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}, ${deliverySlot}
           WHERE ${free}`;
-      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, period: sold.period.label, days: sold.days, start: input.startDate, total, discount: price.discount, coins: spend.coins, inquiry: input.inquiryId ?? null });
+      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, period: sold.period.label, days: sold.days, start: input.startDate, total, discount: price.discount, coins: spend.coins, inquiry: input.inquiryId ?? null, slot: deliverySlot });
       const coins = spend.coins ? coinSpend(org, input.customerId, id, spend.coins, { userId: actor.userId, at, when: free }) : null;
       // The guard fails the whole batch when another order took the coins since they were read.
       const write = async (statements: Parameters<typeof atomic>[1]) => {
@@ -374,6 +379,19 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           : []),
       ]);
       return made ? { ok: true, id } : { ok: false, code: "coins_changed" };
+    },
+
+    /** Changes the delivery time slot of a live order; null clears it. */
+    async setSlot(orderId: string, slot: string | null, actor: Actor): Promise<OrderResult> {
+      if (slot && !(await createSettingsService(db, org, now).deliverySlots()).includes(slot)) return { ok: false, code: "invalid" };
+      const [o] = await db.all<{ delivery_slot: string | null }>(sql`SELECT delivery_slot FROM orders WHERE id = ${orderId} AND organization_id = ${org} AND status IN ('pending', 'active')`);
+      if (!o) return { ok: false, code: "not_found" };
+      if (o.delivery_slot === slot) return { ok: true, id: orderId };
+      await atomic(db, () => [
+        sql`UPDATE orders SET delivery_slot = ${slot}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`,
+        activity(orderId, actor, "slot_changed", { from: o.delivery_slot, to: slot }),
+      ]);
+      return { ok: true, id: orderId };
     },
 
     /** Books the delivery days of a waiting order, from the day asked for or the earliest still open. */

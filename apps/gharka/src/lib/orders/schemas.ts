@@ -24,7 +24,10 @@ export const createOrderSchema = z.object({
   notes: z.string().trim().max(2000).transform((v) => v || undefined).optional(),
   // Spend as many of the customer's coins as the kitchen allows; absent means no.
   useCoins: z.boolean().optional(),
+  // One of the kitchen's delivery slots; the server checks it against settings.
+  deliverySlot: z.string().max(32).optional(),
 });
+export const orderSlotSchema = z.object({ id: z.string().min(1).max(64), slot: z.string().max(32).nullable() });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
 export const orderListSchema = z.object({

@@ -322,3 +322,19 @@ test("an order shows its size's current name", async () => {
   expect((await svc().get(id))?.sizeName).toBe("Regular");
   expect((await svc().list({ tab: "all", page: 1 })).rows[0]?.sizeName).toBe("Regular");
 });
+
+test("an order keeps only a delivery slot the kitchen offers, and staff can change it", async () => {
+  // No slots offered: a slot sent anyway is refused, none is kept.
+  expect(await svc().create({ ...base, deliverySlot: "06:00-09:00" }, owner)).toEqual({ ok: false, code: "invalid" });
+  await createSettingsService(getDb(env), TEST_ORG, () => NOW).saveDeliverySlots(["03:00-06:00", "06:00-09:00"], owner);
+  expect(await svc().create({ ...base, deliverySlot: "09:00-12:00" }, owner)).toEqual({ ok: false, code: "invalid" });
+  const id = await create({ deliverySlot: "06:00-09:00" });
+  expect((await svc().get(id))?.deliverySlot).toBe("06:00-09:00");
+
+  expect(await svc().setSlot(id, "09:00-12:00", owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().setSlot(id, "03:00-06:00", owner)).toEqual({ ok: true, id });
+  expect(await svc().setSlot(id, null, owner)).toEqual({ ok: true, id });
+  const o = await svc().get(id);
+  expect(o?.deliverySlot).toBeNull();
+  expect(o?.activity.filter((a) => a.type === "slot_changed").map((a) => a.data?.to)).toEqual([null, "03:00-06:00"]);
+});

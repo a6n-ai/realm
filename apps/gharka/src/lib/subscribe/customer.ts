@@ -195,7 +195,7 @@ export async function placeOrder(db: CrmDb, org: string, customerId: string, use
   const sold = resolvePick(periods, input);
   if (!cod || !profile.phone || !profile.address || !sold) return { ok: false, code: "invalid" };
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
-  return createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: input.start, meals: input.meals, useCoins: input.useCoins }, actor, { waiting: true });
+  return createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: input.start, meals: input.meals, useCoins: input.useCoins, deliverySlot: input.deliverySlot }, actor, { waiting: true });
 }
 
 /** One of this customer's own orders with every delivery day; null for anyone else's. Cut-offs and staff ids stay on the server. */

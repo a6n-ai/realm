@@ -20,6 +20,15 @@ export const saveGeneralSchema = z.object({
 export type SaveGeneralInput = z.infer<typeof saveGeneralSchema>;
 
 // Percent x100. UAE VAT is 500; the ceiling catches a percent typed as basis points.
+// "HH:MM-HH:MM", start before end: what the packing sheet sorts by.
+export const SLOT_PATTERN = /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/;
+export const deliverySlotsSchema = z.object({
+  slots: z
+    .array(z.string().trim().regex(SLOT_PATTERN, "Use HH:MM-HH:MM, like 06:00-09:00"))
+    .max(12)
+    .refine((list) => list.every((s) => s.slice(0, 5) < s.slice(6)), "Each slot must end after it starts")
+    .transform((list) => [...new Set(list)].sort()),
+});
 export const vatSchema = z.object({ vatBps: z.number().int().min(0, "Use 0 or more").max(3000, "Use 30% or less") });
 
 const pauseLimit = z.number().int().min(1, "Use 1 or more, or leave it empty").max(999).nullable();

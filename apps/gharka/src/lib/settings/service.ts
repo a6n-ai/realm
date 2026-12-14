@@ -63,11 +63,25 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
     return row?.vat_bps ?? 0;
   }
 
+  /** The delivery time slots on offer, earliest first. Empty = orders carry no slot. */
+  async function deliverySlots(): Promise<string[]> {
+    const [row] = await db.all<{ delivery_slots: string | null }>(sql`SELECT delivery_slots FROM app_settings WHERE organization_id = ${org}`);
+    return row?.delivery_slots ? (JSON.parse(row.delivery_slots) as string[]) : [];
+  }
+
   return {
     general,
     rules,
     pauseLimits,
     vatBps,
+    deliverySlots,
+
+    async saveDeliverySlots(slots: string[], actor: Actor): Promise<void> {
+      const at = now();
+      await db.run(sql`INSERT INTO app_settings (id, created_at, created_by, updated_at, updated_by, organization_id, time_zone, delivery_days, cutoff_hour, delivery_slots)
+        VALUES (${newId("set")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${DEFAULT_RULES.timeZone}, ${DEFAULT_RULES.deliveryDays.join(",")}, ${DEFAULT_RULES.cutoffHour}, ${JSON.stringify(slots)})
+        ON CONFLICT (organization_id) DO UPDATE SET delivery_slots = excluded.delivery_slots, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+    },
 
     async saveVat(bps: number, actor: Actor): Promise<void> {
       const at = now();

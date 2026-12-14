@@ -47,6 +47,7 @@ type Customer = {
   tier: string;
   sizeName: string;
   meals: string;
+  deliverySlot: string | null;
 };
 export type DayRow = Customer & { category: string; categoryLabel: string; dishId: string; code: string; dishName: string; grams: number };
 export type DayWarning = Customer & { reason: "no_meal_size" | "not_released" | "no_item" | "no_dish"; category: string | null; categoryLabel: string | null };
@@ -417,7 +418,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const [orders, sizeItems, times, menu, grams, choices] = await Promise.all([
         db.all<Customer & { mealSizeId: string | null; mealPlanId: string | null; mealPlanKey: string | null; vegOnly: number | null }>(
           // The order's saved address when it has one, else the text typed on the order.
-          sql`SELECT o.id AS orderId, c.id AS customerId, c.name AS customerName, c.phone, o.plan_key AS planKey, coalesce(p.name, o.plan_key) AS planName, o.tier, coalesce(z.name, '') AS sizeName, o.meals,
+          sql`SELECT o.id AS orderId, c.id AS customerId, c.name AS customerName, c.phone, o.plan_key AS planKey, coalesce(p.name, o.plan_key) AS planName, o.tier, coalesce(z.name, '') AS sizeName, o.meals, o.delivery_slot AS deliverySlot,
               coalesce(ca.building || coalesce(', ' || ca.street, '') || coalesce(' (' || ca.instructions || ')', ''), o.address_text) AS address, ca.area, ca.emirate,
               o.notes, c.dietary,
               m.id AS mealSizeId, mp.id AS mealPlanId, mp.key AS mealPlanKey, mp.veg_only AS vegOnly

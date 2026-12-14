@@ -28,7 +28,7 @@ export type Me =
   | { state: "signed_out" }
   | { state: "conflict" }
   | { state: "staff" }
-  | { state: "ok"; email: string; profile: Profile; plans: MyPlan[]; cod: boolean; coins: number; referrals: boolean };
+  | { state: "ok"; email: string; profile: Profile; plans: MyPlan[]; cod: boolean; coins: number; slots: string[]; referrals: boolean };
 
 const current = () => currentCustomer(env, getRequestHeaders());
 
@@ -41,8 +41,8 @@ export const meFn = createServerFn({ method: "POST" }).handler(() =>
     if (!me.link.ok) return { state: me.link.code === "staff" ? "staff" : "conflict" };
     const { db, org, user } = me;
     const coinSvc = createCoinService(db, org);
-    const [profile, plans, cod, coins, s] = await Promise.all([profileOf(db, org, me.link.customerId), myPlans(db, org, me.link.customerId), codEnabled(db, org), coinSvc.balance(me.link.customerId), coinSvc.settings()]);
-    return { state: "ok", email: user.email, profile, plans, cod, coins, referrals: s.referrerCoins > 0 || s.friendCoins > 0 };
+    const [profile, plans, cod, coins, s, slots] = await Promise.all([profileOf(db, org, me.link.customerId), myPlans(db, org, me.link.customerId), codEnabled(db, org), coinSvc.balance(me.link.customerId), coinSvc.settings(), createSettingsService(db, org).deliverySlots()]);
+    return { state: "ok", email: user.email, profile, plans, cod, coins, slots, referrals: s.referrerCoins > 0 || s.friendCoins > 0 };
   }),
 );
 

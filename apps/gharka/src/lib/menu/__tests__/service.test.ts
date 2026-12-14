@@ -469,7 +469,7 @@ test("menus and the day list never cross kitchens", async () => {
 test("without the names permission the day list keeps meals and grams but names no customer and gives no address", () => {
   const who = {
     orderId: "o1", customerId: "c1", customerName: "Vera", phone: "0501112233", address: "Villa 9, Palm St", area: "Jumeirah", emirate: "Dubai",
-    notes: "Leave at gate", dietary: "No nuts", planKey: "veg", planName: "Veg", tier: "medium", sizeName: "Medium", meals: "ld",
+    notes: "Leave at gate", dietary: "No nuts", planKey: "veg", planName: "Veg", tier: "medium", sizeName: "Medium", meals: "ld", deliverySlot: "06:00-09:00",
   };
   const list: DayList = {
     date: TUESDAY,

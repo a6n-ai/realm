@@ -51,6 +51,7 @@ export const placeOrderSchema = z.object({
   start: isoDate,
   meals,
   useCoins: z.boolean().optional(),
+  deliverySlot: z.string().max(32).optional(),
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 

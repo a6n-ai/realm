@@ -9,7 +9,7 @@ import { createOrderPeriodsService } from "../delivery-options/service";
 import { createSettingsService } from "../settings/service";
 import { publicQuote } from "../subscribe/public";
 import { quoteSchema } from "../subscribe/schemas";
-import { createOrderSchema, dayActionSchema, orderIdSchema, orderListSchema } from "./schemas";
+import { createOrderSchema, dayActionSchema, orderIdSchema, orderListSchema, orderSlotSchema } from "./schemas";
 import { createOrderService } from "./service";
 
 const svc = (organizationId: string) => createOrderService(depsFor(env).db, organizationId);
@@ -35,6 +35,7 @@ export const orderFn = createServerFn({ method: "GET" })
       today: await todayFor(actor.organizationId),
       canUpdate: actor.permissions.includes("order:update"),
       canCancel: actor.permissions.includes("order:cancel"),
+      slots: await createSettingsService(depsFor(env).db, actor.organizationId).deliverySlots(),
     })),
   );
 
@@ -43,16 +44,18 @@ export const newOrderDataFn = createServerFn({ method: "GET" }).handler(() =>
   read("order:create", async (actor) => {
     const db = depsFor(env).db;
     const rules = await rulesFor(actor.organizationId);
-    const [customers, addresses, mealSizes, periods] = await Promise.all([
+    const [customers, addresses, mealSizes, periods, slots] = await Promise.all([
       db.all<{ id: string; name: string; phone: string | null }>(sql`SELECT id, name, phone FROM customers WHERE organization_id = ${actor.organizationId} ORDER BY name COLLATE NOCASE`),
       db.all<{ id: string; customer_id: string; label: string; area: string; is_default: number }>(
         sql`SELECT id, customer_id, label, area, is_default FROM customer_addresses WHERE organization_id = ${actor.organizationId} ORDER BY is_default DESC, created_at`,
       ),
       svc(actor.organizationId).mealSizes(),
       createOrderPeriodsService(db, actor.organizationId).list(),
+      createSettingsService(db, actor.organizationId).deliverySlots(),
     ]);
     return {
       customers,
+      slots,
       addresses: addresses.map((a) => ({ id: a.id, customerId: a.customer_id, label: `${a.label} · ${a.area}`, isDefault: a.is_default === 1 })),
       mealSizes,
       rules,
@@ -70,6 +73,10 @@ export const orderQuoteFn = createServerFn({ method: "GET" })
 export const createOrderFn = createServerFn({ method: "POST" })
   .validator(validate(createOrderSchema))
   .handler(({ data }) => refusing(WRITE("order:create"), (actor) => svc(actor.organizationId).create(data, actor)));
+
+export const setOrderSlotFn = createServerFn({ method: "POST" })
+  .validator(validate(orderSlotSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).setSlot(data.id, data.slot, actor)));
 
 export const startOrderFn = createServerFn({ method: "POST" })
   .validator(validate(orderIdSchema))

@@ -790,6 +790,8 @@ const orders = defineTable(
     notes: c.text("notes"),
     source: c.string("source", 16).notNull().default("staff"),
     mealSizeId: c.ref("meal_size_id").references(() => mealSizes.columns.id),
+    // The delivery time slot picked at order time ("03:00-06:00"), copied so a settings change leaves it. Null = no slot.
+    deliverySlot: c.string("delivery_slot", 32),
   },
   (t) => [index("orders_org_status_idx").on(t.organizationId, t.status, t.createdAt), index("orders_customer_idx").on(t.customerId)],
 );
@@ -1113,6 +1115,8 @@ const appSettings = defineTable(
     maxPauseStretch: c.int("max_pause_stretch"),
     // VAT already inside every price, percent x100 (500 = 5%). 0 = not shown.
     vatBps: c.int("vat_bps").notNull().default(0),
+    // Delivery time slots on offer, a JSON list like ["03:00-06:00","06:00-09:00"]. Null or empty = no slot asked.
+    deliverySlots: c.json<string[]>("delivery_slots"),
   },
   (t) => [unique("app_settings_org_uq").on(t.organizationId)],
 );
