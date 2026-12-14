@@ -228,6 +228,13 @@ export class Calendar {
     if (reopen) this.order.status = "active";
   }
 
+  /** Closes an active plan whose every delivery is done. The caller holds the order lock (orders are not in the commit fingerprint). */
+  completePlan(): void {
+    this.order.status = "completed";
+    this.ops.push(this.db.update(s.orders).set({ status: "completed" }).where(and(eq(s.orders.id, this.orderId), eq(s.orders.status, "active"))));
+    this.activity({ type: "status_change", fromStatus: "active", toStatus: "completed", note: "Plan over: every delivery is done" });
+  }
+
   lapsePaused(now = this.now): number {
     if (this.order.status === "paused") {
       this.order.status = "active";
