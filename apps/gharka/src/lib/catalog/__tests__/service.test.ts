@@ -140,7 +140,7 @@ test("the full-day price is the one an order of every active meal time pays", as
 test("the meal size editor gets each category's plans and the meal times", async () => {
   const { categories, mealTimes } = await svc().mealSizeOptions();
   expect(categories.find((c) => c.key === "lunch")).toEqual({ key: "lunch", label: "Lunch", servingsPerGu: expect.any(Number), planKeys: ["balanced", "vegetarian"] });
-  expect(mealTimes[0]).toEqual({ id: expect.any(String), label: "Breakfast" });
+  expect(mealTimes[0]).toEqual({ id: expect.any(String), key: "breakfast", label: "Breakfast" });
   expect(mealTimes).toHaveLength(5);
 });
 

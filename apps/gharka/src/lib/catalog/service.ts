@@ -46,7 +46,7 @@ export type MealSizeRow = {
 };
 export type MealSizeOptions = {
   categories: { key: string; label: string; servingsPerGu: number; planKeys: string[] }[];
-  mealTimes: { id: string; label: string }[];
+  mealTimes: { id: string; key: string; label: string }[];
   /** `sizes` are the ones the plan ticks that are switched on. */
   plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string }[] }[];
 };
@@ -476,7 +476,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       }
       return {
         categories: [...categories.values()],
-        mealTimes: times.map(({ id, label }) => ({ id, label })),
+        mealTimes: times.map(({ id, key, label }) => ({ id, key, label })),
         plans: planRows.map((r) => ({ ...r, active: Boolean(r.active), sizes: offered.filter((s) => s.plan_id === r.id).map(({ key, name }) => ({ key, name })) })),
       };
     },
