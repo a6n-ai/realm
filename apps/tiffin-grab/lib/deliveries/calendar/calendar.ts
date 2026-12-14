@@ -253,6 +253,9 @@ export class Calendar {
     this.ops.push(this.db.update(s.subscriptionPauses).set(patch).where(eq(s.subscriptionPauses.id, id)));
   }
 
+  /** Any other statement that must ride this commit, e.g. the customer notice about what this commit changes. */
+  also(q: Op): void { this.ops.push(q); }
+
   /** The checkout's held dish picks are on the deliveries now. */
   clearDraftPicks(): void {
     this.order.draftDishPicks = null;
