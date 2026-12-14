@@ -41,7 +41,7 @@ test("staff set a password before any staff page, then the page renders in the a
     ["/staff/organization/teams", "Create team"],
     ["/staff/settings/account", "Change password"],
     ["/staff/settings/lead-sources", "New source"],
-    ["/staff/settings/order-periods", "New period"],
+    ["/staff/kitchen/catalog/order-periods", "New period"],
     ["/staff/settings/owner-assignment", "New leads"],
     ["/staff/settings", "Search settings"],
   ]) {
@@ -126,13 +126,15 @@ test("the old subscribe link carries the choices to the public stepper's account
   expect(to.searchParams.get("legacy")).toBe("true");
 });
 
-test("settings lists Order periods and no catalog Delivery", async () => {
+test("the catalog, not Settings, lists Order periods and Portion sizes", async () => {
   await insertUser("periods-owner@example.com", "owner");
   const cookie = await signIn("periods-owner@example.com");
-  expect(await (await get("/staff/settings", cookie)).text()).toContain("Order periods");
+  expect(await (await get("/staff/settings", cookie)).text()).not.toContain("Order periods");
   const catalog = await get("/staff/kitchen/catalog", cookie);
   expect(catalog.status).toBe(200);
-  expect(await catalog.text()).not.toContain("Delivery settings");
+  const html = await catalog.text();
+  expect(html).toContain("Order periods");
+  expect(html).toContain("Portion sizes");
 });
 
 test("public pages never take the admin class", async () => {

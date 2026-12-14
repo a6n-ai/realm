@@ -138,7 +138,7 @@ function GeneralCard({ general, periodDays, canUpdate }: { general: { timeZone: 
           {periodDays ? (
             <p className="text-sm text-muted-foreground">
               Delivers {periodDays}, set by the day sets in{" "}
-              <ConsoleLink to="/app/staff/settings/order-periods" className={LINK}>
+              <ConsoleLink to="/app/staff/kitchen/catalog/order-periods" className={LINK}>
                 Order periods
               </ConsoleLink>
               .

@@ -10,14 +10,14 @@ import { confirmAction } from "@foundry/ui/admin/run-action";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
-import { Field } from "../../../../components/customers/forms";
-import { FormDialog } from "../../../../components/page/form-dialog";
-import { ActionButton, StatusBadge } from "../../../../components/page/row-actions";
-import { errorText } from "../../../../lib/error-copy";
-import { createPortionSizeFn, deletePortionSizeFn, portionSizesFn, updatePortionSizeFn } from "../../../../lib/portion-sizes/portion-sizes.fns";
-import type { PortionSize } from "../../../../lib/portion-sizes/service";
+import { Field } from "../../../../../components/customers/forms";
+import { FormDialog } from "../../../../../components/page/form-dialog";
+import { ActionButton, StatusBadge } from "../../../../../components/page/row-actions";
+import { errorText } from "../../../../../lib/error-copy";
+import { createPortionSizeFn, deletePortionSizeFn, portionSizesFn, updatePortionSizeFn } from "../../../../../lib/portion-sizes/portion-sizes.fns";
+import type { PortionSize } from "../../../../../lib/portion-sizes/service";
 
-export const Route = createFileRoute("/app/staff/settings/portion-sizes")({
+export const Route = createFileRoute("/app/staff/kitchen/catalog/portion-sizes")({
   loader: () => portionSizesFn(),
   pendingComponent: ListSkeleton,
   errorComponent: ({ error }) => {

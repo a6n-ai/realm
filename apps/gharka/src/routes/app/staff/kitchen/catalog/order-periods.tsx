@@ -10,18 +10,18 @@ import { Toggle } from "@foundry/ui/admin/toggle";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { Choice, Field } from "../../../../components/customers/forms";
-import { FormDialog } from "../../../../components/page/form-dialog";
-import { ActionButton, StatusBadge } from "../../../../components/page/row-actions";
-import { PeriodPicker } from "../../../../components/subscribe/period-picker";
-import { movePeriodFn, orderPeriodsFn, savePeriodFn, setPeriodActiveFn } from "../../../../lib/delivery-options/delivery-options.fns";
-import { savePeriodSchema } from "../../../../lib/delivery-options/schemas";
-import { errorText } from "../../../../lib/error-copy";
-import { DAY_SET_PRESETS, daySetLabel, defaultPick, lengthLabel, type OrderPeriod, type PeriodPick, type PeriodUnit, setKey } from "../../../../lib/order-periods/period";
-import { sortedWeekdays, WEEKDAY_CODES, type WeekdayCode } from "../../../../lib/rules";
-import { WEEKDAYS } from "../../../../lib/settings/schemas";
+import { Choice, Field } from "../../../../../components/customers/forms";
+import { FormDialog } from "../../../../../components/page/form-dialog";
+import { ActionButton, StatusBadge } from "../../../../../components/page/row-actions";
+import { PeriodPicker } from "../../../../../components/subscribe/period-picker";
+import { movePeriodFn, orderPeriodsFn, savePeriodFn, setPeriodActiveFn } from "../../../../../lib/delivery-options/delivery-options.fns";
+import { savePeriodSchema } from "../../../../../lib/delivery-options/schemas";
+import { errorText } from "../../../../../lib/error-copy";
+import { DAY_SET_PRESETS, daySetLabel, defaultPick, lengthLabel, type OrderPeriod, type PeriodPick, type PeriodUnit, setKey } from "../../../../../lib/order-periods/period";
+import { sortedWeekdays, WEEKDAY_CODES, type WeekdayCode } from "../../../../../lib/rules";
+import { WEEKDAYS } from "../../../../../lib/settings/schemas";
 
-export const Route = createFileRoute("/app/staff/settings/order-periods")({
+export const Route = createFileRoute("/app/staff/kitchen/catalog/order-periods")({
   loader: () => orderPeriodsFn(),
   pendingComponent: ListSkeleton,
   errorComponent: ({ error }) => {
