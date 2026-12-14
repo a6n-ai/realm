@@ -32,9 +32,4 @@ export async function loadMealSizeItems(mealSizeIds: bigint | bigint[]): Promise
   return rows.map((r) => ({ ...r, tuAmount: Number(r.tuAmount), maxTuAmount: r.maxTuAmount == null ? null : Number(r.maxTuAmount) }));
 }
 
-/** TU per row, by category, in pack order: the first is the category's pick TU. */
-export function tuSlotsByCategory(items: { category: string; tuAmount: number }[]): Map<string, number[]> {
-  const out = new Map<string, number[]>();
-  for (const i of items) out.set(i.category, [...(out.get(i.category) ?? []), i.tuAmount]);
-  return out;
-}
+export { tuSlotsByCategory } from "./composition-counts";
