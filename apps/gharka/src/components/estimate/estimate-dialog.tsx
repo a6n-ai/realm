@@ -17,7 +17,7 @@ import { formatAed, startWindow } from "../../lib/plan-builder";
 import { changedPicks, type ChoiceSearch, type Offer, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
 import { offerFn } from "../../lib/subscribe/public.fns";
 import { Choice, Field } from "../customers/forms";
-import { CustomDates } from "../orders/custom-dates";
+import { CustomDates, isOpenStart } from "../orders/custom-dates";
 import { PeriodPicker } from "../subscribe/period-picker";
 import { useQuote } from "../subscribe/summary";
 
@@ -77,9 +77,10 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
   const period = offer.periods.find((p) => p.id === c.period)!;
   const custom = period.unit === "custom";
   const terms = { period: c.period!, set: c.set!, count: c.count!, ...(custom && dates) };
-  const sold = resolvePick(offer.periods, terms, offer.rules);
-  const quote = useQuote(sold ? size?.id : undefined, terms, meals);
   const rules = rulesFor(offer, c.set);
+  const openStart = !custom || isOpenStart(dates.start, startWindow(new Date(offer.now), rules).earliest, rules);
+  const sold = openStart ? resolvePick(offer.periods, terms, offer.rules) : null;
+  const quote = useQuote(sold ? size?.id : undefined, terms, meals);
 
   const key = `${size?.id}:${Object.values(terms).join(":")}:${meals}`;
   const [manual, setManual] = useState<{ key: string; text?: string; error?: string }>();
@@ -175,10 +176,10 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
       {manual?.key === key && manual.error ? <FormError error={manual.error} /> : null}
       {manual?.key === key && manual.text ? <Textarea aria-label="Copy by hand" readOnly rows={manual.text.split("\n").length} value={manual.text} onFocus={(e) => e.currentTarget.select()} /> : null}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" disabled={!quote} onClick={() => void copy("link")}>
+        <Button type="button" variant="outline" disabled={!quote || !sold} onClick={() => void copy("link")}>
           Copy link
         </Button>
-        <Button type="button" disabled={!quote} onClick={() => void copy("message")}>
+        <Button type="button" disabled={!quote || !sold} onClick={() => void copy("message")}>
           Copy WhatsApp message
         </Button>
       </div>

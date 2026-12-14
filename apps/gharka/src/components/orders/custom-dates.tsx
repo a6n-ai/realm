@@ -4,10 +4,13 @@ import { formatDay, fromIso, isDeliveryDay, toIso } from "../../lib/plan-builder
 import type { BusinessRules } from "../../lib/rules";
 import { Field } from "../customers/forms";
 
+/** A day a custom period may start on: a delivery day, not before the first one still open. */
+export const isOpenStart = (start: string, earliest: Date, rules: BusinessRules) => start >= toIso(earliest) && isDeliveryDay(fromIso(start), rules);
+
 /** The staff forms' first and last day of a custom period. `rules` are the picked day set's. */
 export function CustomDates({ start, end, earliest, rules, fewest, onChange }: { start: string; end: string; earliest: Date; rules: BusinessRules; fewest: number; onChange: (start: string, end: string) => void }) {
   const days = countDeliveryDays(start, end, rules);
-  const closed = start !== "" && (start < toIso(earliest) || !isDeliveryDay(fromIso(start), rules));
+  const closed = start !== "" && !isOpenStart(start, earliest, rules);
   const short = days < fewest || days > MAX_PLAN_DAYS;
   return (
     <div className="grid gap-2">

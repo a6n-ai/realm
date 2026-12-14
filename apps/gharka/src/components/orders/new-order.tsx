@@ -17,7 +17,7 @@ import { spendLabel, useUsableCoins } from "../coins/use-coins";
 import { Choice, Field } from "../customers/forms";
 import { StartDate } from "../subscribe/date-picker";
 import { PeriodPicker, Section } from "../subscribe/period-picker";
-import { CustomDates } from "./custom-dates";
+import { CustomDates, isOpenStart } from "./custom-dates";
 import { useQuote } from "../subscribe/summary";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
@@ -82,7 +82,7 @@ function OrderForm({
   // Until staff pick one this set can deliver: the first day it can. Custom dates stay as typed.
   const start = custom || (pickedStart >= toIso(earliest) && isDeliveryDay(fromIso(pickedStart), rules)) ? pickedStart : toIso(earliest);
   const asked = custom ? { ...terms!, start, end } : (terms ?? {});
-  const sold = resolvePick(data.periods, asked, data.rules);
+  const sold = custom && !isOpenStart(start, earliest, rules) ? null : resolvePick(data.periods, asked, data.rules);
   const [notes, setNotes] = useState(prefill.notes ?? "");
   const [slot, setSlot] = useState("");
   const [error, setError] = useState<string | null>(null);
