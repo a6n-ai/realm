@@ -196,13 +196,13 @@ export class Calendar {
     this.ops.push(this.db.delete(s.deliveryMoves).where(eq(s.deliveryMoves.id, id)));
   }
 
-  insertPick(deliveryId: string, p: Pick<PickRow, "dishId" | "quantity" | "copiedQuantity" | "organizationId">): void {
-    const row = { autoQuantity: 0, createdBy: null, updatedBy: null, ...p, id: newPickId(), deliveryId, createdAt: this.now, updatedAt: this.now } as PickRow;
+  insertPick(deliveryId: string, p: Pick<PickRow, "dishId" | "quantity" | "organizationId"> & Partial<Pick<PickRow, "copiedQuantity" | "autoQuantity" | "createdBy" | "updatedBy">>): void {
+    const row = { autoQuantity: 0, copiedQuantity: null, createdBy: null, updatedBy: null, ...p, id: newPickId(), deliveryId, createdAt: this.now, updatedAt: this.now } as PickRow;
     this.picks.set(deliveryId, [...this.picksOf(deliveryId), row]);
     this.ops.push(this.db.insert(s.deliveryDishPicks).values(row));
   }
 
-  updatePick(id: string, patch: Partial<Pick<PickRow, "quantity" | "autoQuantity" | "copiedQuantity">>): void {
+  updatePick(id: string, patch: Partial<Pick<PickRow, "quantity" | "autoQuantity" | "copiedQuantity" | "updatedBy">>): void {
     const next = { ...patch, updatedAt: this.now };
     for (const list of this.picks.values()) { const r = list.find((x) => x.id === id); if (r) Object.assign(r, next); }
     this.ops.push(this.db.update(s.deliveryDishPicks).set(next).where(eq(s.deliveryDishPicks.id, id)));

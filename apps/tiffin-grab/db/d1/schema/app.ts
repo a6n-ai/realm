@@ -39,7 +39,7 @@ export const appDef = defineTable(
     maxWalletBalance: c.int("max_wallet_balance"),
     maxCoinPctOfSubtotal: c.int("max_coin_pct_of_subtotal"),
     maxCoinRedeemPctOfBalance: c.int("max_coin_redeem_pct_of_balance"),
-    coinEarnPct: c.decimal("coin_earn_pct", 2).notNull().default("0.00"),
+    coinEarnPct: c.real("coin_earn_pct").notNull().default(0), // a percentage the app reads as a number (Postgres numeric mode "number")
     referralMode: c.text("referral_mode").$type<"flat" | "pct">().notNull().default("flat"),
     referralReferrerValue: c.int("referral_referrer_value").notNull().default(0),
     referralFriendValue: c.int("referral_friend_value").notNull().default(0),

@@ -17,7 +17,7 @@ export const deliveryCategorySwapsDef = defineTable(
     qtyTo: c.int("qty_to").notNull(),
     fromRow: c.int("from_row"),
     forDate: c.string("for_date", 10),
-    receiveTu: c.decimal("receive_tu", 2),
+    receiveTu: c.real("receive_tu"), // TU per received pick, a number in the app (Postgres numeric mode "number")
     organizationId: c.string("organization_id", 255).references(() => organizationDef.columns.id),
   },
   (t) => [
