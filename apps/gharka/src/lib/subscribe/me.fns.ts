@@ -17,7 +17,7 @@ import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
 import { siteOrgId } from "../site-org";
 import { writeWithUploads } from "../tickets/attachments";
-import { myTicket, myTickets, openTicket, replyToMineWithFiles } from "../tickets/customer";
+import { myReplyTimes, myTicket, myTickets, openTicket, replyToMineWithFiles } from "../tickets/customer";
 import { publishIf } from "../tickets/publish";
 import { openTicketFormSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
@@ -29,7 +29,7 @@ export type Me =
   | { state: "signed_out" }
   | { state: "conflict" }
   | { state: "staff" }
-  | { state: "ok"; email: string; profile: Profile; plans: MyPlan[]; cod: boolean; coins: number; referrals: boolean };
+  | { state: "ok"; userId: string; email: string; profile: Profile; plans: MyPlan[]; cod: boolean; coins: number; referrals: boolean; supportReplies: Record<string, number> };
 
 const current = () => currentCustomer(env, getRequestHeaders());
 
@@ -42,8 +42,15 @@ export const meFn = createServerFn({ method: "POST" }).handler(() =>
     if (!me.link.ok) return { state: me.link.code === "staff" ? "staff" : "conflict" };
     const { db, org, user } = me;
     const coinSvc = createCoinService(db, org);
-    const [profile, plans, cod, coins, s] = await Promise.all([profileOf(db, org, me.link.customerId), myPlans(db, org, me.link.customerId), codEnabled(db, org), coinSvc.balance(me.link.customerId), coinSvc.settings()]);
-    return { state: "ok", email: user.email, profile, plans, cod, coins, referrals: s.referrerCoins > 0 || s.friendCoins > 0 };
+    const [profile, plans, cod, coins, s, supportReplies] = await Promise.all([
+      profileOf(db, org, me.link.customerId),
+      myPlans(db, org, me.link.customerId),
+      codEnabled(db, org),
+      coinSvc.balance(me.link.customerId),
+      coinSvc.settings(),
+      myReplyTimes(db, org, me.link.customerId),
+    ]);
+    return { state: "ok", userId: user.id, email: user.email, profile, plans, cod, coins, referrals: s.referrerCoins > 0 || s.friendCoins > 0, supportReplies };
   }),
 );
 

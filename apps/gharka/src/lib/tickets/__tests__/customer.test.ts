@@ -5,7 +5,7 @@ import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { linkCustomer } from "../../subscribe/customer";
 import { createTicketService } from "../service";
-import { MAX_OPEN, myTicket, myTickets, openTicket, replyToMine } from "../customer";
+import { MAX_OPEN, myReplyTimes, myTicket, myTickets, openTicket, replyToMine } from "../customer";
 import { openTicketSchema } from "../schemas";
 
 const NOW = Date.parse("2026-12-08T06:00:00Z");
@@ -93,4 +93,21 @@ test("a sub-category is kept in plain words, and one from another category is re
   expect(openTicketSchema.safeParse({ ...ask, subcategory: "refund" }).success).toBe(false);
   await openTicket(db(), TEST_ORG, me, asha.id, openTicketSchema.parse({ ...ask, subcategory: "late_delivery" }), () => NOW);
   expect(await myTickets(db(), TEST_ORG, me)).toMatchObject([{ subcategory: "Late delivery" }]);
+});
+
+test("an internal note or status change does not move the reply time", async () => {
+  const me = await linked(asha);
+  const other = await linked(bela);
+  const a = await openTicket(db(), TEST_ORG, me, asha.id, ask, () => NOW);
+  const b = await openTicket(db(), TEST_ORG, me, asha.id, ask, () => NOW + 1);
+  const c = await openTicket(db(), TEST_ORG, other, bela.id, ask, () => NOW + 2);
+  if (!a.ok || !b.ok || !c.ok) throw new Error("open failed");
+
+  await createTicketService(db(), TEST_ORG, () => NOW + 500).addMessage({ id: a.id, kind: "reply", body: "Checking." }, staff);
+  await createTicketService(db(), TEST_ORG, () => NOW + 1000).addMessage({ id: a.id, kind: "reply", body: "On the way." }, staff);
+  await createTicketService(db(), TEST_ORG, () => NOW + 2000).addMessage({ id: a.id, kind: "note", body: "Internal note." }, staff);
+  await createTicketService(db(), TEST_ORG, () => NOW + 3000).update({ id: a.id, status: "resolved" }, staff);
+  await createTicketService(db(), TEST_ORG, () => NOW + 4000).addMessage({ id: c.id, kind: "reply", body: "Other customer." }, staff);
+
+  expect(await myReplyTimes(db(), TEST_ORG, me)).toEqual({ [a.id]: NOW + 1000 });
 });

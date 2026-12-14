@@ -26,6 +26,19 @@ export async function myTickets(db: CrmDb, org: string, customerId: string): Pro
   return rows.map(toTicket);
 }
 
+/** Newest non-internal staff reply timestamp per ticket, ignoring notes and status changes. */
+export async function myReplyTimes(db: CrmDb, org: string, customerId: string): Promise<Record<string, number>> {
+  const rows = await db.all<{ id: string; at: number }>(
+    sql`SELECT t.id, max(m.created_at) AS at
+      FROM tickets t
+      JOIN ticket_messages m ON m.ticket_id = t.id AND m.organization_id = t.organization_id
+      WHERE t.customer_id = ${customerId} AND t.organization_id = ${org}
+        AND m.author_type = 'staff' AND m.internal = 0
+      GROUP BY t.id`,
+  );
+  return Object.fromEntries(rows.map((r) => [r.id, r.at]));
+}
+
 const ownTicket = async (db: CrmDb, org: string, customerId: string, ticketId: string) =>
   (await db.all<{ status: Status }>(sql`SELECT status FROM tickets WHERE id = ${ticketId} AND customer_id = ${customerId} AND organization_id = ${org}`))[0];
 

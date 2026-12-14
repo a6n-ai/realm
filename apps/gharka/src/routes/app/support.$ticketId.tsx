@@ -10,6 +10,7 @@ import { CARD, PAGE } from "../../components/home/parts";
 import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { IconTile } from "../../components/subscribe/icon-tile";
 import { StatusPill, time, topicFor } from "../../components/subscribe/support/parts";
+import { useMarkTicketSeen } from "../../components/subscribe/support/unread";
 import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../components/tickets/attachments";
 import { composerAction, toAttachments, TOO_LARGE, withDayChips } from "../../components/tickets/chat";
 import { useRefreshOn } from "../../components/tickets/live";
@@ -65,6 +66,7 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
   const router = useRouter();
   const channel = `ticket:${ticket.id}`;
   useRefreshOn(channel);
+  useMarkTicketSeen(ticket.id, ticket.messages.reduce((n, m) => Math.max(n, m.createdAt), 0));
   const typing = useTyping(channel, "staff");
   const online = usePresence(channel, "staff");
   const composer = useMessageComposer({

@@ -10,7 +10,9 @@ import { authClient } from "../../lib/auth/client";
 import type { Me } from "../../lib/subscribe/me.fns";
 import { APP_THEME_KEY, applyAppTheme, isThemePref, type ThemePref } from "../../lib/theme";
 import { PAGE } from "../home/parts";
+import { useRefreshOn } from "../tickets/live";
 import { IconTile, type Tint } from "./icon-tile";
+import { useSupportUnread } from "./support/unread";
 import { customerTabs, type Tab } from "./tabs";
 import { useSheetSide } from "./use-sheet";
 
@@ -31,6 +33,17 @@ const THEMES: { id: ThemePref; label: string; Icon: LucideIcon }[] = [
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-ring";
 const PILL = cn(FOCUS, "inline-flex h-11 items-center gap-1 rounded-full px-4 type-body-s font-semibold text-muted-foreground transition-colors duration-200 hover:text-foreground aria-[current=page]:bg-tint aria-[current=page]:text-brand");
 const BAR_ITEM = cn(FOCUS, "relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full type-caption font-semibold text-muted-foreground transition-[height,color] duration-300 ease-soft aria-[current=page]:text-brand motion-reduce:transition-none");
+
+const EMPTY_REPLIES: Record<string, number> = {};
+
+function UnreadBadge({ count, className }: { count: number; className?: string }) {
+  if (!count) return null;
+  return (
+    <span aria-hidden className={cn("grid min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[11px] font-bold leading-[18px] text-brand-foreground tabular-nums", className)}>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
 
 /** The bar shrinks while reading down and comes back on the way up. */
 function useScrollState() {
@@ -61,6 +74,8 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
   const [tapped, setTapped] = useState<Tab | null>(null);
   const { scrolled, compact } = useScrollState();
   const tabs = customerTabs(me);
+  const unread = useSupportUnread(me.state === "ok" ? me.supportReplies : EMPTY_REPLIES);
+  useRefreshOn(me.state === "ok" ? `notify:${me.userId}` : null);
   // The plan to offer again: the running one, else the newest.
   const renew = me.state === "ok" ? (me.plans.find((p) => p.status === "active") ?? me.plans[0])?.renew : undefined;
   const site = (path: string) => new URL(path, publicUrl).href;
@@ -90,6 +105,7 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
     search: key === "support" ? { order: undefined } : undefined,
     onClick: () => setTapped(key),
     "aria-current": lit === key ? ("page" as const) : undefined,
+    "aria-label": key === "support" && unread > 0 ? `Support, ${unread} unread` : undefined,
   });
 
   return (
@@ -103,8 +119,9 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
             <>
               <nav aria-label="Primary" className="flex gap-1 max-md:hidden">
                 {tabs.map((key) => (
-                  <Link key={key} {...linkProps(key)} className={PILL}>
+                  <Link key={key} {...linkProps(key)} className={cn(PILL, key === "support" && "gap-1.5")}>
                     {TABS[key].label}
+                    {key === "support" ? <UnreadBadge count={unread} /> : null}
                   </Link>
                 ))}
                 <button type="button" className={PILL} aria-haspopup="dialog" aria-current={lit === "more" ? "page" : undefined} onClick={() => setMore(true)}>More</button>
@@ -139,7 +156,10 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
                 const { label, Icon } = TABS[key];
                 return (
                   <Link key={key} {...linkProps(key)} className={cn(BAR_ITEM, barHeight)}>
-                    <Icon aria-hidden className="size-5" />
+                    <span className="relative">
+                      <Icon aria-hidden className="size-5" />
+                      {key === "support" ? <UnreadBadge count={unread} className="absolute -right-2.5 -top-1.5" /> : null}
+                    </span>
                     <span className={compact ? "sr-only" : undefined}>{label}</span>
                   </Link>
                 );
