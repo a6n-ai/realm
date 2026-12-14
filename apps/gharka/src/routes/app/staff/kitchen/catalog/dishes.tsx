@@ -4,10 +4,12 @@ import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { Button } from "@foundry/ui/admin/button";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { Input } from "@foundry/ui/admin/input";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { PlusIcon, UtensilsIcon } from "lucide-react";
 import { useState } from "react";
+import { round2, servingsText } from "../../../../../components/kitchen/meal-size-form";
 import { Field } from "../../../../../components/customers/forms";
 import { DishDialog } from "../../../../../components/kitchen/dish-dialog";
 import { VegMark } from "../../../../../components/kitchen/format";
@@ -159,6 +161,7 @@ function CategoryList({ data }: { data: Data }) {
   );
   return (
     <>
+      <p className="text-xs text-muted-foreground">Set what 1 GU means for each category. Every meal size uses it.</p>
       <ListToolbar
         placeholder="Search categories"
         facets={[
@@ -178,7 +181,8 @@ function CategoryList({ data }: { data: Data }) {
             { header: "Key", kind: "mono", secondary: true, cell: (c) => c.key },
             { header: "Plans", secondary: true, cell: (c) => <span className="block min-w-48 whitespace-normal">{c.plans.join(", ") || "—"}</span> },
             { header: "Dishes", numeric: true, secondary: true, cell: (c) => c.dishes },
-            { header: "Servings per GU", numeric: true, secondary: true, cell: (c) => c.servingsPerGu },
+            { header: "Conversion", cell: (c) => (data.canEdit ? <Conversion key={`${c.id}-${c.servingsPerGu}`} category={c} /> : `1 GU = ${servingsText(c.servingsPerGu)}`) },
+            { header: "So 2 GU is", secondary: true, cell: (c) => servingsText(round2(2 * c.servingsPerGu)) },
             { header: "Status", cell: (c) => <StatusBadge active={c.active} /> },
             ...(data.canEdit
               ? [{ header: "Actions", numeric: true, cell: (c: CategoryRow) => <RowActions noun="category" active={c.active} onEdit={() => setEditing(c)} setActive={(active) => setActiveFn({ data: { kind: "category", id: c.id, active } })} /> }]
@@ -189,6 +193,44 @@ function CategoryList({ data }: { data: Data }) {
       <Pager page={paged.page} pages={paged.pages} />
       {editing ? <CategoryDialog key={editing.id} category={editing} onClose={() => setEditing(null)} /> : null}
     </>
+  );
+}
+
+/** "1 GU = [N] servings", saved on leaving the field once confirmed. */
+function Conversion({ category }: { category: CategoryRow }) {
+  const router = useRouter();
+  const [value, setValue] = useState(String(category.servingsPerGu));
+  const [next, setNext] = useState<number | null>(null);
+  const reset = () => setValue(String(category.servingsPerGu));
+  const ask = () => {
+    const n = round2(Number(value));
+    if (n >= 0.01 && n <= 100 && n !== category.servingsPerGu) setNext(n);
+    else reset();
+  };
+  return (
+    <span className="flex items-center gap-2 whitespace-nowrap">
+      1 GU =
+      <Input aria-label={`Servings in 1 GU of ${category.label}`} type="number" inputMode="decimal" step="0.01" min="0.01" max={100} className="w-20 text-center" value={value}
+        onChange={(e) => setValue(e.target.value)} onBlur={ask} onKeyDown={(e) => e.key === "Enter" && ask()} />
+      {Number(value) === 1 ? "serving" : "servings"}
+      <ConfirmDialog
+        open={next !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setNext(null);
+          reset();
+        }}
+        destructive={false}
+        title={`Change 1 GU of ${category.label} to ${servingsText(next ?? 0)}?`}
+        description="This changes the cooked grams and calories of every meal size that uses this category."
+        confirmLabel="Change conversion"
+        onConfirm={async () => {
+          const res = await updateCategoryFn({ data: { id: category.id, label: category.label, sortOrder: category.sortOrder, servingsPerGu: next! } });
+          if (!res.ok) throw new Error(errorText(new Error(res.code)));
+          await router.invalidate();
+        }}
+      />
+    </span>
   );
 }
 

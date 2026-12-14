@@ -58,7 +58,7 @@ export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 export const createPlanSchema = updatePlanSchema.omit({ id: true }).extend({ vegOnly: z.boolean(), copyFromPlanId: id.optional() });
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
 
-export const updateCategorySchema = z.object({ id, label: z.string().trim().min(1).max(64), sortOrder: z.number().int().min(0).max(1000) });
+export const updateCategorySchema = z.object({ id, label: z.string().trim().min(1).max(64), sortOrder: z.number().int().min(0).max(1000), servingsPerGu: z.number().min(0.01).max(100).optional() });
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 
 export const dishPlansSchema = z.object({ dishId: id, planKeys: z.array(planKey).max(20) });

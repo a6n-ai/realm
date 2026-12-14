@@ -457,6 +457,19 @@ test("categories list their plans, dishes and servings, and take a new label and
   expect(await audits("category.update")).toBe(1);
 });
 
+test("a category's conversion is stored in hundredths, audited, and only by its own organisation", async () => {
+  const lunch = async () => (await svc().categories()).find((c) => c.key === "lunch")!;
+  const { id, label, sortOrder, servingsPerGu } = await lunch();
+  const input = { id, label, sortOrder, servingsPerGu: 0.57 };
+  expect(await svc(await insertOrg()).updateCategory(input, owner)).toEqual({ ok: false, code: "not_found" });
+  expect((await lunch()).servingsPerGu).toBe(servingsPerGu);
+  expect(await svc().updateCategory(input, owner)).toEqual({ ok: true });
+  expect(await env.DB.prepare("SELECT tu_unit_size AS n FROM dish_categories WHERE id = ?").bind(id).first("n")).toBe(57);
+  expect(await audits("category.update")).toBe(1);
+  expect(await svc().updateCategory({ id, label, sortOrder }, owner)).toEqual({ ok: true });
+  expect((await lunch()).servingsPerGu).toBe(0.57);
+});
+
 const newPlan = { name: "High Protein", description: undefined, image: undefined, sizes: [{ key: "small", kcal: 1800, protein: 120 }, { key: "medium", kcal: 2200, protein: null }], vegOnly: false };
 const planId = (key: string) => idOf("plans", `key = '${key}'`);
 const dishesOn = (key: string) =>

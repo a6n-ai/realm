@@ -373,8 +373,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     },
 
     async updateCategory(input: UpdateCategoryInput, actor: Actor): Promise<CatalogResult> {
+      const unit = input.servingsPerGu === undefined ? null : Math.round(input.servingsPerGu * 100);
       const [upd] = await atomic(db, () => [
-        sql`UPDATE dish_categories SET label = ${input.label}, sort_order = ${input.sortOrder}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
+        sql`UPDATE dish_categories SET label = ${input.label}, sort_order = ${input.sortOrder}, tu_unit_size = coalesce(${unit}, tu_unit_size), updated_at = ${Date.now()}, updated_by = ${actor.userId}
           WHERE id = ${input.id} AND organization_id = ${org}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "category.update", input.id, input) },
       ]);
