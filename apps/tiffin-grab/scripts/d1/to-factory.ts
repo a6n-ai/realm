@@ -276,8 +276,7 @@ function convertTable(t: TableSrc): string {
         base = `c.decimal(${colName}, ${scale})`;
         break;
       case "doublePrecision":
-        base = `c.decimal(${colName}, 6)`;
-        note(`${key}: doublePrecision became a decimal string, callers expect a number`);
+        base = `c.real(${colName})`;
         break;
       case "jsonb":
       case "json":
