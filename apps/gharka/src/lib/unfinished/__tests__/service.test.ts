@@ -80,6 +80,20 @@ test("no draft while an order waits for staff, and a refused order keeps the dra
   expect(await count()).toBe(1);
 });
 
+test("search and filters narrow the list, and the phone is searched only with customer:read", async () => {
+  await drafts().save("cus_a", picks);
+  await drafts().saveGuest("guest@x.io", "Gina", picks);
+  const find = async (by: { q?: string; plan?: string; who?: "customer" | "visitor" }, may = ["customer:read"]) =>
+    (await drafts(NOW + 31 * MIN).list({ page: 1, ...by }, may)).rows.map((r) => r.customerName);
+  expect(await find({ q: "gin" })).toEqual(["Gina"]);
+  expect(await find({ who: "customer" })).toEqual(["cus_a"]);
+  expect(await find({ who: "visitor" })).toEqual(["Gina"]);
+  expect(await find({ plan: "gone" })).toEqual([]);
+  expect(await find({ q: "0501234567" })).toEqual(["cus_a"]);
+  expect(await find({ q: "0501234567" }, ["order:read"])).toEqual([]);
+  expect(await find({ q: "guest@x" }, ["order:read"])).toEqual([]);
+});
+
 test("the phone number needs customer:read", async () => {
   await drafts().save("cus_a", picks);
   const [row] = (await drafts(NOW + 31 * MIN).list({ page: 1 }, ["order:read"])).rows;

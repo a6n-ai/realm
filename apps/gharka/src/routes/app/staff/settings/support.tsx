@@ -2,6 +2,7 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
@@ -15,21 +16,35 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { ArrowLeftIcon, LifeBuoyIcon, ListTreeIcon, PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
+import { ListToolbar } from "../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../components/page/paging";
 import { errorText } from "../../../../lib/error-copy";
 import type { TicketCategory, TicketSubcategory } from "../../../../lib/tickets/categories";
 import { saveTicketCategoryFn, ticketCategoriesFn } from "../../../../lib/tickets/tickets.fns";
 
 // `category` set: that category's sub-categories are shown instead of the category list.
 export const Route = createFileRoute("/app/staff/settings/support")({
-  validateSearch: (s: Record<string, unknown>): { category?: string } => ({ category: typeof s.category === "string" ? s.category.slice(0, 40) : undefined }),
+  validateSearch: (s: Record<string, unknown>): { q?: string; page?: number; status?: string; category?: string } => ({ ...listSearch(s, "status"), category: typeof s.category === "string" ? s.category.slice(0, 40) : undefined }),
   loader: () => ticketCategoriesFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <div className="grid gap-3">
+      <ListToolbar placeholder="Search categories" />
+      <ListSkeleton />
+    </div>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
   },
   component: SupportSettingsPage,
 });
+
+const STATUS_FACETS = [{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "off", label: "Off" }] }];
+
+/** Both lists here search by name and filter by on or off, one page at a time. */
+function useList<T extends { name: string; active: boolean }>(rows: T[]) {
+  return usePaged(filterRows(rows, Route.useSearch(), (r) => [r.name], { status: (r, v) => r.active === (v === "active") }));
+}
 
 const status = (active: boolean) => (active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Off</Badge>);
 
@@ -61,23 +76,26 @@ function Categories({ categories, canUpdate, onOpen, onEdit }: { categories: Tic
       New category
     </Button>
   ) : null;
+  const paged = useList(categories);
   return (
     <section aria-label="Ticket categories" className="grid gap-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="max-w-prose text-sm text-muted-foreground">What customers and staff file a support ticket under. Switching one off hides it from forms; tickets that already use it keep it.</p>
         {add}
       </div>
+      <ListToolbar placeholder="Search categories" facets={STATUS_FACETS} />
       <Panel flush>
         <ResourceTable
           label="Ticket categories"
-          rows={categories}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(c) => c.key}
           rowLabel={(c) => c.name}
           menu={(c) => [
             { label: "Sub-categories", onSelect: () => onOpen(c.key) },
             { label: "Edit", onSelect: () => onEdit(c), hidden: !canUpdate },
           ]}
-          empty={<EmptyState icon={LifeBuoyIcon} title="No categories" description="Add what customers can ask for help with." action={add} />}
+          empty={categories.length ? "No category matches that search." : <EmptyState icon={LifeBuoyIcon} title="No categories" description="Add what customers can ask for help with." action={add} />}
           columns={[
             { header: "Name", kind: "name", cell: (c) => c.name },
             { header: "Sub-categories", secondary: true, cell: (c) => c.subcategories.filter((s) => s.active).length },
@@ -85,6 +103,7 @@ function Categories({ categories, canUpdate, onOpen, onEdit }: { categories: Tic
           ]}
         />
       </Panel>
+      <Pager page={paged.page} pages={paged.pages} />
     </section>
   );
 }
@@ -95,6 +114,7 @@ function Subcategories({ parent, canUpdate, onBack, onEdit }: { parent: TicketCa
       New sub-category
     </Button>
   ) : null;
+  const paged = useList(parent.subcategories);
   return (
     <section aria-label={`${parent.name} sub-categories`} className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -107,20 +127,23 @@ function Subcategories({ parent, canUpdate, onBack, onEdit }: { parent: TicketCa
         </div>
         {add}
       </div>
+      <ListToolbar placeholder="Search sub-categories" facets={STATUS_FACETS} />
       <Panel flush>
         <ResourceTable
           label={`${parent.name} sub-categories`}
-          rows={parent.subcategories}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(s) => s.key}
           rowLabel={(s) => s.name}
           menu={(s) => [{ label: "Edit", onSelect: () => onEdit(s), hidden: !canUpdate }]}
-          empty={<EmptyState icon={ListTreeIcon} title="No sub-categories" description="Tickets in this category are filed without one." action={add} />}
+          empty={parent.subcategories.length ? "No sub-category matches that search." : <EmptyState icon={ListTreeIcon} title="No sub-categories" description="Tickets in this category are filed without one." action={add} />}
           columns={[
             { header: "Name", kind: "name", cell: (s) => s.name },
             { header: "Status", cell: (s) => status(s.active) },
           ]}
         />
       </Panel>
+      <Pager page={paged.page} pages={paged.pages} />
     </section>
   );
 }

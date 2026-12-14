@@ -9,6 +9,8 @@ import { PrinterIcon, TruckIcon } from "lucide-react";
 import { DateNav } from "../../../../components/kitchen/date-nav";
 import { LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
+import { ListToolbar } from "../../../../components/page/list-toolbar";
+import { filterRows, listSearch } from "../../../../components/page/paging";
 import { StatCards } from "../../../../components/page/stat";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { routesDayFn } from "../../../../lib/dispatch/dispatch.fns";
@@ -17,10 +19,16 @@ import { kitchenSearch } from "../../../../lib/kitchen/schemas";
 import { fromIso } from "../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/dispatch/")({
-  validateSearch: kitchenSearch,
-  loaderDeps: ({ search }) => search,
+  validateSearch: (s: Record<string, unknown>) => ({ ...kitchenSearch.parse(s), ...listSearch(s, "area", "kind", "address") }),
+  // Only the day is loaded; search and filters work on it in the browser.
+  loaderDeps: ({ search }) => ({ date: search.date }),
   loader: ({ deps }) => routesDayFn({ data: deps }),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <div className="grid gap-2">
+      <ListToolbar placeholder="Search stops" />
+      <ListSkeleton />
+    </div>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
@@ -60,6 +68,24 @@ function RoutesPage() {
 
 function Routes() {
   const day = Route.useLoaderData()!;
+  const search = Route.useSearch();
+  // Stops keep their number on the full route, so a filtered sheet still matches the printed one.
+  const shown = day.routes
+    .map((r) => ({
+      ...r,
+      stops: filterRows(
+        r.stops.map((s, i) => ({ ...s, n: i + 1 })),
+        search,
+        (s) => [s.customerName, s.orderId, s.phone, s.address, s.planName],
+        {
+          area: () => r.key === search.area,
+          kind: (s, v) => Boolean(s.makeup) === (v === "makeup"),
+          // A stop with a hidden name hides its address too, which is not a missing one.
+          address: (s, v) => (v === "yes" ? Boolean(s.address) : !s.address && Boolean(s.customerName)),
+        },
+      ),
+    }))
+    .filter((r) => r.stops.length);
   return (
     <div className="grid grid-cols-1 gap-4 pb-8">
       <div className="grid gap-2 px-4">
@@ -76,8 +102,18 @@ function Routes() {
           ]}
         />
       </div>
-      {day.routes.length ? (
-        day.routes.map((r) => (
+      <div className="px-4 print:hidden">
+        <ListToolbar
+          placeholder="Search stops"
+          facets={[
+            { key: "area", label: "Area", options: day.routes.map((r) => ({ value: r.key, label: r.area })) },
+            { key: "kind", label: "Day", options: [{ value: "regular", label: "Regular" }, { value: "makeup", label: "Make-up" }] },
+            { key: "address", label: "Address", options: [{ value: "yes", label: "Has address" }, { value: "no", label: "No address" }] },
+          ]}
+        />
+      </div>
+      {shown.length ? (
+        shown.map((r) => (
           <section key={r.key} aria-label={r.area} className="grid grid-cols-1 gap-2 break-inside-avoid">
             <h3 className="px-4 text-sm font-medium">
               {r.area}
@@ -86,7 +122,7 @@ function Routes() {
             <Panel>
               <ResourceTable
                 label={`Stops in ${r.area}`}
-                rows={r.stops.map((s, i) => ({ ...s, n: i + 1 }))}
+                rows={r.stops}
                 rowKey={(s) => s.deliveryId}
                 empty="No stops."
                 columns={[
@@ -112,7 +148,7 @@ function Routes() {
         ))
       ) : (
         <Panel>
-          <EmptyState icon={TruckIcon} title="No deliveries on this day" />
+          <EmptyState icon={TruckIcon} title={day.routes.length ? "No stop matches that search" : "No deliveries on this day"} />
         </Panel>
       )}
     </div>

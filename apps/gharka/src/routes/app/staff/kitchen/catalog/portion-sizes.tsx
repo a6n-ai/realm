@@ -4,6 +4,7 @@ import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { Input } from "@foundry/ui/admin/input";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { confirmAction } from "@foundry/ui/admin/run-action";
@@ -12,14 +13,17 @@ import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { FormDialog } from "../../../../../components/page/form-dialog";
+import { ListToolbar } from "../../../../../components/page/list-toolbar";
+import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { ActionButton, StatusBadge } from "../../../../../components/page/row-actions";
 import { errorText } from "../../../../../lib/error-copy";
 import { createPortionSizeFn, deletePortionSizeFn, portionSizesFn, updatePortionSizeFn } from "../../../../../lib/portion-sizes/portion-sizes.fns";
 import type { PortionSize } from "../../../../../lib/portion-sizes/service";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/portion-sizes")({
+  validateSearch: (s: Record<string, unknown>) => listSearch(s, "status"),
   loader: () => portionSizesFn(),
-  pendingComponent: ListSkeleton,
+  pendingComponent: PortionSizesLoading,
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
@@ -27,12 +31,27 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/portion-sizes")
   component: PortionSizesPage,
 });
 
+function PortionSizesLoading() {
+  return (
+    <div className="grid gap-2">
+      <ListToolbar placeholder="Search portion sizes" />
+      <ListSkeleton />
+    </div>
+  );
+}
+
 function PortionSizesPage() {
   const data = Route.useLoaderData();
   const router = useRouter();
   const [editing, setEditing] = useState<PortionSize | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<PortionSize | null>(null);
+  const search = Route.useSearch();
+  const paged = usePaged(
+    filterRows(data?.sizes ?? [], search, (s) => [s.name, s.key], {
+      status: (s, v) => s.active === (v === "active"),
+    }),
+  );
   if (!data) return <DeniedState />;
 
   const remove = (id: string) => {
@@ -52,19 +71,23 @@ function PortionSizesPage() {
 
   return (
     <div className="grid gap-2 pb-8">
-      {data.canEdit ? (
-        <div className="flex justify-end px-4">
+      <ListToolbar
+        placeholder="Search portion sizes"
+        facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]}
+      >
+        {data.canEdit ? (
           <Button prefix={<PlusIcon />} onClick={() => setCreating(true)}>
             New size
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+      </ListToolbar>
       <Panel>
         <ResourceTable
           label="Portion sizes"
-          rows={data.sizes}
+          rows={paged.rows}
+          offset={paged.offset}
           rowKey={(s) => s.id}
-          empty="No portion sizes yet."
+          empty={data.sizes.length ? "No portion size matches that search." : "No portion sizes yet."}
           columns={[
             { header: "Name", kind: "name", cell: (s) => s.name },
             { header: "Key", secondary: true, cell: (s) => s.key },
@@ -86,6 +109,7 @@ function PortionSizesPage() {
           ]}
         />
       </Panel>
+      <Pager page={paged.page} pages={paged.pages} />
       {creating ? <SizeDialog size={null} nextOrder={Math.max(-1, ...data.sizes.map((s) => s.sortOrder)) + 1} onClose={() => setCreating(false)} /> : null}
       {editing ? <SizeDialog key={editing.id} size={editing} nextOrder={editing.sortOrder} onClose={() => setEditing(null)} /> : null}
       {deleting ? (

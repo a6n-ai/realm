@@ -8,6 +8,7 @@ import { createMealTimeService } from "../meal-times/service";
 import { pickLabel } from "../orders/meal-pick";
 import { createOrderService } from "../orders/service";
 import { pageAt } from "../paging";
+import { phoneNeedle } from "../customers/phone";
 
 export const UNFINISHED_PAGE = 25;
 // Someone this recent may still be checking out; anyone older than this has moved on.
@@ -54,15 +55,29 @@ export function createDraftService(db: CrmDb, org: string, now: () => number = D
           days = excluded.days, period_id = excluded.period_id, period_count = excluded.period_count, weekdays = excluded.weekdays, updated_at = excluded.updated_at, dismissed_at = NULL`);
     },
 
-    async list({ page }: { page: number }, may: readonly string[]): Promise<{ rows: UnfinishedRow[]; total: number; page: number; pages: number }> {
+    async list(
+      { page, q, plan, who }: { page: number; q?: string; plan?: string; who?: "customer" | "visitor" },
+      may: readonly string[],
+    ): Promise<{ rows: UnfinishedRow[]; total: number; page: number; pages: number; plans: { value: string; label: string }[] }> {
       const at = now();
-      const where = sql`d.organization_id = ${org} AND d.dismissed_at IS NULL AND d.updated_at < ${at - QUIET_MS} AND d.updated_at > ${at - KEPT_MS}`;
-      const [count] = await db.all<{ total: number }>(sql`SELECT count(*) AS total FROM checkout_drafts d WHERE ${where}`);
+      const kept = sql`d.organization_id = ${org} AND d.dismissed_at IS NULL AND d.updated_at < ${at - QUIET_MS} AND d.updated_at > ${at - KEPT_MS}`;
+      const from = sql`checkout_drafts d LEFT JOIN customers c ON c.id = d.customer_id LEFT JOIN plans p ON p.organization_id = d.organization_id AND p.key = d.plan`;
+      const like = q ? `%${phoneNeedle(q.toLowerCase())}%` : null;
+      // Contact details are searched only by someone who may see them, or a search would give them away.
+      const contact = may.includes("customer:read") ? sql`OR c.phone LIKE ${like} OR d.email LIKE ${like}` : sql``;
+      const where = sql`${kept}
+        ${like ? sql`AND (lower(coalesce(c.name, d.name, 'Visitor')) LIKE ${like} ${contact})` : sql``}
+        ${plan ? sql`AND d.plan = ${plan}` : sql``}
+        ${who ? (who === "customer" ? sql`AND d.customer_id IS NOT NULL` : sql`AND d.customer_id IS NULL`) : sql``}`;
+      const [[count], plans] = await Promise.all([
+        db.all<{ total: number }>(sql`SELECT count(*) AS total FROM ${from} WHERE ${where}`),
+        db.all<{ value: string; label: string }>(sql`SELECT DISTINCT d.plan AS value, coalesce(p.name, d.plan) AS label FROM ${from} WHERE ${kept} ORDER BY label`),
+      ]);
       const { offset, ...paged } = pageAt(count!.total, page, UNFINISHED_PAGE);
       const found = await db.all<Omit<UnfinishedRow, "picked" | "totalAed" | "period" | "set" | "count"> & { period: string | null; set: string | null; count: number | null; planName: string; sizeName: string | null }>(sql`
         SELECT d.id, d.customer_id AS customerId, coalesce(c.name, d.name, 'Visitor') AS customerName, ${may.includes("customer:read") ? sql`c.phone` : sql`NULL`} AS phone,
           ${may.includes("customer:read") ? sql`d.email` : sql`NULL`} AS email, d.plan, d.portion, d.meals, d.period_id AS period, d.weekdays AS "set", d.period_count AS count, d.updated_at AS updatedAt, coalesce(p.name, d.plan) AS planName, z.name AS sizeName
-        FROM checkout_drafts d LEFT JOIN customers c ON c.id = d.customer_id LEFT JOIN plans p ON p.organization_id = d.organization_id AND p.key = d.plan
+        FROM ${from}
         LEFT JOIN portion_sizes z ON z.organization_id = d.organization_id AND z.key = d.portion
         WHERE ${where} ORDER BY d.updated_at DESC, d.id LIMIT ${UNFINISHED_PAGE} OFFSET ${offset}`);
       const [prices, times, periods] = await Promise.all([
@@ -83,7 +98,7 @@ export function createDraftService(db: CrmDb, org: string, now: () => number = D
           totalAed: prices[i]!,
         };
       });
-      return { rows, total: count!.total, ...paged };
+      return { rows, total: count!.total, plans, ...paged };
     },
 
     async dismiss(id: string): Promise<boolean> {
