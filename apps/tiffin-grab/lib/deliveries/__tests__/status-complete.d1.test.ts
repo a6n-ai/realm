@@ -5,6 +5,7 @@ import { openD1 } from "@/db/d1/spike/harness";
 import { bindDbForTests } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { completeFinishedOrders, maybeComplete } from "../calendar/complete";
+import { cancelOrderDeliveries } from "../calendar/cancel";
 import { adminSetDeliveryStatus } from "../calendar/status";
 import { seedRows, testDeps } from "./calendar-fixture";
 
@@ -109,5 +110,18 @@ describe("maybeComplete", () => {
     const sweep = await completeFinishedOrders(h.db, testDeps(), AFTER);
     expect(sweep.completed).toBeGreaterThanOrEqual(0);
     expect(sweep.checked).toBeGreaterThan(0);
+  });
+});
+
+describe("cancelOrderDeliveries", () => {
+  it("cancels scheduled and paused rows, returns their stops, leaves held and delivered history alone, and is repeatable", async () => {
+    const { order, rows: [a, b, c] } = await seedRows(h.db, [{ date: "2030-01-07" }, { date: "2030-01-08", status: "paused" }, { date: "2030-01-09", status: "skipped" }]);
+    await h.db.update(s.deliveries).set({ routeSyncedAt: 4 }).where(eq(s.deliveries.id, a!.id));
+    const stops = await cancelOrderDeliveries(h.db, order.id);
+    expect(stops.toSorted((x, y) => x.publicId.localeCompare(y.publicId))).toEqual([{ publicId: a!.id, routeSyncedAt: 4 }, { publicId: b!.id, routeSyncedAt: null }].toSorted((x, y) => x.publicId.localeCompare(y.publicId)));
+    expect((await row(a!.id)).status).toBe("cancelled");
+    expect((await row(b!.id)).status).toBe("cancelled");
+    expect((await row(c!.id)).status).toBe("skipped");
+    expect(await cancelOrderDeliveries(h.db, order.id)).toEqual([]);
   });
 });

@@ -253,6 +253,13 @@ export class Calendar {
     this.ops.push(this.db.update(s.subscriptionPauses).set(patch).where(eq(s.subscriptionPauses.id, id)));
   }
 
+  /** Marks every scheduled/paused row (make-ups included) cancelled; terminal. Returns the stops OptimoRoute may still hold, for the caller to remove after the commit. */
+  cancelDeliveries(): { publicId: string; routeSyncedAt: number | null }[] {
+    const hit = [...this.deliveries.values()].filter((r) => r.status === "scheduled" || r.status === "paused");
+    for (const r of hit) this.update(r.id, { status: "cancelled" });
+    return hit.map((r) => ({ publicId: r.publicId, routeSyncedAt: r.routeSyncedAt }));
+  }
+
   /** Any other statement that must ride this commit, e.g. the customer notice about what this commit changes. */
   also(q: Op): void { this.ops.push(q); }
 
