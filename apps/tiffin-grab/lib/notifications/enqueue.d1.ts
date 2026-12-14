@@ -5,7 +5,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { appEvent } from "@/db/d1/schema/wallet";
 
-export type NoticeInput = { event: string; /** Either an account, or a literal address for someone with none (sign-in codes, invitations). */ recipientId?: string; recipientEmail?: string; title: string; body: string; /** Marketing mail rides the marketing stream and skips opt-outs. Default transactional. */ kind?: "marketing" | "transactional"; href?: string; data?: Record<string, unknown>; dedupeKey?: string };
+export type NoticeInput = { event: string; /** Either an account, or a literal address for someone with none (sign-in codes, invitations). */ recipientId?: string; recipientEmail?: string; title: string; body: string; /** Marketing mail rides the marketing stream and skips opt-outs. Default transactional. */ kind?: "marketing" | "transactional"; href?: string; data?: Record<string, unknown>; dedupeKey?: string; /** Email only: files fetched by url when Relay sends. */ attachments?: { filename: string; url: string; contentType: string }[] };
 type Stmt = { toSQL(): { sql: string; params: unknown[] } };
 
 export type StreamFor = (event: string) => "transactional" | "tracked" | Promise<"transactional" | "tracked">;
@@ -28,7 +28,7 @@ export async function noticeStatementsD1(
     : [];
   if (n.recipientId ? !user : !n.recipientEmail) return [];
   const now = o.now ?? Date.now();
-  const planned = planOutboxRows([{ event: n.event, ...(n.recipientId ? { recipientId: n.recipientId } : {}), ...(n.recipientEmail ? { recipientEmail: n.recipientEmail } : {}), title: n.title, body: n.body, kind: n.kind, href: n.href, data: n.data, dedupeKey: n.dedupeKey, channels: ["email"] } as unknown as EnqueueInput], {
+  const planned = planOutboxRows([{ event: n.event, ...(n.recipientId ? { recipientId: n.recipientId } : {}), ...(n.recipientEmail ? { recipientEmail: n.recipientEmail } : {}), title: n.title, body: n.body, kind: n.kind, href: n.href, data: n.data, dedupeKey: n.dedupeKey, attachments: n.attachments, channels: ["email"] } as unknown as EnqueueInput], {
     prefsByUser: new Map(),
     userById: new Map(user ? [[String(user.id), user as never]] : []),
     suppressions: [],
