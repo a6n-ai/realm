@@ -10,14 +10,14 @@ import type { SwapCategory, SwapPairRule } from "./swap-rules";
 
 type Item = MealSizeItemRow & { planId: string };
 
-async function mealSizeItems(db: Db, mealSizeId: string): Promise<Item[]> {
+export async function mealSizeItems(db: Db, mealSizeId: string): Promise<Item[]> {
   const rows = await db.select({ category: s.mealSizeItems.category, tuAmount: s.mealSizeItems.tuAmount, maxTuAmount: s.mealSizeItems.maxTuAmount, sortOrder: s.mealSizeItems.sortOrder, planId: s.mealSizeItems.planId })
     .from(s.mealSizeItems).where(eq(s.mealSizeItems.mealSizeId, mealSizeId)).orderBy(asc(s.mealSizeItems.sortOrder));
   return rows.map((r) => ({ ...r, tuAmount: Number(r.tuAmount), maxTuAmount: r.maxTuAmount == null ? null : Number(r.maxTuAmount) }));
 }
 
 /** Categories the size's plan sells, enabled, in menu order; each with its pick TU and per-row TU from the size's own composition. */
-async function swapCategories(db: Db, mealSizeId: string, items: Item[]): Promise<Map<string, SwapCategory>> {
+export async function swapCategories(db: Db, mealSizeId: string, items: Item[]): Promise<Map<string, SwapCategory>> {
   const [size] = await db.select({ planId: s.mealSizes.planId, custom: s.mealSizes.custom }).from(s.mealSizes).where(eq(s.mealSizes.id, mealSizeId)).limit(1);
   if (!size) return new Map();
   const cats = await db.select().from(s.dishCategories)
@@ -32,7 +32,7 @@ async function swapCategories(db: Db, mealSizeId: string, items: Item[]): Promis
 }
 
 /** Swap pair rules for a meal size, keyed "from>to": the most specific row wins (meal size, then plan, then every plan). */
-async function pairRules(db: Db, mealSizeId: string, items: Item[]): Promise<Map<string, SwapPairRule>> {
+export async function pairRules(db: Db, mealSizeId: string, items: Item[]): Promise<Map<string, SwapPairRule>> {
   const planIds = [...new Set(items.map((i) => i.planId))];
   if (!planIds.length) return new Map();
   const [pairs, cats, dishCats] = await Promise.all([
