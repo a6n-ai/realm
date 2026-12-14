@@ -32,7 +32,6 @@ const outside = () => ({
   tax: { provinceTaxes: async () => ({}), stripeTax: async () => null },
   defaultOwner: async () => null,
   organizationId: async () => (globalThis as { __org?: string }).__org ?? null,
-  quoteTrial: (async () => { throw new Error("no trials"); }) as never,
   notices: () => [],
   awards: async () => {},
   replaceOlderUnpaid: async () => {},
@@ -65,5 +64,21 @@ describe("createOrderD1 on the real D1 wiring", () => {
     } as never);
     const [o] = await h.db.select().from(s.orders).where(eq(s.orders.id, r.publicId));
     expect(o).toMatchObject({ status: "waitlisted", zoneId: null });
+  });
+
+  it("a trial is quoted from the trial settings in the database: two tiffins on the next two send days", async () => {
+    const [plan] = await h.db.select().from(s.plans).where(eq(s.plans.key, `p${k}`));
+    const [freq] = await h.db.select().from(s.deliveryFrequencies).where(eq(s.deliveryFrequencies.key, "5_day"));
+    const [trialSize] = await h.db.insert(s.mealSizes).values({ key: `t${k}`, name: "Trial", planId: plan!.id, tier: "medium", kcalMin: 1, kcalMax: 2, basePrice: "10.00", trial: true } as never).returning();
+    await h.db.insert(s.mealSizeItems).values({ mealSizeId: trialSize!.id, planId: plan!.id, name: "Roti", category: `lunch${k}`, tuAmount: "1.00" } as never);
+    await h.db.insert(s.trialSettings).values({ foodCategory: "tiffin", deliveryFrequencyId: freq!.id, maxDays: 3 } as never);
+    const r = await createOrderD1(h.db, createOrderDepsD1(h.db, outside()), {
+      planKey: `p${k}`,
+      selections: { mealSizeId: trialSize!.id, frequencyKey: "5_day", persons: 1, mealSlots: ["lunch"], includeSaturday: false, includeSunday: false, durationWeeks: 1, startDate: "2029-12-10", trialDays: 2 },
+      contact: { fullName: "Cy Ng", phone: "+14035559876", email: `c${k}@example.com`, addressLine: "2 Main St", city: "Calgary", postalCode: "T2T 2T2" },
+    } as never);
+    const [o] = await h.db.select().from(s.orders).where(eq(s.orders.id, r.publicId));
+    expect(o).toMatchObject({ status: "active", tiffinCount: 2 });
+    expect((await h.db.select().from(s.deliveries).where(eq(s.deliveries.orderId, o!.id))).map((d) => d.deliveryDate).sort()).toEqual(["2029-12-10", "2029-12-11"]);
   });
 });

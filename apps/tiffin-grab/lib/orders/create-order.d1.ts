@@ -36,7 +36,7 @@ import { parseCustomerContact } from "@/lib/services/contact";
 import { createAddressServiceD1, type AddressDeps } from "@/lib/services/addresses.d1";
 import { matchCustomerAccounts, provisionCustomerByPhone } from "@/lib/services/customers.d1";
 import { STAFF_ACCOUNT_MESSAGE } from "@/lib/services/customer-messages";
-import type { quoteTrial } from "@/lib/trial/quote";
+import type { QuoteTrialFn } from "@/lib/trial/quote-core";
 import { balance, coinBalanceAtLeast, coinSpendAssert, coinSpendSql, COIN_HOLD_TTL_MS, quoteCoinRedemption, reverseCoinRedemption } from "@/lib/wallet/wallet.d1";
 import { priceWithTaxUsing, type TaxDeps } from "@/lib/tax/checkout-taxes-core";
 import { coinQuote, type CoinConfig } from "./coin-quote";
@@ -66,7 +66,7 @@ export type CreateOrderDeps = {
   defaultOwner(actorId: string | null): Promise<string | null>;
   organizationId(): Promise<string | null>;
   /** Reads trial settings and the request's client, so it is wired per database. */
-  quoteTrial: typeof quoteTrial;
+  quoteTrial: QuoteTrialFn;
   cleanDraftPicks(raw: unknown, ctx: { planId: string; mealSizeId: string }, deliveries: ReturnType<typeof plannedMealDeliveries>): Promise<{ delivery: number; dishId: string; quantity: number }[] | null>;
   calendar: CalendarDeps;
   addresses: AddressDeps;

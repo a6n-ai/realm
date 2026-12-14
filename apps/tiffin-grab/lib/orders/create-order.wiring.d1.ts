@@ -5,10 +5,12 @@ import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { cleanDraftPicksWith } from "@/lib/menu/draft-picks-core";
 import { getAppSettingsD1, getDiscountPolicyD1, getPaymentConfigD1, loadCoinConfigD1 } from "@/lib/settings/settings.d1";
 import type { AddressDeps } from "@/lib/services/addresses.d1";
+import { quoteTrialWith } from "@/lib/trial/quote-core";
+import { getTrialSettingsD1 } from "@/lib/trial/trial-settings.d1";
 import type { CreateOrderDeps } from "./create-order.d1";
 
 /** What stays outside the database: the things that call another service, send mail, or read the request. */
-export type CreateOrderOutside = Pick<CreateOrderDeps, "production" | "tax" | "defaultOwner" | "organizationId" | "quoteTrial" | "notices" | "awards" | "replaceOlderUnpaid" | "recordPurchase" | "metaPurchase" | "log" | "now"> & {
+export type CreateOrderOutside = Pick<CreateOrderDeps, "production" | "tax" | "defaultOwner" | "organizationId" | "notices" | "awards" | "replaceOlderUnpaid" | "recordPurchase" | "metaPurchase" | "log" | "now"> & {
   /** Address to point; used for a circle zone and for saved-address coordinates. Null when it cannot. */
   geocode(address: string): Promise<{ lat: number; lng: number } | null>;
   audit?: AddressDeps["audit"];
@@ -40,6 +42,10 @@ export function createOrderDepsD1(db: Db, out: CreateOrderOutside): CreateOrderD
     coinConfig: (currency) => loadCoinConfigD1(db, currency),
     discountPolicy: () => getDiscountPolicyD1(db),
     cleanDraftPicks: (raw, ctx, planned) => cleanDraftPicksWith(raw, planned, async (date) => (await calendar.moveEnv({ planId: ctx.planId, mealSizeId: ctx.mealSizeId } as never)).listedDishes(date)),
+    quoteTrial: async (snapshot, selections, startBase) => {
+      const orgId = await out.organizationId();
+      return quoteTrialWith((foodCategory) => getTrialSettingsD1(db, orgId, foodCategory), snapshot, selections, startBase);
+    },
     calendar,
     addresses: {
       geocode,
