@@ -16,15 +16,13 @@ export function codeEvent(type?: OtpType): AccountEvent {
   return "sign_in_code";
 }
 
-// An address that is both a customer and staff takes the customer's kitchen: the code is for the public sign-in.
+// Only a customer linked to a real account counts: the account's email was proven by its code, while a customer row can be
+// typed by staff for any address. Staff accounts always get the built-in text, so a kitchen cannot reword their sign-in mail.
 async function kitchenFor(db: CrmDb, email: string): Promise<string | null> {
-  const e = email.toLowerCase();
-  const [c] = await db.all<{ org: string }>(sql`SELECT organization_id AS org FROM customers WHERE lower(email) = ${e} ORDER BY created_at LIMIT 1`);
-  if (c) return c.org;
-  const [m] = await db.all<{ org: string }>(
-    sql`SELECT m.organization_id AS org FROM members m JOIN users u ON u.id = m.user_id WHERE lower(u.email) = ${e} ORDER BY m.created_at DESC LIMIT 1`,
+  const [c] = await db.all<{ org: string }>(
+    sql`SELECT c.organization_id AS org FROM customers c JOIN users u ON u.id = c.user_id WHERE lower(u.email) = ${email.toLowerCase()} ORDER BY c.created_at LIMIT 1`,
   );
-  return m?.org ?? null;
+  return c?.org ?? null;
 }
 
 /** Never throws: a code or invite must go out even when the template read fails. */

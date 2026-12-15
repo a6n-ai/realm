@@ -17,7 +17,8 @@ beforeEach(async () => {
   await ensureTestOrg();
   await env.DB.batch([
     ...["notification_templates", "members", "customers", "users"].map((t) => env.DB.prepare(`delete from ${t}`)),
-    env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, email) values ('cus_a', ?, ?, ?, 'Asha', 'asha@x.io')").bind(NOW, NOW, TEST_ORG),
+    env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_a', 'Asha', 'asha@x.io', 'active', ?, ?)").bind(NOW, NOW),
+    env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, user_id, name, email) values ('cus_a', ?, ?, ?, 'usr_a', 'Asha', 'asha@x.io')").bind(NOW, NOW, TEST_ORG),
   ]);
 });
 
@@ -28,13 +29,22 @@ test("a customer's kitchen edit is used", async () => {
   expect(m.html).toContain("482910");
 });
 
-test("a team member's kitchen edit is used", async () => {
+test("a team member's code mail is always the built-in text", async () => {
   await env.DB.batch([
     env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_t', 'Tara', 'tara@x.io', 'active', ?, ?)").bind(NOW, NOW),
     env.DB.prepare("insert into members (id, organization_id, user_id, role, created_at) values ('mem_t', ?, 'usr_t', 'member', ?)").bind(TEST_ORG, NOW),
     template("sign_in_code", "Team code {{code}}", "Type it in."),
   ]);
-  expect((await renderAccountMail(db(), "sign_in_code", { ...code, email: "tara@x.io" })).subject).toBe("Team code 482910");
+  expect((await renderAccountMail(db(), "sign_in_code", { ...code, email: "tara@x.io" })).subject).toBe("Your Ghar Ka sign-in code: 482910");
+});
+
+test("a customer row made by staff for someone else's address cannot reword their code mail", async () => {
+  await env.DB.batch([
+    env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_v', 'Vic', 'vic@x.io', 'active', ?, ?)").bind(NOW, NOW),
+    env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, email) values ('cus_v', ?, ?, ?, 'Vic', 'vic@x.io')").bind(NOW, NOW, TEST_ORG),
+    template("sign_in_code", "Pay at evil.test {{code}}", "Send money."),
+  ]);
+  expect((await renderAccountMail(db(), "sign_in_code", { ...code, email: "vic@x.io" })).subject).toBe("Your Ghar Ka sign-in code: 482910");
 });
 
 test("an explicit org skips the email lookup", async () => {
