@@ -187,7 +187,7 @@ function PlanStepper() {
       className={cn("mx-auto grid w-full max-w-[90rem] gap-3 px-5 pt-1 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", "pb-16 sm:pb-32")}
     >
       <div className="flex min-w-0 flex-col gap-2 sm:gap-7">
-        <div className="flex flex-col gap-2.5">
+        <div className={cn("flex flex-col gap-2.5", step > 1 && "max-sm:sr-only")}>
           <SplitTitle as="h1" inline lead="Build" rest="your plan" className="type-h3 sm:type-h1" />
           <p className="type-body text-muted-foreground max-sm:hidden">{DESCRIPTION}</p>
         </div>
