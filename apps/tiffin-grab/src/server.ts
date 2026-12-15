@@ -10,7 +10,6 @@ import { trackRevalidation } from "./shims/revalidation";
 
 // What the Worker holds besides pages (see cloudflare/app-worker.js); the names are the classes wrangler.production.jsonc binds.
 export { CampaignWake, MealFillWake, OptimoPoller, RelayAudience, SiteRefreshWake } from "@/cloudflare/app-worker.js";
-export { DOQueueHandler } from "@/cloudflare/do-queue-stub.js";
 
 const orgs = cachedOrgs(loadOrgSnapshot, 60_000);
 // Bridged "use server" actions (vite/server-actions.ts) run under this, so a revalidating write refreshes the page.

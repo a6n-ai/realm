@@ -50,19 +50,16 @@
     "consumers": [{ "queue": "tiffin-outbox", "max_batch_size": 10, "max_batch_timeout": 0, "max_retries": 5, "dead_letter_queue": "tiffin-outbox-dlq" }]
   },
   "r2_buckets": [
-    // ENAM, next to the Worker (IAD) and the customers; an R2 location is fixed at create.
-    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "tiffin-grab-inc-cache-enam" },
     // User files; served via files.tiffingrab.ca behind a WAF HMAC rule. Inert until FILES_URL_SIGNING_SECRET is set.
     { "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" }, { "binding": "MAPS", "bucket_name": "a6n-maps" }
   ],
-  "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "tiffin-grab-tag-cache", "database_id": "e7e348b9-d61d-434d-9b58-bd4f306aefc5" }],
   "workflows": [
     { "name": "tiffin-campaign-wake", "binding": "CAMPAIGN_WAKE", "class_name": "CampaignWake" },
     { "name": "tiffin-site-refresh-wake", "binding": "SITE_REFRESH_WAKE", "class_name": "SiteRefreshWake" },
     { "name": "tiffin-meal-fill-wake", "binding": "MEAL_FILL_WAKE", "class_name": "MealFillWake" }
   ],
-  "durable_objects": { "bindings": [{ "name": "OPTIMO_POLLER", "class_name": "OptimoPoller" }, { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OptimoPoller"] }, { "tag": "v2", "new_sqlite_classes": ["DOQueueHandler"] }],
+  "durable_objects": { "bindings": [{ "name": "OPTIMO_POLLER", "class_name": "OptimoPoller" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OptimoPoller"] }, { "tag": "v2", "new_sqlite_classes": ["DOQueueHandler"] }, { "tag": "v3", "deleted_classes": ["DOQueueHandler"] }],
   "vars": {
     "NODE_ENV": "production",
     "LOG_LEVEL": "info",
