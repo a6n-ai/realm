@@ -1,8 +1,27 @@
-import { makePublicId } from "@foundry/database";
+import { columnResolver, conditionToSql, makePublicId } from "@foundry/database";
+import type { Condition } from "@foundry/commons/model/condition";
+import type { Page, PageRequest } from "@foundry/commons/util/pagination";
+import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { ValidationError } from "@foundry/commons";
-import { sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
+import * as s from "@/db/d1/schema";
+import type { appEvent } from "@/db/d1/schema/wallet";
+import { assertCustomerVisible } from "@/lib/tenant/customer-scope.d1";
+import type { Visible } from "@/lib/tenant/org-scope.d1";
 import { coinsUnderCap, earnCoins, earnsOrderCoins } from "@/lib/wallet/earn-coins";
+
+export type BusinessEvent = (typeof appEvent.enumValues)[number];
+export type WalletTxRow = {
+  publicId: string;
+  direction: "credit" | "debit";
+  coins: number;
+  eventType: BusinessEvent | null;
+  sourceType: string;
+  memo: string | null;
+  orderId: string | null;
+  createdAt: number;
+};
 
 // Every guard sits inside the write that depends on it (D1 has no interactive transactions, and statements run one at a time),
 // so a spend can never overdraw and a replay can never book twice. wallet_ledger's unique (source_type, source_id, event_type)
@@ -265,3 +284,130 @@ export async function awardOrderCoins(
 }
 
 export { coinsUnderCap };
+
+const unexpiredRowSql = (now: number) => sql`(${s.walletLedger.reservedUntil} is null or ${s.walletLedger.reservedUntil} > ${now})`;
+
+/** Active coin value for `currency` (rates are append-only). Throws when none is set. */
+export async function activeRate(db: Db, currency: string): Promise<number> {
+  const [row] = await db
+    .select({ v: s.coinRate.valuePerCoin })
+    .from(s.coinRate)
+    .where(eq(s.coinRate.currency, currency))
+    .orderBy(desc(s.coinRate.createdAt), sql`${s.coinRate}.rowid desc`)
+    .limit(1);
+  if (!row) throw new ValidationError(`No coin rate for ${currency}`);
+  return Number(row.v);
+}
+
+/** Dollar value of `coins` in `currency`, or null when no rate is set. */
+export async function moneyValue(db: Db, coins: number, currency: string): Promise<number | null> {
+  const [row] = await db
+    .select({ v: s.coinRate.valuePerCoin })
+    .from(s.coinRate)
+    .where(eq(s.coinRate.currency, currency))
+    .orderBy(desc(s.coinRate.createdAt), sql`${s.coinRate}.rowid desc`)
+    .limit(1);
+  return row ? Number((coins * Number(row.v)).toFixed(2)) : null;
+}
+
+/** Customer-owned lifetime earned & spent coins (lapsed holds excluded). */
+export async function earnSpendTotals(db: Db, userId: string, now = Date.now()): Promise<{ earned: number; spent: number }> {
+  const [row] = await db
+    .select({
+      earned: sql<number>`cast(coalesce(sum(case when ${s.walletLedger.direction} = 'credit' then ${s.walletLedger.coins} else 0 end), 0) as integer)`,
+      spent: sql<number>`cast(coalesce(sum(case when ${s.walletLedger.direction} = 'debit' then ${s.walletLedger.coins} else 0 end), 0) as integer)`,
+    })
+    .from(s.walletLedger)
+    .where(and(eq(s.walletLedger.userId, userId), unexpiredRowSql(now)));
+  return { earned: row?.earned ?? 0, spent: row?.spent ?? 0 };
+}
+
+/** Customer-owned coin ledger page (lapsed holds excluded), newest first. */
+export async function ledgerPage(
+  db: Db,
+  userId: string,
+  condition: Condition | undefined,
+  page: PageRequest,
+  now = Date.now(),
+): Promise<Page<WalletTxRow>> {
+  const facet = conditionToSql(
+    condition,
+    columnResolver(
+      {
+        direction: s.walletLedger.direction,
+        sourceType: s.walletLedger.sourceType,
+        eventType: s.walletLedger.eventType,
+        createdAt: s.walletLedger.createdAt,
+      },
+      "sqlite",
+    ),
+  );
+  const where = and(eq(s.walletLedger.userId, userId), unexpiredRowSql(now), facet);
+  const [items, [{ total }]] = await Promise.all([
+    db
+      .select({
+        publicId: s.walletLedger.id,
+        direction: s.walletLedger.direction,
+        coins: s.walletLedger.coins,
+        eventType: s.walletLedger.eventType,
+        sourceType: s.walletLedger.sourceType,
+        memo: s.walletLedger.memo,
+        orderId: s.walletLedger.orderId,
+        createdAt: s.walletLedger.createdAt,
+      })
+      .from(s.walletLedger)
+      .where(where)
+      .orderBy(desc(s.walletLedger.createdAt), sql`${s.walletLedger}.rowid desc`)
+      .limit(page.size)
+      .offset(pageOffset(page.page, page.size)),
+    db
+      .select({ total: sql<number>`cast(count(*) as integer)` })
+      .from(s.walletLedger)
+      .where(where),
+  ]);
+  return { items: items as WalletTxRow[], page: page.page, size: page.size, total };
+}
+
+/**
+ * Staff manual coin adjustment (positive or negative). Fails closed if the customer is outside `visible`.
+ * Cap (for credits) and balance (for debits) are enforced inside the INSERT statement alongside an explicit
+ * NOT EXISTS on `(source_type, source_id)` with `event_type IS NULL` so retries with the same `sourceId`
+ * are idempotent.
+ */
+export async function adjustCoins(
+  db: Db,
+  visible: Visible,
+  args: { userId: string; delta: number; memo: string; sourceId?: string; cap?: number | null },
+  actorId: string | null,
+  now = Date.now(),
+): Promise<{ id: string; balance: number }> {
+  await assertCustomerVisible(db, args.userId, visible);
+  if (!Number.isInteger(args.delta) || args.delta === 0) throw new ValidationError("Coin adjustment must be a non-zero whole number");
+  const memo = args.memo.trim();
+  if (!memo) throw new ValidationError("Add a memo for this adjustment");
+
+  const direction = args.delta > 0 ? "credit" : "debit";
+  const coins = Math.abs(args.delta);
+  const sourceId = args.sourceId ?? `adj:${crypto.randomUUID()}`;
+  const cap = args.cap ?? null;
+  const balSub = sql`(SELECT cast(coalesce(sum(CASE WHEN direction = 'credit' THEN coins ELSE -coins END), 0) AS integer) FROM wallet_ledger WHERE user_id = ${args.userId} AND (reserved_until IS NULL OR reserved_until > ${now}))`;
+
+  const inserted = await db.all<{ id: string }>(sql`
+    INSERT INTO wallet_ledger (id, created_at, created_by, user_id, direction, event_type, source_type, source_id, coins, memo)
+    SELECT ${newId()}, ${now}, ${actorId}, ${args.userId}, ${direction}, NULL, 'adjustment', ${sourceId}, ${coins}, ${memo}
+    WHERE NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'adjustment' AND source_id = ${sourceId} AND event_type IS NULL)
+      AND (
+        (${direction} = 'credit' AND (${cap} IS NULL OR (${balSub}) + ${coins} <= ${cap}))
+        OR (${direction} = 'debit' AND (${balSub}) >= ${coins})
+      )
+    RETURNING id`);
+
+  if (inserted[0]) return { id: inserted[0].id, balance: await balance(db, args.userId, now) };
+
+  const [dup] = await db.all<{ id: string }>(sql`
+    SELECT id FROM wallet_ledger WHERE source_type = 'adjustment' AND source_id = ${sourceId} AND event_type IS NULL LIMIT 1`);
+  if (dup) return { id: dup.id, balance: await balance(db, args.userId, now) };
+
+  if (args.delta < 0) throw new ValidationError("Insufficient coins");
+  throw new ValidationError("Wallet cap exceeded");
+}
