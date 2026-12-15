@@ -30,6 +30,19 @@ export type Week = {
   days: { date: string; day: WeekDay; delivery: boolean; items: MenuItemRow[] }[];
   missing: Missing[];
 };
+/** What the calendar shows of a dish on a day, and nothing more. */
+export type CalendarItem = { category: string; code: string; name: string; veg: boolean; isDefault: boolean };
+export type CalendarDay = { date: string; day: WeekDay; delivery: boolean; cycleDay: number; items: CalendarItem[] };
+/** A week with no status is a preview from the cycle: what fill would create, written nowhere. */
+export type CalendarWeek = { weekStart: string; status: "draft" | "released" | null; days: CalendarDay[] };
+export type Calendar = {
+  today: string;
+  cycleStart: string;
+  cycleDays: number;
+  todayCycleDay: number;
+  categories: { key: string; label: string }[];
+  weeks: CalendarWeek[];
+};
 export type CategoryDish = { id: string; code: string; name: string; veg: boolean; option: string; cycleDay: number; planKeys: string[] };
 /** Who and where, for the label: all null for someone without `kitchen:labels`. */
 type Customer = {
@@ -204,6 +217,81 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
           items: items.filter((i) => i.day === dayKey(date)).map(({ day: _day, planIds: _planIds, ...i }) => i),
         })),
         missing: row ? await missingMeals(start, items, rules) : [],
+      };
+    },
+
+    /**
+     * Consecutive weeks from `from` (this week by default) in one pass: the weeks' rows and all their items in one query each.
+     * A week that was never filled is built from the cycle the way fill does it, so staff see what Fill would create.
+     */
+    async calendar(from?: string, count = 4): Promise<Calendar> {
+      const [rules, { cycleStart, menuCycleDays }] = await Promise.all([rulesNow(), menuCycle(db, org)]);
+      const today = todayIn(rules);
+      const starts = Array.from({ length: count }, (_, i) => toIso(addDays(fromIso(from ?? mondayOf(today)), i * 7)));
+      const [first, last] = [starts[0]!, starts[count - 1]!];
+      const [weeks, categories, rows] = await Promise.all([
+        db.all<{ week_start: string; status: "draft" | "released" }>(
+          sql`SELECT week_start, status FROM menu_weeks WHERE organization_id = ${org} AND food_category = 'tiffin' AND week_start BETWEEN ${first} AND ${last}`,
+        ),
+        db.all<{ key: string; label: string }>(sql`SELECT key, label FROM dish_categories WHERE organization_id = ${org} ORDER BY sort_order`),
+        db.all<{ week_start: string; day_of_week: WeekDay; category: string; code: string; name: string; veg: number; is_default: number }>(
+          sql`SELECT w.week_start, mi.day_of_week, c.key AS category, d.code, d.name, d.veg, mi.is_default
+            FROM menu_items mi
+            JOIN menu_weeks w ON w.id = mi.menu_week_id AND w.organization_id = mi.organization_id
+            JOIN dish_categories c ON c.id = mi.category_id AND c.organization_id = mi.organization_id
+            JOIN dishes d ON d.id = mi.dish_id AND d.organization_id = mi.organization_id
+            WHERE mi.organization_id = ${org} AND w.food_category = 'tiffin' AND w.week_start BETWEEN ${first} AND ${last}
+            ORDER BY c.sort_order, mi.position, mi.rowid`,
+        ),
+      ]);
+      const status = new Map(weeks.map((w) => [w.week_start, w.status]));
+      const filled = new Map<string, CalendarItem[]>();
+      for (const r of rows) {
+        const key = `${r.week_start}/${r.day_of_week}`;
+        filled.set(key, [...(filled.get(key) ?? []), { category: r.category, code: r.code, name: r.name, veg: Boolean(r.veg), isDefault: Boolean(r.is_default) }]);
+      }
+
+      const open = starts.filter((s) => !status.has(s));
+      const previews = new Map<number, CalendarItem[]>();
+      const cycleDaysNeeded = new Set(open.flatMap(datesOf).filter((d) => isDeliveryDay(fromIso(d), rules)).map((d) => cycleDay(d, cycleStart, menuCycleDays)));
+      if (cycleDaysNeeded.size) {
+        const dishes = await db.all<{ cycle_day: number; category: string; option: string; code: string; name: string; veg: number }>(
+          sql`SELECT d.cycle_day, d.category, d.option, d.code, d.name, d.veg FROM dishes d
+            JOIN dish_categories c ON c.organization_id = d.organization_id AND c.key = d.category
+            WHERE d.organization_id = ${org} AND d.active = 1 AND d.cycle_day IN (${sql.join([...cycleDaysNeeded].map((n) => sql`${n}`), sql`, `)})`,
+        );
+        // The order and defaults of fill(): V options first, then by option and code; lunch and dinner default to the first non-vegetarian dish, the rest to V1.
+        const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+        for (const n of cycleDaysNeeded) {
+          const items: CalendarItem[] = [];
+          for (const c of categories) {
+            const mine = dishes.filter((d) => d.cycle_day === n && d.category === c.key);
+            const firstNonVeg = mine.filter((d) => !d.veg).sort((a, b) => cmp(a.option, b.option) || cmp(a.code, b.code))[0];
+            const asDefault = (d: (typeof mine)[number]) => (c.key === "lunch" || c.key === "dinner" ? d === firstNonVeg : d.option === "V1");
+            mine
+              .sort((a, b) => Number(!a.option.startsWith("V")) - Number(!b.option.startsWith("V")) || cmp(a.option, b.option) || cmp(a.code, b.code))
+              .forEach((d) => items.push({ category: c.key, code: d.code, name: d.name, veg: Boolean(d.veg), isDefault: asDefault(d) }));
+          }
+          previews.set(n, items);
+        }
+      }
+
+      return {
+        today,
+        cycleStart,
+        cycleDays: menuCycleDays,
+        todayCycleDay: cycleDay(today, cycleStart, menuCycleDays),
+        categories,
+        weeks: starts.map((weekStart) => ({
+          weekStart,
+          status: status.get(weekStart) ?? null,
+          days: datesOf(weekStart).map((date) => {
+            const delivery = isDeliveryDay(fromIso(date), rules);
+            const cycle = cycleDay(date, cycleStart, menuCycleDays);
+            const items = status.has(weekStart) ? (filled.get(`${weekStart}/${dayKey(date)}`) ?? []) : delivery ? (previews.get(cycle) ?? []) : [];
+            return { date, day: dayKey(date), delivery, cycleDay: cycle, items };
+          }),
+        })),
       };
     },
 

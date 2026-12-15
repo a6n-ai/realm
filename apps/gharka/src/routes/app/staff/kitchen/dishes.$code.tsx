@@ -60,7 +60,7 @@ function DishHeader({ title, heading, badge, actions }: { title: string; heading
   const crumbs: Crumb[] =
     from === "dishes"
       ? [{ label: "Catalog", to: "/app/staff/kitchen/catalog" }, { label: "Dishes & Categories", to: "/app/staff/kitchen/catalog/dishes" }, { label: title }]
-      : [{ label: "Kitchen", to: "/app/staff/kitchen" }, { label: "Weekly menus", to: "/app/staff/kitchen", search: date ? { date } : undefined }, { label: title }];
+      : [{ label: "Kitchen", to: "/app/staff/kitchen" }, { label: "Weekly menus", to: "/app/staff/kitchen", search: { view: "day", date } }, { label: title }];
   return <PageHeader title={title} crumbs={crumbs} heading={heading} badge={badge} actions={actions} />;
 }
 
@@ -83,7 +83,7 @@ function DishPage() {
         Back to dishes
       </ConsoleLink>
     ) : (
-      <ConsoleLink to="/app/staff/kitchen" search={{ date }} className={LINK}>
+      <ConsoleLink to="/app/staff/kitchen" search={{ view: "day", date }} className={LINK}>
         Back to weekly menus
       </ConsoleLink>
     );

@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { addItemSchema, categorySchema, dayListSchema, itemSchema, replaceItemSchema, weekSchema, weekStartSchema } from "./schemas";
+import { addItemSchema, calendarSchema, categorySchema, dayListSchema, itemSchema, replaceItemSchema, weekSchema, weekStartSchema } from "./schemas";
 import { createMenuService, withoutNames } from "./service";
 
 const svc = (organizationId: string) => createMenuService(depsFor(env).db, organizationId);
@@ -12,6 +12,12 @@ export const menuWeekFn = createServerFn({ method: "GET" })
   .validator(validate(weekSchema))
   .handler(({ data }) =>
     read("kitchen:read", async (actor) => ({ week: await svc(actor.organizationId).week(data.weekStart), canEdit: actor.permissions.includes("kitchen:update") })),
+  );
+
+export const menuCalendarFn = createServerFn({ method: "GET" })
+  .validator(validate(calendarSchema))
+  .handler(({ data }) =>
+    read("kitchen:read", async (actor) => ({ calendar: await svc(actor.organizationId).calendar(data.from, data.weeks), canEdit: actor.permissions.includes("kitchen:update") })),
   );
 
 export const menuDishesFn = createServerFn({ method: "GET" })

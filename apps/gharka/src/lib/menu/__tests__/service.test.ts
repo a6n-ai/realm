@@ -4,7 +4,7 @@ import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, orgStmt, TEST
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createSettingsService } from "../../settings/service";
-import { addItemSchema, dayListSchema, replaceItemSchema, weekSchema, weekStartSchema } from "../schemas";
+import { addItemSchema, calendarSchema, dayListSchema, replaceItemSchema, weekSchema, weekStartSchema } from "../schemas";
 import { createMenuService, type DayList, withoutNames } from "../service";
 
 // Monday 7 December 2026 in Dubai; Tuesday the 8th is day 1 of the cycle.
@@ -493,4 +493,91 @@ test("the customer menu shows nothing until the week is released, then only thei
   expect(all.length).toBeGreaterThan(0);
   await env.DB.prepare("UPDATE menu_weeks SET status = 'draft'").run();
   expect(await menu.releasedWeek("cus_nobody")).toBeNull();
+});
+
+const shape = (items: { category: string; code: string; name: string; veg: boolean; isDefault: boolean }[]) =>
+  items.map(({ category, code, name, veg, isDefault }) => ({ category, code, name, veg, isDefault }));
+const calendarDay = (cal: Awaited<ReturnType<ReturnType<typeof svc>["calendar"]>>, weekIndex: number, date: string) => cal.weeks[weekIndex]!.days.find((d) => d.date === date)!;
+
+test("the calendar covers several weeks in one go, with each date's cycle day and the weeks' status", async () => {
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  const cal = await svc().calendar(undefined, 3);
+  expect(cal).toMatchObject({ today: MONDAY, cycleStart: "2026-09-01", cycleDays: 14, todayCycleDay: 14 });
+  expect(cal.categories.map((c) => c.key)).toContain("lunch");
+  expect(cal.weeks.map((w) => [w.weekStart, w.status])).toEqual([
+    [MONDAY, "draft"],
+    ["2026-12-14", null],
+    ["2026-12-21", null],
+  ]);
+  expect(cal.weeks[0]!.days.map((d) => [d.date, d.cycleDay, d.delivery])).toEqual([
+    [MONDAY, 14, true],
+    [TUESDAY, 1, true],
+    ["2026-12-09", 2, true],
+    ["2026-12-10", 3, true],
+    ["2026-12-11", 4, true],
+    ["2026-12-12", 5, true],
+    ["2026-12-13", 6, false],
+  ]);
+  expect(cal.weeks[2]!.days[1]).toMatchObject({ date: "2026-12-22", cycleDay: 1 });
+  expect(cal.weeks[1]!.days[1]).toMatchObject({ date: "2026-12-15", cycleDay: 8, items: [] });
+  // The filled week is read from its rows, the unfilled one from the cycle: day 1 again on the 22nd.
+  expect(calendarDay(cal, 2, "2026-12-22").items.length).toBeGreaterThan(0);
+  expect(shape(calendarDay(cal, 2, "2026-12-22").items)).toEqual(shape(calendarDay(cal, 0, TUESDAY).items));
+  expect(await svc().calendar("2026-12-14", 1)).toMatchObject({ weeks: [{ weekStart: "2026-12-14", status: null }] });
+  expect(await count("menu_weeks")).toBe(1);
+});
+
+test("the preview from the cycle is exactly what fill creates, and not for days without delivery", async () => {
+  await seedDayOne();
+  await seedDish("D01-SU-V1", 6, "lunch", "V1", true);
+  const before = await svc().calendar(MONDAY, 1);
+  expect(before.weeks[0]!.status).toBeNull();
+  const previewed = before.weeks[0]!.days.map((d) => shape(d.items));
+  expect(previewed[1]!.length).toBe(11);
+  // Day 6 falls on the Sunday, which has no delivery.
+  expect(previewed[6]).toEqual([]);
+
+  await svc().fill(MONDAY, owner);
+  const filled = (await svc().calendar(MONDAY, 1)).weeks[0]!;
+  expect(filled.status).toBe("draft");
+  expect(filled.days.map((d) => shape(d.items))).toEqual(previewed);
+  expect((await svc().week(MONDAY)).days.map((d) => shape(d.items))).toEqual(previewed);
+});
+
+test("the preview skips switched-off dishes and follows the cycle length", async () => {
+  await seedDish("D07-LN-V1", 7, "lunch", "V1", true);
+  await seedDish("D07-LN-V2", 7, "lunch", "V2", true);
+  await run("update dishes set active = 0 where code = 'D07-LN-V2'");
+  await run("update kitchen_settings set data = json_set(data, '$.menuCycleDays', 7)");
+  const cal = await svc().calendar(MONDAY, 1);
+  expect(calendarDay(cal, 0, MONDAY)).toMatchObject({ cycleDay: 7 });
+  expect(calendarDay(cal, 0, MONDAY).items.map((i) => i.code)).toEqual(["D07-LN-V1"]);
+  expect(cal).toMatchObject({ cycleDays: 7, todayCycleDay: 7 });
+});
+
+test("cycle days before the start date count backwards", async () => {
+  await run("update kitchen_settings set data = json_set(data, '$.cycleStart', '2026-12-10')");
+  const cal = await svc().calendar(MONDAY, 1);
+  expect(cal.cycleStart).toBe("2026-12-10");
+  expect(cal.weeks[0]!.days.map((d) => d.cycleDay)).toEqual([12, 13, 14, 1, 2, 3, 4]);
+  expect(cal.todayCycleDay).toBe(12);
+});
+
+test("the calendar, previews included, never writes", async () => {
+  await seedDayOne();
+  const tables = ["menu_weeks", "menu_items", "audit_log"];
+  const counts = () => Promise.all(tables.map((t) => count(t)));
+  const before = await counts();
+  const cal = await svc().calendar(MONDAY, 12);
+  expect(cal.weeks).toHaveLength(12);
+  expect(await counts()).toEqual(before);
+});
+
+test("the calendar asks for 1 to 12 weeks starting on a Monday", () => {
+  expect(calendarSchema.parse(undefined)).toEqual({ weeks: 4 });
+  expect(calendarSchema.parse({ from: MONDAY, weeks: 12 })).toEqual({ from: MONDAY, weeks: 12 });
+  expect(() => calendarSchema.parse({ weeks: 13 })).toThrow();
+  expect(() => calendarSchema.parse({ weeks: 0 })).toThrow();
+  expect(() => calendarSchema.parse({ from: TUESDAY })).toThrow();
 });

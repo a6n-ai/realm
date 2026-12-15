@@ -192,7 +192,7 @@ function DayListPage() {
             {list.released ? null : (
               <p role="status" className="text-sm text-warn">
                 This week is not released, so no dishes are listed.{" "}
-                <ConsoleLink to="/app/staff/kitchen" search={{ date: list.date }} className={LINK}>
+                <ConsoleLink to="/app/staff/kitchen" search={{ view: "day", date: list.date }} className={LINK}>
                   Open the week
                 </ConsoleLink>
               </p>

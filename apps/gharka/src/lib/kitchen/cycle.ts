@@ -11,3 +11,9 @@ export function cycleDay(dateIso: string, startIso: string = DEFAULT_CYCLE_START
   // Dates before the start still land on the right day, counting backwards.
   return (((days % length) + length) % length) + 1;
 }
+
+/** The next `count` dates, from `fromIso` on, that serve a given cycle day. */
+export function cycleDates(day: number, fromIso: string, startIso: string = DEFAULT_CYCLE_START, length: number = CYCLE_DAYS, count = 3): string[] {
+  const first = (day - cycleDay(fromIso, startIso, length) + length) % length;
+  return Array.from({ length: count }, (_, i) => new Date(utc(fromIso) + (first + i * length) * DAY_MS).toISOString().slice(0, 10));
+}

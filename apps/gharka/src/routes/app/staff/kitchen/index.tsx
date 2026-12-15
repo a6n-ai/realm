@@ -7,29 +7,34 @@ import { ConsoleLink } from "@foundry/ui/admin/router";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
-import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ChefHatIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { AddDishDialog, MENU_ERRORS } from "../../../../components/kitchen/add-dish-dialog";
 import { DateNav } from "../../../../components/kitchen/date-nav";
 import { VegMark } from "../../../../components/kitchen/format";
+import { MenuCalendar, ViewSwitch } from "../../../../components/kitchen/menu-calendar";
+import { Gaps, ReleaseWeekDialog, useWeekActions } from "../../../../components/kitchen/week-actions";
 import { TAB_LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
 import { Panel } from "@foundry/ui/admin/panel";
 import { errorText } from "../../../../lib/error-copy";
 import { kitchenSettingsFn } from "../../../../lib/meal-times/meal-times.fns";
-import { kitchenSearch } from "../../../../lib/kitchen/schemas";
-import { fillWeekFn, menuWeekFn, releaseWeekFn, removeMenuItemFn, setDefaultMenuItemFn } from "../../../../lib/menu/menu.fns";
-import type { MenuItemRow, Missing, Week } from "../../../../lib/menu/service";
+import { menuSearch } from "../../../../lib/kitchen/schemas";
+import { menuCalendarFn, menuWeekFn, removeMenuItemFn, setDefaultMenuItemFn } from "../../../../lib/menu/menu.fns";
+import type { MenuItemRow, Week } from "../../../../lib/menu/service";
 import { formatDay, fromIso, mondayOf } from "../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/kitchen/")({
-  validateSearch: kitchenSearch,
-  loaderDeps: ({ search }) => ({ weekStart: search.date && mondayOf(search.date) }),
+  validateSearch: menuSearch,
+  loaderDeps: ({ search }) => ({ view: search.view ?? "calendar", weekStart: search.date && mondayOf(search.date), weeks: search.weeks }),
   loader: async ({ deps }) => {
-    const [menu, kitchen] = await Promise.all([menuWeekFn({ data: deps }), kitchenSettingsFn()]);
-    return menu && kitchen && { ...menu, cycleDays: kitchen.settings.menuCycleDays };
+    if (deps.view === "calendar") {
+      const menu = await menuCalendarFn({ data: { from: deps.weekStart, weeks: deps.weeks } });
+      return menu && { view: "calendar" as const, ...menu };
+    }
+    const [menu, kitchen] = await Promise.all([menuWeekFn({ data: { weekStart: deps.weekStart } }), kitchenSettingsFn()]);
+    return menu && kitchen && { view: "day" as const, ...menu, cycleDays: kitchen.settings.menuCycleDays };
   },
   pendingComponent: () => <ListSkeleton />,
   errorComponent: ({ error }) => {
@@ -47,14 +52,14 @@ function WeekPage() {
   const data = Route.useLoaderData();
   const { date } = Route.useSearch();
   if (!data) return <DeniedState />;
+  if (data.view === "calendar") return <MenuCalendar key={data.calendar.weeks[0]!.weekStart + data.calendar.weeks.length} calendar={data.calendar} canEdit={data.canEdit} date={date} />;
   // Keyed by week, so a refusal or an open dialog never carries over to another one.
   return <WeekView key={data.week.weekStart} week={data.week} canEdit={data.canEdit} cycleDays={data.cycleDays} date={date} />;
 }
 
 function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boolean; cycleDays: number; date?: string }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const { error, pending, fill, release } = useWeekActions();
   const [adding, setAdding] = useState(false);
   const [replacing, setReplacing] = useState<MenuItemRow | null>(null);
   const [releasing, setReleasing] = useState(false);
@@ -62,30 +67,17 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
   const selected = date ?? week.today;
   const shown = week.days.find((d) => d.date === selected) ?? week.days[0];
 
-  // Fill and release keep their refusal on the page, beside the list of what is missing.
-  async function act(action: () => Promise<{ ok: true } | { ok: false; code: string }>, success: string) {
-    setError(null);
-    setPending(true);
-    try {
-      const res = await action();
-      if (res.ok) toast.success(success);
-      else setError(MENU_ERRORS[res.code] ?? errorText(new Error(res.code)));
-      await router.invalidate();
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setPending(false);
-    }
-  }
   const itemAction = (action: () => Promise<unknown>, success: string) => void runAction(action, success, () => router.invalidate(), errorText);
-  const data = { weekStart: week.weekStart };
   const noDishes = week.categories.length === 0;
   const remove = (id: string) => () => removeMenuItemFn({ data: { id } });
 
   return (
     <div className="grid grid-cols-1 gap-4 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4">
-        <DateNav to={TO} date={shown.date} step={7} noun="week" currentLabel="This week" />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <DateNav to={TO} date={shown.date} step={7} noun="week" currentLabel="This week" keep={{ view: "day" }} />
+          <ViewSwitch view="day" date={shown.date} />
+        </div>
         <div className="flex items-center gap-2">
           <Badge variant={week.status === "released" ? "secondary" : "outline"}>{week.status === "released" ? "Released" : week.status === "draft" ? "Draft" : "Not filled"}</Badge>
           {canEdit && week.status === "draft" ? (
@@ -114,7 +106,7 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
             description={noDishes ? "Import the workbook or add dishes in the catalog first." : `Fill it from the ${cycleDays}-day cycle, then change dishes and release it.`}
             action={
               canEdit && !noDishes ? (
-                <Button disabled={pending} onClick={() => void act(() => fillWeekFn({ data }), "Week filled")}>
+                <Button disabled={pending} onClick={() => void fill(week.weekStart)}>
                   Fill week
                 </Button>
               ) : undefined
@@ -125,7 +117,7 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
         <>
           <nav aria-label="Day" className="flex gap-1 overflow-x-auto px-4">
             {week.days.map((d) => (
-              <ConsoleLink key={d.date} to={TO} search={{ date: d.date }} data-active={d.date === shown.date} aria-current={d.date === shown.date ? "page" : undefined} className={TAB_LINK}>
+              <ConsoleLink key={d.date} to={TO} search={{ view: "day", date: d.date }} data-active={d.date === shown.date} aria-current={d.date === shown.date ? "page" : undefined} className={TAB_LINK}>
                 {tabDay.format(fromIso(d.date))}
               </ConsoleLink>
             ))}
@@ -205,16 +197,8 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
         </>
       )}
       {releasing ? (
-        <ConfirmDialog
-          open
-          onOpenChange={setReleasing}
-          title="Release this week?"
-          description="A released week cannot be taken back to draft. The kitchen cooks from it."
-          confirmLabel="Release week"
-          destructive={false}
-          // `act` keeps a refusal on the page, beside the list of what is missing.
-          onConfirm={() => act(() => releaseWeekFn({ data }), "Week released")}
-        />
+        // The refusal stays on the page, beside the list of what is missing.
+        <ReleaseWeekDialog onOpenChange={setReleasing} onConfirm={() => release(week.weekStart)} />
       ) : null}
       {removing ? (
         <ConfirmDialog
@@ -227,26 +211,5 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
         />
       ) : null}
     </div>
-  );
-}
-
-/** One line per date and meal, naming the plans left without a dish. */
-function Gaps({ missing, released }: { missing: Missing[]; released: boolean }) {
-  const lines = new Map<string, string[]>();
-  for (const m of missing) {
-    const key = `${day(m.date)}, ${m.categoryLabel}`;
-    lines.set(key, [...(lines.get(key) ?? []), m.planName]);
-  }
-  return (
-    <section aria-label="Meals without a dish" className="mx-4 grid gap-2 rounded-xl border bg-card p-4 text-sm">
-      <p className="font-medium text-warn">{released ? "These meals have no dish, so orders on them are not served." : "This week cannot be released: these meals have no dish."}</p>
-      <ul className="grid gap-1">
-        {[...lines].map(([where, plans]) => (
-          <li key={where}>
-            {where}: no dish for {plans.join(", ")}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
