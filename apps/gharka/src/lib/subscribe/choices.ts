@@ -123,7 +123,8 @@ export function withDefaults(c: ChoiceSearch, offer: Offer): ChoiceSearch {
     const first = firstDeliveryFrom(start < earliest ? earliest : start, rules);
     out.start = toIso(first);
     const end = parseIso(c.end);
-    if (end && end >= first) out.end = c.end;
+    // A last day that cannot be priced (too few days, too many, or fewer after a change of days) is dropped, so the customer picks it again.
+    if (end && resolvePick(offer.periods, { ...period, start: out.start, end: c.end }, offer.rules)) out.end = c.end;
   }
 
   return out;

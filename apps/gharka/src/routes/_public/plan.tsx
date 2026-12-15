@@ -1,6 +1,6 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { createFileRoute, getRouteApi, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS } from "../../components/home/content";
@@ -73,6 +73,7 @@ function PlanStepper() {
   const { offer, initial, siteKey } = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const router = useRouter();
   const c = withDefaults(search, offer);
   const sold = resolvePick(offer.periods, c, offer.rules);
   // Custom dates still being picked: the account steps wait for them.
@@ -83,6 +84,16 @@ function PlanStepper() {
   const [swapped] = useState(() => changedPicks(parseChoices(search), offer));
   const size = sizeFor(offer.sizes, c);
   const quote = useQuote(sold ? size?.id : undefined, c, c.meals, initial);
+  // The server cannot price what the form offered: the offer is out of date (a size taken off sale, a first day that has closed). Load it again once, so the form moves to what is on sale.
+  const [stale, setStale] = useState(false);
+  const asked = useRef("");
+  const key = quoteKey(size?.id, c, c.meals);
+  useEffect(() => {
+    if (quote !== null || !sold || asked.current === key) return;
+    asked.current = key;
+    setStale(true);
+    void router.invalidate();
+  }, [quote, sold, key, router]);
   // Only where an order can be placed: the review step, with cash on delivery on.
   const coinSubtotal = step === 6 && account.me?.state === "ok" && quote ? quote.totalAed : null;
   const coins = useUsableCoins(coinSubtotal === null ? null : String(coinSubtotal), () => myUsableCoinsFn({ data: { subtotalAed: coinSubtotal! } }));
@@ -149,7 +160,7 @@ function PlanStepper() {
   const choosing = step <= 3;
   const back = () => (step > 1 ? go(choosing ? step - 1 : 3) : void navigate({ to: "/" }));
   const next = (extra: string) => (
-    <Button size="lg" className={cn("h-12 rounded-full", extra)} disabled={step === 3 && !sold} onClick={() => go(step === 3 ? 4 : step + 1)}>
+    <Button size="lg" className={cn("h-12 rounded-full", extra)} disabled={(step === 3 && !sold) || quote === null} onClick={() => go(step === 3 ? 4 : step + 1)}>
       {step === 3 && hint ? hint : "Continue"}
     </Button>
   );
@@ -164,9 +175,9 @@ function PlanStepper() {
           <SplitTitle as="h1" inline lead="Build" rest="your plan" />
           <p className="type-body text-muted-foreground max-sm:hidden">{DESCRIPTION}</p>
         </div>
-        {swapped && (
+        {(swapped || stale) && (
           <p role="status" className="type-body-s text-muted-foreground">
-            Some choices in this link are not available now. Please check your choices.
+            {swapped ? "Some choices in this link are not available now. Please check your choices." : "Some choices are not sold now. We changed them. Please check your choices."}
           </p>
         )}
         <StepProgress step={step} names={STEP_NAMES} />
@@ -233,7 +244,7 @@ function PlanStepper() {
                 savePct={(p: OrderPeriod) => (p.id === c.period && quote ? quote.discountPct : cardPrices[p.id]?.savePct)}
               />
               <Section title={custom ? "Choose your first and last day" : "Choose your start date"}>
-                <StartDate value={c.start} end={c.end} range={custom} days={days} rules={rules} earliest={earliest} onPick={(start, end) => pick({ start, end })} />
+                <StartDate value={c.start} end={c.end} range={custom} days={days} rules={rules} earliest={earliest} fits={(from, to) => Boolean(resolvePick(offer.periods, { ...c, start: from, end: to }, offer.rules))} onPick={(start, end) => pick({ start, end })} />
                 <p className="type-body-s text-muted-foreground">
                   We deliver {deliveryDaysLabel(rules)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the day before your first delivery.
                 </p>

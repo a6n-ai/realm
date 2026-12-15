@@ -11,8 +11,9 @@ const addMonths = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), 
 const RING = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 const ARROW = `flex size-9 items-center justify-center rounded-full border border-border bg-card transition-colors hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-40 ${RING}`;
 
-/** `[first, last]` after a tap on custom dates: the first day, then the last; a third tap, or one before the first day, starts again. */
-export const nextRange = (start: string | undefined, end: string | undefined, day: string): [string, string | undefined] => (start && !end && day >= start ? [start, day] : [day, undefined]);
+/** `[first, last]` after a tap on custom dates: the first day, then the last; a third tap, a day before the first day, or a last day `fits` refuses (too few or too many days) starts again. */
+export const nextRange = (start: string | undefined, end: string | undefined, day: string, fits: (end: string) => boolean = () => true): [string, string | undefined] =>
+  start && !end && day >= start && fits(day) ? [start, day] : [day, undefined];
 
 function End({ label, date, className }: { label: string; date: Date | null; className?: string }) {
   return (
@@ -35,14 +36,14 @@ function Quick({ on, onClick, children }: { on: boolean; onClick: () => void; ch
  * First and last meal, two quick starts and a month where every delivery day is filled and the first is ringed.
  * `range` is for custom dates: the customer taps both ends, so either may still be missing.
  */
-export function StartDate({ value, end, range = false, days, rules, earliest, onPick }: { value?: string; end?: string; range?: boolean; days: number; rules: BusinessRules; earliest: Date; onPick: (start: string, end?: string) => void }) {
+export function StartDate({ value, end, range = false, days, rules, earliest, fits, onPick }: { value?: string; end?: string; range?: boolean; days: number; rules: BusinessRules; earliest: Date; fits?: (start: string, end: string) => boolean; onPick: (start: string, end?: string) => void }) {
   const start = value ? fromIso(value) : null;
   const last = !start ? null : range ? (end ? lastDelivery(start, days, rules) : null) : lastDelivery(start, days, rules);
   const [view, setView] = useState(() => monthStart(start ?? earliest));
   const pick = (d: Date, restart = false) => {
     setView(monthStart(d));
     if (!range) return onPick(toIso(d));
-    const [from, to]: [string, string | undefined] = restart ? [toIso(d), undefined] : nextRange(value, end, toIso(d));
+    const [from, to]: [string, string | undefined] = restart ? [toIso(d), undefined] : nextRange(value, end, toIso(d), (to) => fits?.(value!, to) ?? true);
     onPick(from, to);
   };
   const monday = nextMondayStart(earliest, rules);

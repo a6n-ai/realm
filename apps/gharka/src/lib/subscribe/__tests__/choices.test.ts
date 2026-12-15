@@ -207,6 +207,16 @@ describe("custom period", () => {
     expect(missingStep({ ...range, end: "2026-12-18" }, withCustom)).toBe(3);
   });
 
+  test("a last day that cannot be priced is dropped: too few days, too many, or fewer after a change of days", () => {
+    expect(withDefaults({ ...range, end: "2026-12-18" }, withCustom).end).toBeUndefined();
+    expect(withDefaults({ ...range, end: "2028-06-30" }, withCustom).end).toBeUndefined();
+    // Mon 14 to Sat 19 is 6 days on Mon-Sat, 5 on Mon-Fri.
+    const six = { ...range, set: "mon,tue,wed,thu,fri,sat", end: "2026-12-19" };
+    expect(withDefaults(six, withCustom).end).toBe("2026-12-19");
+    expect(withDefaults({ ...six, set: "mon,tue,wed,thu,fri" }, withCustom).end).toBeUndefined();
+    expect(changedPicks({ ...range, end: "2026-12-18" }, withCustom)).toBe(true);
+  });
+
   test("a start that has passed falls back to the first period", () => {
     const old = { ...range, start: "2026-12-01", end: "2026-12-20" };
     const c = withDefaults(old, withCustom);

@@ -54,6 +54,9 @@ test("the first tap is the first day, the next one the last, and a third starts 
   expect(nextRange("2026-12-14", "2026-12-21", "2026-12-28")).toEqual(["2026-12-28", undefined]);
   // A tap before the first day moves the first day.
   expect(nextRange("2026-12-14", undefined, "2026-12-10")).toEqual(["2026-12-10", undefined]);
+  // A last day that cannot be priced starts the range again from that day.
+  expect(nextRange("2026-12-14", undefined, "2026-12-16", () => false)).toEqual(["2026-12-16", undefined]);
+  expect(nextRange("2026-12-14", undefined, "2026-12-21", (end) => end === "2026-12-21")).toEqual(["2026-12-14", "2026-12-21"]);
 });
 
 test("custom dates fill the delivery days from the first to the last, with one quick pick", () => {
