@@ -16,16 +16,21 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { ArrowLeftIcon, LifeBuoyIcon, ListTreeIcon, PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
+import { SupportHoursForm } from "../../../../components/settings/support-hours-form";
 import { ListToolbar } from "../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../components/page/paging";
 import { errorText } from "../../../../lib/error-copy";
 import type { TicketCategory, TicketSubcategory } from "../../../../lib/tickets/categories";
+import { supportHoursFn } from "../../../../lib/settings/settings.fns";
 import { saveTicketCategoryFn, ticketCategoriesFn } from "../../../../lib/tickets/tickets.fns";
 
 // `category` set: that category's sub-categories are shown instead of the category list.
 export const Route = createFileRoute("/app/staff/settings/support")({
   validateSearch: (s: Record<string, unknown>): { q?: string; page?: number; status?: string; category?: string } => ({ ...listSearch(s, "status"), category: typeof s.category === "string" ? s.category.slice(0, 40) : undefined }),
-  loader: () => ticketCategoriesFn(),
+  loader: async () => {
+    const [tickets, hours] = await Promise.all([ticketCategoriesFn(), supportHoursFn()]);
+    return tickets && hours ? { ...tickets, hours } : null;
+  },
   pendingComponent: () => (
     <div className="grid gap-3">
       <ListToolbar placeholder="Search categories" />
@@ -63,7 +68,10 @@ function SupportSettingsPage() {
       {parent ? (
         <Subcategories parent={parent} canUpdate={data.canUpdate} onBack={() => void navigate({ search: {} })} onEdit={(item) => setEditing({ parentKey: parent.key, item })} />
       ) : (
-        <Categories categories={data.categories} canUpdate={data.canUpdate} onOpen={(key) => void navigate({ search: { category: key } })} onEdit={(item) => setEditing({ item })} />
+        <div className="grid gap-6">
+          <Categories categories={data.categories} canUpdate={data.canUpdate} onOpen={(key) => void navigate({ search: { category: key } })} onEdit={(item) => setEditing({ item })} />
+          <SupportHoursForm hours={data.hours.hours} timeZone={data.hours.timeZone} canUpdate={data.hours.canUpdate} />
+        </div>
       )}
       {editing ? <CategoryDialog editing={editing} onClose={() => setEditing(null)} /> : null}
     </>
