@@ -9,13 +9,14 @@ beforeAll(async () => { h = await openD1(); });
 afterAll(async () => { await h.close(); });
 
 let seq = 0;
+let phoneSeq = 0;
 const tag = () => `${Date.now().toString(36)}_${(seq += 1)}`;
 const seedUser = async (k: string, over: Partial<typeof s.users.$inferInsert> = {}) =>
   (await h.db
     .insert(s.users)
     .values({
       email: `h_${k}@example.com`,
-      phone: `+1403${String(2000000 + seq).slice(-7)}`,
+      phone: `+1403${String(2000000 + (phoneSeq += 1)).slice(-7)}`,
       locale: "fr",
       bauthCreatedAt: new Date(),
       bauthUpdatedAt: new Date(),
