@@ -166,28 +166,30 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
       </div>
       {tagLabel.trim() ? <PlanBadge plan={{ tagLabel: tagLabel.trim(), tagColor }} /> : null}
       {categoryChoices.length ? (
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Categories</legend>
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {categoryChoices.map((c) => (
-              <label key={c.key} className="flex items-center gap-2 text-sm">
-                <Checkbox checked={ticked.includes(c.key)} onCheckedChange={(v) => setPicked(v === true ? [...ticked, c.key] : ticked.filter((k) => k !== c.key))} />
-                {c.label}
-              </label>
-            ))}
+        <div role="group" aria-labelledby="pln-categories" className="grid gap-2">
+          <span id="pln-categories" className="text-sm font-medium">Categories</span>
+          <div className="flex flex-wrap gap-2">
+            {categoryChoices.map((c) => {
+              const picked = ticked.includes(c.key);
+              return (
+                <Button key={c.key} type="button" variant={picked ? "default" : "outline"} aria-pressed={picked} onClick={() => setPicked(picked ? ticked.filter((k) => k !== c.key) : [...ticked, c.key])}>
+                  {`${picked ? "✓" : "+"} ${c.label}`}
+                </Button>
+              );
+            })}
           </div>
-        </fieldset>
+        </div>
       ) : null}
-      <fieldset className="grid gap-3">
-        <legend className="mb-2 text-sm font-medium">Portion sizes</legend>
-        {options.map((s) => (
-          <label key={s.key} className="flex items-center gap-2 text-sm">
-            <Checkbox checked={on[s.key]} onCheckedChange={(v) => setOn({ ...on, [s.key]: v === true })} />
-            {s.name}
-            {s.active ? null : <span className="text-muted-foreground">(switched off)</span>}
-          </label>
-        ))}
-      </fieldset>
+      <div role="group" aria-labelledby="pln-sizes" className="grid gap-2">
+        <span id="pln-sizes" className="text-sm font-medium">Portion sizes</span>
+        <div className="flex flex-wrap gap-2">
+          {options.map((s) => (
+            <Button key={s.key} type="button" variant={on[s.key] ? "default" : "outline"} aria-pressed={Boolean(on[s.key])} onClick={() => setOn({ ...on, [s.key]: !on[s.key] })}>
+              {`${on[s.key] ? "✓" : "+"} ${s.name}${s.active ? "" : " (switched off)"}`}
+            </Button>
+          ))}
+        </div>
+      </div>
       {plan ? null : (
         <>
           <Field id="pln-copy" label="Start with the dishes and recipes of">
