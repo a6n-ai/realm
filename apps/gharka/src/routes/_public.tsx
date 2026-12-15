@@ -59,7 +59,6 @@ function PublicLayout() {
       {promos.bar ? <PromoBar promo={promos.bar} /> : null}
       <SiteHeader
         login={login}
-        quiet={onPlan}
         viewer={viewer}
         refer={Boolean(offer)}
         link={({ to, hash, className, children, onClick, ...rest }) => (

@@ -21,6 +21,8 @@ import {
   createPlanSchema,
   deletePlanSchema,
 } from "./schemas";
+import { createOrderService } from "../orders/service";
+import { planSale } from "./plan-sale";
 import { createCatalogService } from "./service";
 
 const svc = (organizationId: string) => createCatalogService(depsFor(env).db, organizationId);
@@ -48,7 +50,10 @@ export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>
 );
 
 export const catalogPlansFn = createServerFn({ method: "GET" }).handler(() =>
-  read("kitchen:read", async (actor) => ({ plans: await svc(actor.organizationId).staffPlans(), categories: await svc(actor.organizationId).categories(), sizes: await createPortionSizeService(depsFor(env).db, actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") })),
+  read("kitchen:read", async (actor) => {
+    const [plans, sellable] = await Promise.all([svc(actor.organizationId).staffPlans(), createOrderService(depsFor(env).db, actor.organizationId).mealSizes()]);
+    return { plans: plans.map((p) => ({ ...p, sale: planSale(p, sellable.filter((m) => m.planKey === p.key).length) })), categories: await svc(actor.organizationId).categories(), sizes: await createPortionSizeService(depsFor(env).db, actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") };
+  }),
 );
 
 export const setActiveFn = createServerFn({ method: "POST" })

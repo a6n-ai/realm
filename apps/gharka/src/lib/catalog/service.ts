@@ -86,6 +86,8 @@ export type StaffPlanRow = {
   tagColor: string | null;
   /** The sizes the plan ticks, in list order. A switched-off one stays here so staff can untick it. */
   sizes: { key: string; name: string; active: boolean }[];
+  /** Active dishes in an enabled category offered to the plan, the ones the website shows. */
+  dishes: number;
   active: boolean;
 };
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
@@ -207,7 +209,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
   return {
     /** Every plan, retired ones too, for staff. Customers see createKitchenService().plans(). */
     async staffPlans(): Promise<StaffPlanRow[]> {
-      const [rows, sizes, cats] = await Promise.all([
+      const [rows, sizes, cats, dishCounts] = await Promise.all([
         db.all<{ id: string; key: string; name: string; description: string | null; image: string | null; tagLabel: string | null; tagColor: string | null; active: number }>(
           sql`SELECT id, key, name, description, image, tag_label AS tagLabel, tag_color AS tagColor, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
         ),
@@ -220,9 +222,15 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
           sql`SELECT l.plan_id, c.key FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
             WHERE l.organization_id = ${org} ORDER BY c.sort_order, c.rowid`,
         ),
+        db.all<{ plan_id: string; n: number }>(
+          sql`SELECT l.plan_id, count(*) AS n FROM dish_plans l JOIN dishes d ON d.id = l.dish_id AND d.active = 1
+            JOIN dish_categories c ON c.organization_id = d.organization_id AND c.key = d.category AND c.enabled = 1
+            WHERE l.organization_id = ${org} GROUP BY l.plan_id`,
+        ),
       ]);
       return rows.map((r) => ({
         ...r,
+        dishes: dishCounts.find((d) => d.plan_id === r.id)?.n ?? 0,
         active: Boolean(r.active),
         sizes: sizes.filter((s) => s.plan_id === r.id).map(({ plan_id, active, ...s }) => ({ ...s, active: Boolean(active) })),
         categories: cats.filter((c) => c.plan_id === r.id).map((c) => c.key),

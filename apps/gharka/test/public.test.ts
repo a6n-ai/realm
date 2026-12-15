@@ -19,9 +19,8 @@ test("public pages render with a canonical link and set no cookie", async () => 
     expect(html, path).toContain('rel="canonical"');
     expect(html, path).toContain(`href="http://localhost${path}"`);
     expect(res.headers.getSetCookie(), path).toEqual([]);
-    // Log-in lives on the app host. Build your plan has its own account step, so it has no Log in.
-    if (path === "/plan") expect(html, path).not.toContain('href="http://app.localhost/login"');
-    else expect(html, path).toContain('href="http://app.localhost/login"');
+    // Log-in lives on the app host, and every page links to it.
+    expect(html, path).toContain('href="http://app.localhost/login"');
   }
 });
 

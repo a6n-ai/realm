@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { planSale } from "./plan-sale";
+
+const ready = { active: true, sizes: [{ active: true }], categories: ["lunch"], dishes: 3 };
+
+describe("planSale", () => {
+  it("is on sale when nothing is missing", () => {
+    expect(planSale(ready, 1)).toEqual({ state: "on_sale", needs: [] });
+  });
+  it("lists every missing piece", () => {
+    const { state, needs } = planSale({ active: true, sizes: [{ active: false }], categories: [], dishes: 0 }, 0);
+    expect(state).toBe("not_on_sale");
+    expect(needs.map((n) => n.to)).toEqual(["plans", "meal-sizes", "plans", "dishes"]);
+  });
+  it("needs a meal size and a dish separately", () => {
+    expect(planSale(ready, 0).needs.map((n) => n.to)).toEqual(["meal-sizes"]);
+    expect(planSale({ ...ready, dishes: 0 }, 2).needs.map((n) => n.to)).toEqual(["dishes"]);
+  });
+  it("a retired plan asks for nothing", () => {
+    expect(planSale({ ...ready, active: false, dishes: 0 }, 0)).toEqual({ state: "retired", needs: [] });
+  });
+});

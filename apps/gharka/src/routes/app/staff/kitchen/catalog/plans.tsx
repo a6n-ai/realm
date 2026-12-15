@@ -23,6 +23,7 @@ import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { catalogPlansFn, createPlanFn, deletePlanFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
+import type { PlanSale } from "../../../../../lib/catalog/plan-sale";
 import type { CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
 import type { PortionSize } from "../../../../../lib/portion-sizes/service";
 import { BADGE_COLORS, BADGE_TEXT_MAX, type BadgeColor } from "../../../../../lib/catalog/plan-badge";
@@ -50,7 +51,7 @@ function PlansPage() {
   const router = useRouter();
   const [editing, setEditing] = useState<StaffPlanRow | "new" | null>(null);
   const [deleting, setDeleting] = useState<StaffPlanRow | null>(null);
-  const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => p.active === (v === "active") }));
+  const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => (v === "active" ? p.active : p.sale.state === v) }));
   if (!data) return <DeniedState />;
 
   return (
@@ -66,9 +67,10 @@ function PlansPage() {
             .
           </li>
           <li>The badge text and colour show on the plan card in the plan builder. Calories come from the recipes.</li>
+          <li>A plan is on sale once it has a portion size, a meal size with a price, dish categories and at least one dish. Action required lists what is still missing.</li>
         </ul>
       </HowItWorks>
-      <ListToolbar placeholder="Search plans" facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]}>
+      <ListToolbar placeholder="Search plans" facets={[{ key: "status", label: "Status", options: [{ value: "on_sale", label: "On sale" }, { value: "not_on_sale", label: "Not on sale" }, { value: "retired", label: "Retired" }] }]}>
         {data.canEdit ? (
           <Button prefix={<PlusIcon />} onClick={() => setEditing("new")}>
             New plan
@@ -93,7 +95,29 @@ function PlansPage() {
               </span>
             ) },
             { header: "Sizes", secondary: true, cell: (p) => p.sizes.map((s) => s.name).join(", ") || "—" },
-            { header: "Status", cell: (p) => <StatusBadge active={p.active} /> },
+            { header: "Status", cell: (p) => <SaleBadge state={p.sale.state} /> },
+            {
+              header: "Action required",
+              secondary: true,
+              cell: (p) =>
+                p.sale.needs.length ? (
+                  <ul className="grid gap-0.5 whitespace-normal text-xs">
+                    {p.sale.needs.map((n) => (
+                      <li key={n.text}>
+                        {n.to === "plans" ? (
+                          n.text
+                        ) : (
+                          <ConsoleLink to={`/app/staff/kitchen/catalog/${n.to}`} className={LINK}>
+                            {n.text}
+                          </ConsoleLink>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  "—"
+                ),
+            },
             ...(data.canEdit
               ? [{ header: "Actions", numeric: true, cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} onDelete={() => setDeleting(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
               : []),
@@ -114,6 +138,12 @@ function PlansPage() {
       ) : null}
     </div>
   );
+}
+
+function SaleBadge({ state }: { state: PlanSale["state"] }) {
+  if (state === "retired") return <StatusBadge active={false} />;
+  if (state === "on_sale") return <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ok"><span aria-hidden className="size-1.5 rounded-full bg-ok" />On sale</span>;
+  return <span className="inline-flex items-center gap-1.5 text-xs font-medium text-warn"><span aria-hidden className="size-1.5 rounded-full bg-warn" />Not on sale</span>;
 }
 
 // `plan` is null for a new one.
