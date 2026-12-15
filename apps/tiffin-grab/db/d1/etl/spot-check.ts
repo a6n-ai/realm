@@ -73,7 +73,7 @@ export async function spotCheck(
         else if (spec.kind === "time" || spec.kind === "timestamp") ok = dv === ms(pv);
         else if (spec.kind === "bool") ok = dv === (pv === true || pv === "t" || pv === 1 ? 1 : 0);
         else if (spec.kind === "int" || spec.kind === "real") ok = Number(dv) === Number(pv);
-        else ok = dv === String(pv);
+        else ok = !(pv instanceof Date) && dv === String(pv);
         if (!ok) mismatches.push(`${id}.${spec.name} (${spec.kind}): Postgres ${short(pv)}, D1 ${short(dv)}`);
       }
     }

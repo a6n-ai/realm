@@ -253,7 +253,12 @@ export function convertValue(cp: ColPlan, raw: unknown, pgType: string, ids: IdM
     case "real":
       return Number(v);
     default:
-      return typeof v === "string" || typeof v === "number" ? v : String(v);
+      if (typeof v === "string" || typeof v === "number") return v;
+      if (v instanceof Date) {
+        report.problems.push(`${where}: a Date reached a ${spec.kind} column (read the Postgres column as text)`);
+        return null;
+      }
+      return String(v);
   }
 }
 

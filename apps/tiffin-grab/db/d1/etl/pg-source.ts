@@ -17,6 +17,14 @@ export async function openPgSource(url: string): Promise<{ source: Source; close
     return cols;
   };
 
+  // `date` has no instant: the driver would turn it into a Date at UTC midnight, so read it as its own text.
+  const select = async (table: string, cols: string[]) => {
+    // a postgres.js fragment is thenable, so wrap it or `await` would run it
+
+    const types = new Map((await columns(table))?.map((c) => [c.name, c.type]));
+    return { list: cols.map((c) => (types.get(c) === "date" ? client`${client(c)}::text as ${client(c)}` : client(c))).reduce((a, b) => client`${a}, ${b}`) };
+  };
+
   const source: Source = {
     columns,
     async ids(table, keyColumn) {
@@ -28,12 +36,12 @@ export async function openPgSource(url: string): Promise<{ source: Source; close
     },
     rows(table, cols) {
       return (async function* () {
-        const cursor = client`select ${client(cols)} from ${client(table)}`.cursor(1000);
+        const cursor = client`select ${(await select(table, cols)).list} from ${client(table)}`.cursor(1000);
         for await (const batch of cursor) yield batch as Record<string, unknown>[];
       })();
     },
     async sample(table, cols, keyColumn, n) {
-      return (await client`select ${client(cols)} from ${client(table)} order by md5(${client(keyColumn)}::text) limit ${n}`) as unknown as Record<string, unknown>[];
+      return (await client`select ${(await select(table, cols)).list} from ${client(table)} order by md5(${client(keyColumn)}::text) limit ${n}`) as unknown as Record<string, unknown>[];
     },
     async aggregates(table, sumColumns) {
       const sums = sumColumns.map((c) => client`coalesce(sum(${client(c)}), 0)::text as ${client(c)}`);
