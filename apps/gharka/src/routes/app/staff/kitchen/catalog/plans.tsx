@@ -18,6 +18,7 @@ import { PlanBadge } from "../../../../../components/catalog/plan-badge";
 import { LINK } from "../../../../../components/link-class";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
@@ -51,6 +52,7 @@ function PlansPage() {
   const router = useRouter();
   const [editing, setEditing] = useState<StaffPlanRow | "new" | null>(null);
   const [deleting, setDeleting] = useState<StaffPlanRow | null>(null);
+  const [needs, setNeeds] = useState<(StaffPlanRow & { sale: PlanSale }) | null>(null);
   const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => (v === "active" ? p.active : p.sale.state === v) }));
   if (!data) return <DeniedState />;
 
@@ -101,19 +103,9 @@ function PlansPage() {
               secondary: true,
               cell: (p) =>
                 p.sale.needs.length ? (
-                  <ul className="grid gap-0.5 whitespace-normal text-xs">
-                    {p.sale.needs.map((n) => (
-                      <li key={n.text}>
-                        {n.to === "plans" ? (
-                          n.text
-                        ) : (
-                          <ConsoleLink to={`/app/staff/kitchen/catalog/${n.to}`} className={LINK}>
-                            {n.text}
-                          </ConsoleLink>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+                  <button type="button" onClick={() => setNeeds(p)} className={`${LINK} text-xs`}>
+                    {p.sale.needs.length === 1 ? "1 step to go" : `${p.sale.needs.length} steps to go`}
+                  </button>
                 ) : (
                   "—"
                 ),
@@ -126,6 +118,24 @@ function PlansPage() {
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
       {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} sizes={data.sizes} categories={data.categories} onClose={() => setEditing(null)} /> : null}
+      {needs ? (
+        <ResponsiveDialog open onOpenChange={(open) => !open && setNeeds(null)} title={`${needs.name}: needed for sale`} description="Finish each step and the plan goes on sale.">
+          <ol className="grid gap-2 text-sm">
+            {needs.sale.needs.map((n, i) => (
+              <li key={n.text} className="flex gap-2.5 rounded-md border px-3 py-2">
+                <span className="font-mono text-xs leading-5 text-muted-foreground">{i + 1}</span>
+                {n.to === "plans" ? (
+                  n.text
+                ) : (
+                  <ConsoleLink to={`/app/staff/kitchen/catalog/${n.to}`} className={LINK}>
+                    {n.text}
+                  </ConsoleLink>
+                )}
+              </li>
+            ))}
+          </ol>
+        </ResponsiveDialog>
+      ) : null}
       {deleting ? (
         <ConfirmDialog
           open
