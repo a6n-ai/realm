@@ -27,6 +27,8 @@ const EXPECTED = {
   plans: 2,
   ingredients: 2,
   meal_times: 5,
+  // Every plan allows all meal times until its first save writes rows.
+  plan_meal_times: 0,
   duration_packages: 3,
 };
 const planIds = () => rows<{ key: string; id: string }>("SELECT key, id FROM plans ORDER BY key");

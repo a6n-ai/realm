@@ -5,6 +5,7 @@ import { read, refusing, WRITE } from "../guarded.fns";
 import { categoryOptions } from "../kitchen/service";
 import { menuCycle } from "../kitchen/settings";
 import { startWindow, toIso } from "../plan-builder";
+import { createMealTimeService } from "../meal-times/service";
 import { createPortionSizeService } from "../portion-sizes/service";
 import { validate } from "../schemas";
 import { createSettingsService } from "../settings/service";
@@ -53,7 +54,8 @@ export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>
 export const catalogPlansFn = createServerFn({ method: "GET" }).handler(() =>
   read("kitchen:read", async (actor) => {
     const [plans, sellable] = await Promise.all([svc(actor.organizationId).staffPlans(), createOrderService(depsFor(env).db, actor.organizationId).mealSizes()]);
-    return { plans: plans.map((p) => ({ ...p, sale: planSale(p, sellable.filter((m) => m.planKey === p.key).length) })), categories: await svc(actor.organizationId).categories(), sizes: await createPortionSizeService(depsFor(env).db, actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") };
+    const times = await createMealTimeService(depsFor(env).db, actor.organizationId).list();
+    return { plans: plans.map((p) => ({ ...p, sale: planSale(p, sellable.filter((m) => m.planKey === p.key).length) })), mealTimes: times.map(({ id, label, active }) => ({ id, label, active })), categories: await svc(actor.organizationId).categories(), sizes: await createPortionSizeService(depsFor(env).db, actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") };
   }),
 );
 

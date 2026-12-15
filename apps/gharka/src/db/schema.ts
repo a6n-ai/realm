@@ -26,6 +26,7 @@ export const {
   dishPlans,
   mealSizes,
   mealTimes,
+  planMealTimes,
   portionSizes,
   planSizes,
   mealSizeItems,

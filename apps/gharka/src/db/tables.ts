@@ -440,6 +440,18 @@ const mealTimes = defineTable(
   (t) => [unique("meal_times_org_key_uq").on(t.organizationId, t.key)],
 );
 
+// Gharka only: the meal times a plan allows. A plan with no rows allows every one, until its first save.
+const planMealTimes = defineTable(
+  "plan_meal_times",
+  {
+    ...c.updatable("pmt"),
+    organizationId: orgRef().notNull(),
+    planId: c.ref("plan_id").notNull().references(() => plans.columns.id, { onDelete: "cascade" }),
+    mealTimeId: c.ref("meal_time_id").notNull().references(() => mealTimes.columns.id, { onDelete: "cascade" }),
+  },
+  (t) => [unique("plan_meal_times_plan_time_uq").on(t.planId, t.mealTimeId), index("plan_meal_times_plan_idx").on(t.planId)],
+);
+
 // One row is one dish the customer receives.
 const mealSizeItems = defineTable(
   "meal_size_items",
@@ -1182,6 +1194,7 @@ export const tables = {
   dishPlans,
   mealSizes,
   mealTimes,
+  planMealTimes,
   portionSizes,
   planSizes,
   mealSizeItems,
