@@ -813,6 +813,8 @@ test("a meal size is refused a meal time its plan does not allow, and a time it 
   expect(await svc().updateMealSize({ ...medium, priceAed: 95 }, owner)).toEqual({ ok: true });
   await svc().setActive({ kind: "meal_size", id, active: false }, owner);
   expect(await svc().setActive({ kind: "meal_size", id, active: true }, owner)).toMatchObject(refused);
+  // Saving it back on is the same restore.
+  expect(await svc().updateMealSize({ ...medium, active: true }, owner)).toMatchObject(refused);
   const options = (await svc().mealSizeOptions()).plans.find((p) => p.id === planRow)!;
   expect(options.mealTimeIds).toEqual(await idsOf(allowed));
 });

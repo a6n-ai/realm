@@ -177,7 +177,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     db.all<{ plan_id: string; id: string }>(sql`SELECT plan_id, meal_time_id AS id FROM plan_meal_times WHERE organization_id = ${org} ${planId ? sql`AND plan_id = ${planId}` : sql``}`);
   const timesOf = (planId: string, stored: { plan_id: string; id: string }[], times: { id: string }[]) => {
     const own = stored.filter((r) => r.plan_id === planId).map((r) => r.id);
-    return own.length ? own : times.map((t) => t.id);
+    // In the meal times' own order: the table has no order, so the stored order is not stable.
+    return own.length ? times.map((t) => t.id).filter((id) => own.includes(id)) : times.map((t) => t.id);
   };
   const allowedTimes = async (planId: string) => {
     const rows = await timeRows(planId);
@@ -319,9 +320,13 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
               SELECT 'cpl_' || lower(hex(randomblob(10))), ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, id, ${input.id} FROM dish_categories
               WHERE organization_id = ${org} AND key IN ${list(added)} AND ${free}`]
           : []),
-        ...(droppedTimes.length ? [sql`DELETE FROM plan_meal_times WHERE plan_id = ${input.id} AND organization_id = ${org} AND ${free} AND meal_time_id IN ${list(droppedTimes)}`] : []),
+        // Never deletes the plan down to no rows (no rows would mean every time is allowed), so two edits at once cannot empty it.
+        ...(droppedTimes.length
+          ? [sql`DELETE FROM plan_meal_times WHERE plan_id = ${input.id} AND organization_id = ${org} AND ${free} AND meal_time_id IN ${list(droppedTimes)}
+              AND (${addedTimes.length} > 0 OR EXISTS (SELECT 1 FROM plan_meal_times k WHERE k.plan_id = ${input.id} AND k.organization_id = ${org} AND k.meal_time_id NOT IN ${list(droppedTimes)}))`]
+          : []),
         ...(addedTimes.length
-          ? [sql`INSERT INTO plan_meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, meal_time_id)
+          ? [sql`INSERT OR IGNORE INTO plan_meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, meal_time_id)
               SELECT 'pmt_' || lower(hex(randomblob(10))), ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.id}, id FROM meal_times
               WHERE organization_id = ${org} AND id IN ${list(addedTimes)} AND ${free}`]
           : []),
@@ -582,8 +587,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const planId = input.planId ?? size.plan_id;
       const tier = input.tier ?? size.tier;
       const moved = planId !== size.plan_id || tier !== size.tier;
-      // A time the size already has stays allowed on its own plan, so a save never rewrites an item the owner did not touch.
-      const own = planId !== size.plan_id ? [] : (await db.all<{ id: string }>(sql`SELECT meal_time_id AS id FROM meal_size_items WHERE meal_size_id = ${input.id} AND organization_id = ${org}`)).map((r) => r.id);
+      // A time the size already has stays allowed on its own plan, so a save never rewrites an item the owner did not touch. A switched-off size keeps nothing: switching it on again meets the plan's rule, as setActive does.
+      const own = planId !== size.plan_id || !size.active ? [] : (await db.all<{ id: string }>(sql`SELECT meal_time_id AS id FROM meal_size_items WHERE meal_size_id = ${input.id} AND organization_id = ${org}`)).map((r) => r.id);
       const checked = await checkItems(planId, input.items, input.active, own);
       if (!checked.ok) return checked;
       if (!(await sizeOffered(planId, tier, input.active))) return notOffered;
