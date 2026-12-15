@@ -18,7 +18,7 @@ test("one card per meal time, in order, each with the time of day from its sky",
   expect(out).toHaveLength(5);
   const words = out.map((row) => ["Early morning", "Morning", "Midday", "Evening", "Night"].find((w) => row.includes(`>${w}<`)));
   expect(words).toEqual(["Early morning", "Morning", "Midday", "Evening", "Night"]);
-  expect(out.map((row) => times.findIndex((t) => row.includes(`>${t.label}<`)))).toEqual([0, 1, 2, 3, 4]);
+  expect(out.map((row) => times.findIndex((t) => row.includes(`>${t.label.replace(/-/g, "\u2011")}<`)))).toEqual([0, 1, 2, 3, 4]);
 });
 
 test("a picked card is pressed; the others are not", () => {

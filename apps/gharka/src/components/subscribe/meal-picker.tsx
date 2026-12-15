@@ -62,7 +62,7 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
   const dayLine = `linear-gradient(to right, ${skies.map((sky, i) => `${SKIES[sky].top} ${((i + 0.5) / skies.length) * 100}%`).join(", ")})`;
   return (
     <div className="flex flex-col gap-2 sm:gap-3">
-      <div role="group" aria-label="Meals" data-meals className="flex flex-wrap justify-center gap-3">
+      <div role="group" aria-label="Meals" data-meals className="flex flex-wrap justify-center gap-3 p-1">
         {times.map((t, i) => {
           const on = picked.includes(t.key);
           const next = on ? picked.filter((key) => key !== t.key) : [...picked, t.key];
@@ -79,7 +79,7 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
               data-meal-card
               onClick={(e) => (locked ? refuse(e.currentTarget, hintRef.current) : onChange(pickKey(times, next)))}
               className={cn(
-                "relative h-27 basis-[calc((100%-1.5rem)/3)] overflow-hidden rounded-[18px] text-left transition-[filter,scale,box-shadow] duration-300 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none aria-disabled:cursor-not-allowed",
+                "relative h-27 basis-[calc((100%-2.5rem)/3)] overflow-hidden rounded-[18px] text-left transition-[filter,scale,box-shadow] duration-300 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none aria-disabled:cursor-not-allowed",
                 sky === "night" ? "text-white" : "text-[#1d2b3a]",
                 on ? "shadow-[0_0_0_3px_var(--background),0_0_0_5px_var(--brand)]" : "brightness-110 saturate-[.35]",
               )}
@@ -89,8 +89,8 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
               <span aria-hidden data-meal-check className={cn("absolute top-2 right-2 grid size-6 place-items-center rounded-full border-2 transition-colors motion-reduce:transition-none", on ? "border-brand bg-brand text-brand-foreground" : "border-white/80 text-transparent")}>
                 <Check className="size-3.5" strokeWidth={3} />
               </span>
-              <span className="absolute inset-x-2.5 bottom-2 flex flex-col gap-0.5">
-                <span className={cn("type-label font-semibold leading-tight", sky === "night" && "[text-shadow:0_1px_6px_#0004]")}>{t.label}</span>
+              <span className="absolute inset-x-2 bottom-2.5 flex flex-col gap-0.5">
+                <span className={cn("type-label font-semibold leading-tight max-sm:text-[13px]", sky === "night" && "[text-shadow:0_1px_6px_#0004]")}>{t.label.replace(/-/g, "\u2011")}</span>
                 <span className="text-xs opacity-90">{word}</span>
               </span>
             </button>
