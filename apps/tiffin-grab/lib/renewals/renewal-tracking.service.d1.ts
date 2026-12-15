@@ -1,13 +1,16 @@
+import { NotFoundError, ValidationError } from "@foundry/commons";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import type { LostReason } from "@/lib/inquiries/lost-reason";
-import type { TrackActivityType, TrackStatus } from "@/lib/renewals/status";
+import { ensureInquiryForOrder, logReminderSent, mirrorRenewalActivity, type LinkEnv } from "@/lib/inquiries/inquiry-links.d1";
+import { assertFiniteFollowUp, type LostReason } from "@/lib/inquiries/lost-reason";
+import { isClosedTrack, type TrackActivityType, type TrackStatus } from "@/lib/renewals/status";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { loadPlanFacts, visibleTo, type PlanFact } from "./renewal-facts.d1";
 import { trackRowsFromFacts, trackType, type TrackActivity, type TrackRow } from "./renewal-tracking.service.pure";
 
 export { type TrackActivity, type TrackRow };
+export type TrackActor = { userId: string; visible: Visible };
 
 type InquiryActivityType = typeof s.inquiryActivities.$inferSelect.type;
 
@@ -19,24 +22,110 @@ const trackActivityWhere = or(inArray(s.inquiryActivities.type, TRACK_TYPES), is
 const activityOrgScope = (visible: Visible) =>
   visible === "all" ? undefined : or(isNull(s.inquiryActivities.organizationId), orgScope(s.inquiryActivities.organizationId, visible));
 
-export async function setTrackStatus(
-  _db: Db,
-  _orderPublicId: string,
-  _input: { status: TrackStatus | null; lostReason?: LostReason; note?: string; nextFollowUpAt?: number | null },
-): Promise<{ previous: TrackStatus | null }> {
-  throw new Error("not ported: inquiry-links.service (ensureInquiryForOrder, mirrorRenewalActivity)");
+async function orderFor(db: Db, visible: Visible, orderPublicId: string) {
+  if (noVisibleOrgs(visible)) throw new NotFoundError("Order not found");
+  const [o] = await db
+    .select({ id: s.orders.id })
+    .from(s.orders)
+    .where(and(eq(s.orders.id, orderPublicId), orgScope(s.orders.organizationId, visible)))
+    .limit(1);
+  if (!o) throw new NotFoundError("Order not found");
+  return o;
 }
 
-export function addTrackNote(_db: Db, _orderPublicId: string, _note: string, _nextFollowUpAt?: number): Promise<void> {
-  throw new Error("not ported: inquiry-links.service (ensureInquiryForOrder, mirrorRenewalActivity)");
+async function statusOf(db: Db, visible: Visible, orderPublicId: string): Promise<TrackStatus | null> {
+  return (await getTrackRows(db, visible, [orderPublicId])).get(orderPublicId)?.status ?? null;
+}
+
+const linkEnvOf = (env: Partial<LinkEnv>): LinkEnv => ({
+  now: env.now ?? Date.now(),
+  systemUserId: env.systemUserId ?? (async () => null),
+  roll: env.roll,
+});
+
+export async function setTrackStatus(
+  db: Db,
+  actor: TrackActor,
+  orderPublicId: string,
+  input: { status: TrackStatus | null; lostReason?: LostReason; note?: string; nextFollowUpAt?: number | null },
+  env: Partial<LinkEnv> = {},
+): Promise<{ previous: TrackStatus | null }> {
+  if (input.status === "not_renewed" && !input.lostReason) {
+    throw new ValidationError("A reason is required to mark a plan not renewed");
+  }
+  assertFiniteFollowUp(input.nextFollowUpAt);
+  const order = await orderFor(db, actor.visible, orderPublicId);
+  const linkEnv = linkEnvOf(env);
+  // A plan with no inquiry gets its round opened first, so the status has a row to live on.
+  await ensureInquiryForOrder(db, order.id, linkEnv);
+  const previous = await statusOf(db, actor.visible, orderPublicId);
+  const closed = isClosedTrack(input.status);
+  const nextFollowUpAt = closed ? null : input.nextFollowUpAt;
+  const lostReason = input.status === "not_renewed" ? (input.lostReason ?? null) : null;
+  await mirrorRenewalActivity(
+    db,
+    order.id,
+    {
+      type: "status_change",
+      note: input.note?.trim() || null,
+      nextFollowUpAt,
+      status: { from: previous, to: input.status, lostReason },
+    },
+    { now: linkEnv.now, actorId: actor.userId },
+  );
+  return { previous };
+}
+
+async function recordActivity(
+  db: Db,
+  actor: TrackActor,
+  orderPublicId: string,
+  input: { type: TrackActivityType; note?: string; outcome?: string; nextFollowUpAt?: number; reminderKey?: string },
+  env: Partial<LinkEnv> = {},
+) {
+  assertFiniteFollowUp(input.nextFollowUpAt);
+  const order = await orderFor(db, actor.visible, orderPublicId);
+  if (input.nextFollowUpAt != null && isClosedTrack(await statusOf(db, actor.visible, orderPublicId))) {
+    throw new ValidationError("A closed plan cannot have a follow-up");
+  }
+  const linkEnv = linkEnvOf(env);
+  await ensureInquiryForOrder(db, order.id, linkEnv);
+  if (input.type === "reminder_sent") {
+    await logReminderSent(db, order.id, input.reminderKey, { now: linkEnv.now, actorId: actor.userId });
+    return;
+  }
+  await mirrorRenewalActivity(
+    db,
+    order.id,
+    {
+      type: input.type,
+      note: input.note ?? null,
+      outcome: input.outcome ?? null,
+      ...(input.nextFollowUpAt != null ? { nextFollowUpAt: input.nextFollowUpAt } : {}),
+    },
+    { now: linkEnv.now, actorId: actor.userId },
+  );
+}
+
+export function addTrackNote(
+  db: Db,
+  actor: TrackActor,
+  orderPublicId: string,
+  note: string,
+  nextFollowUpAt?: number,
+  env: Partial<LinkEnv> = {},
+): Promise<void> {
+  return recordActivity(db, actor, orderPublicId, { type: "note", note, nextFollowUpAt }, env);
 }
 
 export function logTrackActivity(
-  _db: Db,
-  _orderPublicId: string,
-  _input: { type: "call" | "whatsapp" | "email" | "callback" | "reminder_sent"; note?: string; outcome?: string; nextFollowUpAt?: number; reminderKey?: string },
+  db: Db,
+  actor: TrackActor,
+  orderPublicId: string,
+  input: { type: "call" | "whatsapp" | "email" | "callback" | "reminder_sent"; note?: string; outcome?: string; nextFollowUpAt?: number; reminderKey?: string },
+  env: Partial<LinkEnv> = {},
 ): Promise<void> {
-  throw new Error("not ported: inquiry-links.service (ensureInquiryForOrder, logReminderSent, mirrorRenewalActivity)");
+  return recordActivity(db, actor, orderPublicId, input, env);
 }
 
 export async function listTrackActivities(db: Db, visible: Visible, orderPublicIds: string[]): Promise<Map<string, TrackActivity[]>> {

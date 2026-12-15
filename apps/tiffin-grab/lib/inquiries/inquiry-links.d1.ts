@@ -1,9 +1,15 @@
-import { and, desc, eq, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { makePublicId } from "@foundry/database";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import { stageFor } from "@/lib/inquiries/status";
+import { ConflictError } from "@/lib/errors";
+import { roundLabel } from "@/lib/inquiries/display";
 import { looksGeneratedName } from "@/lib/inquiries/quick-add";
+import { stageFor } from "@/lib/inquiries/status";
+import { commit, guard, type Stmt } from "@/lib/menu/batch.d1";
+import { laterOrderD1 } from "@/lib/orders/queries.d1";
 import { defaultOrgIdD1, inquiryOwnerD1 } from "@/lib/staff/default-owner.d1";
+import { noVisibleOrgs, sees, type Visible } from "@/lib/tenant/org-scope.d1";
 
 export type PurchaseInputD1 = {
   orderId: string;
@@ -158,4 +164,422 @@ export async function recordPurchaseD1(db: Db, p: PurchaseInputD1, env: LinkEnv)
     activity(db, { inquiryId: inq.id, type: "renewed", orderId: p.orderId }, now),
   ] as never);
   return { inquiryId: inq.id, round: "renewal" };
+}
+
+const newActivityId = makePublicId("iac");
+const changed = () => new ConflictError("This inquiry just changed. Reload it and try again.");
+const defaultEnv = (): LinkEnv => ({ now: Date.now(), systemUserId: async () => null });
+
+/** Customer created without an order: link only, never overwrite another customer. */
+export async function linkCustomer(
+  db: Db,
+  inquiryId: string,
+  userId: string,
+  env: Pick<LinkEnv, "now"> = { now: Date.now() },
+): Promise<void> {
+  await db
+    .update(s.inquiries)
+    .set({ customerId: userId, updatedAt: env.now } as never)
+    .where(and(eq(s.inquiries.id, inquiryId), isNull(s.inquiries.customerId)));
+}
+
+/**
+ * Daily repair: link orders recordPurchaseD1 missed (it never fails an order, so a failure leaves a gap),
+ * and move the pointer off a cancelled current order.
+ */
+export async function reconcileOrders(
+  db: Db,
+  sinceMs: number,
+  env: LinkEnv = defaultEnv(),
+): Promise<{ linked: number; repointed: number }> {
+  const unlinked = await db
+    .select({
+      orderId: s.orders.id,
+      userId: s.orders.userId,
+      trialLength: s.orders.trialLength,
+      name: s.users.name,
+      email: s.users.email,
+      phone: s.users.phone,
+      fullName: s.orders.fullName,
+    })
+    .from(s.orders)
+    .innerJoin(s.users, eq(s.users.id, s.orders.userId))
+    .where(
+      and(
+        gte(s.orders.createdAt, sinceMs),
+        ne(s.orders.status, "cancelled"),
+        notExists(
+          db
+            .select({ x: sql`1` })
+            .from(s.inquiryActivities)
+            .where(and(eq(s.inquiryActivities.orderId, s.orders.id), inArray(s.inquiryActivities.type, [...ROUND_EVENTS]))),
+        ),
+      ),
+    )
+    .orderBy(asc(s.orders.createdAt), asc(s.orders.id));
+
+  let linked = 0;
+  for (const o of unlinked) {
+    if (!o.userId) continue;
+    const r = await recordPurchaseD1(
+      db,
+      {
+        orderId: o.orderId,
+        userId: o.userId,
+        contact: { fullName: o.name?.trim() ? o.name : o.fullName, email: o.email, phone: o.phone },
+        kind: o.trialLength != null ? "trial" : "plan",
+        source: "website",
+      },
+      env,
+    );
+    if (r) linked++;
+  }
+
+  const stale = await db
+    .select({ inq: s.inquiries })
+    .from(s.inquiries)
+    .innerJoin(s.orders, eq(s.orders.id, s.inquiries.currentOrderId))
+    .where(and(eq(s.orders.status, "cancelled"), isNotNull(s.inquiries.customerId)));
+
+  let repointed = 0;
+  for (const { inq } of stale) {
+    const [prev] = await db
+      .select({ id: s.orders.id })
+      .from(s.orders)
+      .where(and(eq(s.orders.userId, inq.customerId!), ne(s.orders.status, "cancelled")))
+      .orderBy(desc(s.orders.createdAt), desc(s.orders.id))
+      .limit(1);
+    const tookSale = inq.subStatus === "took_plan" || inq.subStatus === "took_trial";
+    const guardStale = guard(
+      prev
+        ? "EXISTS (SELECT 1 FROM inquiries i JOIN orders o ON o.id = ? WHERE i.id = ? AND i.current_order_id = ? AND i.updated_at = ? AND o.status <> 'cancelled')"
+        : "EXISTS (SELECT 1 FROM inquiries WHERE id = ? AND current_order_id = ? AND updated_at = ?)",
+      prev ? [prev.id, inq.id, inq.currentOrderId, inq.updatedAt] : [inq.id, inq.currentOrderId, inq.updatedAt],
+    );
+    const nextUpdatedAt = Math.max(env.now, inq.updatedAt + 1);
+    const patch: Patch = prev
+      ? { currentOrderId: prev.id, updatedAt: nextUpdatedAt }
+      : { currentOrderId: null, ...(tookSale ? { subStatus: null, stage: stageFor(null) } : {}), updatedAt: nextUpdatedAt };
+    try {
+      await commit(db, [guardStale, db.update(s.inquiries).set(patch as never).where(eq(s.inquiries.id, inq.id))], changed);
+      repointed++;
+    } catch (e) {
+      if (e instanceof ConflictError) continue;
+      // Reopening can hit a unique index (a pre-merge duplicate); just drop the pointer.
+      await commit(
+        db,
+        [guardStale, db.update(s.inquiries).set({ currentOrderId: prev?.id ?? null, updatedAt: nextUpdatedAt } as never).where(eq(s.inquiries.id, inq.id))],
+        changed,
+      );
+      repointed++;
+    }
+  }
+  return { linked, repointed };
+}
+
+async function orderBuyer(db: Db, orderId: string) {
+  const [o] = await db
+    .select({
+      id: s.orders.id,
+      userId: s.orders.userId,
+      trialLength: s.orders.trialLength,
+      fullName: s.orders.fullName,
+      organizationId: s.orders.organizationId,
+      name: s.users.name,
+      email: s.users.email,
+      phone: s.users.phone,
+    })
+    .from(s.orders)
+    .leftJoin(s.users, eq(s.users.id, s.orders.userId))
+    .where(eq(s.orders.id, orderId))
+    .limit(1);
+  return o;
+}
+
+/** The inquiry that tracks an order: the one pointing at it, else the customer's, else a contact match. Never creates. */
+export async function inquiryForOrder(db: Db, orderId: string): Promise<Row | null> {
+  const [byPointer] = await db
+    .select()
+    .from(s.inquiries)
+    .where(eq(s.inquiries.currentOrderId, orderId))
+    .orderBy(asc(s.inquiries.createdAt), sql`${s.inquiries}.rowid asc`)
+    .limit(1);
+  if (byPointer) return byPointer;
+  const o = await orderBuyer(db, orderId);
+  if (!o?.userId) return null;
+  const [byCustomer] = await db
+    .select()
+    .from(s.inquiries)
+    .where(eq(s.inquiries.customerId, o.userId))
+    .orderBy(desc(s.inquiries.updatedAt), desc(s.inquiries.createdAt))
+    .limit(1);
+  if (byCustomer) return byCustomer;
+  const match = await findMatch(db, o.phone, o.email);
+  // A shared phone or email must not hand one customer's order to another customer's inquiry.
+  return match && (match.customerId == null || match.customerId === o.userId) ? match : null;
+}
+
+/** Daily, as an order nears its end: open its renewal round once (auto `expected`). Skips once a later plan exists. */
+export async function openRenewal(db: Db, orderId: string, env: LinkEnv = defaultEnv()): Promise<"opened" | "skipped"> {
+  const [later] = await db.all<{ later: number }>(sql`select ${laterOrderD1("o")} as later from orders o where o.id = ${orderId} limit 1`);
+  if (!later || Boolean(later.later)) return "skipped";
+  let inq = await inquiryForOrder(db, orderId);
+  if (!inq) {
+    const o = await orderBuyer(db, orderId);
+    if (!o?.userId) return "skipped";
+    await recordPurchaseD1(
+      db,
+      {
+        orderId,
+        userId: o.userId,
+        contact: { fullName: o.name?.trim() ? o.name : o.fullName, email: o.email, phone: o.phone },
+        kind: o.trialLength != null ? "trial" : "plan",
+        source: "website",
+      },
+      env,
+    );
+    inq = await inquiryForOrder(db, orderId);
+    if (!inq) return "skipped";
+  }
+  const [started] = await db
+    .select({ id: s.inquiryActivities.id })
+    .from(s.inquiryActivities)
+    .where(and(eq(s.inquiryActivities.inquiryId, inq.id), eq(s.inquiryActivities.orderId, orderId), eq(s.inquiryActivities.type, "renewal_started")))
+    .limit(1);
+  if (started) return "skipped";
+
+  const [ord] = await db.select({ organizationId: s.orders.organizationId }).from(s.orders).where(eq(s.orders.id, orderId)).limit(1);
+  const organizationId = ord?.organizationId ?? inq.organizationId;
+  try {
+    await commit(
+      db,
+      [
+        guard(
+          "EXISTS (SELECT 1 FROM inquiries WHERE id = ? AND updated_at = ?) AND NOT EXISTS (SELECT 1 FROM inquiry_activities WHERE inquiry_id = ? AND order_id = ? AND type = 'renewal_started')",
+          [inq.id, inq.updatedAt, inq.id, orderId],
+        ),
+        db
+          .update(s.inquiries)
+          .set({
+            currentOrderId: orderId,
+            renewalStatus: "expected",
+            renewalStatusSource: "auto",
+            renewalStatusSetAt: env.now,
+            updatedAt: Math.max(env.now, inq.updatedAt + 1),
+          } as never)
+          .where(eq(s.inquiries.id, inq.id)),
+        activity(
+          db,
+          {
+            inquiryId: inq.id,
+            organizationId,
+            type: "renewal_started",
+            orderId,
+            details: { renewalStatusTo: "expected" },
+          },
+          env.now,
+        ),
+      ],
+      changed,
+    );
+  } catch (e) {
+    if (e instanceof ConflictError) {
+      const [already] = await db
+        .select({ id: s.inquiryActivities.id })
+        .from(s.inquiryActivities)
+        .where(and(eq(s.inquiryActivities.inquiryId, inq.id), eq(s.inquiryActivities.orderId, orderId), eq(s.inquiryActivities.type, "renewal_started")))
+        .limit(1);
+      if (already) return "skipped";
+    }
+    throw e;
+  }
+  return "opened";
+}
+
+/** One reminder_sent activity per reminder key (the outbox dedupe key), so a cron rerun adds nothing. */
+export async function logReminderSent(
+  db: Db,
+  orderId: string,
+  reminderKey?: string,
+  env: { now?: number; actorId?: string | null } = {},
+): Promise<void> {
+  const inq = await inquiryForOrder(db, orderId);
+  if (!inq) return;
+  if (reminderKey) {
+    const [dup] = await db
+      .select({ id: s.inquiryActivities.id })
+      .from(s.inquiryActivities)
+      .where(
+        and(
+          eq(s.inquiryActivities.inquiryId, inq.id),
+          eq(s.inquiryActivities.type, "reminder_sent"),
+          sql`json_extract(${s.inquiryActivities.details}, '$.reminderKey') = ${reminderKey}`,
+        ),
+      )
+      .limit(1);
+    if (dup) return;
+  }
+  const now = env.now ?? Date.now();
+  const actorId = env.actorId ?? null;
+  const [ord] = await db.select({ organizationId: s.orders.organizationId }).from(s.orders).where(eq(s.orders.id, orderId)).limit(1);
+  const organizationId = ord?.organizationId ?? inq.organizationId;
+  if (reminderKey) {
+    const insertUnique: Stmt = {
+      sql: `INSERT INTO inquiry_activities (id, inquiry_id, order_id, organization_id, type, details, created_at, created_by)
+            SELECT ?, ?, ?, ?, 'reminder_sent', ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM inquiries WHERE id = ?)
+              AND NOT EXISTS (
+                SELECT 1 FROM inquiry_activities
+                WHERE inquiry_id = ? AND type = 'reminder_sent' AND json_extract(details, '$.reminderKey') = ?
+              )`,
+      params: [newActivityId(), inq.id, orderId, organizationId, JSON.stringify({ reminderKey }), now, actorId, inq.id, inq.id, reminderKey],
+    };
+    await commit(db, [insertUnique], changed);
+    return;
+  }
+  await commit(
+    db,
+    [
+      guard("EXISTS (SELECT 1 FROM inquiries WHERE id = ?)", [inq.id]),
+      activity(db, { inquiryId: inq.id, orderId, organizationId, type: "reminder_sent", details: null, createdBy: actorId }, now),
+    ],
+    changed,
+  );
+}
+
+export type RenewalMirror = {
+  type: "note" | "call" | "whatsapp" | "email" | "callback" | "status_change" | "reminder_sent";
+  note?: string | null;
+  outcome?: string | null;
+  nextFollowUpAt?: number | null;
+  status?: { from: RenewalTrackStatus | null; to: RenewalTrackStatus | null; lostReason: LostReasonValue | null };
+};
+type RenewalTrackStatus = NonNullable<Row["renewalStatus"]>;
+type LostReasonValue = NonNullable<Row["renewalLostReason"]>;
+
+/**
+ * A Renewals-desk write lands on the person's inquiry. The renewal columns change only for the inquiry's
+ * current order; any order gets the activity on its round.
+ */
+export async function mirrorRenewalActivity(
+  db: Db,
+  orderId: string,
+  m: RenewalMirror,
+  env: { now?: number; actorId?: string | null } = {},
+): Promise<void> {
+  const inq = await inquiryForOrder(db, orderId);
+  if (!inq) return;
+  const now = env.now ?? Date.now();
+  const actorId = env.actorId ?? null;
+  const [ord] = await db.select({ organizationId: s.orders.organizationId }).from(s.orders).where(eq(s.orders.id, orderId)).limit(1);
+  const organizationId = ord?.organizationId ?? inq.organizationId;
+
+  const stmts: Stmt[] = [guard("EXISTS (SELECT 1 FROM inquiries WHERE id = ? AND updated_at = ?)", [inq.id, inq.updatedAt])];
+  if (inq.currentOrderId === orderId) {
+    const patch: Patch = {};
+    if (m.status) {
+      Object.assign(patch, {
+        renewalStatus: m.status.to,
+        renewalStatusSource: "staff",
+        renewalStatusSetAt: now,
+        renewalLostReason: m.status.lostReason,
+      });
+    }
+    if (m.nextFollowUpAt !== undefined) patch.renewalFollowUpAt = m.nextFollowUpAt;
+    if (Object.keys(patch).length) {
+      stmts.push(
+        db
+          .update(s.inquiries)
+          .set({ ...patch, updatedAt: Math.max(now, inq.updatedAt + 1), updatedBy: actorId } as never)
+          .where(eq(s.inquiries.id, inq.id)),
+      );
+    }
+  }
+  stmts.push(
+    activity(
+      db,
+      {
+        inquiryId: inq.id,
+        orderId,
+        organizationId,
+        type: m.type === "status_change" ? "stage_change" : m.type,
+        note: m.note ?? null,
+        outcome: m.outcome ?? null,
+        nextFollowUpAt: m.nextFollowUpAt ?? null,
+        lostReason: m.status?.lostReason ?? null,
+        details: m.status ? { renewalStatusFrom: m.status.from, renewalStatusTo: m.status.to } : null,
+        createdBy: actorId,
+      },
+      now,
+    ),
+  );
+  await commit(db, stmts, changed);
+}
+
+export type InquiryOrderCard = {
+  publicId: string;
+  fullName: string | null;
+  ownerName: string | null;
+  stage: Row["stage"];
+  renewalStatus: Row["renewalStatus"];
+  nextFollowUpAt: number | null;
+  roundLabel: string;
+};
+
+/** The order page's inquiry summary. An inquiry outside the caller's visible orgs reads as none. */
+export async function inquiryOrderCard(db: Db, orderId: string, visible: Visible): Promise<InquiryOrderCard | null> {
+  if (noVisibleOrgs(visible)) return null;
+  let [inq] = await db
+    .select()
+    .from(s.inquiries)
+    .where(eq(s.inquiries.currentOrderId, orderId))
+    .orderBy(asc(s.inquiries.createdAt), sql`${s.inquiries}.rowid asc`)
+    .limit(1);
+  if (!inq) {
+    const [viaActivity] = await db
+      .select({ inq: s.inquiries })
+      .from(s.inquiryActivities)
+      .innerJoin(s.inquiries, eq(s.inquiries.id, s.inquiryActivities.inquiryId))
+      .where(eq(s.inquiryActivities.orderId, orderId))
+      .orderBy(asc(s.inquiryActivities.createdAt), sql`${s.inquiryActivities}.rowid asc`)
+      .limit(1);
+    inq = viaActivity?.inq;
+  }
+  if (!inq) return null;
+  if (visible !== "all" && (inq.organizationId == null || !sees(visible, inq.organizationId))) return null;
+  const [owner] = inq.currentOwner != null
+    ? await db.select({ name: s.users.name }).from(s.users).where(eq(s.users.id, inq.currentOwner)).limit(1)
+    : [];
+  const [rank] = await db.all<{ n: number }>(
+    sql`select (select count(*) from orders o2 where o2.user_id = o.user_id and o2.created_at <= o.created_at) as n from orders o where o.id = ${orderId} limit 1`,
+  );
+  return {
+    publicId: inq.id,
+    fullName: inq.fullName,
+    ownerName: owner?.name ?? null,
+    stage: inq.stage,
+    renewalStatus: inq.renewalStatus,
+    nextFollowUpAt: inq.renewalFollowUpAt ?? inq.nextFollowUpAt,
+    roundLabel: roundLabel(rank?.n == null ? null : Number(rank.n)),
+  };
+}
+
+/** The order's inquiry, creating and linking one for its buyer when none exists, so a desk write is never dropped. */
+export async function ensureInquiryForOrder(db: Db, orderId: string, env: LinkEnv = defaultEnv()): Promise<Row | null> {
+  const found = await inquiryForOrder(db, orderId);
+  if (found) return found;
+  const o = await orderBuyer(db, orderId);
+  if (!o?.userId) return null;
+  await recordPurchaseD1(
+    db,
+    {
+      orderId,
+      userId: o.userId,
+      contact: { fullName: o.name?.trim() ? o.name : o.fullName, email: o.email, phone: o.phone },
+      kind: o.trialLength != null ? "trial" : "plan",
+      source: "website",
+    },
+    env,
+  );
+  return inquiryForOrder(db, orderId);
 }

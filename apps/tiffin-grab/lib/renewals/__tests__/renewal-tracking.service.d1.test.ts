@@ -1,11 +1,23 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { NotFoundError, ValidationError } from "@foundry/commons";
 import * as s from "@/db/d1/schema";
 import { openD1 } from "@/db/d1/spike/harness";
 import { seedOrder } from "@/db/d1/spike/seed";
-import { getTrackRows, latestTrackActivities, listTrackActivities } from "../renewal-tracking.service.d1";
+import {
+  addTrackNote,
+  getTrackRows,
+  latestTrackActivities,
+  listTrackActivities,
+  logTrackActivity,
+  setTrackStatus,
+} from "../renewal-tracking.service.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
-beforeAll(async () => { h = await openD1(); });
+beforeAll(async () => {
+  h = await openD1();
+  await h.db.insert(s.leadSources).values([{ key: "website", label: "Website" }, { key: "manual", label: "Manual" }] as never).onConflictDoNothing();
+});
 afterAll(async () => { await h?.close(); });
 
 let seq = 0;
@@ -92,5 +104,68 @@ describe("renewal-tracking.service.d1", () => {
     const ids = [a.order.id, ...Array.from({ length: 120 }, (_, i) => `ord_pad_${i}`)];
     const latest = await latestTrackActivities(h.db, [a.org.id], ids);
     expect(latest.size).toBe(0);
+  });
+
+  it("writes track statuses, notes and activities with staff attribution, org scoping, validation, and reminder dedupe", async () => {
+    const a = await seedOrder(h.db, "active");
+    const b = await seedOrder(h.db, "active");
+    const [staff] = await h.db.insert(s.users).values({
+      email: `trk_staff_${tag()}@example.com`,
+      name: "Sam Tracker",
+      role: "admin",
+      bauthCreatedAt: new Date(),
+      bauthUpdatedAt: new Date(),
+    } as never).returning();
+    const actor = { userId: staff!.id, visible: [a.org.id] };
+
+    // Order outside visible (wrong org or empty scope) fails closed as "Order not found" and writes nothing.
+    for (const visible of [[], [a.org.id]] as const) {
+      const hiddenActor = { userId: staff!.id, visible: [...visible] };
+      await expect(setTrackStatus(h.db, hiddenActor, b.order.id, { status: "follow_up" })).rejects.toThrow(new NotFoundError("Order not found"));
+      await expect(addTrackNote(h.db, hiddenActor, b.order.id, "Secret")).rejects.toThrow(new NotFoundError("Order not found"));
+      await expect(logTrackActivity(h.db, hiddenActor, b.order.id, { type: "call", outcome: "reached" })).rejects.toThrow(new NotFoundError("Order not found"));
+    }
+    expect(await h.db.select().from(s.inquiryActivities).where(eq(s.inquiryActivities.orderId, b.order.id))).toHaveLength(0);
+
+    // Validation errors: not_renewed without a reason, invalid follow-up date.
+    await expect(setTrackStatus(h.db, actor, a.order.id, { status: "not_renewed" })).rejects.toThrow(
+      new ValidationError("A reason is required to mark a plan not renewed"),
+    );
+    await expect(addTrackNote(h.db, actor, a.order.id, "Bad date", Number.NaN)).rejects.toThrow(
+      new ValidationError("Invalid follow-up date"),
+    );
+
+    // Status + note + call writes ensure the inquiry, stamp actor.userId, and update track rows.
+    const first = await setTrackStatus(h.db, actor, a.order.id, { status: "follow_up", note: "Will decide Friday", nextFollowUpAt: 120_000 }, { now: 10_000 });
+    expect(first).toEqual({ previous: null });
+    await addTrackNote(h.db, actor, a.order.id, "Sent menu link", 130_000, { now: 11_000 });
+    await logTrackActivity(h.db, actor, a.order.id, { type: "call", outcome: "voicemail" }, { now: 12_000 });
+
+    const rows = await getTrackRows(h.db, [a.org.id], [a.order.id]);
+    expect(rows.get(a.order.id)).toMatchObject({ status: "follow_up", source: "staff", nextFollowUpAt: 130_000, lostReason: null });
+
+    // Repeated reminder_sent with the same reminderKey writes only one row; distinct key writes another.
+    await logTrackActivity(h.db, actor, a.order.id, { type: "reminder_sent", reminderKey: "rem:same" }, { now: 13_000 });
+    await logTrackActivity(h.db, actor, a.order.id, { type: "reminder_sent", reminderKey: "rem:same" }, { now: 14_000 });
+    await logTrackActivity(h.db, actor, a.order.id, { type: "reminder_sent", reminderKey: "rem:other" }, { now: 15_000 });
+
+    const acts = (await listTrackActivities(h.db, [a.org.id], [a.order.id])).get(a.order.id)!;
+    expect(acts.filter((x) => x.type === "reminder_sent")).toHaveLength(2);
+    expect(acts.every((x) => x.actor.kind === "staff" && x.actor.label === "Sam Tracker")).toBe(true);
+
+    // Closing the plan clears follow-up and blocks subsequent follow-up writes.
+    const closed = await setTrackStatus(h.db, actor, a.order.id, { status: "not_renewed", lostReason: "price", nextFollowUpAt: 999_000 }, { now: 16_000 });
+    expect(closed).toEqual({ previous: "follow_up" });
+    expect((await getTrackRows(h.db, [a.org.id], [a.order.id])).get(a.order.id)).toMatchObject({
+      status: "not_renewed",
+      lostReason: "price",
+      nextFollowUpAt: null,
+    });
+    await expect(addTrackNote(h.db, actor, a.order.id, "Follow up anyway", 200_000)).rejects.toThrow(
+      new ValidationError("A closed plan cannot have a follow-up"),
+    );
+    await expect(logTrackActivity(h.db, actor, a.order.id, { type: "callback", nextFollowUpAt: 200_000 })).rejects.toThrow(
+      new ValidationError("A closed plan cannot have a follow-up"),
+    );
   });
 });
