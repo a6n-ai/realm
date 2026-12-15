@@ -2,7 +2,7 @@
 import { writeFileSync } from "node:fs";
 import { it } from "vitest";
 import { buildAnalyticsScope } from "@/lib/analytics/metrics/scope";
-import { CALLS, NOW, TZ, WINDOWS, modulesToRun } from "./compare-analytics-spec";
+import { CALLS, NOW, TZ, WINDOWS, argsAfterScope, modulesToRun } from "./compare-analytics-spec";
 
 it("writes the Postgres analytics reports", async () => {
   const out = process.env.COMPARE_OUT;
@@ -16,7 +16,7 @@ it("writes the Postgres analytics reports", async () => {
       for (const fn of fns) {
         process.stderr.write(`> ${mod}.${fn}@${wname}\n`);
         try {
-          results[`${mod}.${fn}@${wname}`] = await (m[fn] as (...a: unknown[]) => Promise<unknown>)(scope, NOW);
+          results[`${mod}.${fn}@${wname}`] = await (m[fn] as (...a: unknown[]) => Promise<unknown>)(scope, ...argsAfterScope(mod, scope));
         } catch (e) {
           results[`${mod}.${fn}@${wname}`] = { __error: (e as Error).message.slice(0, 200) };
         }
