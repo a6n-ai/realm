@@ -20,6 +20,7 @@ import { STAR_ON, Stars } from "../../components/tickets/stars";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myTicketFn, rateTicketFn, replyTicketFormFn } from "../../lib/subscribe/me.fns";
 import type { MyTicketDetail } from "../../lib/tickets/customer";
+import { TicketPending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/support/$ticketId")({
   loader: async ({ params }) => {
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/app/support/$ticketId")({
     return { me, ticket, hours, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: TicketPending,
   component: TicketPage,
 });
 

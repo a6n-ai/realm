@@ -1,4 +1,5 @@
 import { cn } from "@foundry/ui/cn";
+import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { CARD, PAGE } from "../home/parts";
 import { CustomerShell } from "./customer-shell";
@@ -98,6 +99,29 @@ export function SupportPending() {
             {[0, 1, 2].map((n) => (
               <Block key={n} className="h-16 w-full" />
             ))}
+          </div>
+        </div>
+      </main>
+    </PendingPage>
+  );
+}
+
+export function TicketPending() {
+  return (
+    <PendingPage tab="support">
+      <main data-page="app-ticket" className={`${PAGE} pt-2 pb-16`} {...LOADING}>
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+          <span className="inline-flex min-h-11 items-center gap-1 self-start type-body-s font-semibold text-brand">
+            <ChevronLeft aria-hidden className="size-5" />
+            Support
+          </span>
+          <Block className="h-8 w-3/4" />
+          <Block className="h-11 w-full" />
+          <Block className="h-12 w-full" />
+          <div className="flex flex-col gap-3">
+            <Block className="h-16 w-3/4 self-start" />
+            <Block className="h-12 w-2/3 self-end" />
+            <Block className="h-20 w-3/4 self-start" />
           </div>
         </div>
       </main>
