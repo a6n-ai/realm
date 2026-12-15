@@ -173,7 +173,7 @@ describe("order-detail.page-data.d1", () => {
       { orderId: c.order.id, organizationId: c.org.id, deliveryDate: "2026-12-20", status: "skipped", cutoffAt: Date.UTC(2026, 11, 19, 23), tiffinUnits: 1, optimoCompletionStatus: "failed" },
     ] as never);
 
-    const res = await orderDetailData(h.db, c.order.id, [c.org.id], ALL_PERMS, { now: NOW, free: "dlv_pick" });
+    const res = await orderDetailData(h.db, c.order.id, [c.org.id], ALL_PERMS, { now: NOW, free: "dlv_pick", ...OPTS });
     expect(res).not.toBeNull();
     expect(res!.page.deliveries.data.readOnly).toBe(true);
     expect(res!.page.stages.unconfirmed).toEqual({ units: 2, dates: ["2026-12-19"] });
