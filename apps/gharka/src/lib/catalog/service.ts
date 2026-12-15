@@ -41,14 +41,19 @@ export type MealSizeRow = {
   active: boolean;
   kcalMin: number;
   kcalMax: number;
-  /** `time` is the meal time key and `mealTimeId` its id ("" when none is set); `kcal` is this item's [min, max]. */
-  items: { id: string; category: string; label: string; gu: number; time: string; mealTimeId: string; kcal: [number, number] }[];
+  /** Servings in one day: every item's GU times its category's servings per GU. */
+  servings: number;
+  /** The plan's daily calories for this portion size (plan_sizes.kcal); null when the plan does not tick the size. */
+  targetKcal: number | null;
+  /** `time` is the meal time key and `mealTimeId` its id ("" when none is set); `kcal` is this item's [min, max] and `servings` what it serves. */
+  items: { id: string; category: string; label: string; gu: number; servings: number; time: string; mealTimeId: string; kcal: [number, number] }[];
 };
 export type MealSizeOptions = {
-  categories: { key: string; label: string; servingsPerGu: number; planKeys: string[] }[];
+  /** `kcal` is the [lightest, heaviest] dish for one serving, by plan key; a plan with no dish that has a recipe is left out. */
+  categories: { key: string; label: string; servingsPerGu: number; planKeys: string[]; kcal: Record<string, [number, number]> }[];
   mealTimes: { id: string; key: string; label: string }[];
   /** `sizes` are the ones the plan ticks that are switched on. */
-  plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string; scale: number }[] }[];
+  plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string; scale: number; kcal: number }[] }[];
 };
 export type CatalogDishRow = {
   id: string;
@@ -133,7 +138,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       dishes.set(key, dish);
     }
     const out = new Map<string, number[]>();
-    for (const d of dishes.values()) out.set(d.slot, [...(out.get(d.slot) ?? []), totals(d.lines).kcal]);
+    // A dish with no recipe has no calories to speak of: it would pull the lightest down to 0.
+    for (const d of dishes.values()) if (d.lines.length) out.set(d.slot, [...(out.get(d.slot) ?? []), totals(d.lines).kcal]);
     return out;
   };
 
@@ -409,7 +415,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     },
 
     async mealSizes(): Promise<MealSizeRow[]> {
-      const [sizes, items, kcal, fixed] = await Promise.all([
+      const [sizes, items, kcal, fixed, targets] = await Promise.all([
         db.all<{ id: string; key: string; description: string | null; plan_id: string; plan_key: string; plan_name: string; tier: string; size_name: string; meals: string; name: string; base_price: number; active: number }>(
           sql`SELECT m.id, m.key, m.description, m.plan_id, p.key AS plan_key, p.name AS plan_name, m.tier, coalesce(z.name, '') AS size_name, m.composition_key AS meals, m.name, m.base_price, m.active
             FROM meal_sizes m JOIN plans p ON p.id = m.plan_id
@@ -426,11 +432,13 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         ),
         dishKcal(),
         mealTimes.fixedFils(),
+        db.all<{ plan_id: string; size_key: string; kcal: number }>(sql`SELECT plan_id, size_key, kcal FROM plan_sizes WHERE organization_id = ${org}`),
       ]);
       return sizes.map((s) => {
         const own = items.filter((i) => i.meal_size_id === s.id);
         const portions = own.map((i) => ({ servings: servingsOf(i.tu_amount, i.tu_unit_size), kcal: kcal.get(`${s.plan_id}|${i.category}`) ?? [] }));
         const [kcalMin, kcalMax] = calorieRange(portions);
+        const target = targets.find((t) => t.plan_id === s.plan_id && t.size_key === s.tier);
         return {
           id: s.id,
           key: s.key,
@@ -448,14 +456,16 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
           active: Boolean(s.active),
           kcalMin,
           kcalMax,
-          items: own.map((i, n) => ({ id: i.id, category: i.category, label: i.label ?? i.name, gu: i.tu_amount / 100, time: i.time, mealTimeId: i.time_id, kcal: calorieRange([portions[n]]) })),
+          servings: Math.round(portions.reduce((t, p) => t + p.servings, 0) * 100) / 100,
+          targetKcal: target?.kcal ?? null,
+          items: own.map((i, n) => ({ id: i.id, category: i.category, label: i.label ?? i.name, gu: i.tu_amount / 100, servings: Math.round(portions[n].servings * 100) / 100, time: i.time, mealTimeId: i.time_id, kcal: calorieRange([portions[n]]) })),
         };
       });
     },
 
     /** What a meal size item can be: any category with the plans it is offered to, and the meal times. */
     async mealSizeOptions(): Promise<MealSizeOptions> {
-      const [rows, times, planRows, offered] = await Promise.all([
+      const [rows, times, planRows, offered, kcal] = await Promise.all([
         db.all<{ key: string; label: string; tu_unit_size: number; plan_key: string | null }>(
           sql`SELECT c.key, c.label, c.tu_unit_size, p.key AS plan_key FROM dish_categories c
             LEFT JOIN category_plans l ON l.category_id = c.id AND l.organization_id = c.organization_id
@@ -464,21 +474,28 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         ),
         mealTimes.list(),
         db.all<{ id: string; key: string; name: string; active: number }>(sql`SELECT id, key, name, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`),
-        db.all<{ plan_id: string; key: string; name: string; scale: number }>(
-          sql`SELECT s.plan_id, z.key, z.name, z.scale FROM plan_sizes s JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
+        db.all<{ plan_id: string; key: string; name: string; scale: number; kcal: number }>(
+          sql`SELECT s.plan_id, z.key, z.name, z.scale, s.kcal FROM plan_sizes s JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
             WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`,
         ),
+        dishKcal(),
       ]);
       const categories = new Map<string, MealSizeOptions["categories"][number]>();
       for (const r of rows) {
-        const category = categories.get(r.key) ?? { key: r.key, label: r.label, servingsPerGu: r.tu_unit_size / 100, planKeys: [] };
+        const category = categories.get(r.key) ?? { key: r.key, label: r.label, servingsPerGu: r.tu_unit_size / 100, planKeys: [], kcal: {} };
         if (r.plan_key) category.planKeys.push(r.plan_key);
         categories.set(r.key, category);
+      }
+      for (const c of categories.values()) {
+        for (const p of planRows) {
+          const own = kcal.get(`${p.id}|${c.key}`);
+          if (own?.length) c.kcal[p.key] = [Math.min(...own), Math.max(...own)];
+        }
       }
       return {
         categories: [...categories.values()],
         mealTimes: times.map(({ id, key, label }) => ({ id, key, label })),
-        plans: planRows.map((r) => ({ ...r, active: Boolean(r.active), sizes: offered.filter((s) => s.plan_id === r.id).map(({ key, name, scale }) => ({ key, name, scale: scale / 100 })) })),
+        plans: planRows.map((r) => ({ ...r, active: Boolean(r.active), sizes: offered.filter((s) => s.plan_id === r.id).map(({ key, name, scale, kcal }) => ({ key, name, scale: scale / 100, kcal })) })),
       };
     },
 

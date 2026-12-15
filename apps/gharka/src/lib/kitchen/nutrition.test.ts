@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calorieRange, costPer100gServed, portionGrams, servingsOf, totals } from "./nutrition";
+import { calorieRange, costPer100gServed, kcalOutsideTarget, kcalRangeText, portionGrams, servingsOf, totals } from "./nutrition";
 
 // Values from the workbook's Ingredients and Recipe Lines sheets.
 const chicken = { kcal: 1800, protein: 260, carbs: 20, fat: 75, fibre: 2, buyPerKg: 1700, yield: 720 };
@@ -25,5 +25,18 @@ describe("kitchen nutrition", () => {
 
   it("ranges a meal's calories from the lightest and heaviest dish of each item", () => {
     expect(calorieRange([{ servings: 1, kcal: [91, 120] }, { servings: 0.5, kcal: [300, 200] }, { servings: 1, kcal: [] }])).toEqual([191, 270]);
+  });
+
+  it("words a calorie range, one number when both ends match", () => {
+    expect(kcalRangeText([1726, 1829])).toBe("1,726 to 1,829 kcal");
+    expect(kcalRangeText([91, 91])).toBe("91 kcal");
+  });
+
+  it("flags a range that leaves the plan target by more than 10%", () => {
+    expect(kcalOutsideTarget([1530, 1870], 1700)).toBe(false);
+    expect(kcalOutsideTarget([1529, 1700], 1700)).toBe(true);
+    expect(kcalOutsideTarget([1700, 1871], 1700)).toBe(true);
+    expect(kcalOutsideTarget([0, 0], 1700)).toBe(false); // no recipes: nothing to compare
+    expect(kcalOutsideTarget([100, 200], null)).toBe(false);
   });
 });

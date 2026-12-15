@@ -16,11 +16,12 @@ import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
-import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon, TicketPercentIcon, Trash2Icon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon, TicketPercentIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { ActionButton, RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { createMealSizeFn, mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
 import type { MealSizeOptions, MealSizeRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
+import { calorieRange, kcalOutsideTarget, kcalRangeText } from "../../../../../lib/kitchen/nutrition";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
   validateSearch: (s: Record<string, unknown>) => listSearch(s, "plan", "portion", "status"),
@@ -73,6 +74,9 @@ function MealSizesPage() {
           </Button>
         ) : null}
       </ListToolbar>
+      <p className="px-4 text-xs text-muted-foreground">
+        Calories are worked out from the recipes of the dishes on the menu: the lightest to the heaviest dish for each meal. Edit recipes under Dishes &amp; Categories.
+      </p>
       <Panel>
         <ResourceTable
           label="Meal sizes"
@@ -84,13 +88,13 @@ function MealSizesPage() {
             { header: "Meal size", kind: "name", cell: (m) => (
               <span className="grid whitespace-normal">
                 {m.name}
-                {m.description ? <span className="text-xs font-normal text-muted-foreground">{m.description}</span> : null}
+                <span className="text-xs font-normal text-muted-foreground">{[m.planName, m.sizeName].filter(Boolean).join(" · ")}</span>
               </span>
             ) },
-            { header: "Plan", cell: (m) => `${m.planName} · ${m.sizeName}` },
-            { header: "GU per meal", secondary: true, cell: (m) => <span className="block min-w-48 whitespace-normal">{m.items.map((i) => `${i.label} ${i.gu}`).join(" · ")}</span> },
-            { header: "kcal a day", numeric: true, secondary: true, cell: (m) => `${m.kcalMin} to ${m.kcalMax}` },
-            { header: "Base price", numeric: true, secondary: true, cell: (m) => aed(m.priceAed) },
+            { header: "Meals", secondary: true, cell: (m) => <span className="block min-w-40 whitespace-normal">{m.items.map((i) => i.label).join(", ")}</span> },
+            { header: "Servings a day", numeric: true, secondary: true, cell: (m) => servingsText(m.servings) },
+            { header: "Calories a day", numeric: true, secondary: true, cell: (m) => <DayCalories size={m} /> },
+            { header: "Price per day", numeric: true, cell: (m) => aed(m.priceAed) },
             { header: "Status", cell: (m) => <StatusBadge active={m.active} /> },
             ...(data.canEdit
               ? [{ header: "Actions", numeric: true, cell: (m: MealSizeRow) => (
@@ -111,6 +115,23 @@ function MealSizesPage() {
       {creating ? <MealSizeDialog size={null} options={data} onClose={() => setCreating(false)} /> : null}
       {editing ? <MealSizeDialog key={editing.id} size={editing} options={data} onClose={() => setEditing(null)} /> : null}
     </div>
+  );
+}
+
+/** The calories a day of one size gives, against the plan's target for that portion. */
+function DayCalories({ size }: { size: MealSizeRow }) {
+  const range: [number, number] = [size.kcalMin, size.kcalMax];
+  const off = kcalOutsideTarget(range, size.targetKcal);
+  const note = size.targetKcal ? `Outside the plan target of ${size.targetKcal.toLocaleString("en-GB")} kcal by more than 10%` : "";
+  return (
+    <span className="grid whitespace-normal">
+      <span className={off ? "flex items-center justify-end gap-1 text-warning" : undefined} title={off ? note : undefined}>
+        {off ? <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" /> : null}
+        {size.kcalMax ? kcalRangeText(range) : "No recipes yet"}
+        {off ? <span className="sr-only">{`. ${note}`}</span> : null}
+      </span>
+      {size.targetKcal ? <span className="text-xs font-normal text-muted-foreground">{`Target ${size.targetKcal.toLocaleString("en-GB")}`}</span> : null}
+    </span>
   );
 }
 
@@ -181,6 +202,12 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   const stuck = shown.some((i) => !i.mealTimeId) || new Set(shown.map((i) => i.category)).size !== shown.length;
   const open = opened || stuck;
   const count = new Set(shown.map((i) => i.category)).size;
+  const target = plan?.sizes.find((s) => s.key === tier)?.kcal ?? null;
+  const kcalPerServing = (category: string) => options.categories.find((c) => c.key === category)?.kcal[plan?.key ?? ""];
+  const servingsOfItem = (i: (typeof items)[number]) => Number(guOf(i)) * perGu(i.category);
+  const dayKcal = calorieRange(shown.map((i) => ({ servings: servingsOfItem(i), kcal: kcalPerServing(i.category) ?? [] })));
+  const noRecipe = shown.filter((i) => !kcalPerServing(i.category)).map((i) => labelOf(i.category));
+  const dayOff = kcalOutsideTarget(dayKcal, target);
   const servings = round2(shown.reduce((sum, i) => sum + Number(guOf(i)) * perGu(i.category), 0));
   const save = async () => {
     const refused = { ok: false as const, code: "invalid", message: "Pick a plan and portion, and give every item its own category from that plan and a meal time." };
@@ -271,10 +298,22 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
             <div className="grid gap-1">
               <Stepper id={`ms-gu-${i.key}`} label={`${label} GU`} unit="GU" value={guOf(i)} step={0.25} max={100} onChange={(gu) => set(i.key, { gu })} />
               {per && Number(guOf(i)) > 0 ? <span className="text-center text-xs text-success">{`Customer gets ${servingsText(round2(Number(guOf(i)) * per))}`}</span> : null}
+              {Number(guOf(i)) > 0 ? (
+                <span className="text-center text-xs text-muted-foreground">
+                  {kcalPerServing(i.category) ? `about ${kcalRangeText(calorieRange([{ servings: servingsOfItem(i), kcal: kcalPerServing(i.category)! }]))}` : "no recipe yet"}
+                </span>
+              ) : null}
             </div>
           </div>
         );
       })}
+      {tier && shown.length ? (
+        <p className={`text-sm ${dayOff ? "text-warning" : "text-muted-foreground"}`} aria-live="polite">
+          {`Calories a day: ${dayKcal[1] ? kcalRangeText(dayKcal) : "no recipe yet"}${target ? ` · plan target ${target.toLocaleString("en-GB")}` : ""}`}
+          {dayKcal[1] && noRecipe.length ? ` (no recipe yet for ${noRecipe.join(", ")})` : ""}
+          {dayOff ? " (more than 10% off the target)" : ""}
+        </p>
+      ) : null}
       {size ? (
         <Field id="ms-key" label="Key">
           <Input id="ms-key" value={size.key} disabled />

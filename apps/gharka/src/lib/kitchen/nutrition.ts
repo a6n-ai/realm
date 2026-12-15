@@ -18,6 +18,15 @@ export function calorieRange(items: readonly { servings: number; kcal: readonly 
   return [sum(Math.min), sum(Math.max)];
 }
 
+export const kcalRangeText = ([min, max]: readonly [number, number]) => {
+  const n = (v: number) => v.toLocaleString("en-GB");
+  return min === max ? `${n(min)} kcal` : `${n(min)} to ${n(max)} kcal`;
+};
+
+/** True when a day's range strays more than 10% from the plan's target. A range of 0 means no recipes, so there is nothing to judge. */
+export const kcalOutsideTarget = ([min, max]: readonly [number, number], target: number | null) =>
+  Boolean(target && max > 0 && (min < target * 0.9 || max > target * 1.1));
+
 /** AED per 100 g as served: the raw price per 100 g, divided by how much of it survives cooking. */
 export const costPer100gServed = (i: Pick<IngredientMacros, "buyPerKg" | "yield">) => i.buyPerKg / 100 / 10 / (i.yield / 1000);
 

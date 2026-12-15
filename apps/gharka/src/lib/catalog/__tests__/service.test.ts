@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
+import { calorieRange } from "../../kitchen/nutrition";
 import { createKitchenService, pickableIngredients } from "../../kitchen/service";
 import { createOrderService } from "../../orders/service";
 import { createCatalogService } from "../service";
@@ -52,6 +53,39 @@ test("meal sizes list their price, GU and a calorie range that follows the activ
   await env.DB.prepare("update dishes set active = 0 where code = 'D01-LN-N1'").run();
   expect(await sizeNamed("balanced-medium-full")).toMatchObject({ kcalMin: 91, kcalMax: 91 });
   expect(await svc("org_other").mealSizes()).toEqual([]);
+});
+
+test("a meal size row says how many servings a day, and the plan's calorie target for its portion", async () => {
+  const size = await sizeNamed("balanced-medium-full");
+  // 2 + 1 + 2 + 1 + 2 GU, each at its category's servings per GU
+  const perGu = new Map((await svc().mealSizeOptions()).categories.map((c) => [c.key, c.servingsPerGu]));
+  expect(size.servings).toBeCloseTo(size.items.reduce((t, i) => t + i.gu * perGu.get(i.category)!, 0), 2);
+  expect(size.items.every((i) => Math.abs(i.servings - i.gu * perGu.get(i.category)!) < 0.01)).toBe(true);
+  const target = (tier: string) => first<{ kcal: number }>(`select s.kcal from plan_sizes s join plans p on p.id = s.plan_id where p.key = 'balanced' and s.size_key = '${tier}'`).then((r) => r!.kcal);
+  expect(size.targetKcal).toBe(await target("medium"));
+  expect((await sizeNamed("balanced-small-full")).targetKcal).toBe(await target("small"));
+  await env.DB.prepare("delete from plan_sizes where size_key = 'small'").run();
+  expect((await sizeNamed("balanced-small-full")).targetKcal).toBeNull();
+});
+
+test("the editor gets the lightest and heaviest dish of one serving, by category and plan, and leaves out a category with no recipe", async () => {
+  const lunch = (await svc().mealSizeOptions()).categories.find((c) => c.key === "lunch")!;
+  const row = await sizeNamed("balanced-medium-full");
+  const item = row.items.find((i) => i.category === "lunch")!;
+  expect(lunch.kcal.balanced).toBeDefined();
+  expect(calorieRange([{ servings: item.servings, kcal: lunch.kcal.balanced }])).toEqual(item.kcal);
+  await env.DB.prepare("delete from recipe_lines where plan_key = 'balanced' and dish_id in (select id from dishes where category = 'lunch')").run();
+  const after = (await svc().mealSizeOptions()).categories.find((c) => c.key === "lunch")!;
+  expect(after.kcal.balanced).toBeUndefined();
+});
+
+test("a dish with no recipe does not pull the lightest dish down to zero", async () => {
+  const before = (await svc().mealSizeOptions()).categories.find((c) => c.key === "lunch")!.kcal.balanced!;
+  const dishId = await chickenDish();
+  await env.DB.prepare("delete from recipe_lines where dish_id = ? and plan_key = 'balanced'").bind(dishId).run();
+  const after = (await svc().mealSizeOptions()).categories.find((c) => c.key === "lunch")?.kcal.balanced;
+  expect(before[0]).toBeGreaterThan(0);
+  expect(after === undefined || after[0] > 0).toBe(true);
 });
 
 test("a full-day price save writes the meal size", async () => {
@@ -139,7 +173,7 @@ test("the full-day price is the one an order of every active meal time pays", as
 
 test("the meal size editor gets each category's plans and the meal times", async () => {
   const { categories, mealTimes } = await svc().mealSizeOptions();
-  expect(categories.find((c) => c.key === "lunch")).toEqual({ key: "lunch", label: "Lunch", servingsPerGu: expect.any(Number), planKeys: ["balanced", "vegetarian"] });
+  expect(categories.find((c) => c.key === "lunch")).toEqual({ key: "lunch", label: "Lunch", servingsPerGu: expect.any(Number), planKeys: ["balanced", "vegetarian"], kcal: expect.any(Object) });
   expect(mealTimes[0]).toEqual({ id: expect.any(String), key: "breakfast", label: "Breakfast" });
   expect(mealTimes).toHaveLength(5);
 });
@@ -213,7 +247,7 @@ test("the server rejects a meal size for a size the plan does not offer", async 
   await env.DB.prepare("update portion_sizes set active = 0 where key = 'small'").run();
   expect(await svc().createMealSize({ ...fresh, tier: "small" }, owner)).toEqual(refused);
   expect(await svc().createMealSize({ ...fresh, tier: "small", active: false }, owner)).toEqual({ ok: true });
-  expect((await svc().mealSizeOptions()).plans.find((p) => p.id === fresh.planId)!.sizes).toEqual([{ key: "medium", name: "Medium", scale: 1 }]);
+  expect((await svc().mealSizeOptions()).plans.find((p) => p.id === fresh.planId)!.sizes).toEqual([{ key: "medium", name: "Medium", scale: 1, kcal: expect.any(Number) }]);
 });
 
 test("a restore is refused when the plan no longer offers the size", async () => {
