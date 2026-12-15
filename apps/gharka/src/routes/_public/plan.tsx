@@ -1,6 +1,6 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { createFileRoute, getRouteApi, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS } from "../../components/home/content";
@@ -10,9 +10,10 @@ import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/fi
 import { StartDate } from "../../components/subscribe/date-picker";
 import { PeriodPicker, Section } from "../../components/subscribe/period-picker";
 import { MealToggles, PortionPlates } from "../../components/subscribe/meal-picker";
+import { PlanBar } from "../../components/subscribe/plan-bar";
 import { StepProgress } from "../../components/subscribe/step-progress";
 import { useUsableCoins } from "../../components/coins/use-coins";
-import { AnimatedTotal, PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
+import { PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
 import { myUsableCoinsFn } from "../../lib/coins/coins.fns";
 import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
@@ -28,7 +29,7 @@ import { allMeals, changedPicks, type ChoiceSearch, isCustom, kcalText, type Off
 import { saveDraftFn } from "../../lib/subscribe/me.fns";
 import type { PeriodPrice } from "../../lib/subscribe/public";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
-import { vatText } from "../../lib/vat";
+import { barLines } from "../../lib/subscribe/bar";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
 
 const layout = getRouteApi("/_public");
@@ -73,6 +74,7 @@ function PlanStepper() {
   const { offer, initial, siteKey } = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const router = useRouter();
   const c = withDefaults(search, offer);
   const sold = resolvePick(offer.periods, c, offer.rules);
   // Custom dates still being picked: the account steps wait for them.
@@ -83,6 +85,16 @@ function PlanStepper() {
   const [swapped] = useState(() => changedPicks(parseChoices(search), offer));
   const size = sizeFor(offer.sizes, c);
   const quote = useQuote(sold ? size?.id : undefined, c, c.meals, initial);
+  // The server cannot price what the form offered: the offer is out of date (a size taken off sale, a first day that has closed). Load it again once, so the form moves to what is on sale.
+  const [stale, setStale] = useState(false);
+  const asked = useRef("");
+  const key = quoteKey(size?.id, c, c.meals);
+  useEffect(() => {
+    if (quote !== null || !sold || asked.current === key) return;
+    asked.current = key;
+    setStale(true);
+    void router.invalidate();
+  }, [quote, sold, key, router]);
   // Only where an order can be placed: the review step, with cash on delivery on.
   const coinSubtotal = step === 6 && account.me?.state === "ok" && quote ? quote.totalAed : null;
   const coins = useUsableCoins(coinSubtotal === null ? null : String(coinSubtotal), () => myUsableCoinsFn({ data: { subtotalAed: coinSubtotal! } }));
@@ -132,7 +144,8 @@ function PlanStepper() {
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
   const written = PLANS.find((p) => p.id === c.plan);
   const art = pictureOf(offer, c.plan ?? "") ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
-  const mealNames = pickLabel(new Map(size.times.map((t) => [t.key, t.label])), c.meals!);
+  const labels = new Map(size.times.map((t) => [t.key, t.label]));
+  const mealNames = pickLabel(labels, c.meals!);
   const line = `${mealNames}, ${size.sizeName} portion`;
   const changeDate = step === 3 ? `Tap the calendar to change your ${custom ? "dates" : "start date"}` : (
     <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go(3)}>
@@ -149,29 +162,43 @@ function PlanStepper() {
   const choosing = step <= 3;
   const back = () => (step > 1 ? go(choosing ? step - 1 : 3) : void navigate({ to: "/" }));
   const next = (extra: string) => (
-    <Button size="lg" className={cn("h-12 rounded-full", extra)} disabled={step === 3 && !sold} onClick={() => go(step === 3 ? 4 : step + 1)}>
+    <Button size="lg" className={cn("h-12 rounded-full", extra)} disabled={(step === 3 && !sold) || quote === null} onClick={() => go(step === 3 ? 4 : step + 1)}>
       {step === 3 && hint ? hint : "Continue"}
     </Button>
   );
 
+  const bar = barLines({
+    step,
+    fromAed: Math.min(...offer.sizes.flatMap((x) => Object.values(x.prices))),
+    planName: size.planName,
+    sizeName: size.sizeName,
+    mealNames: c.meals!.split(",").map((k) => labels.get(k) ?? k),
+    dayAed: sold || !custom ? size.priceAed : (cardPrices[picked.id]?.perDayAed ?? size.priceAed),
+    sold: Boolean(sold),
+    days,
+    length: hint ?? `${days} delivery days, ${deliveryDaysLabel(rules)}`,
+    first: start ? formatDay(start) : null,
+    quote: priced,
+  });
+
   return (
     <main
       data-page="public-plan"
-      className={cn("mx-auto grid w-full max-w-[90rem] gap-6 px-5 pt-3 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", "pb-32")}
+      className={cn("mx-auto grid w-full max-w-[90rem] gap-3 px-5 pt-1 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", "pb-16 sm:pb-32")}
     >
-      <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
-        <div className="flex flex-col gap-2.5">
-          <SplitTitle as="h1" inline lead="Build" rest="your plan" />
+      <div className="flex min-w-0 flex-col gap-2 sm:gap-7">
+        <div className={cn("flex flex-col gap-2.5", step > 1 && "max-sm:sr-only")}>
+          <SplitTitle as="h1" inline lead="Build" rest="your plan" className="type-h3 sm:type-h1" />
           <p className="type-body text-muted-foreground max-sm:hidden">{DESCRIPTION}</p>
         </div>
-        {swapped && (
+        {(swapped || stale) && (
           <p role="status" className="type-body-s text-muted-foreground">
-            Some choices in this link are not available now. Please check your choices.
+            {swapped ? "Some choices in this link are not available now. Please check your choices." : "Some choices are not sold now. We changed them. Please check your choices."}
           </p>
         )}
         <StepProgress step={step} names={STEP_NAMES} />
 
-        <div key={step} className={cn(CARD, "flex flex-col gap-5 p-4 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
+        <div key={step} className={cn(CARD, "flex flex-col gap-3 p-3 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
           <h2 ref={heading} tabIndex={-1} className={cn("type-h2 font-bold outline-none max-sm:type-h3", choosing && "max-sm:sr-only")}>
             {choosing ? TITLES[step - 1] : account.me ? FINISH_TITLES[step as 4 | 5 | 6] : "One moment"}
           </h2>
@@ -214,9 +241,9 @@ function PlanStepper() {
                   options={planSizes.map((s) => ({ id: s.tier, label: s.sizeName, scale: s.scale, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: s.tier })) ?? "" }))}
                   onChange={(portion) => pick({ portion })}
                 />
-                {size.description && <p className="type-caption text-muted-foreground text-center">{size.description}</p>}
+                {size.description && <p className="type-caption text-muted-foreground text-center max-sm:hidden">{size.description}</p>}
               </Section>
-              <Section title="Which meals do you want each day?">
+              <Section title="Which meals do you want each day?" tight>
                 <MealToggles times={size.times} value={c.meals!} onChange={(meals) => pick({ meals })} />
               </Section>
             </>
@@ -233,7 +260,7 @@ function PlanStepper() {
                 savePct={(p: OrderPeriod) => (p.id === c.period && quote ? quote.discountPct : cardPrices[p.id]?.savePct)}
               />
               <Section title={custom ? "Choose your first and last day" : "Choose your start date"}>
-                <StartDate value={c.start} end={c.end} range={custom} days={days} rules={rules} earliest={earliest} onPick={(start, end) => pick({ start, end })} />
+                <StartDate value={c.start} end={c.end} range={custom} days={days} rules={rules} earliest={earliest} fits={(from, to) => Boolean(resolvePick(offer.periods, { ...c, start: from, end: to }, offer.rules))} onPick={(start, end) => pick({ start, end })} />
                 <p className="type-body-s text-muted-foreground">
                   We deliver {deliveryDaysLabel(rules)}. Order by {hourLabel(cutoffHourOn(toIso(earliest), rules))} the day before your first delivery.
                 </p>
@@ -272,25 +299,7 @@ function PlanStepper() {
         }
       />
 
-      {/* Phones and tablets, where the summary card is far below: what you chose, the price and the way on stay in view. */}
-      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
-        <p className="truncate type-caption text-muted-foreground">
-          <span className="font-semibold text-foreground">{size.planName}</span>, {size.sizeName}, {c.meals!.split(",").length} meals a day, {sold ? `${days} days, starts ${formatDay(start!)}` : "dates not picked"}
-        </p>
-        <div className="flex items-center justify-between gap-3">
-          <span className="type-h3 font-semibold">
-            {step === 3 && quote ? <span className="block type-caption font-normal text-muted-foreground">{formatAed(Math.round((quote.totalAed / days) * 100) / 100)} a day</span> : null}
-            {sold ? <AnimatedTotal quote={priced} /> : "—"}
-            {priced?.vatBps ? <span className="block type-caption font-normal text-muted-foreground">{vatText(priced.totalAed, priced.vatBps)}</span> : null}
-          </span>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost" size="lg" className="h-12 rounded-full px-4" onClick={back}>
-              Back
-            </Button>
-            {choosing && next("px-6")}
-          </div>
-        </div>
-      </div>
+      <PlanBar key={step} lines={bar} quote={priced} onBack={back} next={choosing ? next("px-6") : undefined} />
     </main>
   );
 }

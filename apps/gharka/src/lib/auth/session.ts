@@ -6,6 +6,7 @@ export type SessionUser = {
   id: string;
   name: string;
   email: string;
+  image: string | null;
   emailVerified: boolean;
   passwordSet: boolean;
   activeOrganizationId: string | null;
@@ -20,6 +21,7 @@ export async function getSession(env: Env, headers: Headers): Promise<SessionUse
     id: u.id,
     name: u.name,
     email: u.email,
+    image: u.image ?? null,
     emailVerified: u.emailVerified,
     passwordSet: u.passwordSet,
     activeOrganizationId: (session.session as { activeOrganizationId?: string | null }).activeOrganizationId ?? null,
