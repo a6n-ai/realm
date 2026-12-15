@@ -192,8 +192,8 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   const guOf = (i: (typeof items)[number]) => i.gu ?? String(autoGu(i.category));
   const changed = shown.some((i) => Number(guOf(i)) !== autoGu(i.category));
   const labelOf = (category: string) => options.categories.find((c) => c.key === category)?.label ?? category;
-  // A missing meal time or a repeated category can only be put right in the open list.
-  const stuck = shown.some((i) => !i.mealTimeId) || new Set(shown.map((i) => i.category)).size !== shown.length;
+  // A repeated category can only be put right in the open list.
+  const stuck = new Set(shown.map((i) => i.category)).size !== shown.length;
   const open = opened || stuck;
   const count = new Set(shown.map((i) => i.category)).size;
   const kcalPerServing = (category: string) => options.categories.find((c) => c.key === category)?.kcal[plan?.key ?? ""];
@@ -240,6 +240,16 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
           );
         })}
       </div>
+      {shown.length ? (
+        <div role="group" aria-label="Meal times" className="grid gap-2">
+          {shown.map((i) => (
+            <div key={i.key} className="grid items-center gap-2 text-sm sm:grid-cols-[1fr_13rem]">
+              <span>{`${labelOf(i.category)} is delivered at`}</span>
+              <Choice id={`ms-time-${i.key}`} value={i.mealTimeId} placeholder="Meal time" onChange={(mealTimeId) => set(i.key, { mealTimeId })} options={options.mealTimes.map((t) => ({ value: t.id, label: t.label }))} />
+            </div>
+          ))}
+        </div>
+      ) : null}
       <h3 className={STEP_TITLE}>3 · Choose the portion size and price</h3>
       <div role="group" aria-label="Portion" className="grid auto-cols-fr grid-flow-col gap-2">
         {plan?.sizes.map((s) => (
@@ -283,9 +293,6 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
                 ) : null}
               </span>
               {per ? <span className="text-xs text-muted-foreground">{conversionText(per)}</span> : null}
-              {repeated || !i.mealTimeId || i.mealTimeId !== timeOf(i.category) ? (
-                <Choice id={`ms-time-${i.key}`} value={i.mealTimeId} placeholder="Meal time" onChange={(mealTimeId) => set(i.key, { mealTimeId })} options={options.mealTimes.map((t) => ({ value: t.id, label: t.label }))} />
-              ) : null}
             </div>
             <div className="grid gap-1">
               <Stepper id={`ms-gu-${i.key}`} label={`${label} GU`} unit="GU" value={guOf(i)} step={0.25} max={100} onChange={(gu) => set(i.key, { gu })} />
