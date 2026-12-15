@@ -176,6 +176,12 @@ describe("handlers on D1", () => {
 
     // Unconfigured event returns null (skipped).
     expect(await handlers.email!(makeOutboxRow({ recipientEmail: u.email, event: "refund_issued", payload: {} }))).toBeNull();
+
+    // Marketing event row with no campaigns config is skipped, never sent without a footer.
+    const bareSend = vi.fn(async () => ({ providerMessageId: "ses_bare" }));
+    const bare = buildHandlers(h.db, { providers: { email: { send: bareSend } }, broadcast: async () => {} });
+    expect(await bare.email!(makeOutboxRow({ recipientId: u.id, kind: "marketing", event: "review_nudge", payload: {} }))).toBeNull();
+    expect(bareSend).not.toHaveBeenCalled();
   });
 
   it("renders campaign email and sms, respects systemKey transactional stream, and skips without campaigns config", async () => {

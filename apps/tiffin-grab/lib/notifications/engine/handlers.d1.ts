@@ -337,7 +337,8 @@ export function buildHandlers(db: Db, deps: HandlerDeps): Record<Channel, Channe
               }),
             };
           } else {
-            rendered = base;
+            // A marketing row must never go out without the unsubscribe footer: fail closed when campaigns config is absent.
+            rendered = row.kind === "marketing" ? null : base;
           }
         }
         if (!rendered) return null; // no DB template → don't send
