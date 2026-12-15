@@ -85,7 +85,9 @@ export const RESOURCE_HOOKS_D1: Record<string, ResourceHooksD1> = {
       const dishNames = await db
         .select({ id: s.dishes.id, name: s.dishes.name, planName: s.plans.name, active: s.dishes.active })
         .from(s.dishes)
-        .innerJoin(s.plans, eq(s.plans.id, s.dishes.planId));
+        .innerJoin(s.plans, eq(s.plans.id, s.dishes.planId))
+        // Only dishes of plans this viewer can see: ctx.planRows is already scoped to their clients.
+        .where(sql`${s.dishes.planId} in (select value from json_each(${JSON.stringify(ctx.planRows.map((p) => p.id))}))`);
       return { scopedOptions: { category: Object.fromEntries(entries) }, dishNames };
     },
     async hydrate(_db, rows, raw, ctx) {

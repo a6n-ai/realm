@@ -49,4 +49,18 @@ describe("resource-hooks.d1", () => {
     );
     expect(discDtos[0]).toMatchObject({ targetId: "frq_1", startsAt: "2026-06-01", endsAt: "" });
   });
+
+  it("lists only dishes of plans the viewer can see", async () => {
+    const [other] = await h.db.insert(s.plans).values({ key: "other-client", name: "Other client plan", foodCategory: "tiffin" } as never).returning();
+    await h.db.insert(s.dishes).values([
+      { name: "Mine", planId, categoryKey: "sabzi" },
+      { name: "Theirs", planId: other!.id, categoryKey: "sabzi" },
+    ] as never);
+    const categoryRows = await enabledCategories(h.db);
+    const planRows = [{ id: planId, publicId: planId, name: "Veg", active: true, foodCategory: "tiffin" }];
+    const ctx: CatalogLoadCtx = { categoryRows, allPlanRows: planRows, planRows, targetRows: [[], [], []] };
+    const extras = await RESOURCE_HOOKS_D1.dishes!.extras!(h.db, ctx);
+    expect(extras.dishNames?.map((d) => d.name)).toContain("Mine");
+    expect(extras.dishNames?.map((d) => d.name)).not.toContain("Theirs");
+  });
 });

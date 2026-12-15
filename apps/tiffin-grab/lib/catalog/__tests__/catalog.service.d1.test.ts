@@ -127,4 +127,13 @@ describe("catalog.service.d1", () => {
       }),
     ).resolves.toBeTruthy(); // read inside guardedUpdate reads latest updatedAt before committing
   });
+
+  it("an update never moves a row to another client", async () => {
+    const [a, b] = await h.db.insert(s.organization).values([{ name: "CA", clientCode: "CA" }, { name: "CB", clientCode: "CB" }] as never).returning();
+    const [plan] = await h.db.insert(s.plans).values({ key: "mine", name: "Mine", foodCategory: "tiffin", organizationId: a!.id } as never).returning();
+    await updatePlan(h.db, [a!.id], plan!.id, { name: "Renamed", organizationId: b!.id });
+    const [row] = await h.db.select().from(s.plans).where(eq(s.plans.id, plan!.id));
+    expect(row!.name).toBe("Renamed");
+    expect(row!.organizationId).toBe(a!.id);
+  });
 });

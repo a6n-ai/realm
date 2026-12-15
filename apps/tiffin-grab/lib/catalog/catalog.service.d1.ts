@@ -130,19 +130,21 @@ async function guardedUpdate<T extends { id: string; organizationId: string | nu
 ): Promise<T> {
   const existing = await readVisibleRow<T>(db, table, visible, id);
   const now = nextStamp(fx, existing.updatedAt);
+  // A row never changes client on update: the client is set at create, where it is checked against `visible`.
+  const { organizationId: _client, ...safe } = patch;
   await commit(
     db,
     [
-      guard(`EXISTS (SELECT 1 FROM ${tableSqlName} WHERE id = ? AND updated_at = ?)`, [id, existing.updatedAt]),
+      guard(`EXISTS (SELECT 1 FROM ${tableSqlName} WHERE id = ? AND updated_at = ? AND organization_id IS ?)`, [id, existing.updatedAt, existing.organizationId ?? null]),
       ...extraGuards,
       db
         .update(table)
-        .set({ ...patch, updatedAt: now, updatedBy: fx.actorId ?? null } as never)
+        .set({ ...safe, updatedAt: now, updatedBy: fx.actorId ?? null } as never)
         .where(eq(table.id, id)),
     ],
     onGuard,
   );
-  await fx.audit?.({ entity: tableSqlName, entityPublicId: id, operation: "update", changes: patch });
+  await fx.audit?.({ entity: tableSqlName, entityPublicId: id, operation: "update", changes: safe });
   return readVisibleRow<T>(db, table, visible, id);
 }
 
@@ -446,7 +448,8 @@ export async function updateMealSize(db: Db, visible: Visible, id: string, patch
     active?: boolean;
   } & Record<string, unknown>;
 
-  const parentPatch: Record<string, unknown> = { ...rest };
+  const { organizationId: _client, ...restSafe } = rest;
+  const parentPatch: Record<string, unknown> = { ...restSafe };
   if (planId !== undefined) parentPatch.planId = await resolvePlanIdD1(db, planId);
   if (basePrice !== undefined) parentPatch.basePrice = Number(basePrice).toFixed(2);
   if (costPrice !== undefined) parentPatch.costPrice = costPrice == null ? null : Number(costPrice).toFixed(2);
@@ -468,7 +471,7 @@ export async function updateMealSize(db: Db, visible: Visible, id: string, patch
 
   const now = nextStamp(fx, existing.updatedAt);
   const stmts: Stmt[] = [
-    guard("EXISTS (SELECT 1 FROM meal_sizes WHERE id = ? AND updated_at = ? AND custom = 0)", [id, existing.updatedAt]),
+    guard("EXISTS (SELECT 1 FROM meal_sizes WHERE id = ? AND updated_at = ? AND custom = 0 AND organization_id IS ?)", [id, existing.updatedAt, existing.organizationId ?? null]),
     db
       .update(s.mealSizes)
       .set({ ...parentPatch, updatedAt: now, updatedBy: fx.actorId ?? null } as never)
