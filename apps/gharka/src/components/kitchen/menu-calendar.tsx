@@ -224,16 +224,16 @@ function WeekBlock({
 }
 
 function DefaultMark() {
-  return <span role="img" aria-label="Default dish" className="inline-block h-3.5 w-0.5 shrink-0 rounded-full bg-foreground" />;
+  return <span role="img" aria-label="Default dish" className="inline-block h-3.5 w-3.5 shrink-0 rounded-[4px] border border-foreground/50 bg-muted" />;
 }
 
-// The veg mark sits in a slot one line high, so it lines up on every dish. The default dish is told apart by a thin bar at its edge and a medium weight, which takes no room from the name.
+// Each dish is its own cell. The veg mark sits in a slot one line high so it lines up on every dish; the default dish is told apart by a stronger border, a tinted fill and a medium weight, which takes no room from the name.
 function Dishes({ items, labelled }: { items: CalendarItem[]; labelled?: boolean }) {
   if (!items.length) return <span className="text-muted-foreground">-</span>;
   return (
-    <ul className="grid grid-cols-1 gap-2">
+    <ul className="grid grid-cols-1 gap-1.5">
       {items.map((i) => (
-        <li key={i.code} title={i.name} className={cn("flex items-start gap-1.5 border-l-2 pl-1.5 text-sm leading-snug", i.isDefault ? "border-foreground font-medium" : "border-transparent")}>
+        <li key={i.code} title={i.name} className={cn("flex items-start gap-1.5 rounded-md border px-2 py-1.5 text-sm leading-snug", i.isDefault ? "border-foreground/40 bg-muted font-medium" : "bg-background")}>
           <span className="flex h-[1lh] shrink-0 items-center">
             <VegMark veg={i.veg} />
           </span>
