@@ -46,7 +46,7 @@ function SkyArt({ sky }: { sky: Sky }) {
 // A meal that cannot come off says so: the card shakes and rings red, the rule under the list turns red, the phone buzzes.
 function refuse(row: Element | null, hint: Element | null) {
   navigator.vibrate?.([40, 60, 40]); // iOS Safari has no vibrate
-  const ring = { boxShadow: "0 0 0 3px var(--background), 0 0 0 5px var(--destructive)" };
+  const ring = { boxShadow: "0 0 0 2px var(--destructive)" };
   row?.animate([{ ...ring, offset: 0.15 }, { ...ring, offset: 0.7 }], 700);
   hint?.animate([{ color: "var(--destructive)", offset: 0.15 }, { color: "var(--destructive)", offset: 0.7 }], 1200);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -62,7 +62,7 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
   const dayLine = `linear-gradient(to right, ${skies.map((sky, i) => `${SKIES[sky].top} ${((i + 0.5) / skies.length) * 100}%`).join(", ")})`;
   return (
     <div className="flex flex-col gap-2 sm:gap-3">
-      <div role="group" aria-label="Meals" data-meals className="flex flex-wrap justify-center gap-3 p-1">
+      <div role="group" aria-label="Meals" data-meals className="flex flex-wrap justify-center gap-4 p-1.5">
         {times.map((t, i) => {
           const on = picked.includes(t.key);
           const next = on ? picked.filter((key) => key !== t.key) : [...picked, t.key];
@@ -79,9 +79,9 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
               data-meal-card
               onClick={(e) => (locked ? refuse(e.currentTarget, hintRef.current) : onChange(pickKey(times, next)))}
               className={cn(
-                "relative h-27 basis-[calc((100%-2.5rem)/3)] overflow-hidden rounded-[18px] text-left transition-[filter,scale,box-shadow] duration-300 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none aria-disabled:cursor-not-allowed",
+                "relative h-27 basis-[calc((100%-2rem-0.75rem)/3)] overflow-hidden rounded-[18px] text-left transition-[filter,scale,box-shadow] duration-300 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none aria-disabled:cursor-not-allowed",
                 sky === "night" ? "text-white" : "text-[#1d2b3a]",
-                on ? "shadow-[0_0_0_3px_var(--background),0_0_0_5px_var(--brand)]" : "brightness-110 saturate-[.35]",
+                on ? "shadow-[0_0_0_2px_var(--brand)]" : "brightness-110 saturate-[.35]",
               )}
               style={{ backgroundImage: `linear-gradient(${top}, ${bottom})` }}
             >
