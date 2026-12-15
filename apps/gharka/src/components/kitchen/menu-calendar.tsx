@@ -213,7 +213,7 @@ function WeekBlock({
                 <VegMark veg={false} /> Non-vegetarian
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <DefaultDot /> Default dish
+                <DefaultMark /> Default dish
               </span>
             </p>
           </div>
@@ -223,29 +223,24 @@ function WeekBlock({
   );
 }
 
-function DefaultDot() {
-  return <span role="img" aria-label="Default dish" className="inline-block size-1.5 shrink-0 rounded-full bg-foreground" />;
+function DefaultMark() {
+  return <span role="img" aria-label="Default dish" className="inline-block h-3.5 w-0.5 shrink-0 rounded-full bg-foreground" />;
 }
 
-// The veg mark sits in a slot one line high, and the default dot in the cell padding at the end, so both line up on every dish and take no room from the name.
+// The veg mark sits in a slot one line high, so it lines up on every dish. The default dish is told apart by a thin bar at its edge and a medium weight, which takes no room from the name.
 function Dishes({ items, labelled }: { items: CalendarItem[]; labelled?: boolean }) {
   if (!items.length) return <span className="text-muted-foreground">-</span>;
   return (
     <ul className="grid grid-cols-1 gap-2">
       {items.map((i) => (
-        <li key={i.code} title={i.name} className="relative flex items-start gap-1.5 text-sm leading-snug">
+        <li key={i.code} title={i.name} className={cn("flex items-start gap-1.5 border-l-2 pl-1.5 text-sm leading-snug", i.isDefault ? "border-foreground font-medium" : "border-transparent")}>
           <span className="flex h-[1lh] shrink-0 items-center">
             <VegMark veg={i.veg} />
           </span>
           <span className="min-w-0 flex-1 hyphens-auto [overflow-wrap:anywhere]">
             {i.name}
-            {i.isDefault && labelled ? <span className="ml-1.5 text-xs text-muted-foreground">Default</span> : null}
+            {i.isDefault && labelled ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">Default</span> : null}
           </span>
-          {labelled || !i.isDefault ? null : (
-            <span className="absolute top-0 -right-2.5 flex h-[1lh] items-center">
-              <DefaultDot />
-            </span>
-          )}
         </li>
       ))}
     </ul>
