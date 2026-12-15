@@ -29,8 +29,8 @@ describe("refundOrder", () => {
   it("refunds once: ledger refund in full, payment refunded, earned coins taken back, spent coins and coupon returned", async () => {
     const { order, user, pay, cp } = await paidOrder();
     expect(await balance(h.db, user.id)).toBe(400);
-    await Promise.all([refundOrder(h.db, order.id, fx), refundOrder(h.db, order.id, fx).catch(() => {})]);
-    await refundOrder(h.db, order.id, fx);
+    await Promise.all([refundOrder(h.db, order.id, "all", fx), refundOrder(h.db, order.id, "all", fx).catch(() => {})]);
+    await refundOrder(h.db, order.id, "all", fx);
     expect(await n(`select count(*) n from payments where id = '${pay.id}' and status = 'refunded'`)).toBe(1);
     expect(await n(`select coalesce(sum(amount), 0) n from ledger_entries where payment_id = '${pay.id}' and type = 'refund'`)).toBe(20000);
     expect(await balance(h.db, user.id)).toBe(500);
@@ -41,12 +41,22 @@ describe("refundOrder", () => {
   it("a card-paid order is refused: Stripe returns that money, not this path", async () => {
     const { order, pay } = await paidOrder();
     await h.d1.exec(`update payments set method = 'stripe' where id = '${pay.id}'`);
-    await expect(refundOrder(h.db, order.id, fx)).rejects.toThrow("refund it in Stripe");
+    await expect(refundOrder(h.db, order.id, "all", fx)).rejects.toThrow("refund it in Stripe");
     expect((await h.d1.prepare(`select status s from payments where id = '${pay.id}'`).first<{ s: string }>())!.s).toBe("paid");
   });
 
   it("an order with no settled payment is refused", async () => {
     const { order } = await seedOrder(h.db, "pending");
-    await expect(refundOrder(h.db, order.id, fx)).rejects.toThrow("no settled payment");
+    await expect(refundOrder(h.db, order.id, "all", fx)).rejects.toThrow("no settled payment");
+  });
+
+  it("another client's staff reads the order as missing, and the refund activity names who did it", async () => {
+    const { order, user, pay } = await paidOrder();
+    await expect(refundOrder(h.db, order.id, ["org_other"], fx)).rejects.toThrow("Order not found");
+    await expect(refundOrder(h.db, order.id, [], fx)).rejects.toThrow("Order not found");
+    await refundOrder(h.db, order.id, [order.organizationId!], fx, { actorId: user.id });
+    const row = await h.d1.prepare(`select created_by b from order_activities where order_id = '${order.id}' and type = 'payment_refunded'`).first<{ b: string }>();
+    expect(row?.b).toBe(user.id);
+    expect((await h.d1.prepare(`select status st from payments where id = '${pay.id}'`).first<{ st: string }>())?.st).toBe("refunded");
   });
 });

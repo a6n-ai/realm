@@ -70,7 +70,8 @@ describe("handleStripeWebhook on D1", () => {
     const { order, pay } = await seedPayment();
     const [b, sig] = await succeeded("evt_paid", pay);
     const both = await Promise.all([handleStripeWebhook(b, sig), handleStripeWebhook(b, sig)]);
-    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    // The delivery that finds the other one still running the steps answers 500, so Stripe retries it.
+    expect(both.map((r) => r.status)).toContain(200);
     const first = await one<{ processed_at: number; payment_id: string; error: string | null }>("select processed_at, payment_id, error from stripe_events where event_id = 'evt_paid'");
     expect((await handleStripeWebhook(b, sig)).status).toBe(200);
     expect(await count(`select count(*) n from ledger_entries where payment_id = '${pay.id}' and type = 'payment'`)).toBe(1);
@@ -80,6 +81,18 @@ describe("handleStripeWebhook on D1", () => {
     expect(first).toMatchObject({ payment_id: pay.id, error: null });
     expect(await count(`select count(*) n from orders where id = '${order.id}' and status = 'active'`)).toBe(1);
     expect(await count("select json_extract(integrations_config, '$.stripe.lastEventAt') > 0 n from app")).toBe(1);
+  });
+
+  it("leaves a captured payment's event open until its steps finish, and the retry finishes them", async () => {
+    const { pay } = await seedPayment();
+    notifyApproved.mockRejectedValueOnce(new Error("down"));
+    const [b, sig] = await succeeded("evt_retry", pay);
+    expect((await handleStripeWebhook(b, sig)).status).not.toBe(200);
+    expect((await one<{ p: number | null }>("select processed_at p from stripe_events where event_id = 'evt_retry'")).p).toBeNull();
+    expect((await handleStripeWebhook(b, sig)).status).toBe(200);
+    expect(notifyApproved).toHaveBeenCalledTimes(2);
+    expect(await count(`select count(*) n from payment_effects where payment_id = '${pay.id}'`)).toBe(8);
+    expect(await count(`select count(*) n from ledger_entries where payment_id = '${pay.id}' and type = 'payment'`)).toBe(1);
   });
 
   it("books a refund once however often it is delivered", async () => {

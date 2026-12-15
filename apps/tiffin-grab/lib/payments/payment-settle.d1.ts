@@ -33,7 +33,9 @@ export async function settleWithStaffProof(
   input: { proof: PaymentProof; reference?: string | null },
   cfg: PaymentConfig,
   deps: VerifyDeps,
-): Promise<void> {
+): Promise<{ complete: boolean }> {
   await claimPayment(db, actor, paymentId, { reference: input.reference ?? null, proof: input.proof }, cfg);
-  await verifyPayment(db, paymentId, { ...deps, actorId: actor.userId }, { actorId: actor.userId });
+  // Approved either way; `complete` false means some follow-on steps are left for the repair sweep, and the caller should say so.
+  const { complete } = await verifyPayment(db, paymentId, { ...deps, actorId: actor.userId }, { actorId: actor.userId });
+  return { complete };
 }

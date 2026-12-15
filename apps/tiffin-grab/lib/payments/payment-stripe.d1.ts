@@ -126,6 +126,12 @@ async function flagDuplicateCharge(pay: Payment, piId: string, source: string) {
   log.error({ paymentId: pay.id, piId, source }, "stripe duplicate charge");
 }
 
+// The webhook fails on unfinished steps so Stripe retries; a customer or staff view of a paid order does not.
+async function finishSettle(paymentId: string, source: string, eventId?: string) {
+  const { complete } = await verifyPayment(db, paymentId, settleDeps().verify, { actorId: null, providerEventId: eventId ?? null, fromProvider: true });
+  if (!complete && source === "webhook") throw new Error(`payment ${paymentId} is captured but not fully settled`);
+}
+
 export async function settleStripePayment(
   ref: { paymentRef?: string | null; piId?: string | null },
   source: "webhook" | "return" | "view" | "staff" | "reconcile",
@@ -135,8 +141,11 @@ export async function settleStripePayment(
   if (!pay) return "not_found";
   if (!inStatuses(SETTLEABLE, pay.status)) {
     if (pay.status === "paid" && ref.piId && pay.providerRef && ref.piId !== pay.providerRef) await flagDuplicateCharge(pay, ref.piId, source);
-    // A captured add-on whose decision or refund never finished must be resumed, not skipped (its steps are marked, so a finished one does nothing).
-    if (pay.status === "paid" && pay.addonRequest && (await capturedByD1(db, pay.id))) await settleAddonPayment(db, pay.id, settleDeps().addon, { providerEventId: eventId ?? null });
+    // A captured payment whose follow-on steps never finished must be resumed, not skipped (the steps are marked, so a finished one does nothing).
+    if (pay.status === "paid" && (await capturedByD1(db, pay.id))) {
+      if (pay.addonRequest) await settleAddonPayment(db, pay.id, settleDeps().addon, { providerEventId: eventId ?? null });
+      else await finishSettle(pay.id, source, eventId);
+    }
     return "already_paid";
   }
   const piId = ref.piId ?? pay.providerRef;
@@ -203,7 +212,7 @@ export async function settleStripePayment(
   if (pay.addonRequest) {
     return (await settleAddonPayment(db, pay.id, settleDeps().addon, { providerEventId: eventId ?? null })) === "already_paid" ? "already_paid" : "paid";
   }
-  await verifyPayment(db, pay.id, settleDeps().verify, { actorId: null, providerEventId: eventId ?? null, fromProvider: true });
+  await finishSettle(pay.id, source, eventId);
   return "paid";
 }
 

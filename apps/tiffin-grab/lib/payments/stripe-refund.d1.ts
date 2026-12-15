@@ -38,7 +38,7 @@ const newActivityId = makePublicId("oac");
  */
 export async function completeRefund(
   db: Db,
-  i: { paymentId: string; orderId: string; userId: string | null; note: string; refundedCents: number },
+  i: { paymentId: string; orderId: string; userId: string | null; note: string; refundedCents: number; actorId?: string | null },
   fx?: Pick<RefundSideEffects, "orderNotice" | "reverseRewards">,
 ): Promise<boolean> {
   const [pay] = await db.select({ status: payments.status, addon: payments.addonRequest }).from(payments).where(eq(payments.id, i.paymentId)).limit(1);
@@ -56,11 +56,11 @@ export async function completeRefund(
 
 type Fx = Pick<RefundSideEffects, "orderNotice" | "reverseRewards">;
 
-async function finish(db: Db, i: { paymentId: string; orderId: string; userId: string | null; note: string; refundedCents: number }, pay: { addon: unknown }, fx: Fx): Promise<boolean> {
+async function finish(db: Db, i: { paymentId: string; orderId: string; userId: string | null; note: string; refundedCents: number; actorId?: string | null }, pay: { addon: unknown }, fx: Fx): Promise<boolean> {
 
   await db.run(sql`
-    INSERT INTO order_activities (id, created_at, order_id, type, note)
-    SELECT ${newActivityId()}, ${Date.now()}, ${i.orderId}, 'payment_refunded', ${i.note}
+    INSERT INTO order_activities (id, created_at, created_by, order_id, type, note)
+    SELECT ${newActivityId()}, ${Date.now()}, ${i.actorId ?? null}, ${i.orderId}, 'payment_refunded', ${i.note}
     WHERE NOT EXISTS (SELECT 1 FROM order_activities WHERE order_id = ${i.orderId} AND type = 'payment_refunded' AND note = ${i.note})`);
   const refunded = formatMoney(Number(fromCents(i.refundedCents)));
   await fx.orderNotice(db, i.orderId, {
