@@ -14,8 +14,8 @@ const make = async (name = "Small") => {
   return (await svc().list()).find((s) => s.name === name)!;
 };
 const mealSize = (tier: string, active: number) =>
-  run(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, active)
-    values ('msz_small', 0, 0, ?, 'balanced-small', 'Balanced Small', 'pln_b', ?, 0, 0, 7000, ?)`, TEST_ORG, tier, active);
+  run(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, base_price, active)
+    values ('msz_small', 0, 0, ?, 'balanced-small', 'Balanced Small', 'pln_b', ?, 7000, ?)`, TEST_ORG, tier, active);
 
 beforeAll(applyMigrations);
 

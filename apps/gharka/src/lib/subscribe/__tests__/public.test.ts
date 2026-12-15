@@ -127,8 +127,8 @@ test("a part day's calories are those of the picked meals only", async () => {
 /** Puts a full-day meal size of balanced on sale for a portion, with the Medium's items. */
 const onSale = (tier: string) =>
   env.DB.batch([
-    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key)
-      values (?, 0, 0, ?, ?, ?, 'pln_b', ?, 0, 0, 8000, 'full')`).bind(`msz_${tier}`, TEST_ORG, `balanced-${tier}`, tier, tier),
+    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, base_price, composition_key)
+      values (?, 0, 0, ?, ?, ?, 'pln_b', ?, 8000, 'full')`).bind(`msz_${tier}`, TEST_ORG, `balanced-${tier}`, tier, tier),
     env.DB.prepare(`insert into meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order, meal_time_id)
       select id || ?, 0, 0, organization_id, ?, name, label, category, plan_id, tu_amount, sort_order, meal_time_id from meal_size_items where meal_size_id = 'msz_full'`).bind(tier, `msz_${tier}`),
   ]);

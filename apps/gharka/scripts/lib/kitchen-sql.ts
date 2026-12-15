@@ -4,7 +4,7 @@
 // the CATALOGUE_TABLES rows are plain inserts that look their ids up by key.
 import { nanoid } from "nanoid";
 import { vegCheck } from "../../src/lib/catalog/veg.ts";
-import { calorieRange, type Line, servingsOf, totals } from "../../src/lib/kitchen/nutrition.ts";
+import type { Line } from "../../src/lib/kitchen/nutrition.ts";
 
 type Cell = string | number | boolean | Date | null | undefined;
 
@@ -236,10 +236,6 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
     }
   }
 
-  // Calories of one serving of each of a plan's dishes of a category.
-  const kcalOf = (plan: string, category: Category) =>
-    planDishes.filter((d) => d.plan === plan && d.category === category).map((d) => totals(recipes.get(`${d.code}|${plan}`) ?? []).kcal);
-
   const sizes: string[] = [];
   const items: string[] = [];
   for (const name of planNames) {
@@ -250,10 +246,7 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
       if (!price) throw new Error(`Costing & Pricing has no price for ${name} ${tier.code}`);
       const amount = (gu: number) => Math.round(gu * scaleOf(tier));
       const key = `${plan}-${tier.key}-full`;
-      const [kcalMin, kcalMax] = calorieRange(
-        CATEGORIES.map((c) => ({ servings: servingsOf(amount(c.gu), c.unitSize), kcal: kcalOf(plan, c.key) })),
-      );
-      sizes.push(`(${id("msz")}, ${stamp}, ${org}, ${quote(key)}, ${quote(`${title} ${tier.name}`)}, ${quote(plan)}, '${tier.key}', ${quote(JSON.stringify(CATEGORIES.map((c) => c.key)))}, ${kcalMin}, ${kcalMax}, ${Math.round(price * 100)}, 'full')`);
+      sizes.push(`(${id("msz")}, ${stamp}, ${org}, ${quote(key)}, ${quote(`${title} ${tier.name}`)}, ${quote(plan)}, '${tier.key}', ${quote(JSON.stringify(CATEGORIES.map((c) => c.key)))}, ${Math.round(price * 100)}, 'full')`);
       CATEGORIES.forEach((c, i) => {
         items.push(`(${id("msi")}, ${stamp}, ${org}, ${quote(key)}, '${c.label}', '${c.key}', ${amount(c.gu)}, ${i})`);
       });
@@ -261,8 +254,8 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
   }
   batched(
     sizes,
-    (values) => `INSERT INTO meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, components, kcal_min, kcal_max, base_price, composition_key)
-      SELECT v.column1, v.column2, v.column3, v.column4, v.column5, v.column6, p.id, v.column8, v.column9, v.column10, v.column11, v.column12, v.column13
+    (values) => `INSERT INTO meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, components, base_price, composition_key)
+      SELECT v.column1, v.column2, v.column3, v.column4, v.column5, v.column6, p.id, v.column8, v.column9, v.column10, v.column11
       FROM (VALUES ${values}) v JOIN plans p ON p.organization_id = v.column4 AND p.key = v.column7
       JOIN plan_sizes s ON s.plan_id = p.id AND s.size_key = v.column8
       JOIN portion_sizes z ON z.organization_id = p.organization_id AND z.key = v.column8 AND z.active = 1`,

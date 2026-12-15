@@ -392,8 +392,6 @@ const mealSizes = defineTable(
     // A portion_sizes key.
     tier: c.string("tier", 32).notNull(),
     components: c.json<string[]>("components").notNull().default([]),
-    kcalMin: c.int("kcal_min").notNull(),
-    kcalMax: c.int("kcal_max").notNull(),
     proteinG: c.int("protein_g"),
     carbsG: c.int("carbs_g"),
     fatG: c.int("fat_g"),

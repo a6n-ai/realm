@@ -128,8 +128,8 @@ test("an inactive, unknown or other kitchen's meal size is refused", async () =>
   await env.DB.batch([
     env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name)
       values ('pln_o', ?, ?, ?, 'balanced', 'Balanced')`).bind(NOW, NOW, other),
-    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key)
-      values ('msz_other', ?, ?, ?, 'x', 'X', 'pln_o', 'medium', 0, 0, 100, 'full')`).bind(NOW, NOW, other),
+    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, base_price, composition_key)
+      values ('msz_other', ?, ?, ?, 'x', 'X', 'pln_o', 'medium', 100, 'full')`).bind(NOW, NOW, other),
   ]);
   for (const mealSizeId of ["msz_off", "msz_other", "msz_none"]) {
     expect(await svc().create({ ...base, mealSizeId }, owner), mealSizeId).toEqual({ ok: false, code: "invalid" });

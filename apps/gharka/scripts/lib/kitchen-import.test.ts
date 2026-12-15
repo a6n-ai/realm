@@ -78,14 +78,6 @@ describe("kitchen import", () => {
     });
   });
 
-  it("takes calories from the plan's dishes, one serving at medium", async () => {
-    const [range] = await rows<{ kcal_min: number; kcal_max: number }>(
-      "SELECT kcal_min, kcal_max FROM meal_sizes WHERE key = 'balanced-medium-full'",
-    );
-    // 65 g idli at 140 kcal plus 100 g chicken at 165 kcal.
-    expect(range).toEqual({ kcal_min: 256, kcal_max: 256 });
-  });
-
   it("imports again after the clear list, keeping plan ids", async () => {
     const before = await planIds();
     for (const table of CATALOGUE_TABLES) await env.DB.prepare(`DELETE FROM ${table}`).run();

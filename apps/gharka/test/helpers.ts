@@ -132,8 +132,8 @@ export const dayPeriodStmt = () =>
 export function mealSizeStmts(at: number): D1PreparedStatement[] {
   const clear = ["ticket_messages", "tickets", "inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "meal_times", "plan_sizes", "portion_sizes", "plans"];
   const size = (id: string, meals: string, name: string, fils: number, active: number) =>
-    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key, active)
-      values (?, ?, ?, ?, ?, ?, 'pln_b', 'medium', 0, 0, ?, ?, ?)`).bind(id, at, at, TEST_ORG, `balanced-medium-${id}`, name, fils, meals, active);
+    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, base_price, composition_key, active)
+      values (?, ?, ?, ?, ?, ?, 'pln_b', 'medium', ?, ?, ?)`).bind(id, at, at, TEST_ORG, `balanced-medium-${id}`, name, fils, meals, active);
   // [key, label, GU x100, main]
   const times = [["breakfast", "Breakfast", 200, 0], ["mid_morning", "Mid-morning", 100, 0], ["lunch", "Lunch", 200, 1], ["evening_snack", "Evening snack", 100, 0], ["dinner", "Dinner", 200, 1]] as const;
   const items = (sizeId: string, keys: string[]) =>

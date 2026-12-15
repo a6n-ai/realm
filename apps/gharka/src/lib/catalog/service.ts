@@ -548,10 +548,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const fils = Math.round(input.priceAed * 100);
       const at = Date.now();
       await atomic(db, () => [
-        // The kcal columns are not read: the screens work them out from the dishes.
-        sql`INSERT INTO meal_sizes (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, plan_id, tier, components, kcal_min, kcal_max, base_price, active, composition_key)
+        sql`INSERT INTO meal_sizes (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, plan_id, tier, components, base_price, active, composition_key)
           VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${input.name}, ${input.description || null}, ${input.planId}, ${tier},
-            ${JSON.stringify(input.items.map((i) => i.category))}, 0, 0, ${fils}, ${input.active ? 1 : 0}, 'full')`,
+            ${JSON.stringify(input.items.map((i) => i.category))}, ${fils}, ${input.active ? 1 : 0}, 'full')`,
         audit(actor, "meal_size.create", id, { key, ...input }),
         ...itemRows(id, input.planId, input.items, checked.labels, actor, at),
       ]);
