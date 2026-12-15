@@ -51,6 +51,16 @@ export async function earliestNewPlanStart(db: Db, userId: string, foodCategory:
   return utcIso(bands.reduce((max, b) => (b.endExclusive > max ? b.endExclusive : max), bands[0]!.endExclusive));
 }
 
+/** Last day a still-running plan of this category holds a tiffin, or null when nothing runs. */
+export async function lastRunningTiffinDate(db: Db, userId: string, foodCategory: string): Promise<string | null> {
+  const [row] = await db.all<{ last: string | null }>(sql`
+    select max(d.delivery_date) as last from deliveries d
+    join orders o on o.id = d.order_id join plans p on p.id = o.plan_id
+    where o.user_id = ${userId} and p.food_category = ${foodCategory}
+      and o.status in (${sql.join(RUNNING.map((x) => sql`${x}`), sql`, `)}) and ${HOLDS_DAY}`);
+  return row?.last ?? null;
+}
+
 async function assertNoPlanOverlap(db: Db, a: { userId: string; foodCategory: string; startDate: string; durationWeeks: number; excludeOrderId?: string }) {
   const start = parseIsoDateUtc(a.startDate);
   const end = new Date(start);

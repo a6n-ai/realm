@@ -176,9 +176,14 @@ describe("customer-deliveries.service.d1", () => {
     await expect(myPausePanel(h.db, stranger.user.id, activeOrder.id)).rejects.toThrow(NotFoundError);
     await expect(myTiffinCounts(h.db, user.id, "ord_missing")).rejects.toThrow(NotFoundError);
 
-    // Renewal window (lastRunningTiffinDate not yet ported on order-window.d1)
-    await expect(myRenewalWindow(h.db, user.id, "tiffin")).rejects.toThrow("not ported: lastRunningTiffinDate");
-    await expect(myRenewalWindows(h.db, user.id, ["tiffin"])).rejects.toThrow("not ported: lastRunningTiffinDate");
+    // Renewal window: the latest running plan's last tiffin (the future one, 01-16) holds the band; a stranger and an unused category hold none.
+    const win = await myRenewalWindow(h.db, user.id, "tiffin");
+    expect(win.lastTiffin).toBe("2030-01-16");
+    expect(win.earliestStart).toBe("2030-01-17");
+    expect(await myRenewalWindows(h.db, user.id, ["tiffin", "tiffin"])).toEqual({ tiffin: win });
+    // The stranger has a plan of their own: their window is theirs, never ours.
+    expect((await myRenewalWindow(h.db, stranger.user.id, "tiffin")).lastTiffin).not.toBe("2030-01-16");
+    expect(await myRenewalWindow(h.db, user.id, "no_such_category")).toEqual({ earliestStart: null, lastTiffin: null });
     expect(await myRenewalWindows(h.db, user.id, [])).toEqual({});
   });
 

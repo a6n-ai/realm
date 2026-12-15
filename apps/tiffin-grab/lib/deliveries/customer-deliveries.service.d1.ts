@@ -1,4 +1,5 @@
 import { NotFoundError, weekdayKey } from "@foundry/commons";
+import { createLogger } from "@foundry/commons/logger";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 import type { FileDetail } from "@foundry/storage/model";
 import { and, asc, desc, eq, gte, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
@@ -38,6 +39,7 @@ import type { ExchangeOverride } from "@/lib/menu/swap-rules";
 import { resolveTripDay, weekLoader } from "@/lib/menu/trip-meals.d1";
 import { weekStartFor } from "@/lib/menu/week";
 import { assertOwnsOrder, orderRefByPublicId } from "@/lib/orders/access.d1";
+import { earliestNewPlanStart, lastRunningTiffinDate } from "@/lib/orders/order-window.d1";
 import { isHiddenFromCustomer, orderDisplayStatus } from "@/lib/orders/display-status";
 import { isQuantityOrder, weeklyUnitsOf } from "@/lib/orders/ordering";
 import { ENDED, RUNNING, UNSTARTED } from "@/lib/orders/status";
@@ -47,6 +49,8 @@ import { orderPaymentStatuses } from "@/lib/payments/order-payments.d1";
 import { planPaymentSql } from "@/lib/payments/status-sql.d1";
 import { isWeeklyOption } from "@/lib/schedule/weekly";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
+
+const log = createLogger("customer-deliveries");
 
 type Delivery = typeof s.deliveries.$inferSelect;
 export type CustomerDelivery = Delivery & {
@@ -479,8 +483,9 @@ export async function myTiffinCounts(db: Db, userId: string, orderPublicId: stri
 export type RenewalWindow = { earliestStart: string | null; lastTiffin: string | null };
 
 /** When a new plan may start and why: the running plans' last tiffin date (null when nothing runs). */
-export async function myRenewalWindow(_db: Db, _userId: string, _foodCategory: string): Promise<RenewalWindow> {
-  throw new Error("not ported: lastRunningTiffinDate (lib/orders/order-window.d1)");
+export async function myRenewalWindow(db: Db, userId: string, foodCategory: string): Promise<RenewalWindow> {
+  const [earliestStart, lastTiffin] = await Promise.all([earliestNewPlanStart(db, userId, foodCategory), lastRunningTiffinDate(db, userId, foodCategory)]);
+  return { earliestStart, lastTiffin };
 }
 
 /** `myRenewalWindow` for each food category: a plan of one category never waits on another's. */
@@ -678,7 +683,7 @@ export type CalendarMeals = { state: MealState; units: number; dishes: { dishPub
 /** Dish counts of meal deliveries, keyed by delivery id, with the dishes named for the screen. */
 async function calendarMeals(db: Db, userId: string, deliveryIds: string[], deps: CalendarDeps, now: number): Promise<Map<string, CalendarMeals>> {
   if (deliveryIds.length === 0) return new Map();
-  const counts = await readMealCounts(db, deps, { kind: "customer", userId }, deliveryIds, now);
+  const counts = await readMealCounts(db, deps, { kind: "customer", userId }, deliveryIds, now, (err, deliveryId) => log.error({ err, deliveryId }, "fill meal counts failed"));
   const dishIds = [...new Set([...counts.values()].flatMap((c) => [...c.listed, ...c.meals.map((m) => m.dishId)]))];
   const names = await dishNames(db, dishIds);
   return new Map([...counts].map(([id, c]) => {
