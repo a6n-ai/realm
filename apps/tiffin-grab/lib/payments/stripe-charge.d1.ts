@@ -4,7 +4,7 @@ import { ValidationError } from "@foundry/commons";
 import { refundIntent } from "@foundry/payments/stripe";
 import { db } from "@/db/d1/client";
 import { orderActivities, payments } from "@/db/d1/schema";
-import { stripeRuntime } from "@/lib/payments/stripe";
+import { stripeRuntime } from "@/lib/payments/stripe.d1";
 import { fromCents, toCents } from "@/lib/money";
 
 type Payment = typeof payments.$inferSelect;

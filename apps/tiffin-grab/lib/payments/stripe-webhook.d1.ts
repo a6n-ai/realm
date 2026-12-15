@@ -6,7 +6,7 @@ import type Stripe from "stripe";
 import { db } from "@/db/d1/client";
 import { orders, stripeEvents } from "@/db/d1/schema";
 import { noVisibleOrgs, sees, type Visible } from "@/lib/tenant/org-scope.d1";
-import { stripeDeps, stripeRuntime } from "./stripe";
+import { stripeDeps, stripeRuntime } from "./stripe.d1";
 import { findStripePayment, recordStripeDispute, recordStripeFailure, recordStripeRefund, settleStripePayment } from "./payment-stripe.d1";
 
 const log = createLogger("stripe-webhook");

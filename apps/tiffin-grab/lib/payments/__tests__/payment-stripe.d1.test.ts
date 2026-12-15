@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 const stripe = vi.hoisted(() => ({
   intent: { status: "succeeded", paymentRef: "", amountReceivedCents: 5000, currency: "cad" } as Record<string, unknown>,
 }));
-vi.mock("@/lib/payments/stripe", () => ({ stripeRuntime: async () => ({ stripe: {}, cfg: { surcharge: {}, tax: {} } }), customerStore: {}, clearStripeCustomer: async () => {} }));
+vi.mock("@/lib/payments/stripe.d1", () => ({ stripeRuntime: async () => ({ stripe: {}, cfg: { surcharge: {}, tax: {} } }), customerStore: {}, clearStripeCustomer: async () => {} }));
 vi.mock("@foundry/payments/stripe", () => ({
   fetchIntentStatus: async () => stripe.intent,
   chargeSavedCard: vi.fn(), createAndConfirmIntent: vi.fn(), defaultCard: vi.fn(), ensureCustomer: vi.fn(), listCards: vi.fn(),

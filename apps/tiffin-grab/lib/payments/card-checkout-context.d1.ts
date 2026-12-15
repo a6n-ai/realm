@@ -5,7 +5,7 @@ import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { billingAddress, e164, type AddressInput } from "./billing-address";
 import type { CardCheckoutContext } from "./card-checkout-context";
 import { listSavedCards } from "./payment-stripe.d1";
-import { stripeRuntime } from "./stripe";
+import { stripeRuntime } from "./stripe.d1";
 
 export async function cardCheckoutContext(db: Db, userId: string, province: string | null, address: AddressInput | null = null): Promise<CardCheckoutContext> {
   const [rt, savedCards, [u], { defaultCountry }] = await Promise.all([

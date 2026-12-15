@@ -12,7 +12,7 @@ import {
 } from "@foundry/payments/stripe";
 import { db } from "@/db/d1/client";
 import { ledgerEntries, orderActivities, orders, payments, users } from "@/db/d1/schema";
-import { clearStripeCustomer, customerStore, stripeRuntime } from "@/lib/payments/stripe";
+import { clearStripeCustomer, customerStore, stripeRuntime } from "@/lib/payments/stripe.d1";
 import { fromCents, toCents } from "@/lib/money";
 import { cardPayClosed } from "@/lib/payments/card-pay-closed";
 import { resolveProvince } from "@/lib/tax/canada";

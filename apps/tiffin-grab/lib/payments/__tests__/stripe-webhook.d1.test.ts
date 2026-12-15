@@ -4,7 +4,7 @@ import Stripe from "stripe";
 const secret = "whsec_test";
 const stripe = new Stripe("sk_test_dummy", { apiVersion: "2026-09-30.endive" });
 const intent = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
-vi.mock("@/lib/payments/stripe", () => ({ stripeRuntime: async () => ({ stripe, cfg: { surcharge: {}, tax: {} } }), stripeDeps: {}, customerStore: {}, clearStripeCustomer: async () => {} }));
+vi.mock("@/lib/payments/stripe.d1", () => ({ stripeRuntime: async () => ({ stripe, cfg: { surcharge: {}, tax: {} } }), stripeDeps: {}, customerStore: {}, clearStripeCustomer: async () => {} }));
 vi.mock("@foundry/payments/stripe", async (orig) => ({ ...(await orig<object>()), getWebhookSecret: async () => secret, fetchIntentStatus: async () => intent.current }));
 vi.mock("@/lib/tax/checkout-taxes", () => ({ stripeTaxFor: vi.fn() }));
 vi.mock("@/lib/orders/wordpress-import", () => ({ isWordpressImport: () => false }));

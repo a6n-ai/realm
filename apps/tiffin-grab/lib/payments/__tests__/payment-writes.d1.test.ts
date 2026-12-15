@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { PaymentConfig } from "@foundry/payments";
 
-vi.mock("@/lib/payments/stripe", () => ({ stripeRuntime: async () => ({ stripe: {}, cfg: { publishableKey: "pk", methodLabel: "Card", surcharge: { enabled: true, ratePct: 2.4, excludeProvinces: ["QC"] } } }), customerStore: { get: async () => null }, clearStripeCustomer: async () => {} }));
+vi.mock("@/lib/payments/stripe.d1", () => ({ stripeRuntime: async () => ({ stripe: {}, cfg: { publishableKey: "pk", methodLabel: "Card", surcharge: { enabled: true, ratePct: 2.4, excludeProvinces: ["QC"] } } }), customerStore: { get: async () => null }, clearStripeCustomer: async () => {} }));
 vi.mock("@/lib/tax/checkout-taxes", () => ({ stripeTaxFor: vi.fn() }));
 vi.mock("@/lib/orders/wordpress-import", () => ({ isWordpressImport: () => false }));
 
