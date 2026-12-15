@@ -23,7 +23,8 @@ const MENU_LINK = "flex min-h-14 items-center border-b border-border type-title 
 const BUTTON = "h-12 w-full rounded-full";
 
 /** One top bar for every page a customer sees, on either host. */
-export function SiteHeader({ link, login, refer }: { link: RenderLink; login?: string; refer?: boolean }) {
+/** `quiet` keeps Log in out of the header itself (the plan page has its own sign-in step); the menu still has it. */
+export function SiteHeader({ link, login, refer, quiet }: { link: RenderLink; login?: string; refer?: boolean; quiet?: boolean }) {
   const [open, setOpen] = useState(false);
   const sections = refer ? [...SECTIONS, { label: "Refer", to: "/refer" as const }] : SECTIONS;
   const close = () => setOpen(false);
@@ -43,14 +44,14 @@ export function SiteHeader({ link, login, refer }: { link: RenderLink; login?: s
           ))}
         </nav>
         <div className="flex items-center gap-4 justify-self-end max-md:hidden">
-          {login ? (
+          {login && !quiet ? (
             <a href={login} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 rounded-full px-6")}>
               Log in
             </a>
           ) : null}
           {link({ to: "/plan", "data-cta": "", className: cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6"), children: "Start today" })}
         </div>
-        {login ? (
+        {login && !quiet ? (
           <a href={login} className={cn(buttonVariants({ variant: "outline" }), "ml-auto h-11 rounded-full px-5 md:hidden")}>
             Log in
           </a>
