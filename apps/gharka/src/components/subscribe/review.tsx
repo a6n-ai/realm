@@ -1,17 +1,19 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { Coins } from "lucide-react";
+import { Input } from "@foundry/ui/input";
+import { Coins, TicketPercent, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { PeriodPick } from "../../lib/order-periods/period";
 import type { Profile } from "../../lib/subscribe/customer";
 import { overlapFn, placeOrderFn } from "../../lib/subscribe/me.fns";
 import { arriveText, coinsText } from "../../lib/coins/offer-text";
+import { type CouponRefusal, refusalText } from "../../lib/coupons/pricing";
 import { formatAed } from "../../lib/plan-builder";
-import type { Quote } from "../../lib/subscribe/public";
 import { vatText } from "../../lib/vat";
 import { spendLabel, type useUsableCoins } from "../coins/use-coins";
+import type { useCoupon } from "../coupons/use-coupon";
 import { IconTile } from "./icon-tile";
-import { AnimatedTotal, totalText } from "./summary";
+import { AnimatedTotal, type PricedQuote, totalText } from "./summary";
 
 const REFUSED: Record<string, string> = {
   already_waiting: "You already have an order waiting for our approval.",
@@ -31,12 +33,13 @@ function Amount({ label, value, saving }: { label: string; value: string; saving
 }
 
 /** Step 6. Cash on delivery places an order that staff then approve; card stays locked until Stripe is connected and tested. */
-export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, onPickDate, onEdit }: { profile: Profile; cod: boolean; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: (Quote & { coinsAed?: number }) | null | undefined; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void; onEdit: () => void }) {
+export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit }: { profile: Profile; cod: boolean; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState<{ earnCoins: number } | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
 
   async function place() {
     if (!mealSizeId) return;
@@ -44,9 +47,11 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
     setPlacing(true);
     setRefused(null);
     try {
-      const res = await placeOrderFn({ data: { mealSizeId, ...pick, start, meals: meals.split(","), useCoins: coins.on, deliverySlot: slot ?? undefined } });
+      const res = await placeOrderFn({ data: { mealSizeId, ...pick, start, meals: meals.split(","), useCoins: coins.on, deliverySlot: slot ?? undefined, couponCode: coupon.applied?.code } });
       if (res.ok) return setPlaced({ earnCoins: res.earnCoins ?? 0 });
       if (res.code === "coins_changed") coins.reload();
+      // The order's own write judged the code again and refused it: say why and drop it.
+      if (res.code.startsWith("coupon_")) return coupon.refuse(refusalText(res.code as CouponRefusal, "minAed" in res ? res.minAed : undefined));
       setRefused(REFUSED[res.code] ?? "We could not place the order. Check your plan and try again.");
     } catch {
       setRefused("We could not place the order. Try again.");
@@ -112,6 +117,59 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
       ) : null}
       <div className="flex flex-col gap-3 border-t border-border pt-6">
         <p className="type-title font-semibold">Payment</p>
+        <div className="flex flex-col gap-2">
+          {coupon.applied ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
+              <IconTile Icon={TicketPercent} tint="green" />
+              <p className="flex min-w-0 flex-1 flex-col">
+                <span className="type-label font-semibold">{coupon.applied.code}</span>
+                <span role="status" className="type-caption text-muted-foreground">{`${formatAed(coupon.applied.discountAed)} taken off your total`}</span>
+              </p>
+              <Button type="button" variant="outline" className="min-h-11 rounded-full px-5" aria-label={`Remove code ${coupon.applied.code}`} onClick={() => { coupon.remove(); setTyped(""); }}>
+                <X aria-hidden className="size-4" />
+                Remove
+              </Button>
+            </div>
+          ) : (
+            <form
+              className="flex items-start gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void coupon.apply(typed);
+              }}
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <label htmlFor="coupon-code" className="type-label font-medium">
+                  Have a code?
+                </label>
+                <Input
+                  id="coupon-code"
+                  value={typed}
+                  maxLength={40}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Enter code"
+                  className="h-11 rounded-xl bg-card uppercase"
+                  aria-invalid={Boolean(coupon.error)}
+                  aria-describedby={coupon.error ? "coupon-error" : undefined}
+                  onChange={(e) => {
+                    setTyped(e.target.value);
+                    if (coupon.error) coupon.clearError();
+                  }}
+                />
+                {coupon.error ? (
+                  <p id="coupon-error" role="alert" className="type-caption text-destructive">
+                    {coupon.error}
+                  </p>
+                ) : null}
+              </div>
+              <Button type="submit" variant="outline" className="mt-6 min-h-11 rounded-full px-5" disabled={coupon.checking || !typed.trim()}>
+                {coupon.checking ? "Checking" : "Apply code"}
+              </Button>
+            </form>
+          )}
+        </div>
         {coins.balance !== null ? (
           <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
             <IconTile Icon={Coins} tint="amber" />
@@ -130,8 +188,9 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
         ) : null}
         {quote ? (
           <dl className="flex flex-col gap-2 py-1 type-body-s">
-            {quote.discountAed > 0 || quote.coinsAed ? <Amount label="Price" value={formatAed(Math.round((quote.totalAed + quote.discountAed + (quote.coinsAed ?? 0)) * 100) / 100)} /> : null}
+            {quote.discountAed > 0 || quote.couponAed || quote.coinsAed ? <Amount label="Price" value={formatAed(Math.round((quote.totalAed + quote.discountAed + (quote.couponAed ?? 0) + (quote.coinsAed ?? 0)) * 100) / 100)} /> : null}
             {quote.discountAed > 0 ? <Amount label={quote.discountLabel ?? "Discount"} value={`-${formatAed(quote.discountAed)}`} saving /> : null}
+            {quote.couponAed ? <Amount label={`Coupon ${quote.couponCode}`} value={`-${formatAed(quote.couponAed)}`} saving /> : null}
             {quote.coinsAed ? <Amount label="Coins" value={`-${formatAed(quote.coinsAed)}`} saving /> : null}
             <div className="flex items-end justify-between gap-4 border-t border-border pt-3">
               <dt className="type-title font-semibold">Total</dt>

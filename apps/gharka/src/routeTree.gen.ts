@@ -105,6 +105,7 @@ import { Route as AppStaffTicketsIndexRouteImport } from './routes/app/staff/tic
 import { Route as AppStaffTicketsIdRouteImport } from './routes/app/staff/tickets/$id'
 import { Route as ApiTicketsFilesMessageIdIndexRouteImport } from './routes/api/tickets/files.$messageId.$index'
 import { Route as AppStaffKitchenCatalogIndexRouteImport } from './routes/app/staff/kitchen/catalog/index'
+import { Route as AppStaffKitchenCatalogCouponsRouteImport } from './routes/app/staff/kitchen/catalog/coupons'
 import { Route as AppStaffKitchenCatalogDiscountsRouteImport } from './routes/app/staff/kitchen/catalog/discounts'
 import { Route as AppStaffKitchenCatalogDishesRouteImport } from './routes/app/staff/kitchen/catalog/dishes'
 import { Route as AppStaffKitchenCatalogIngredientsRouteImport } from './routes/app/staff/kitchen/catalog/ingredients'
@@ -614,6 +615,12 @@ const AppStaffKitchenCatalogIndexRoute =
     path: '/catalog/',
     getParentRoute: () => AppStaffKitchenRoute,
   } as any)
+const AppStaffKitchenCatalogCouponsRoute =
+  AppStaffKitchenCatalogCouponsRouteImport.update({
+    id: '/catalog/coupons',
+    path: '/catalog/coupons',
+    getParentRoute: () => AppStaffKitchenRoute,
+  } as any)
 const AppStaffKitchenCatalogDiscountsRoute =
   AppStaffKitchenCatalogDiscountsRouteImport.update({
     id: '/catalog/discounts',
@@ -776,6 +783,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
+  '/app/staff/kitchen/catalog/coupons': typeof AppStaffKitchenCatalogCouponsRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -878,6 +886,7 @@ export interface FileRoutesByTo {
   '/app/staff/settings': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets': typeof AppStaffTicketsIndexRoute
   '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
+  '/app/staff/kitchen/catalog/coupons': typeof AppStaffKitchenCatalogCouponsRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -988,6 +997,7 @@ export interface FileRoutesById {
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
+  '/app/staff/kitchen/catalog/coupons': typeof AppStaffKitchenCatalogCouponsRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -1098,6 +1108,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
     | '/api/tickets/files/$messageId/$index'
+    | '/app/staff/kitchen/catalog/coupons'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -1200,6 +1211,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings'
     | '/app/staff/tickets'
     | '/api/tickets/files/$messageId/$index'
+    | '/app/staff/kitchen/catalog/coupons'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -1309,6 +1321,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
     | '/api/tickets/files/$messageId/$index'
+    | '/app/staff/kitchen/catalog/coupons'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -2027,6 +2040,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffKitchenCatalogIndexRouteImport
       parentRoute: typeof AppStaffKitchenRoute
     }
+    '/app/staff/kitchen/catalog/coupons': {
+      id: '/app/staff/kitchen/catalog/coupons'
+      path: '/catalog/coupons'
+      fullPath: '/app/staff/kitchen/catalog/coupons'
+      preLoaderRoute: typeof AppStaffKitchenCatalogCouponsRouteImport
+      parentRoute: typeof AppStaffKitchenRoute
+    }
     '/app/staff/kitchen/catalog/discounts': {
       id: '/app/staff/kitchen/catalog/discounts'
       path: '/catalog/discounts'
@@ -2178,6 +2198,7 @@ const AppStaffDispatchRouteWithChildren =
 interface AppStaffKitchenRouteChildren {
   AppStaffKitchenLabelsRoute: typeof AppStaffKitchenLabelsRoute
   AppStaffKitchenIndexRoute: typeof AppStaffKitchenIndexRoute
+  AppStaffKitchenCatalogCouponsRoute: typeof AppStaffKitchenCatalogCouponsRoute
   AppStaffKitchenCatalogDiscountsRoute: typeof AppStaffKitchenCatalogDiscountsRoute
   AppStaffKitchenCatalogDishesRoute: typeof AppStaffKitchenCatalogDishesRoute
   AppStaffKitchenCatalogIngredientsRoute: typeof AppStaffKitchenCatalogIngredientsRoute
@@ -2193,6 +2214,7 @@ interface AppStaffKitchenRouteChildren {
 const AppStaffKitchenRouteChildren: AppStaffKitchenRouteChildren = {
   AppStaffKitchenLabelsRoute: AppStaffKitchenLabelsRoute,
   AppStaffKitchenIndexRoute: AppStaffKitchenIndexRoute,
+  AppStaffKitchenCatalogCouponsRoute: AppStaffKitchenCatalogCouponsRoute,
   AppStaffKitchenCatalogDiscountsRoute: AppStaffKitchenCatalogDiscountsRoute,
   AppStaffKitchenCatalogDishesRoute: AppStaffKitchenCatalogDishesRoute,
   AppStaffKitchenCatalogIngredientsRoute:

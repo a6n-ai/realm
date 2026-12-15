@@ -16,6 +16,7 @@ import { StepProgress } from "../../components/subscribe/step-progress";
 import { useUsableCoins } from "../../components/coins/use-coins";
 import { PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
 import { myUsableCoinsFn } from "../../lib/coins/coins.fns";
+import { useCoupon } from "../../components/coupons/use-coupon";
 import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
@@ -27,7 +28,7 @@ import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 import { defaultSize } from "../../lib/portion-sizes/pick";
 import { allMeals, changedPicks, type ChoiceSearch, isCustom, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
-import { saveDraftFn } from "../../lib/subscribe/me.fns";
+import { checkCouponFn, saveDraftFn } from "../../lib/subscribe/me.fns";
 import type { PeriodPrice } from "../../lib/subscribe/public";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { barLines } from "../../lib/subscribe/bar";
@@ -97,10 +98,16 @@ function PlanStepper() {
     void router.invalidate();
   }, [quote, sold, key, router]);
   // Only where an order can be placed: the review step, with cash on delivery on.
-  const coinSubtotal = step === 6 && account.me?.state === "ok" && quote ? quote.totalAed : null;
+  const onReview = step === 6 && account.me?.state === "ok" && quote;
+  const coupon = useCoupon(onReview ? key : null, (code) =>
+    checkCouponFn({ data: { mealSizeId: size!.id, period: c.period!, set: c.set!, count: c.count!, ...(c.end && { start: c.start, end: c.end }), meals: c.meals!.split(","), code } }),
+  );
+  // Coins come off after the coupon, so they are worked out on the total the coupon left.
+  const afterCoupon = quote && coupon.applied ? { ...quote, totalAed: coupon.applied.totalAed, couponAed: coupon.applied.discountAed, couponCode: coupon.applied.code, earnCoins: coupon.applied.earnCoins, earnAed: coupon.applied.earnAed } : quote;
+  const coinSubtotal = onReview && afterCoupon ? afterCoupon.totalAed : null;
   const coins = useUsableCoins(coinSubtotal === null ? null : String(coinSubtotal), () => myUsableCoinsFn({ data: { subtotalAed: coinSubtotal! } }));
   // The coins taken off lower what the order earns: the server worked that out for this subtotal.
-  const priced = quote && coins.usable && coins.on ? { ...quote, totalAed: Math.round((quote.totalAed - coins.offAed) * 100) / 100, coinsAed: coins.offAed, earnCoins: coins.usable.earnCoins, earnAed: coins.usable.earnAed } : quote;
+  const priced = afterCoupon && coins.usable && coins.on ? { ...afterCoupon, totalAed: Math.round((afterCoupon.totalAed - coins.offAed) * 100) / 100, coinsAed: coins.offAed, earnCoins: coins.usable.earnCoins, earnAed: coins.usable.earnAed } : afterCoupon;
 
   const cardPrices = usePeriodPrices(step === 3 && c.meals ? { plan: c.plan!, portion: c.portion!, meals: c.meals, set: c.set! } : null);
 
@@ -272,7 +279,7 @@ function PlanStepper() {
             </>
           )}
 
-          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} quote={priced} coins={coins} onPickDate={() => go(3)} />}
+          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} quote={priced} coins={coins} coupon={coupon} onPickDate={() => go(3)} />}
 
           <div className={"flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4"}>
             {step > 1 ? (

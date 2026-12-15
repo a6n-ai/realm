@@ -440,6 +440,18 @@ const mealTimes = defineTable(
   (t) => [unique("meal_times_org_key_uq").on(t.organizationId, t.key)],
 );
 
+// Gharka only: the meal times a plan allows. A plan with no rows allows every one, until its first save.
+const planMealTimes = defineTable(
+  "plan_meal_times",
+  {
+    ...c.updatable("pmt"),
+    organizationId: orgRef().notNull(),
+    planId: c.ref("plan_id").notNull().references(() => plans.columns.id, { onDelete: "cascade" }),
+    mealTimeId: c.ref("meal_time_id").notNull().references(() => mealTimes.columns.id, { onDelete: "cascade" }),
+  },
+  (t) => [unique("plan_meal_times_plan_time_uq").on(t.planId, t.mealTimeId), index("plan_meal_times_plan_idx").on(t.planId)],
+);
+
 // One row is one dish the customer receives.
 const mealSizeItems = defineTable(
   "meal_size_items",
@@ -606,6 +618,10 @@ const orders = defineTable(
     // Coins spent on the order and their value in fils; `total` is already after it.
     coinsUsed: c.int("coins_used").notNull().default(0),
     coinDiscount: c.int("coin_discount").notNull().default(0),
+    // The coupon on the order, copied so editing or retiring it leaves the order as it was; `total` is already after its fils. No foreign key: a re-import removes coupons.
+    couponId: c.ref("coupon_id"),
+    couponCode: c.string("coupon_code", 40),
+    couponDiscount: c.int("coupon_discount").notNull().default(0),
     // The VAT rate on the day of the sale, so a later change leaves this order as it was.
     vatBps: c.int("vat_bps").notNull().default(0),
     // pending (not started) | active | cancelled | completed. Paid-ness lives on payment_status.
@@ -1072,6 +1088,48 @@ const coinEntries = defineTable(
   ],
 );
 
+// ---- Coupons: a code a customer types at the review step. Money off, once per order, on top of the automatic discounts.
+// Uses are counted from coupon_uses rows (no counter column to drift); `released_at` gives a use back when an unpaid order is cancelled.
+
+const coupons = defineTable(
+  "coupons",
+  {
+    ...c.updatable("cpn"),
+    organizationId: orgRef().notNull(),
+    // Upper case, trimmed.
+    code: c.string("code", 40).notNull(),
+    // Percent x100 (1000 = 10%) or fils off; exactly one is set.
+    pct: c.int("pct"),
+    amount: c.int("amount"),
+    // Fewest fils the order must come to after the automatic discounts; 0 is none.
+    minOrder: c.int("min_order").notNull().default(0),
+    startsOn: c.string("starts_on", 10),
+    endsOn: c.string("ends_on", 10),
+    maxUses: c.int("max_uses"),
+    perCustomer: c.int("per_customer"),
+    firstOrderOnly: c.bool("first_order_only").notNull().default(false),
+    active: c.bool("active").notNull().default(true),
+  },
+  (t) => [unique("coupons_org_code_uq").on(t.organizationId, t.code)],
+);
+
+const couponUses = defineTable(
+  "coupon_uses",
+  {
+    ...c.base("cpu"),
+    organizationId: orgRef().notNull(),
+    couponId: c.ref("coupon_id").notNull().references(() => coupons.columns.id),
+    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
+    // No foreign key: a re-import removes orders. One coupon per order.
+    orderId: c.ref("order_id").notNull(),
+    releasedAt: c.timestamp("released_at"),
+  },
+  (t) => [
+    unique("coupon_uses_order_uq").on(t.orderId),
+    index("coupon_uses_coupon_idx").on(t.couponId, t.customerId),
+  ],
+);
+
 const referrals = defineTable(
   "referrals",
   {
@@ -1136,6 +1194,7 @@ export const tables = {
   dishPlans,
   mealSizes,
   mealTimes,
+  planMealTimes,
   portionSizes,
   planSizes,
   mealSizeItems,
@@ -1162,6 +1221,8 @@ export const tables = {
   promotions,
   walletEntries,
   coinEntries,
+  coupons,
+  couponUses,
   referrals,
   checkoutDrafts,
   appSettings,

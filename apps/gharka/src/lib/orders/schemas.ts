@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { typedCode } from "../coupons/schemas";
 import { WEEKDAY_CODES } from "../rules";
 
 export const ORDER_TABS = ["active", "pending", "upcoming", "ended", "cancelled", "all"] as const;
@@ -26,6 +27,8 @@ export const createOrderSchema = z.object({
   notes: z.string().trim().max(2000).transform((v) => v || undefined).optional(),
   // Spend as many of the customer's coins as the kitchen allows; absent means no.
   useCoins: z.boolean().optional(),
+  // A coupon code; the server judges it and works out what it takes off.
+  couponCode: typedCode.optional(),
   // One of the kitchen's delivery slots; the server checks it against settings.
   deliverySlot: z.string().max(32).optional(),
 });

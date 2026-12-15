@@ -18,6 +18,7 @@ import { PlanBadge } from "../../../../../components/catalog/plan-badge";
 import { LINK } from "../../../../../components/link-class";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
@@ -51,6 +52,7 @@ function PlansPage() {
   const router = useRouter();
   const [editing, setEditing] = useState<StaffPlanRow | "new" | null>(null);
   const [deleting, setDeleting] = useState<StaffPlanRow | null>(null);
+  const [needs, setNeeds] = useState<(StaffPlanRow & { sale: PlanSale }) | null>(null);
   const paged = usePaged(filterRows(data?.plans ?? [], search, (p) => [p.name, p.description], { status: (p, v) => (v === "active" ? p.active : p.sale.state === v) }));
   if (!data) return <DeniedState />;
 
@@ -58,7 +60,7 @@ function PlansPage() {
     <div className="grid gap-2 pb-8">
       <HowItWorks>
         <ul>
-          <li>A plan is a diet a customer can choose. Each plan picks the dish categories it uses and the portion sizes it offers.</li>
+          <li>A plan is a diet a customer can choose. Each plan picks the dish categories it uses, the meal times it allows and the portion sizes it offers.</li>
           <li>
             Prices are not set here. Each portion size a plan offers gets a price on{" "}
             <ConsoleLink to="/app/staff/kitchen/catalog/meal-sizes" className={LINK}>
@@ -101,19 +103,9 @@ function PlansPage() {
               secondary: true,
               cell: (p) =>
                 p.sale.needs.length ? (
-                  <ul className="grid gap-0.5 whitespace-normal text-xs">
-                    {p.sale.needs.map((n) => (
-                      <li key={n.text}>
-                        {n.to === "plans" ? (
-                          n.text
-                        ) : (
-                          <ConsoleLink to={`/app/staff/kitchen/catalog/${n.to}`} className={LINK}>
-                            {n.text}
-                          </ConsoleLink>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+                  <button type="button" onClick={() => setNeeds(p)} className={`${LINK} text-xs`}>
+                    {p.sale.needs.length === 1 ? "1 step to go" : `${p.sale.needs.length} steps to go`}
+                  </button>
                 ) : (
                   "—"
                 ),
@@ -125,7 +117,25 @@ function PlansPage() {
         />
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
-      {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} sizes={data.sizes} categories={data.categories} onClose={() => setEditing(null)} /> : null}
+      {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} sizes={data.sizes} categories={data.categories} mealTimes={data.mealTimes} onClose={() => setEditing(null)} /> : null}
+      {needs ? (
+        <ResponsiveDialog open onOpenChange={(open) => !open && setNeeds(null)} title={`${needs.name}: needed for sale`} description="Finish each step and the plan goes on sale.">
+          <ol className="grid gap-2 text-sm">
+            {needs.sale.needs.map((n, i) => (
+              <li key={n.text} className="flex gap-2.5 rounded-md border px-3 py-2">
+                <span className="font-mono text-xs leading-5 text-muted-foreground">{i + 1}</span>
+                {n.to === "plans" ? (
+                  n.text
+                ) : (
+                  <ConsoleLink to={`/app/staff/kitchen/catalog/${n.to}`} className={LINK}>
+                    {n.text}
+                  </ConsoleLink>
+                )}
+              </li>
+            ))}
+          </ol>
+        </ResponsiveDialog>
+      ) : null}
       {deleting ? (
         <ConfirmDialog
           open
@@ -147,7 +157,7 @@ function SaleBadge({ state }: { state: PlanSale["state"] }) {
 }
 
 // `plan` is null for a new one.
-function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPlanRow | null; plans: StaffPlanRow[]; sizes: PortionSize[]; categories: CategoryRow[]; onClose: () => void }) {
+function PlanDialog({ plan, plans, sizes, categories, mealTimes, onClose }: { plan: StaffPlanRow | null; plans: StaffPlanRow[]; sizes: PortionSize[]; categories: CategoryRow[]; mealTimes: { id: string; label: string; active: boolean }[]; onClose: () => void }) {
   const [name, setName] = useState(plan?.name ?? "");
   const [description, setDescription] = useState(plan?.description ?? "");
   const [image, setImage] = useState(plan?.image ?? "");
@@ -163,6 +173,11 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
   const [picked, setPicked] = useState<string[] | null>(null);
   const ticked = picked ?? (plan ?? plans.find((p) => p.id === copyFrom))?.categories ?? categories.map((c) => c.key);
   const categoryChoices = categories.filter((c) => c.active || plan?.categories.includes(c.key));
+  const [pickedTimes, setPickedTimes] = useState<string[] | null>(null);
+  const liveTimes = new Set(mealTimes.filter((t) => t.active).map((t) => t.id));
+  // A new plan follows the plan it copies, and never starts with a switched-off time.
+  const tickedTimes = pickedTimes ?? (plan ? plan.mealTimes : (plans.find((p) => p.id === copyFrom)?.mealTimes ?? [...liveTimes]).filter((t) => liveTimes.has(t)));
+  const timeChoices = mealTimes.filter((t) => t.active || tickedTimes.includes(t.id));
   return (
     <FormDialog
       title={plan ? `Edit ${plan.name}` : "New plan"}
@@ -176,7 +191,9 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
           tagColor,
           sizes: options.filter((s) => on[s.key]).map((s) => s.key),
           categoryKeys: categories.length ? ticked : undefined,
+          mealTimes: mealTimes.length ? tickedTimes : undefined,
         };
+        if (fields.mealTimes && !fields.mealTimes.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one meal time." });
         if (fields.categoryKeys && !fields.categoryKeys.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one category." });
         if (!fields.sizes.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one size." });
         return plan ? updatePlanFn({ data: { id: plan.id, ...fields } }) : createPlanFn({ data: { ...fields, vegOnly, copyFromPlanId: copyFrom === "none" ? undefined : copyFrom } });
@@ -211,6 +228,21 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
               return (
                 <Button key={c.key} type="button" variant={picked ? "default" : "outline"} aria-pressed={picked} onClick={() => setPicked(picked ? ticked.filter((k) => k !== c.key) : [...ticked, c.key])}>
                   {`${picked ? "✓" : "+"} ${c.label}`}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+      {timeChoices.length ? (
+        <div role="group" aria-labelledby="pln-times" className="grid gap-2">
+          <span id="pln-times" className="text-sm font-medium">Meal times</span>
+          <div className="flex flex-wrap gap-2">
+            {timeChoices.map((t) => {
+              const on = tickedTimes.includes(t.id);
+              return (
+                <Button key={t.id} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => setPickedTimes(on ? tickedTimes.filter((k) => k !== t.id) : [...tickedTimes, t.id])}>
+                  {`${on ? "✓" : "+"} ${t.label}${t.active ? "" : " (switched off)"}`}
                 </Button>
               );
             })}

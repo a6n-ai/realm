@@ -25,9 +25,11 @@ import { supportHoursView, type SupportHoursView } from "../tickets/hours";
 import { publishIf } from "../tickets/publish";
 import { openTicketFormSchema, rateTicketSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
+import { COUPON_TRIES, refusalText } from "../coupons/pricing";
+import { withinLimit } from "../rate-limit";
 import { currentCustomer, linkedCustomer } from "./current";
-import { changeMyDay, changeMyDays, chooseMyDish, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
-import { changeDaySchema, changeDaysSchema, chooseDishSchema, myDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
+import { changeMyDay, changeMyDays, chooseMyDish, couponQuote, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
+import { changeDaySchema, couponQuoteSchema, changeDaysSchema, chooseDishSchema, myDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
 
 export type Me =
   | { state: "signed_out" }
@@ -88,7 +90,21 @@ export const placeOrderFn = createServerFn({ method: "POST" })
       checkCustomerOrigin(env, getRequestHeaders());
       const me = await current();
       if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const };
+      if (data.couponCode && !(await withinLimit(me.db, `coupon:${me.link.customerId}`, COUPON_TRIES))) return { ok: false as const, code: "coupon_rate" as const };
       return placeOrder(me.db, me.org, me.link.customerId, me.user, data);
+    }),
+  );
+
+// The code judged for the signed-in customer: the limits and the first-order rule are theirs. POST, so it is never cached.
+export const checkCouponFn = createServerFn({ method: "POST" })
+  .validator(validate(couponQuoteSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await current();
+      if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const, message: "Sign in again to use a code." };
+      if (!(await withinLimit(me.db, `coupon:${me.link.customerId}`, COUPON_TRIES))) return { ok: false as const, code: "coupon_rate" as const, message: refusalText("coupon_rate") };
+      return couponQuote(me.db, me.org, me.link.customerId, data);
     }),
   );
 

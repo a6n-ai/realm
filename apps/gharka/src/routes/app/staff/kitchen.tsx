@@ -10,8 +10,8 @@ const CATALOG_PAGES: Record<string, string> = { plans: "Plans", dishes: "Dishes 
 
 function KitchenLayout() {
   const pathname = useConsoleRouter().usePathname().replace(/\/$/, "");
-  // Daily labels, Discounts and each dish page draw their own header.
-  if (pathname.endsWith("/kitchen/labels") || pathname === `${CATALOG}/discounts` || pathname.includes("/kitchen/dishes/")) return <Outlet />;
+  // Daily labels, Discounts, Coupons and each dish page draw their own header.
+  if (pathname.endsWith("/kitchen/labels") || pathname === `${CATALOG}/discounts` || pathname === `${CATALOG}/coupons` || pathname.includes("/kitchen/dishes/")) return <Outlet />;
   const page = CATALOG_PAGES[pathname.split("/kitchen/catalog/")[1] ?? ""];
   const crumbs = page
     ? [{ label: "Catalog", to: CATALOG }, { label: page }]
