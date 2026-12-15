@@ -332,17 +332,14 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     async deletePlan(id: string, actor: Actor): Promise<CatalogResult> {
       const [plan] = await db.all<{ key: string; name: string }>(sql`SELECT key, name FROM plans WHERE id = ${id} AND organization_id = ${org}`);
       if (!plan) return notFound;
-      // Orders, inquiries, checkouts and recipe lines name a plan by its key, so no foreign key guards those. Meal rules would cascade.
+      // Orders, inquiries, checkouts and recipe lines name a plan by its key, so no foreign key guards those.
       // A checkout counts while staff can still see and dismiss it under Unfinished checkouts.
       const unused = sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND plan_key = ${plan.key})
         AND NOT EXISTS (SELECT 1 FROM inquiries WHERE organization_id = ${org} AND plan_interest = ${plan.key})
         AND NOT EXISTS (SELECT 1 FROM checkout_drafts WHERE organization_id = ${org} AND plan = ${plan.key} AND dismissed_at IS NULL AND updated_at > ${Date.now() - KEPT_MS})
-        AND NOT EXISTS (SELECT 1 FROM meal_rules WHERE organization_id = ${org} AND (plan_id = ${id} OR scope_plan_id = ${id}))
         AND NOT EXISTS (SELECT 1 FROM meal_sizes WHERE organization_id = ${org} AND plan_id = ${id})
         AND NOT EXISTS (SELECT 1 FROM meal_size_items WHERE organization_id = ${org} AND plan_id = ${id})
-        AND NOT EXISTS (SELECT 1 FROM dishes WHERE organization_id = ${org} AND plan_id = ${id})
-        AND NOT EXISTS (SELECT 1 FROM addons WHERE organization_id = ${org}
-          AND (plan_id = ${id} OR EXISTS (SELECT 1 FROM json_each(fallback_plan_ids) WHERE value = ${id})))`;
+        AND NOT EXISTS (SELECT 1 FROM dishes WHERE organization_id = ${org} AND plan_id = ${id})`;
       const [, , gone] = await atomic(db, () => [
         sql`UPDATE dishes SET offered_to = (SELECT json_group_array(p.key) FROM dish_plans l JOIN plans p ON p.id = l.plan_id WHERE l.dish_id = dishes.id AND l.plan_id != ${id}),
             updated_at = ${Date.now()}, updated_by = ${actor.userId}

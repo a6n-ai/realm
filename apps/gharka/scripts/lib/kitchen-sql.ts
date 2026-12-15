@@ -188,8 +188,8 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
   out.push(`INSERT INTO food_categories (id, created_at, updated_at, organization_id, key, name, template)
     VALUES (${id("fct")}, ${stamp}, ${org}, 'tiffin', 'Indian', 'tiffin')`);
   CATEGORIES.forEach((c, i) => {
-    out.push(`INSERT INTO dish_categories (id, created_at, updated_at, organization_id, key, label, enabled, selectable, sort_order, tu_unit_type, tu_unit_size, tu_unit_label)
-      VALUES (${id("slt")}, ${stamp}, ${org}, '${c.key}', '${c.label}', 1, 1, ${i}, 'count', ${c.unitSize}, 'serving')`);
+    out.push(`INSERT INTO dish_categories (id, created_at, updated_at, organization_id, key, label, enabled, sort_order, tu_unit_size)
+      VALUES (${id("slt")}, ${stamp}, ${org}, '${c.key}', '${c.label}', 1, ${i}, ${c.unitSize})`);
     out.push(`INSERT INTO meal_times (id, created_at, updated_at, organization_id, key, label, icon, sort_order, main)
       VALUES (${id("mtm")}, ${stamp}, ${org}, '${c.key}', '${c.label}', '${c.icon}', ${i}, ${c.main})`);
   });

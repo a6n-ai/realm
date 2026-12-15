@@ -605,11 +605,10 @@ const retiredCopy = async () => {
 const rowsOfPlan = async (id: string) =>
   (await first<{ n: number }>(`select (select count(*) from plans where id = '${id}') + (select count(*) from plan_sizes where plan_id = '${id}')
     + (select count(*) from category_plans where plan_id = '${id}') + (select count(*) from dish_plans where plan_id = '${id}')
-    + (select count(*) from custom_meal_pricing where plan_id = '${id}') + (select count(*) from recipe_lines where plan_key = 'high_protein') as n`))!.n;
+    + (select count(*) from recipe_lines where plan_key = 'high_protein') as n`))!.n;
 
-test("deleting a retired plan nothing uses takes its sizes, dishes, recipes and prices with it", async () => {
+test("deleting a retired plan nothing uses takes its sizes, dishes and recipes with it", async () => {
   const id = await retiredCopy();
-  await env.DB.prepare(`insert into custom_meal_pricing (id, created_at, updated_at, organization_id, category_id, plan_id, price_per_tu) values ('cmp_t', 1, 1, ?, ?, ?, 100)`).bind(TEST_ORG, await lunchCategory(), id).run();
   const balanced = await recipe("D01-LN-N1", "balanced");
   expect(await svc().deletePlan(id, owner)).toEqual({ ok: true });
   expect(await rowsOfPlan(id)).toBe(0);
@@ -619,7 +618,7 @@ test("deleting a retired plan nothing uses takes its sizes, dishes, recipes and 
   expect(await audits("plan.delete")).toBe(1);
 });
 
-test("an order, inquiry, unfinished checkout or meal rule keeps a plan", async () => {
+test("an order, inquiry, or unfinished checkout keeps a plan", async () => {
   const id = await retiredCopy();
   const before = await rowsOfPlan(id);
   const run = (query: string) => env.DB.prepare(query).run();
@@ -628,7 +627,6 @@ test("an order, inquiry, unfinished checkout or meal rule keeps a plan", async (
     ["orders", `insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, days, start_date, price_per_day, total) values ('ord_t', 1, 1, '${TEST_ORG}', 'cus_t', 'high_protein', 'small', 5, '2026-01-05', 1, 5)`],
     ["inquiries", `insert into inquiries (id, created_at, updated_at, organization_id, plan_interest) values ('inq_t', 1, 1, '${TEST_ORG}', 'high_protein')`],
     ["checkout_drafts", `insert into checkout_drafts (id, created_at, updated_at, organization_id, email, plan, portion, meals, days) values ('drf_t', 1, ${Date.now()}, '${TEST_ORG}', 'a@x.io', 'high_protein', 'small', 'full', 5)`],
-    ["meal_rules", `insert into meal_rules (id, created_at, updated_at, organization_id, plan_id) values ('mlr_t', 1, 1, '${TEST_ORG}', '${id}')`],
   ];
   for (const [table, insert] of uses) {
     await run(insert);
