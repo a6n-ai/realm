@@ -50,8 +50,9 @@ function fulfillmentReadyOrder() {
 export async function loadDayDeliveries(
   db: Db,
   dateIso: string,
+  /** Staff's client scope. Required: omitting it must not mean every client. */
+  visible: Visible,
   statuses: readonly ("scheduled" | "paused" | "skipped" | "cancelled")[] = SCHEDULED_ONLY,
-  visible: Visible = "all",
 ): Promise<DayDeliveryRow[]> {
   if (noVisibleOrgs(visible) || statuses.length === 0) return [];
   const rows = await db
@@ -89,10 +90,10 @@ export async function loadDayDeliveries(
 export async function listDayDeliveryStatuses(
   db: Db,
   dateIso: string,
+  visible: Visible,
   foodCategory?: string,
-  visible: Visible = "all",
   now = Date.now(),
 ): Promise<DayDeliveryStatusRow[]> {
-  const rows = await loadDayDeliveries(db, dateIso, STATUS_DAY_STATUSES, visible);
+  const rows = await loadDayDeliveries(db, dateIso, visible, STATUS_DAY_STATUSES);
   return toStatusRows(foodCategory ? rows.filter((r) => r.foodCategory === foodCategory) : rows, now);
 }

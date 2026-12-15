@@ -56,17 +56,17 @@ describe("day-deliveries.d1", () => {
     await h.db.insert(s.deliveries).values({ orderId: freeNonWp.order.id, organizationId: freeNonWp.org.id, deliveryDate: DATE, cutoffAt: FUTURE, status: "scheduled" } as never);
 
     // Default scheduled-only + org scoping
-    expect(await loadDayDeliveries(h.db, DATE, undefined, [])).toEqual([]);
-    expect(await loadDayDeliveries(h.db, DATE, undefined, ["org_other"])).toEqual([]);
+    expect(await loadDayDeliveries(h.db, DATE, [])).toEqual([]);
+    expect(await loadDayDeliveries(h.db, DATE, ["org_other"])).toEqual([]);
 
-    const scheduledOnly = await loadDayDeliveries(h.db, DATE, undefined, [paid.org.id, wp.org.id, pendingPay.org.id, freeNonWp.org.id]);
+    const scheduledOnly = await loadDayDeliveries(h.db, DATE, [paid.org.id, wp.org.id, pendingPay.org.id, freeNonWp.org.id]);
     expect(scheduledOnly).toHaveLength(1);
     expect(scheduledOnly[0]!.delivery.id).toBe(dPaid!.id);
     expect(scheduledOnly[0]!.dropOff).toBe("Condo: Concierge");
     expect(scheduledOnly[0]!.driverNote).toBe("Condo: Concierge · Ring bell");
 
     // STATUS_DAY_STATUSES includes paused wp order too; other org is filtered out when scoped
-    const scopedToWp = await loadDayDeliveries(h.db, DATE, STATUS_DAY_STATUSES, [wp.org.id]);
+    const scopedToWp = await loadDayDeliveries(h.db, DATE, [wp.org.id], STATUS_DAY_STATUSES);
     expect(scopedToWp).toHaveLength(1);
     expect(scopedToWp[0]!.order.id).toBe(wp.order.id);
     expect(scopedToWp[0]!.dropOff).toBeNull();
@@ -91,13 +91,13 @@ describe("day-deliveries.d1", () => {
       { orderId: b.order.id, organizationId: b.org.id, deliveryDate: DATE2, cutoffAt: FUTURE, status: "skipped" },
     ] as never);
 
-    expect(await listDayDeliveryStatuses(h.db, DATE2, undefined, [], NOW)).toEqual([]);
-    const both = await listDayDeliveryStatuses(h.db, DATE2, undefined, [a.org.id, b.org.id], NOW);
+    expect(await listDayDeliveryStatuses(h.db, DATE2, [], undefined, NOW)).toEqual([]);
+    const both = await listDayDeliveryStatuses(h.db, DATE2, [a.org.id, b.org.id], undefined, NOW);
     expect(both.map((r) => [r.customerName, r.status])).toEqual([
       ["Amy", LABEL_STATUS.onHold],
       ["Zara", LABEL_STATUS.delivered],
     ]);
-    const healthyOnly = await listDayDeliveryStatuses(h.db, DATE2, "healthy", [a.org.id, b.org.id], NOW);
+    const healthyOnly = await listDayDeliveryStatuses(h.db, DATE2, [a.org.id, b.org.id], "healthy", NOW);
     expect(healthyOnly.map((r) => r.orderId)).toEqual(["ORD-1"]);
   });
 });
