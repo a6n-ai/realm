@@ -255,16 +255,26 @@ export function createDeliveryServiceD1(db: Db, deps: DeliveryDeps = {}) {
         await db.update(s.deliveryStrategies).set({ connectionId: null, updatedAt: at, updatedBy: deps.actorId ?? null }).where(eq(s.deliveryStrategies.id, id));
         return null;
       }
+      // Only strategies of this client and this group can be joined: a caller-supplied id never reaches another client's row.
+      const scopedTargets = and(
+        orgWhere(s.deliveryStrategies.organizationId, orgId),
+        eq(s.deliveryStrategies.groupId, base.groupId),
+        sql`${s.deliveryStrategies.id} in (select value from json_each(${JSON.stringify(targets)}))`,
+      );
+      const found = await db.select({ id: s.deliveryStrategies.id }).from(s.deliveryStrategies).where(scopedTargets);
+      if (found.length !== targets.length) throw new NotFoundError("Delivery strategy not found");
       const connId = base.connectionId ?? newConnId();
       await commit(db, [
-        guard("EXISTS (SELECT 1 FROM delivery_strategies WHERE id = ?)", [id]),
+        orgId
+          ? guard("(SELECT count(*) FROM delivery_strategies WHERE group_id = ?1 AND organization_id = ?2 AND id IN (SELECT value FROM json_each(?3))) = ?4", [base.groupId, orgId, JSON.stringify(targets), targets.length])
+          : guard("(SELECT count(*) FROM delivery_strategies WHERE group_id = ?1 AND organization_id IS NULL AND id IN (SELECT value FROM json_each(?2))) = ?3", [base.groupId, JSON.stringify(targets), targets.length]),
         ...(base.connectionId
           ? []
           : [db.insert(s.deliveryStrategyConnections).values({
               id: connId, name: base.name, groupId: base.groupId, organizationId: orgId, sortOrder: 0, createdAt: at, updatedAt: at, createdBy: deps.actorId ?? null, updatedBy: deps.actorId ?? null,
             } as never)]),
         db.update(s.deliveryStrategies).set({ connectionId: connId, updatedAt: at, updatedBy: deps.actorId ?? null })
-          .where(sql`${s.deliveryStrategies.id} in (select value from json_each(${JSON.stringify(targets)}))`),
+          .where(scopedTargets),
       ], () => new NotFoundError("Delivery strategy not found"));
       return connId;
     },

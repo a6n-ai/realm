@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openD1 } from "@/db/d1/spike/harness";
 import { seedOrder } from "@/db/d1/spike/seed";
@@ -59,5 +60,27 @@ describe("delivery.service.d1", () => {
     expect(zones.find((x) => x.publicId === z!.id)!.types.map((x) => x.publicId)).toEqual([t!.id]);
     await svc.retireZone(z!.id, null);
     expect((await svc.listZones({ includeInactive: false, orgId: null })).some((x) => x.publicId === z!.id)).toBe(false);
+  });
+
+  it("connects strategies of one client and group, and refuses ids of another client or group", async () => {
+    const [orgA, orgB] = await h.db.insert(s.organization).values([{ name: "DA", clientCode: "DA" }, { name: "DB", clientCode: "DB" }] as never).returning();
+    const [gA, gA2, gB] = await h.db.insert(s.deliveryStrategyGroups).values([
+      { name: "GA", organizationId: orgA!.id }, { name: "GA2", organizationId: orgA!.id }, { name: "GB", organizationId: orgB!.id },
+    ] as never).returning();
+    const [a1, a2, other, b1] = await h.db.insert(s.deliveryStrategies).values([
+      { name: "a1", groupId: gA!.id, organizationId: orgA!.id },
+      { name: "a2", groupId: gA!.id, organizationId: orgA!.id },
+      { name: "a-other-group", groupId: gA2!.id, organizationId: orgA!.id },
+      { name: "b1", groupId: gB!.id, organizationId: orgB!.id },
+    ] as never).returning();
+    const svc = createDeliveryServiceD1(h.db);
+    await expect(svc.connectDeliveryStrategy(a1!.id, [b1!.id], orgA!.id)).rejects.toThrow(/not found/i);
+    await expect(svc.connectDeliveryStrategy(a1!.id, [other!.id], orgA!.id)).rejects.toThrow(/not found/i);
+    const [stillB] = await h.db.select().from(s.deliveryStrategies).where(eq(s.deliveryStrategies.id, b1!.id));
+    expect(stillB!.connectionId).toBeNull();
+    const connId = await svc.connectDeliveryStrategy(a1!.id, [a2!.id], orgA!.id);
+    expect(connId).toBeTruthy();
+    const rows = await h.db.select().from(s.deliveryStrategies).where(eq(s.deliveryStrategies.connectionId, connId!));
+    expect(rows.map((r) => r.id).sort()).toEqual([a1!.id, a2!.id].sort());
   });
 });
