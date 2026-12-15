@@ -2,10 +2,10 @@ import { expect, test } from "vitest";
 import { type BarInput, barLines } from "../bar";
 
 const quote = { pricePerDayAed: 100, discountAed: 240, discountLabel: "Monthly saving", discountPct: 10, totalAed: 2160, vatBps: 500, earnCoins: 0, earnAed: 0 };
-const base: BarInput = { step: 3, fromAed: 75, planName: "Balanced", sizeName: "Medium", mealNames: ["Breakfast", "Lunch", "Dinner"], dayAed: 90, sold: true, days: 24, length: "24 delivery days, Mon-Sat", first: "Wed 16 Dec", quote };
+const base: BarInput = { step: 3, planName: "Balanced", sizeName: "Medium", mealNames: ["Breakfast", "Lunch", "Dinner"], dayAed: 90, sold: true, days: 24, length: "24 delivery days, Mon-Sat", first: "Wed 16 Dec", quote };
 
-test("step 1 shows the lowest daily price, never a dash", () => {
-  expect(barLines({ ...base, step: 1 })).toMatchObject({ big: "From AED 75", sub: "a day", rows: [] });
+test("step 1 prices a day of the plan the customer has picked, never a dash", () => {
+  expect(barLines({ ...base, step: 1 })).toMatchObject({ what: "Balanced · Medium · 3 meals", big: "AED 90", sub: "a day · choose how big next", rows: [] });
 });
 
 test("step 2 names the choice and prices a day; the length comes next", () => {

@@ -5,8 +5,6 @@ import type { Quote } from "./public";
 
 export type BarInput = {
   step: number;
-  /** The lowest price a day among the sizes on sale. */
-  fromAed: number;
   planName: string;
   sizeName: string;
   mealNames: string[];
@@ -25,9 +23,9 @@ export type BarLines = { what: string; /** null: show the animated total. */ big
 /** What the bottom bar says up to the current step. Every number is the server's: the offer's price or the quote. */
 export function barLines(i: BarInput): BarLines {
   const meals = `${i.mealNames.length} meals`;
-  if (i.step <= 1) return { what: "Choose a plan to see prices", big: `From ${formatAed(i.fromAed)}`, sub: "a day", rows: [] };
   const rows: [string, string][] = [["Plan", i.planName], ["Size", i.sizeName], ["Meals", i.mealNames.join(", ")]];
   const what = `${i.planName} · ${i.sizeName} · ${meals}`;
+  if (i.step <= 1) return { what, big: formatAed(i.dayAed), sub: "a day · choose how big next", rows: [] };
   if (i.step === 2) return { what, big: formatAed(i.dayAed), sub: "a day · choose how long next", rows };
   rows.push(["Period", i.sold ? i.length : "Pick your first and last day"], ["First meal", i.first ?? "Not picked"]);
   if (i.quote && i.quote.discountAed > 0) rows.push([i.quote.discountLabel ?? "Discount", `-${formatAed(i.quote.discountAed)}`]);

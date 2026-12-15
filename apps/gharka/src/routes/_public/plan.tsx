@@ -26,8 +26,7 @@ import { formatAed, formatDay, fromIso, lastDelivery, startWindow, toIso } from 
 import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
-import { defaultSize } from "../../lib/portion-sizes/pick";
-import { allMeals, changedPicks, type ChoiceSearch, isCustom, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
+import { changedPicks, type ChoiceSearch, isCustom, kcalText, type Offer, parseChoices, rulesFor, sizeFor, sizeForPlan, withDefaults } from "../../lib/subscribe/choices";
 import { checkCouponFn, saveDraftFn } from "../../lib/subscribe/me.fns";
 import type { PeriodPrice } from "../../lib/subscribe/public";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
@@ -43,13 +42,6 @@ type Search = ChoiceSearch & { step?: number };
 
 /** A picture set on the plan in the catalogue wins over the bundled plate. */
 const pictureOf = (offer: Offer, key: string) => offer.plans.find((p) => p.key === key)?.image ?? undefined;
-
-/** What the recipes of the plan's default size add up to with every meal; null while it has none. */
-function planKcal(sizes: Offer["sizes"]) {
-  const size = defaultSize(sizes)!;
-  const [kcalMin, kcalMax] = size.kcal[allMeals(size)] ?? [0, 0];
-  return kcalText({ kcalMin, kcalMax });
-}
 
 /** Price per delivery day and saving of each period's card, from the server; empty until it answers. */
 function usePeriodPrices(input: { plan: string; portion: string; meals: string; set: string } | null) {
@@ -178,7 +170,6 @@ function PlanStepper() {
 
   const bar = barLines({
     step,
-    fromAed: Math.min(...offer.sizes.flatMap((x) => Object.values(x.prices))),
     planName: size.planName,
     sizeName: size.sizeName,
     mealNames: c.meals!.split(",").map((k) => labels.get(k) ?? k),
@@ -217,7 +208,8 @@ function PlanStepper() {
               {planKeys.map((key) => {
                 const sizes = offer.sizes.filter((x) => x.planKey === key);
                 const written = PLANS.find((p) => p.id === key);
-                const kcal = planKcal(sizes);
+                const here = sizeForPlan(offer.sizes, c, key);
+                const kcal = kcalText(here);
                 const on = c.plan === key;
                 return (
                   <button
@@ -236,7 +228,7 @@ function PlanStepper() {
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
                     <PlanBadge plan={offer.plans.find((x) => x.key === key) ?? { tagLabel: null, tagColor: null }} />
                     {kcal ? <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{kcal} kcal a day</span> : null}
-                    <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>From {formatAed(Math.min(...sizes.flatMap((x) => Object.values(x.prices))))} a day</span>
+                    <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>{here ? `${formatAed(here.priceAed)} a day` : null}</span>
                   </button>
                 );
               })}

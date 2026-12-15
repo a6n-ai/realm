@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { DEFAULT_PICK_RULE } from "../../orders/meal-pick";
 import type { OrderPeriod } from "../../order-periods/period";
 import { DEFAULT_RULES, type WeekdayCode } from "../../rules";
-import { changedPicks, daysOf, missingStep, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../choices";
+import { changedPicks, daysOf, missingStep, type Offer, parseChoices, rulesFor, sizeFor, sizeForPlan, withDefaults } from "../choices";
 
 const ALL = "breakfast,mid_morning,lunch,evening_snack,dinner";
 const times = ALL.split(",").map((key) => ({ key, label: key, icon: null, main: key === "lunch" || key === "dinner" }));
@@ -170,6 +170,21 @@ describe("portion keys", () => {
 
   // The router reads ?portion=500 as a number.
   test("a key of digits only is read from the URL", () => expect(parseChoices({ portion: 500 }).portion).toBe("500"));
+});
+
+describe("sizeForPlan", () => {
+  const other = { ...offer.sizes[0], id: "msz_veg", planKey: "vegetarian", planName: "Vegetarian", prices: { [ALL]: 77, "lunch,dinner": 39 }, kcal: { [ALL]: [1900, 1900] as [number, number], "lunch,dinner": [800, 900] as [number, number] } };
+  const two = [...offer.sizes, other];
+
+  test("a plan card prices the customer's portion and meals, so it follows what they picked", () => {
+    expect(sizeForPlan(two, {}, "balanced")).toMatchObject({ priceAed: 90, kcalMin: 2100 });
+    expect(sizeForPlan(two, { portion: "medium", meals: "lunch,dinner" }, "balanced")).toMatchObject({ priceAed: 45, kcalMin: 900, kcalMax: 1000 });
+    expect(sizeForPlan(two, { plan: "balanced", portion: "medium", meals: "lunch,dinner" }, "vegetarian")).toMatchObject({ priceAed: 39 });
+  });
+
+  test("meals a plan does not sell fall back to every meal on it", () => {
+    expect(sizeForPlan(two, { meals: "lunch" }, "vegetarian")).toMatchObject({ priceAed: 77 });
+  });
 });
 
 describe("changedPicks", () => {
