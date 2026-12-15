@@ -10,6 +10,7 @@ import {
   ledgerPage,
   moneyValue,
 } from "../wallet.service.d1";
+import { setMaxWalletBalance } from "../wallet-settings.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -71,12 +72,13 @@ describe("wallet.service.d1", () => {
     await expect(adjustCoins(h.db, [], { userId: a.user.id, delta: 10, memo: "bonus" }, staff!.id, NOW)).rejects.toThrow("Customer not found");
     await expect(adjustCoins(h.db, [b.org.id], { userId: a.user.id, delta: 10, memo: "bonus" }, staff!.id, NOW)).rejects.toThrow("Customer not found");
 
-    // Cap refuses whole credit
-    await expect(adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: 60, memo: "too much", cap: 50 }, staff!.id, NOW)).rejects.toThrow("Wallet cap exceeded");
+    // The Coin Rate cap refuses a whole credit; adjustCoins takes no cap argument, so a caller cannot skip it
+    await setMaxWalletBalance(h.db, 50);
+    await expect(adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: 60, memo: "too much" }, staff!.id, NOW)).rejects.toThrow("Wallet cap exceeded");
 
     // Idempotent replay with sourceId credits once
-    const first = await adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: 40, memo: "Goodwill", sourceId: "adj_req_1", cap: 50 }, staff!.id, NOW);
-    const replay = await adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: 40, memo: "Goodwill", sourceId: "adj_req_1", cap: 50 }, staff!.id, NOW);
+    const first = await adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: 40, memo: "Goodwill", sourceId: "adj_req_1" }, staff!.id, NOW);
+    const replay = await adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: 40, memo: "Goodwill", sourceId: "adj_req_1" }, staff!.id, NOW);
     expect(first).toEqual({ id: first.id, balance: 40 });
     expect(replay).toEqual(first);
 
@@ -84,9 +86,16 @@ describe("wallet.service.d1", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ createdBy: staff!.id, sourceType: "adjustment", sourceId: "adj_req_1", eventType: null });
 
+    // Another customer reusing the same key still gets their own adjustment, and never the first customer's row
+    const other = await adjustCoins(h.db, [b.org.id], { userId: b.user.id, delta: 10, memo: "Goodwill", sourceId: "adj_req_1" }, staff!.id, NOW);
+    expect(other.id).not.toBe(first.id);
+    expect(other.balance).toBe(10);
+    expect(await adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: 1, memo: "check" }, staff!.id, NOW).then((r) => r.balance)).toBe(41);
+    await setMaxWalletBalance(h.db, null);
+
     // Debit cannot overdraw, then valid debit succeeds
-    await expect(adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: -41, memo: "clawback" }, staff!.id, NOW)).rejects.toThrow("Insufficient coins");
+    await expect(adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: -42, memo: "clawback" }, staff!.id, NOW)).rejects.toThrow("Insufficient coins");
     const afterDebit = await adjustCoins(h.db, [a.org.id], { userId: a.user.id, delta: -15, memo: "correction" }, staff!.id, NOW);
-    expect(afterDebit.balance).toBe(25);
+    expect(afterDebit.balance).toBe(26);
   });
 });

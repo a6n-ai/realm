@@ -10,6 +10,7 @@ import type { appEvent } from "@/db/d1/schema/wallet";
 import { assertCustomerVisible } from "@/lib/tenant/customer-scope.d1";
 import type { Visible } from "@/lib/tenant/org-scope.d1";
 import { coinsUnderCap, earnCoins, earnsOrderCoins } from "@/lib/wallet/earn-coins";
+import { getMaxWalletBalance } from "./wallet-settings.d1";
 
 export type BusinessEvent = (typeof appEvent.enumValues)[number];
 export type WalletTxRow = {
@@ -371,13 +372,13 @@ export async function ledgerPage(
 /**
  * Staff manual coin adjustment (positive or negative). Fails closed if the customer is outside `visible`.
  * Cap (for credits) and balance (for debits) are enforced inside the INSERT statement alongside an explicit
- * NOT EXISTS on `(source_type, source_id)` with `event_type IS NULL` so retries with the same `sourceId`
- * are idempotent.
+ * NOT EXISTS on `(user_id, source_type, source_id)` with `event_type IS NULL` so retries with the same `sourceId`
+ * are idempotent per customer (one customer's key can never swallow another's adjustment).
  */
 export async function adjustCoins(
   db: Db,
   visible: Visible,
-  args: { userId: string; delta: number; memo: string; sourceId?: string; cap?: number | null },
+  args: { userId: string; delta: number; memo: string; sourceId?: string },
   actorId: string | null,
   now = Date.now(),
 ): Promise<{ id: string; balance: number }> {
@@ -389,13 +390,14 @@ export async function adjustCoins(
   const direction = args.delta > 0 ? "credit" : "debit";
   const coins = Math.abs(args.delta);
   const sourceId = args.sourceId ?? `adj:${crypto.randomUUID()}`;
-  const cap = args.cap ?? null;
+  // The ceiling always comes from the Coin Rate settings (NULL = unlimited there); a caller can never widen it.
+  const cap = await getMaxWalletBalance(db);
   const balSub = sql`(SELECT cast(coalesce(sum(CASE WHEN direction = 'credit' THEN coins ELSE -coins END), 0) AS integer) FROM wallet_ledger WHERE user_id = ${args.userId} AND (reserved_until IS NULL OR reserved_until > ${now}))`;
 
   const inserted = await db.all<{ id: string }>(sql`
     INSERT INTO wallet_ledger (id, created_at, created_by, user_id, direction, event_type, source_type, source_id, coins, memo)
     SELECT ${newId()}, ${now}, ${actorId}, ${args.userId}, ${direction}, NULL, 'adjustment', ${sourceId}, ${coins}, ${memo}
-    WHERE NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE source_type = 'adjustment' AND source_id = ${sourceId} AND event_type IS NULL)
+    WHERE NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE user_id = ${args.userId} AND source_type = 'adjustment' AND source_id = ${sourceId} AND event_type IS NULL)
       AND (
         (${direction} = 'credit' AND (${cap} IS NULL OR (${balSub}) + ${coins} <= ${cap}))
         OR (${direction} = 'debit' AND (${balSub}) >= ${coins})
@@ -405,7 +407,7 @@ export async function adjustCoins(
   if (inserted[0]) return { id: inserted[0].id, balance: await balance(db, args.userId, now) };
 
   const [dup] = await db.all<{ id: string }>(sql`
-    SELECT id FROM wallet_ledger WHERE source_type = 'adjustment' AND source_id = ${sourceId} AND event_type IS NULL LIMIT 1`);
+    SELECT id FROM wallet_ledger WHERE user_id = ${args.userId} AND source_type = 'adjustment' AND source_id = ${sourceId} AND event_type IS NULL LIMIT 1`);
   if (dup) return { id: dup.id, balance: await balance(db, args.userId, now) };
 
   if (args.delta < 0) throw new ValidationError("Insufficient coins");
