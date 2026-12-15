@@ -15,10 +15,8 @@ import type { Visible } from "@/lib/tenant/org-scope.d1";
 import { grantCreditStmts, grantedUserIds } from "@/lib/wallet/wallet.d1";
 
 /**
- * D1 customer groups. Left out because they write Relay's own tables (contact lists, campaigns), which are not in this database:
- * syncGroupContactList, syncGroupsForUser, pruneAwardedLists, syncAllGroupContactLists, staleGroupsForCampaign, emailGroup and
- * emailAwardedMembers. Relay does those through its API; the pieces that touch THIS database are here (`emailableMembers`,
- * `claimGroupContactList`, `recordEmailAction`, `coinsAction`).
+ * D1 customer groups. The group's contact list, campaigns and the group email actions live in `group-lists.d1.ts`; the
+ * pieces it builds on are here (`emailableMembers`, `claimGroupContactList`, `recordEmailAction`, `coinsAction`).
  */
 
 const newGroupId = makePublicId("cgg");
