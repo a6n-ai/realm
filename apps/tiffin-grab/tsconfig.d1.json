@@ -17,5 +17,6 @@
       "@/*": ["./*"]
     }
   },
-  "include": ["db/d1/**/*.ts", "lib/**/*.d1.ts", "lib/deliveries/calendar/**/*.ts", "lib/**/*.d1.test.ts"]
+  "exclude": ["node_modules"],
+  "include": ["db/d1/**/*.ts", "lib/**/*.d1.ts", "lib/deliveries/calendar/**/*.ts", "lib/**/*.d1.test.ts", "lib/payments/d1-seams.ts", "lib/deliveries/__tests__/calendar-fixture.ts"]
 }
