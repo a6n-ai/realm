@@ -140,7 +140,7 @@ test("the full-day price is the one an order of every active meal time pays", as
 test("the meal size editor gets each category's plans and the meal times", async () => {
   const { categories, mealTimes } = await svc().mealSizeOptions();
   expect(categories.find((c) => c.key === "lunch")).toEqual({ key: "lunch", label: "Lunch", servingsPerGu: expect.any(Number), planKeys: ["balanced", "vegetarian"] });
-  expect(mealTimes[0]).toEqual({ id: expect.any(String), label: "Breakfast" });
+  expect(mealTimes[0]).toEqual({ id: expect.any(String), key: "breakfast", label: "Breakfast" });
   expect(mealTimes).toHaveLength(5);
 });
 
@@ -213,7 +213,7 @@ test("the server rejects a meal size for a size the plan does not offer", async 
   await env.DB.prepare("update portion_sizes set active = 0 where key = 'small'").run();
   expect(await svc().createMealSize({ ...fresh, tier: "small" }, owner)).toEqual(refused);
   expect(await svc().createMealSize({ ...fresh, tier: "small", active: false }, owner)).toEqual({ ok: true });
-  expect((await svc().mealSizeOptions()).plans.find((p) => p.id === fresh.planId)!.sizes).toEqual([{ key: "medium", name: "Medium" }]);
+  expect((await svc().mealSizeOptions()).plans.find((p) => p.id === fresh.planId)!.sizes).toEqual([{ key: "medium", name: "Medium", scale: 1 }]);
 });
 
 test("a restore is refused when the plan no longer offers the size", async () => {
@@ -455,6 +455,19 @@ test("categories list their plans, dishes and servings, and take a new label and
   expect(await svc().updateCategory({ id: lunch.id, label: "Tiffin", sortOrder: 9 }, owner)).toEqual({ ok: true });
   expect((await svc().categories()).at(-1)).toMatchObject({ key: "lunch", label: "Tiffin", sortOrder: 9 });
   expect(await audits("category.update")).toBe(1);
+});
+
+test("a category's conversion is stored in hundredths, audited, and only by its own organisation", async () => {
+  const lunch = async () => (await svc().categories()).find((c) => c.key === "lunch")!;
+  const { id, label, sortOrder, servingsPerGu } = await lunch();
+  const input = { id, label, sortOrder, servingsPerGu: 0.57 };
+  expect(await svc(await insertOrg()).updateCategory(input, owner)).toEqual({ ok: false, code: "not_found" });
+  expect((await lunch()).servingsPerGu).toBe(servingsPerGu);
+  expect(await svc().updateCategory(input, owner)).toEqual({ ok: true });
+  expect(await env.DB.prepare("SELECT tu_unit_size AS n FROM dish_categories WHERE id = ?").bind(id).first("n")).toBe(57);
+  expect(await audits("category.update")).toBe(1);
+  expect(await svc().updateCategory({ id, label, sortOrder }, owner)).toEqual({ ok: true });
+  expect((await lunch()).servingsPerGu).toBe(0.57);
 });
 
 const newPlan = { name: "High Protein", description: undefined, image: undefined, sizes: [{ key: "small", kcal: 1800, protein: 120 }, { key: "medium", kcal: 2200, protein: null }], vegOnly: false };

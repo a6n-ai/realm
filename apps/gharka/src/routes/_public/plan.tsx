@@ -64,7 +64,8 @@ function usePeriodPrices(input: { plan: string; portion: string; meals: string; 
     };
     // `key` is these values.
   }, [key]);
-  return state.key === key ? state.prices : {};
+  // The last prices stay up while the next ones load, so the cards do not blink.
+  return state.prices;
 }
 
 function PlanStepper() {
@@ -228,8 +229,8 @@ function PlanStepper() {
                 value={{ period: c.period!, set: c.set!, count: c.count! }}
                 // Custom dates start empty: the customer picks both days.
                 onChange={(terms) => pick(terms.period !== c.period && isCustom(offer.periods, terms.period) ? { ...terms, start: undefined, end: undefined } : terms)}
-                pricePerDay={(p: OrderPeriod) => (p.id === c.period && quote ? quote.totalAed / days : p.id !== c.period || custom ? (cardPrices[p.id]?.perDayAed ?? null) : null)}
-                savePct={(p: OrderPeriod) => (p.id === c.period ? quote?.discountPct : cardPrices[p.id]?.savePct)}
+                pricePerDay={(p: OrderPeriod) => (p.id === c.period && quote ? quote.totalAed / days : (cardPrices[p.id]?.perDayAed ?? null))}
+                savePct={(p: OrderPeriod) => (p.id === c.period && quote ? quote.discountPct : cardPrices[p.id]?.savePct)}
               />
               <Section title={custom ? "Choose your first and last day" : "Choose your start date"}>
                 <StartDate value={c.start} end={c.end} range={custom} days={days} rules={rules} earliest={earliest} onPick={(start, end) => pick({ start, end })} />
