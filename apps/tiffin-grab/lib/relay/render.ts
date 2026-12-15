@@ -7,11 +7,9 @@ import { db } from "@/db/client";
 import { notificationTables } from "@/db/schema";
 import { campaignConfig } from "@/lib/notifications/campaign-config";
 import type { RelayStream, RelayTemplateOverride } from "./client";
+import { UNSUBSCRIBE_TOKEN, escapeVars, type RelayRenderRow, type RenderedEmail } from "./render.pure";
 
-export const UNSUBSCRIBE_TOKEN = "{{unsubscribe_url}}";
-
-export type RelayRenderRow = { event: string; locale: string; vars: Record<string, unknown>; stream: RelayStream };
-export type RenderedEmail = { subject: string; html: string; text: string };
+export { UNSUBSCRIBE_TOKEN, type RelayRenderRow, type RenderedEmail };
 
 type Code = { subject: string; element: ReactElement };
 // Code copy from the same source the seed renders. Events without it render the stored template, as the engine does.
@@ -20,14 +18,7 @@ const CODE_DEFAULTS = new Map<string, Code>([
   ["menu_reminder", { subject: MENU_REMINDER.subject, element: MENU_REMINDER.element as ReactElement }],
 ]);
 
-const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-/** Customer-typed values reach the HTML as text, so escape every string at any depth. */
-function escapeVars(v: unknown): unknown {
-  if (typeof v === "string") return v.replace(/[&<>"']/g, (c) => ESCAPES[c]!);
-  if (Array.isArray(v)) return v.map(escapeVars);
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, escapeVars(x)]));
-  return v;
-}
+// escapeVars lives in ./render.pure
 
 /**
  * The email the engine path would send for this event, with Relay's override applied: subject

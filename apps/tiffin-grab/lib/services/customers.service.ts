@@ -1,4 +1,3 @@
-import { formatAddressLine } from "@/lib/catalog/address-line";
 import type { SendState } from "@/lib/notifications/send-state";
 import { CUSTOMER_INVITATION_EVENT, inviteAlreadySent, lastInviteState } from "@/lib/notifications/invite-state";
 import { deliveryState, relaySendState, suppressedEmails } from "@/lib/relay/delivery-state";
@@ -26,7 +25,8 @@ import type { CustomerSortColumn } from "@/lib/customers/customer-list-keys";
 import { auth } from "@/lib/auth";
 import { createCustomerInviteUrl, sendCustomerInviteLink } from "@/lib/auth/invite-links";
 import { ledgerService } from "../payments/ledger.service";
-import { displayName } from "@/lib/inquiries/display";
+import { addressEventLabel, inquiryTimeline } from "./customers.pure";
+export { addressEventLabel, inquiryTimeline };
 import { appOrigin } from "@/lib/runtime/env";
 
 
@@ -566,20 +566,7 @@ export async function upcomingAddressChanges(userId: bigint, fromIso: string) {
     .limit(50);
 }
 
-type AddressAudit = { operation: string; changes: unknown; label: string; actor: string | null; byCustomer: boolean };
-
-/** One line for an address-book change in the staff timeline. Customers never see this. */
-export function addressEventLabel(e: AddressAudit): string {
-  const c = (e.changes ?? {}) as { label?: string; addressLine?: string; addressUnit?: string | null; city?: string; postalCode?: string; isDefault?: boolean };
-  const where = formatAddressLine(c);
-  const name = c.label ?? e.label;
-  const what =
-    e.operation === "create" ? `Address added: "${name}" ${where}`
-    : e.operation === "delete" ? `Address removed: "${e.label}"`
-    : c.isDefault && !c.addressLine ? `"${e.label}" made the default address`
-    : `Address "${name}" changed to ${where}`;
-  return `${what} · by ${e.byCustomer ? "customer" : e.actor ?? "system"}`;
-}
+// addressEventLabel moved to ./customers.pure.ts
 
 const walletActor = alias(users, "wallet_actor");
 const STAFF_WALLET_SOURCES = new Set(["manual_broadcast", "adjustment"]);
@@ -806,6 +793,4 @@ export async function getCustomerInquiries(userId: bigint) {
     .orderBy(desc(inquiries.createdAt));
 }
 
-export function inquiryTimeline(rows: Awaited<ReturnType<typeof getCustomerInquiries>>) {
-  return rows.map((i) => ({ id: `inquiry:${i.publicId}`, kind: "inquiry" as const, label: `Inquiry from ${displayName(i)} (${i.stage})`, at: i.createdAt }));
-}
+// inquiryTimeline moved to ./customers.pure.ts

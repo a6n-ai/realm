@@ -3,13 +3,9 @@ import { db } from "@/db/client";
 import { foodCategories } from "@/db/schema";
 import type { PlanType } from "@/db/schema/enums";
 import { configCache } from "@/lib/cache";
+import { mergeFoodCategoryRefs, type FoodCategoryRef } from "./food-category-ref.pure";
 
-export type FoodCategoryRef = {
-  key: string; name: string; template: PlanType; active: boolean;
-  minUnitsPerWeek: number | null; maxUnitsPerWeek: number | null;
-  /** null: the shared delivery charge applies. */
-  baseDeliveryCharge: number | null;
-};
+export type { FoodCategoryRef };
 
 // A handful of rows read on every menu, wizard and week-math lookup; every food category write evicts it.
 const refCache = configCache("food-category-ref");
@@ -17,12 +13,6 @@ const refCache = configCache("food-category-ref");
 export async function invalidateFoodCategories(): Promise<void> {
   await refCache.evictAll();
 }
-
-// The two built-ins read as active even before the backfill has inserted their rows, so a deploy never hides every plan.
-const BUILT_INS: FoodCategoryRef[] = [
-  { key: "tiffin", name: "Indian", template: "tiffin", active: true, minUnitsPerWeek: null, maxUnitsPerWeek: null, baseDeliveryCharge: null },
-  { key: "healthy", name: "Health", template: "healthy", active: true, minUnitsPerWeek: null, maxUnitsPerWeek: null, baseDeliveryCharge: null },
-];
 
 async function loadRef(): Promise<FoodCategoryRef[]> {
   const rows = await db
@@ -33,7 +23,7 @@ async function loadRef(): Promise<FoodCategoryRef[]> {
     .from(foodCategories)
     .orderBy(foodCategories.sortOrder, foodCategories.id)
     .then((r) => r.map((c) => ({ ...c, baseDeliveryCharge: c.baseDeliveryCharge == null ? null : Number(c.baseDeliveryCharge) })));
-  return [...rows, ...BUILT_INS.filter((b) => !rows.some((r) => r.key === b.key))];
+  return mergeFoodCategoryRefs(rows);
 }
 
 /** `fresh`: write validation reads the DB, never another isolate's copy. */

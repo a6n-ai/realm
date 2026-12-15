@@ -11,6 +11,7 @@ import { systemUserId as sysUserId } from "@/lib/identity/user-ids";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { findZone } from "@/lib/catalog/zone-match";
 import { looksGeneratedName } from "@/lib/inquiries/quick-add";
+import { FILLABLE_FIELDS, IDENTIFIERS, isEmpty, stageRank, type Fillable, type Identifier, type InquiryEvent } from "./inquiry-core.pure";
 import { enqueueNotification, enqueueStaffNotification } from "@/lib/notifications/enqueue";
 import { SessionBaseService, SessionUpdatableService } from "@/lib/services/session-service";
 import { getLeadAssignment, setLeadAssignment } from "@/lib/staff/lead-assignment-settings";
@@ -67,8 +68,7 @@ export async function findOpenMatch(
   return byEmail ?? rows[0] ?? null;
 }
 
-const STAGE_RANK: Record<InquiryRow["stage"], number> = { follow_up: 5, contacted: 4, quoted: 4, new: 3, converted: 2, lost: 1 };
-export const stageRank = (stage: InquiryRow["stage"]): number => STAGE_RANK[stage];
+export { FILLABLE_FIELDS, stageRank, type InquiryEvent };
 
 const latestActivitySql = sql<number>`coalesce((select max(${inquiryActivities.createdAt}) from ${inquiryActivities} where ${inquiryActivities.inquiryId} = ${inquiries.id}), 0)`;
 
@@ -99,15 +99,7 @@ export async function findMatch(
   return { match: first, conflictWith: rest[0] ?? null };
 }
 
-export const FILLABLE_FIELDS = [
-  "fullName", "phone", "whatsappPhone", "email", "postalCode", "zoneId",
-  "planInterest", "mealSizeInterest", "frequencyKeyInterest", "personsInterest", "eatingDaysInterest", "preferredStart",
-] as const;
-type Fillable = (typeof FILLABLE_FIELDS)[number];
-const IDENTIFIERS = ["phone", "whatsappPhone", "email"] as const;
-type Identifier = (typeof IDENTIFIERS)[number];
 
-const isEmpty = (v: unknown) => v == null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.length === 0);
 
 /** Values from a repeat contact that the row lacks. Identifiers another row already holds are skipped (they would break the unique indexes). */
 export async function fillEmpty(row: InquiryRow, incoming: Partial<InquiryRow>): Promise<{ patch: Partial<InquiryRow>; skipped: Identifier[] }> {
@@ -201,8 +193,6 @@ export async function nextLeadNumber(organizationId: string | null): Promise<num
     .returning({ n: leadCounters.lastNumber });
   return row.n;
 }
-
-export type InquiryEvent = "inquiry_created" | "inquiry_follow_up" | "inquiry_converted" | "inquiry_reinquiry";
 
 /** In-app note to the lead's owner, or to the client's staff when nobody owns it. Keyed so a retry adds nothing. */
 export function notifyOwner(tx: Tx, inq: InquiryRow, n: { event: InquiryEvent; title: string; body: string; data?: Record<string, unknown>; dedupeKey: string }) {

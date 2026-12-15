@@ -17,7 +17,8 @@ import {
 import { getAppSettings } from "@/lib/settings";
 import { assertFoodCategory, invalidateFoodCategories } from "@/lib/catalog/food-category-ref";
 import type { PlanType } from "@/db/schema/enums";
-import { TEMPLATES, weeklyLimits } from "@/lib/catalog/templates";
+import { TEMPLATES } from "@/lib/catalog/templates";
+import { assertWeeklyLimits } from "./catalog.service.pure";
 import { evictReleasedWeeks } from "@/lib/menu/menu.service";
 import { dishCategoriesService } from "../menu/dish-categories.service";
 import { invalidateDishCategories } from "@/lib/menu/dish-category-ref";
@@ -369,14 +370,7 @@ class FoodCategoryService extends CatalogService<typeof foodCategories> {
   }
 }
 
-/** Checked against the merged value (the stored row plus the patch), so a patch of one limit is held to the other. */
-function assertWeeklyLimits(c: { template: PlanType; minUnitsPerWeek: number | null; maxUnitsPerWeek: number | null }) {
-  const { min, max } = weeklyLimits(c, TEMPLATES[c.template], { minTiffinsPerWeek: 1, maxTiffinsPerWeek: 7 });
-  if (min > max) throw new ValidationError("The weekly minimum can't be above the maximum");
-  if (TEMPLATES[c.template].ordering === "days" && c.maxUnitsPerWeek != null && c.maxUnitsPerWeek > 7) {
-    throw new ValidationError("A plan by eating days has at most 7 a week");
-  }
-}
+export { assertWeeklyLimits };
 
 export const foodCategoryService = new FoodCategoryService(new UpdatableRepository(db, foodCategories, foodCategories.publicId, foodCategories.id), RESOURCES["food-categories"].schema);
 export const mealSizeService = new MealSizeService(new UpdatableRepository(db, mealSizes, mealSizes.publicId, mealSizes.id));

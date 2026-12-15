@@ -5,19 +5,11 @@ import { resolveSegment } from "@/lib/campaigns/segment";
 import { activeCustomers } from "@/lib/notifications/active-customers";
 import { PAID } from "@/lib/payments/status";
 import { parseAudienceValue, type Selection } from "./audience-value";
+import { EMPTY_AUDIENCE_PAGE, HOOK_LIMIT, recipient, type AudiencePage, type HookRecipient } from "./audience.pure";
 
-// Mirrors relay-v2 core/audience-hook.ts (HookRecipient, AudiencePage); copied, not imported.
-export type HookRecipient = {
-  email: string;
-  firstName?: string;
-  lastName?: string;
-  consent: "express" | "implied";
-  consentAt: number;
-};
-export type AudiencePage = { recipients: HookRecipient[]; nextCursor: string | null };
+export type { AudiencePage, HookRecipient };
 
-const HOOK_LIMIT = 500;
-const EMPTY: AudiencePage = { recipients: [], nextCursor: null };
+const EMPTY = EMPTY_AUDIENCE_PAGE;
 
 async function audienceIds(audience: string): Promise<bigint[] | null> {
   if (audience === "active_customers") return (await activeCustomers()).map((r) => r.userId);
@@ -103,16 +95,7 @@ async function mixedRows(selection: Selection, after: string): Promise<SQL | nul
 
 type MixedRow = { email: string; name: string | null; express: boolean; at: string | number };
 
-function recipient(email: string, fullName: string | null, consent: HookRecipient["consent"], consentAt: number): HookRecipient {
-  const name = fullName?.trim();
-  const space = name?.indexOf(" ") ?? -1;
-  return {
-    email,
-    ...(name ? { firstName: space < 0 ? name : name.slice(0, space), ...(space < 0 ? {} : { lastName: name.slice(space + 1).trim() }) } : {}),
-    consent,
-    consentAt,
-  };
-}
+
 
 /** A `mix:` audience pages by email: it has sources that are not customers, so there is no user id to page by. */
 async function mixedPage(selection: Selection, after: string, size: number): Promise<AudiencePage> {
