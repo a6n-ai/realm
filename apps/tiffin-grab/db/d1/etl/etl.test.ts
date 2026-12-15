@@ -107,6 +107,7 @@ describe("postgres to D1 import", () => {
     const plan = await buildPlan(source, tableDefs as Record<string, TableDef>);
     expect(plan.problems).toEqual([]);
     expect(plan.missingTables).toEqual([]);
-    expect(plan.tables).toHaveLength(all.length);
+    expect(plan.tables).toHaveLength(all.length - 1);
+    expect(plan.tables.map((t) => t.name)).not.toContain("payment_effects");
   });
 });
