@@ -4,56 +4,17 @@ import { db } from "@/db/client";
 import { categoryCostRates, deliveries, deliveryCategorySwaps, dishCategories, dishes, mealSizeItems, orderAddons, orders } from "@/db/schema";
 import { coveredDates } from "@/lib/deliveries/schedule/coverage";
 import { type TuCategory } from "@/lib/menu/format-tu";
-import { ADDON_SORT_BASE } from "@/lib/menu/grid-types";
-import { slotRowsAfterSwaps, type MealSizeItemRow, type PortionSwap } from "@/lib/menu/pick-size";
+import { type MealSizeItemRow } from "@/lib/menu/pick-size";
 import { swapsForDay } from "@/lib/menu/trip-meals";
 import { readMealCounts, type DeliveryMeals } from "@/lib/menu/meal-picks.service";
 import { isQuantityOrder } from "@/lib/orders/ordering";
 import { type AnalyticsScope } from "@/lib/analytics/scope-types";
-import { isWeekendIso, picksForDay, tiffinFoodCost, type CostPick, type CostRate } from "./food-cost";
+import { isWeekendIso, picksForDay, tiffinFoodCost, type CostRate } from "./food-cost";
+import { deliveryPicks, type FoodCostDay } from "./food-cost.service.pure";
 import { deliveredWhere } from "./delivered-where";
 import { noOrgs } from "./metrics/scope";
 
-/** `freeFood`/`freeTiffins`: the part of the day that went out as free (complimentary) tiffins. */
-export type FoodCostDay = { foodCost: number; tiffinsWithoutRate: number; unratedCategories: string[]; freeFood: number; freeTiffins: number };
-
-/** One tiffin's picks for one eating day: the meal's rows plus add-on rows, folded through that day's swaps like the kitchen sheet. */
-export function deliveryPicks(input: {
-  items: (MealSizeItemRow & { planId: bigint })[];
-  swaps: PortionSwap[];
-  addons: { category: string; planId: bigint; tuAmount: number; qty: number }[];
-  orderPlanId: bigint;
-  categoriesByKey: Map<string, TuCategory>;
-}): CostPick[] {
-  const { items, swaps, addons, orderPlanId, categoriesByKey } = input;
-  const mealPlans = new Map<string, bigint[]>();
-  for (const item of items.toSorted((a, b) => a.sortOrder - b.sortOrder)) {
-    const list = mealPlans.get(item.category) ?? [];
-    list.push(item.planId);
-    mealPlans.set(item.category, list);
-  }
-
-  const addonRows = addons.flatMap((a) => Array.from({ length: a.qty }, () => a));
-  const rows = [...items, ...addonRows.map((a, i) => ({ category: a.category, planId: a.planId, tuAmount: a.tuAmount, sortOrder: ADDON_SORT_BASE + i }))].sort(
-    (a, b) => a.sortOrder - b.sortOrder,
-  );
-  const rowPlans = new Map<string, bigint[]>();
-  for (const row of rows) {
-    const list = rowPlans.get(row.category) ?? [];
-    list.push(row.planId);
-    rowPlans.set(row.category, list);
-  }
-
-  const picks: CostPick[] = [];
-  for (const [category, slots] of slotRowsAfterSwaps(rows, swaps, categoriesByKey)) {
-    for (const slot of slots) {
-      // A received slot has no source row: it is priced on the meal's first item of its category, else the order's plan.
-      const planId = slot.row == null ? (mealPlans.get(category)?.[0] ?? orderPlanId) : rowPlans.get(category)![slot.row]!;
-      picks.push({ category, planId, tu: slot.value });
-    }
-  }
-  return picks;
-}
+export { deliveryPicks, type FoodCostDay };
 
 /**
  * Internal food cost per delivery date (Analytics → Profitability). A trip's eating days all

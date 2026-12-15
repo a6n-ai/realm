@@ -8,13 +8,25 @@ import { dateWhere, ordersScope, intCount, noOrgs, ranOrders } from "./metrics/s
 import { type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { deliveryWhere } from "./operations.service";
 import { round2 } from "@foundry/commons/util/money";
+import {
+  dietOrder,
+  TIER_LABELS,
+  tierOrder,
+  type AddonSale,
+  type PaidTierDietRow,
+  type PaidTierRow,
+  type ProductSale,
+  type ProductStats,
+} from "./products.service.pure";
 
-export type ProductStats = {
-  totalSelections: number;
-  distinctDishes: number;
-  /** Orders in scope that have at least one meal selection. */
-  ordersWithPicks: number;
-  topDish: string | null;
+export {
+  dietOrder,
+  tierOrder,
+  type AddonSale,
+  type PaidTierDietRow,
+  type PaidTierRow,
+  type ProductSale,
+  type ProductStats,
 };
 
 /** Orders created in range and scope, minus cancelled orders nobody paid for (they never ran). */
@@ -96,13 +108,6 @@ export async function getTopDishes(limit = 8, scope: AnalyticsScope) {
   return (await dishTotals(scope)).slice(0, limit);
 }
 
-export type AddonSale = { name: string; qty: number; amount: number };
-
-/** Orders in range and scope by order date, cancelled orders left out (paid or not: they never ran). */
-function liveOrders(scope: AnalyticsScope) {
-  return and(ordersScope(scope), dateWhere(orders.createdAt, scope), sql`${orders.status} <> 'cancelled'`);
-}
-
 /** Add-on lines sold, by order date; amount is the pre-tax line amount stored on the order. Biggest first. */
 export async function getAddonSales(scope: AnalyticsScope): Promise<AddonSale[]> {
   if (noOrgs(scope)) return [];
@@ -117,7 +122,10 @@ export async function getAddonSales(scope: AnalyticsScope): Promise<AddonSale[]>
   return rows.map((r) => ({ name: r.name, qty: r.qty, amount: Number(r.amount) }));
 }
 
-export type ProductSale = { size: string; weeks: number; orders: number; revenue: number };
+/** Orders in range and scope by order date, cancelled orders left out (paid or not: they never ran). */
+function liveOrders(scope: AnalyticsScope) {
+  return and(ordersScope(scope), dateWhere(orders.createdAt, scope), sql`${orders.status} <> 'cancelled'`);
+}
 
 /**
  * Orders (order date, cancelled left out) per meal size and duration, with the net revenue of the same
@@ -216,10 +224,6 @@ export async function getSizeSales(scope: AnalyticsScope): Promise<SizeSale[]> {
 // "Paid by ..." is Revenue's definition (net ex tax and surcharge, after refunds, by capture date),
 // so each split sums to the Revenue tab's net. `payments` counts captured payments, not orders.
 
-const TIER_LABELS: Record<string, string> = { budget: "Budget", medium: "Medium", premium: "Premium", custom: "Custom" };
-
-export type PaidTierRow = { tier: string; key: string; payments: number; paid: number };
-
 /**
  * Every revenue bucket, so each split sums to the Revenue tab's net. Custom sizes (and money on a size no longer
  * in the catalog) have no tier; they fall under tier "custom".
@@ -251,8 +255,6 @@ export async function getPaidByTier(scope: AnalyticsScope): Promise<PaidTierRow[
   return [...byTier.values()].sort((a, b) => b.paid - a.paid);
 }
 
-export type PaidTierDietRow = { tier: string; tierKey: string; diet: string; paid: number };
-
 /** Meal tier x diet. A meal size belongs to one plan (the diet), so this is the same buckets as getPaidByTier, split by plan. */
 export async function getPaidByTierAndDiet(scope: AnalyticsScope): Promise<PaidTierDietRow[]> {
   const cells = new Map<string, PaidTierDietRow>();
@@ -263,23 +265,4 @@ export async function getPaidByTierAndDiet(scope: AnalyticsScope): Promise<PaidT
     cells.set(id, cell);
   }
   return [...cells.values()];
-}
-
-const TIER_ORDER = ["budget", "medium", "premium", "custom"];
-
-/** Fixed order so a diet keeps its colour across ranges: veg, non-veg, healthy, then the rest A-Z. */
-export function dietOrder(a: string, b: string) {
-  const rank = (d: string) => {
-    const k = d.toLowerCase();
-    return /non/.test(k) ? 1 : /veg/.test(k) ? 0 : /health/.test(k) ? 2 : 3;
-  };
-  return rank(a) - rank(b) || a.localeCompare(b);
-}
-
-export function tierOrder(a: string, b: string) {
-  const rank = (k: string) => {
-    const i = TIER_ORDER.indexOf(k);
-    return i < 0 ? TIER_ORDER.length : i;
-  };
-  return rank(a) - rank(b);
 }

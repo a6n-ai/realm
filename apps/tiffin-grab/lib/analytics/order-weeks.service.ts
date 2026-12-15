@@ -1,116 +1,29 @@
-import { round2 } from "@foundry/commons/util/money";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, mealSizes, orders } from "@/db/schema";
 import { type AnalyticsScope } from "@/lib/analytics/scope-types";
-import { periodKey, periodLabel, type Grain } from "./profitability";
 import { getProfitabilityAssumptions } from "./profitability-settings";
 import { EARNED_PER_TIFFIN, HAS_CAPTURED, LIST_PER_TIFFIN } from "./profitability.service";
 import { deliveredWhere } from "./delivered-where";
 import { foodCostByTrip } from "./food-cost.service";
 import { noOrgs } from "./metrics/scope";
+import {
+  groupOrderCosts,
+  groupOrderWeeks,
+  type OrderCostRow,
+  type OrderCostTrip,
+  type OrderPeriod,
+  type OrderWeek,
+} from "./order-weeks.service.pure";
 
-export type OrderCostRow = {
-  orderPublicId: string;
-  deploymentId: string;
-  customer: string;
-  mealSize: string;
-  tiffins: number;
-  /** Of `tiffins`, the free ones staff added (complimentary): no selling price and no revenue. */
-  free: number;
-  /** List price of these tiffins before any discount (order subtotal share). */
-  selling: number;
-  /** Coupons, staff and catalog discounts on these tiffins (selling minus the net price, ex tax). */
-  deductions: number;
-  revenue: number;
-  food: number;
-  driver: number;
-  profit: number;
-  /** Some tiffins hold items without a cost rate, so food is understated. */
-  unrated: boolean;
+export {
+  groupOrderCosts,
+  groupOrderWeeks,
+  type OrderCostRow,
+  type OrderCostTrip,
+  type OrderPeriod,
+  type OrderWeek,
 };
-
-export type OrderPeriod = {
-  key: string;
-  label: string;
-  orders: OrderCostRow[];
-  totals: { orders: number; tiffins: number; free: number; selling: number; deductions: number; revenue: number; food: number; driver: number; profit: number };
-};
-
-/** @deprecated Prefer OrderPeriod; kept for the weekly table import sites. */
-export type OrderWeek = OrderPeriod;
-
-type Acc = Omit<OrderCostRow, "profit">;
-type OrderInfo = Pick<OrderCostRow, "orderPublicId" | "deploymentId" | "customer" | "mealSize">;
-export type OrderCostTrip = {
-  orderId: bigint;
-  deliveryDate: string;
-  tiffins: number;
-  free: number;
-  selling: number;
-  deductions: number;
-  revenue: number;
-  food: number;
-  unrated: boolean;
-  order: OrderInfo;
-};
-
-const SUM_KEYS = ["tiffins", "free", "selling", "deductions", "revenue", "food", "driver", "profit"] as const;
-
-export function groupOrderCosts(trips: OrderCostTrip[], driverPerTiffin: number, grain: Extract<Grain, "daily" | "weekly">, range?: { from: string; to: string }): OrderPeriod[] {
-  const periods = new Map<string, Map<bigint, Acc>>();
-  for (const t of trips) {
-    const key = periodKey(t.deliveryDate, grain);
-    const byOrder = periods.get(key) ?? new Map<bigint, Acc>();
-    const acc = byOrder.get(t.orderId) ?? { ...t.order, tiffins: 0, free: 0, selling: 0, deductions: 0, revenue: 0, food: 0, driver: 0, unrated: false };
-    acc.tiffins += t.tiffins;
-    acc.free += t.free;
-    acc.selling += t.selling;
-    acc.deductions += t.deductions;
-    acc.revenue += t.revenue;
-    acc.food += t.food;
-    acc.driver += t.tiffins * driverPerTiffin;
-    acc.unrated ||= t.unrated;
-    byOrder.set(t.orderId, acc);
-    periods.set(key, byOrder);
-  }
-  return [...periods.entries()]
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([key, byOrder]) => {
-      const rows = [...byOrder.values()]
-        .map((a) => ({
-          ...a,
-          selling: round2(a.selling),
-          deductions: round2(a.deductions),
-          revenue: round2(a.revenue),
-          food: round2(a.food),
-          driver: round2(a.driver),
-          profit: round2(a.revenue - a.food - a.driver),
-        }))
-        .sort((a, b) => a.profit - b.profit);
-      const sum = (k: (typeof SUM_KEYS)[number]) => round2(rows.reduce((s, r) => s + r[k], 0));
-      return {
-        key,
-        label: periodLabel(key, grain, range),
-        orders: rows,
-        totals: {
-          orders: rows.length,
-          tiffins: sum("tiffins"),
-          free: sum("free"),
-          selling: sum("selling"),
-          deductions: sum("deductions"),
-          revenue: sum("revenue"),
-          food: sum("food"),
-          driver: sum("driver"),
-          profit: sum("profit"),
-        },
-      };
-    });
-}
-
-export function groupOrderWeeks(trips: OrderCostTrip[], driverPerTiffin: number): OrderWeek[] {
-  return groupOrderCosts(trips, driverPerTiffin, "weekly");
-}
 
 async function loadOrderCostTrips(scope: AnalyticsScope, from: string, to: string): Promise<{ trips: OrderCostTrip[]; driverPerTiffin: number }> {
   if (noOrgs(scope)) return { trips: [], driverPerTiffin: 0 };
