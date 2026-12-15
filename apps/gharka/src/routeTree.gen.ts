@@ -41,6 +41,8 @@ import { Route as PublicPlansPlanRouteImport } from './routes/_public/plans.$pla
 import { Route as PublicReferIndexRouteImport } from './routes/_public/refer.index'
 import { Route as PublicReferCodeRouteImport } from './routes/_public/refer.$code'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
+import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
 import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
 import { Route as ApiRealtimeTypingRouteImport } from './routes/api/realtime/typing'
@@ -275,6 +277,16 @@ const PublicReferCodeRoute = PublicReferCodeRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
+  id: '/api/files/$',
+  path: '/api/files/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
+  id: '/api/files/upload',
+  path: '/api/files/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRealtimeIndexRoute = ApiRealtimeIndexRouteImport.update({
@@ -718,6 +730,8 @@ export interface FileRoutesByFullPath {
   '/plans/$plan': typeof PublicPlansPlanRoute
   '/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
@@ -825,6 +839,8 @@ export interface FileRoutesByTo {
   '/plans/$plan': typeof PublicPlansPlanRoute
   '/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
@@ -932,6 +948,8 @@ export interface FileRoutesById {
   '/_public/plans/$plan': typeof PublicPlansPlanRoute
   '/_public/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
@@ -1043,6 +1061,8 @@ export interface FileRouteTypes {
     | '/plans/$plan'
     | '/refer/$code'
     | '/api/auth/$'
+    | '/api/files/$'
+    | '/api/files/upload'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/stripe/$org'
@@ -1150,6 +1170,8 @@ export interface FileRouteTypes {
     | '/plans/$plan'
     | '/refer/$code'
     | '/api/auth/$'
+    | '/api/files/$'
+    | '/api/files/upload'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/stripe/$org'
@@ -1256,6 +1278,8 @@ export interface FileRouteTypes {
     | '/_public/plans/$plan'
     | '/_public/refer/$code'
     | '/api/auth/$'
+    | '/api/files/$'
+    | '/api/files/upload'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/stripe/$org'
@@ -1356,6 +1380,8 @@ export interface RootRouteChildren {
   RCodeRoute: typeof RCodeRoute
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiFilesSplatRoute: typeof ApiFilesSplatRoute
+  ApiFilesUploadRoute: typeof ApiFilesUploadRoute
   ApiRealtimeTokenRoute: typeof ApiRealtimeTokenRoute
   ApiRealtimeTypingRoute: typeof ApiRealtimeTypingRoute
   ApiStripeOrgRoute: typeof ApiStripeOrgRoute
@@ -1590,6 +1616,20 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/$': {
+      id: '/api/files/$'
+      path: '/api/files/$'
+      fullPath: '/api/files/$'
+      preLoaderRoute: typeof ApiFilesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/upload': {
+      id: '/api/files/upload'
+      path: '/api/files/upload'
+      fullPath: '/api/files/upload'
+      preLoaderRoute: typeof ApiFilesUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/realtime/': {
@@ -2385,6 +2425,8 @@ const rootRouteChildren: RootRouteChildren = {
   RCodeRoute: RCodeRoute,
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiFilesSplatRoute: ApiFilesSplatRoute,
+  ApiFilesUploadRoute: ApiFilesUploadRoute,
   ApiRealtimeTokenRoute: ApiRealtimeTokenRoute,
   ApiRealtimeTypingRoute: ApiRealtimeTypingRoute,
   ApiStripeOrgRoute: ApiStripeOrgRoute,

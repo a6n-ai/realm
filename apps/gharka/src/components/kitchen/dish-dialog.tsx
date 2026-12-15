@@ -5,6 +5,7 @@ import { useState } from "react";
 import { createDishFn, updateDishFn } from "../../lib/catalog/catalog.fns";
 import type { CategoryOption } from "../../lib/kitchen/service";
 import { Choice, Field } from "../customers/forms";
+import { ImageField } from "../files/image-field";
 import { FormDialog } from "../page/form-dialog";
 
 type Dish = { id: string; name: string; category: string | null; slot: string; veg: boolean; region: string | null; description: string | null; image: string | null; active: boolean };
@@ -23,7 +24,7 @@ export function DishDialog({ dish, categories, onClose, onCreated }: { dish?: Di
     image: dish?.image ?? "",
     active: dish?.active ?? true,
   });
-  const set = (k: "name" | "region" | "description" | "image") => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  const set = (k: "name" | "region" | "description") => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   const fields = {
     name: form.name,
     category: form.category,
@@ -63,8 +64,8 @@ export function DishDialog({ dish, categories, onClose, onCreated }: { dish?: Di
       <Field id="dsh-description" label="Description (optional)">
         <Textarea id="dsh-description" rows={3} maxLength={2000} value={form.description} onChange={set("description")} />
       </Field>
-      <Field id="dsh-image" label="Image link (optional)">
-        <Input id="dsh-image" type="url" pattern="https://.*" title="A link starting with https://" maxLength={2000} value={form.image} onChange={set("image")} />
+      <Field id="dsh-image" label="Image (optional)">
+        <ImageField id="dsh-image" area="dishes" value={form.image} onChange={(image) => setForm({ ...form, image })} />
       </Field>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={form.veg} onCheckedChange={(v) => setForm({ ...form, veg: v === true })} />

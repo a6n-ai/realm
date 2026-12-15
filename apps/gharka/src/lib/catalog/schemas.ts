@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { imageRef } from "../files/schemas";
 import { sizeKeySchema } from "../portion-sizes/schemas";
 import { BADGE_COLORS, BADGE_TEXT_MAX } from "./plan-badge";
 
@@ -28,7 +29,7 @@ export const createDishSchema = z.object({
   veg: z.boolean(),
   region: z.string().trim().max(32).optional(),
   description: z.string().trim().max(2000).optional(),
-  image: z.url({ protocol: /^https$/ }).max(2000).optional(),
+  image: imageRef.optional(),
 });
 export type CreateDishInput = z.infer<typeof createDishSchema>;
 
@@ -48,7 +49,7 @@ export const updatePlanSchema = z.object({
   id,
   name: z.string().trim().min(1).max(64),
   description: z.string().trim().max(500).optional(),
-  image: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(2000)]).optional(),
+  image: z.union([z.literal(""), imageRef]).optional(),
   // Empty text clears the badge; a badge without a colour is green.
   tagLabel: z.string().trim().max(BADGE_TEXT_MAX).optional(),
   tagColor: z.enum(BADGE_COLORS).optional(),

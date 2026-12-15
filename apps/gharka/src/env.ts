@@ -22,7 +22,7 @@ declare global {
       // Live updates for support chat. Unset in dev and tests.
       REALTIME_URL?: string;
       REALTIME_SECRET?: SecretValue;
-      // Support chat attachments.
+      // Support chat attachments and uploaded pictures (keys under public/ are open, the rest need staff; src/routes/api/files).
       FILES: R2Bucket;
     }
   }

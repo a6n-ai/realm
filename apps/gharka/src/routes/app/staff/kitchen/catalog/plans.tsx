@@ -15,6 +15,7 @@ import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { PlanBadge } from "../../../../../components/catalog/plan-badge";
+import { ImageField } from "../../../../../components/files/image-field";
 import { LINK } from "../../../../../components/link-class";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -207,8 +208,8 @@ function PlanDialog({ plan, plans, sizes, categories, mealTimes, onClose }: { pl
       <Field id="pln-description" label="Description (optional)">
         <Textarea id="pln-description" rows={3} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
-      <Field id="pln-image" label="Picture link (optional, https)">
-        <Input id="pln-image" type="url" inputMode="url" maxLength={2000} placeholder="https://" value={image} onChange={(e) => setImage(e.target.value)} />
+      <Field id="pln-image" label="Picture (optional)">
+        <ImageField id="pln-image" area="plans" value={image} onChange={setImage} />
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field id="pln-badge" label="Badge text (optional)">
