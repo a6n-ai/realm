@@ -2,7 +2,8 @@ import { DAY_MS } from "@foundry/commons/util/dates";
 import { ForbiddenError, NotFoundError, ValidationError } from "@foundry/commons";
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
-import { pageOrder, makePublicId } from "@foundry/database";
+import { makePublicId } from "@foundry/database";
+import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import { and, asc, count, desc, eq, gt, gte, inArray, lt, lte, max, or, sql, like, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Db } from "@/db/d1/client";
@@ -412,7 +413,7 @@ export async function listQueuePage(
   const rows = (await joined(db.select({
     publicId: s.tickets.id, subject: s.tickets.subject, customerName: customer.name, category: s.tickets.category, status: s.tickets.status,
     ownerId: owner.id, ownerName: owner.name, priority: s.tickets.priority, createdAt: s.tickets.createdAt, lastMessageAt: agg.lastMessageAt,
-  }).from(s.tickets).$dynamic()).where(where).orderBy(...pageOrder(sort.dir, col, s.tickets.id)).limit(opts.page.size).offset(pageOffset(opts.page.page, opts.page.size))) as Omit<QueueRow, "overdue">[];
+  }).from(s.tickets).$dynamic()).where(where).orderBy(...pageOrderD1(sort.dir, col, s.tickets.id)).limit(opts.page.size).offset(pageOffset(opts.page.page, opts.page.size))) as Omit<QueueRow, "overdue">[];
   const [total, overdueCount] = await Promise.all([counted(where), counted(and(base, isOverdue))]);
   return { items: rows.map((r) => ({ ...r, overdue: computeOverdue(r.status, r.lastMessageAt, now) })), page: opts.page.page, size: opts.page.size, total, overdueCount };
 }

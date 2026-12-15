@@ -2,7 +2,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
-import { pageOrder } from "@foundry/database";
+import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import type { SortState } from "@foundry/design-system/list-sort";
 import { and, eq, gte, isNotNull, isNull, like, lte, or, sql, type SQL } from "drizzle-orm";
@@ -127,7 +127,7 @@ export async function walletLedgerRows(
       .leftJoin(s.customerGroups, eq(s.customerGroups.id, s.customerGroupActions.groupId))
       .leftJoin(legacyGroup, and(like(s.walletLedger.sourceId, "grant:%"), eq(legacyGroup.id, grantActionId)))
       .where(where)
-      .orderBy(...pageOrder(sort.dir, SORT_COL[sort.column], s.walletLedger.id))
+      .orderBy(...pageOrderD1(sort.dir, SORT_COL[sort.column], s.walletLedger.id))
       .limit(page.size)
       .offset(pageOffset(page.page, page.size)),
     db

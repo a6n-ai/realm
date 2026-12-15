@@ -150,4 +150,4 @@ export async function sendRenewalReminderNow(db: Db, actor: { visible: Visible }
   return "sent";
 }
 
-const orgSql = (visible: Visible) => (visible === "all" ? sql`1 = 1` : noVisibleOrgs(visible) ? sql`1 = 0` : sql`o.organization_id in (${sql.join(visible.map((v) => sql`${v}`), sql`, `)})`);
+const orgSql = (visible: Visible) => (visible === "all" ? sql`1 = 1` : noVisibleOrgs(visible) ? sql`1 = 0` : sql`o.organization_id in (select value from json_each(${JSON.stringify(visible)}))`);

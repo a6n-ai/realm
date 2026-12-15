@@ -11,7 +11,8 @@ import type { Condition, FilterCondition } from "@foundry/commons/model/conditio
 import type { PageRequest } from "@foundry/commons/util/pagination";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { normalizeMetaLeadId } from "@foundry/meta-pixel";
-import { conditionToSql, columnResolver, makePublicId, pageOrder } from "@foundry/database";
+import { conditionToSql, columnResolver, makePublicId } from "@foundry/database";
+import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import { and, asc, desc, eq, getTableColumns, inArray, isNull, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Country as CountryCode } from "react-phone-number-input";
@@ -771,7 +772,7 @@ export async function listForPipeline(
       .leftJoin(s.leadSubsources, eq(s.inquiries.subSourceId, s.leadSubsources.id))
       .leftJoin(s.users, eq(s.inquiries.currentOwner, s.users.id))
       .leftJoin(agg, eq(agg.inquiryId, s.inquiries.id))
-      .where(where).orderBy(...pageOrder(sort.dir, col, s.inquiries.id)).limit(page.size).offset(pageOffset(page.page, page.size)),
+      .where(where).orderBy(...pageOrderD1(sort.dir, col, s.inquiries.id)).limit(page.size).offset(pageOffset(page.page, page.size)),
     db.select({ count: sql<number>`count(*)` }).from(s.inquiries).where(where),
   ]);
 

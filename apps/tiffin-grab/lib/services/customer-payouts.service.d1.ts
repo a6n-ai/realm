@@ -34,7 +34,7 @@ export type PayoutCandidateFilters = {
 export type PayoutCandidate = { publicId: string; name: string | null; phone: string | null; email: string | null; revenue: string; firstOrderDate: string; lastTiffin: string | null; walletCoins: number };
 
 const scope = (alias: string, visible: Visible): SQL =>
-  visible === "all" ? sql`1 = 1` : sql`${sql.raw(alias)}.organization_id in (${sql.join(visible.map((o) => sql`${o}`), sql`, `)})`;
+  visible === "all" ? sql`1 = 1` : sql`${sql.raw(alias)}.organization_id in (select value from json_each(${JSON.stringify(visible)}))`;
 
 /** Cities of the orders the caller can see. */
 export async function listOrderCities(db: Db, visible: Visible): Promise<string[]> {

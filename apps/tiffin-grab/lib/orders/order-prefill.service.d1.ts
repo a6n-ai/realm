@@ -21,7 +21,7 @@ export async function findRenewableOrder(db: Db, customerPublicId: string, visib
 }
 
 /** An order's plan, size, frequency, address and add-ons as the inputs an estimate or renewal starts from. */
-export async function readOrderPrefill(db: Db, orderPublicId: string, visible: Visible = "all") {
+export async function readOrderPrefill(db: Db, orderPublicId: string, visible: Visible) {
   if (noVisibleOrgs(visible)) return null;
   const [o] = await db
     .select({

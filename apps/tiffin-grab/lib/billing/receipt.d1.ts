@@ -54,10 +54,10 @@ export const planCountLabel = (plan: { tiffins: number; unit: "tiffin" | "meal" 
 export async function loadReceipt(
   db: Db,
   orderPublicId: string,
-  opts: { now?: number; visible?: Visible } = {},
+  opts: { visible: Visible; now?: number },
 ): Promise<Receipt | null> {
   const now = opts.now ?? Date.now();
-  const visible = opts.visible ?? "all";
+  const { visible } = opts;
   if (noVisibleOrgs(visible)) return null;
 
   const [o] = await db

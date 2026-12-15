@@ -82,7 +82,7 @@ describe("loadReceipt", () => {
     ]);
 
     // Missing or hidden order returns null
-    expect(await loadReceipt(h.db, "ord_missing", { now: NOW })).toBeNull();
+    expect(await loadReceipt(h.db, "ord_missing", { now: NOW, visible: "all" })).toBeNull();
     expect(await loadReceipt(h.db, a.order.id, { now: NOW, visible: [] })).toBeNull();
     expect(await loadReceipt(h.db, a.order.id, { now: NOW, visible: ["org_other"] })).toBeNull();
   });
@@ -99,7 +99,7 @@ describe("loadReceipt", () => {
       pricingSnapshot: {},
     } as never).where(eq(s.orders.id, b.order.id));
 
-    const r = await loadReceipt(h.db, b.order.id, { now: NOW });
+    const r = await loadReceipt(h.db, b.order.id, { now: NOW, visible: "all" });
     expect(r).toMatchObject({
       business: { name: "HealthGrab", brand: "healthgrab" },
       plan: { unit: "meal", lastDate: null },

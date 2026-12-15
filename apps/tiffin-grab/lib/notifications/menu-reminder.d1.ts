@@ -30,7 +30,7 @@ export type MenuReminderEffects = {
 export type Actor = { visible: Visible };
 
 const orgFilter = (column: string, visible: Visible) =>
-  visible === "all" ? sql`1 = 1` : noVisibleOrgs(visible) ? sql`1 = 0` : sql`${sql.raw(column)} in (${sql.join(visible.map((v) => sql`${v}`), sql`, `)})`;
+  visible === "all" ? sql`1 = 1` : noVisibleOrgs(visible) ? sql`1 = 0` : sql`${sql.raw(column)} in (select value from json_each(${JSON.stringify(visible)}))`;
 
 /** The template of a food category key; an unknown key reads as Indian, as the column default does. */
 export async function templateForD1(db: Db, key: string): Promise<PlanType> {

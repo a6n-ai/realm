@@ -118,6 +118,8 @@ describe("getLedgerKpis & getLogKpis", () => {
       { userId: a.user.id, orderId: a.order.id, direction: "debit", type: "discount", amount: "10.00", createdAt: NOW - 1000 },
       { userId: a.user.id, organizationId: a.org.id, direction: "credit", type: "adjustment", amount: "5.50", createdAt: NOW - 1000 },
       { userId: b.user.id, orderId: b.order.id, direction: "credit", type: "payment", amount: "500.00", createdAt: NOW - 1000 },
+      // Another client's order-less entry for this client's customer stays hidden.
+      { userId: a.user.id, organizationId: b.org.id, direction: "credit", type: "adjustment", amount: "50.00", createdAt: NOW - 1000 },
     ] as never);
 
     const ledger = await getLedgerKpis(h.db, [a.org.id], {}, { timezone: TZ, now: NOW });

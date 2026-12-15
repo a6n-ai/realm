@@ -84,7 +84,7 @@ describe("wallet balances & stats", () => {
     expect(await walletBalanceStats(h.db, [], range, NOW)).toEqual({ outstanding: 0, value: 0, walletsWithBalance: 0, earned: 0, redeemed: 0 });
 
     // customerWalletStats
-    expect(await customerWalletStats(h.db, a1.user.id, NOW)).toEqual({ balance: 80, earned: 100, redeemed: 20, last: NOW - 3000, rate: 0.01, value: 0.8 });
-    expect(await customerWalletStats(h.db, b1.user.id, NOW, [a1.org.id])).toEqual({ balance: 0, earned: 0, redeemed: 0, last: null, rate: 0.01, value: 0 });
+    expect(await customerWalletStats(h.db, a1.user.id, "all", NOW)).toEqual({ balance: 80, earned: 100, redeemed: 20, last: NOW - 3000, rate: 0.01, value: 0.8 });
+    expect(await customerWalletStats(h.db, b1.user.id, [a1.org.id], NOW)).toEqual({ balance: 0, earned: 0, redeemed: 0, last: null, rate: 0.01, value: 0 });
   });
 });

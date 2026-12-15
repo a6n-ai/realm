@@ -2,7 +2,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
-import { pageOrder } from "@foundry/database";
+import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { and, desc, eq, gt, gte, lte, ne, or, sql, type SQL } from "drizzle-orm";
 
@@ -162,7 +162,7 @@ export async function listWalletBalances(
       .innerJoin(s.users, eq(s.users.id, bal.userId))
       .leftJoin(flow, eq(flow.userId, bal.userId))
       .where(where)
-      .orderBy(...pageOrder(sort.dir, col, s.users.id))
+      .orderBy(...pageOrderD1(sort.dir, col, s.users.id))
       .limit(page.size)
       .offset(pageOffset(page.page, page.size)),
     db
@@ -176,7 +176,7 @@ export async function listWalletBalances(
   return { rows: rows.map((r) => ({ ...r, value: money(r.balance, rate) })), total: n };
 }
 
-export async function customerWalletStats(db: Db, userId: string, now = Date.now(), visible: Visible = "all") {
+export async function customerWalletStats(db: Db, userId: string, visible: Visible, now = Date.now()) {
   if (noVisibleOrgs(visible)) {
     const rate = await currentRate(db);
     return { balance: 0, earned: 0, redeemed: 0, last: null, rate, value: money(0, rate) };

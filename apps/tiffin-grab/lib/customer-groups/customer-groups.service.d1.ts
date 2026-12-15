@@ -1,5 +1,6 @@
 import { ValidationError } from "@foundry/commons";
-import { makePublicId, pageOrder } from "@foundry/database";
+import { makePublicId } from "@foundry/database";
+import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { and, desc, eq, gte, inArray, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import type { AnyColumn } from "drizzle-orm";
@@ -224,7 +225,7 @@ export async function giveHistoryRows(db: Db, f: GiveHistoryFilters) {
     joined(db.select({
       publicId: s.walletLedger.id, createdAt: s.walletLedger.createdAt, coins: s.walletLedger.coins, memo: s.walletLedger.memo, sourceId: s.walletLedger.sourceId,
       customerPublicId: s.users.id, customerName: s.users.name, customerEmail: s.users.email, givenBy: giver.name, groupName: grantGroupName, groupPublicId: grantGroupId,
-    }).from(s.walletLedger).$dynamic()).where(where).orderBy(...pageOrder(f.sort.dir, order[f.sort.column], s.walletLedger.id)).limit(f.page.size).offset(pageOffset(f.page.page, f.page.size)) as Promise<{
+    }).from(s.walletLedger).$dynamic()).where(where).orderBy(...pageOrderD1(f.sort.dir, order[f.sort.column], s.walletLedger.id)).limit(f.page.size).offset(pageOffset(f.page.page, f.page.size)) as Promise<{
       publicId: string; createdAt: number; coins: number; memo: string | null; sourceId: string; customerPublicId: string | null; customerName: string | null; customerEmail: string | null; givenBy: string | null; groupName: string | null; groupPublicId: string | null;
     }[]>,
     joined(db.select({ total: sql<number>`cast(count(*) as integer)` }).from(s.walletLedger).$dynamic()).where(where) as Promise<{ total: number }[]>,

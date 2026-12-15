@@ -20,7 +20,7 @@ import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { round2 } from "@foundry/commons/util/money";
 import { DAY_MS } from "@foundry/commons/util/dates";
-import { pageOrder } from "@foundry/database";
+import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import { pageOffset, parseFilterState } from "@foundry/design-system/filters/parse-filter-state";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 import { and, eq, gte, inArray, isNull, lte, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
@@ -427,7 +427,7 @@ export async function listPayments(
       .innerJoin(s.orders, eq(s.orders.id, s.payments.orderId))
       .leftJoin(s.users, eq(s.users.id, s.orders.userId))
       .where(where)
-      .orderBy(...pageOrder(sort.dir, col, s.payments.id))
+      .orderBy(...pageOrderD1(sort.dir, col, s.payments.id))
       .limit(opts.unpaged ? 10_000 : page.size)
       .offset(opts.unpaged ? 0 : pageOffset(page.page, page.size)),
   ]);

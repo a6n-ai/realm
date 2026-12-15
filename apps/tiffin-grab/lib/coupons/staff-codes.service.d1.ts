@@ -2,7 +2,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { STAFF_ROLES } from "@/lib/roles";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
-import { pageOrder } from "@foundry/database";
+import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import type { SortState } from "@foundry/design-system/list-sort";
 import { and, eq, exists, gte, inArray, isNull, lt, lte, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
@@ -175,7 +175,7 @@ export async function listStaffCodes(
       .leftJoin(customer, eq(customer.id, uses.firstUserId))
       .leftJoin(s.orders, eq(s.orders.id, uses.firstOrderId))
       .where(where)
-      .orderBy(...pageOrder(sort.dir, SORT_COL[sort.column], s.coupons.id))
+      .orderBy(...pageOrderD1(sort.dir, SORT_COL[sort.column], s.coupons.id))
       .limit(opts.size)
       .offset(opts.offset),
     db
