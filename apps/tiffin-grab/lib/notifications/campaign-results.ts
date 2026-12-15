@@ -1,20 +1,12 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { campaign } from "@/db/schema";
-import { cloudWatchSesMetrics, type CampaignTotals, type EmailMetricsProvider } from "@relay/email";
+import { cloudWatchSesMetrics, type EmailMetricsProvider } from "@relay/email";
+import { mergeCounts } from "./campaign-results.pure";
+
+export { mergeCounts };
 import { awsRegion } from "@/lib/runtime/env";
-
-const DAY_S = 86_400;
-
-/**
- * Never lower a count: campaigns sent before tagging (or counted by the old
- * per-event webhook) have webhook totals CloudWatch never saw.
- */
-export function mergeCounts(current: Record<string, number>, fresh: CampaignTotals): Record<string, number> {
-  const next = { ...current };
-  for (const [k, v] of Object.entries(fresh)) next[k] = Math.max(current[k] ?? 0, v ?? 0);
-  return next;
-}
+import { DAY_S } from "./campaign-results.pure";
 
 /** SES campaign Delivery/Open/Click totals are pulled on demand into campaign.counts. */
 export async function refreshCampaignResults(
