@@ -16,7 +16,7 @@ import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
-import { MinusIcon, PlusIcon, TicketPercentIcon, Trash2Icon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon, TicketPercentIcon, Trash2Icon } from "lucide-react";
 import { ActionButton, RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { createMealSizeFn, mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
 import type { MealSizeOptions, MealSizeRow } from "../../../../../lib/catalog/service";
@@ -143,7 +143,8 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   const [tier, setTier] = useState(size?.tier ?? "");
   const [price, setPrice] = useState(size ? String(size.priceAed) : "");
   const [active, setActive] = useState(size?.active ?? true);
-  const [items, setItems] = useState(() => (size ? size.items.map((i, key) => ({ key, category: i.category, mealTimeId: i.mealTimeId, gu: String(i.gu) })) : []));
+  const [items, setItems] = useState(() => (size ? size.items.map((i, key) => ({ key, category: i.category, mealTimeId: i.mealTimeId, gu: String(i.gu) as string | null })) : []));
+  const [opened, setOpened] = useState(false);
   const plan = options.plans.find((p) => p.id === planId);
   const sizeName = plan?.sizes.find((s) => s.key === tier)?.name ?? (size && tier === size.tier ? size.sizeName : "");
   const name = typedName ?? (plan && sizeName ? `${plan.name} ${sizeName}` : "");
@@ -157,19 +158,34 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
     setItems((rows) =>
       rows.some((r) => r.category === category)
         ? rows.filter((r) => r.category !== category)
-        : addInOrder(rows, { key: Math.max(-1, ...rows.map((r) => r.key)) + 1, category, mealTimeId: timeOf(category), gu: "1" }, options.categories.map((c) => c.key)),
+        : addInOrder(rows, { key: Math.max(-1, ...rows.map((r) => r.key)) + 1, category, mealTimeId: timeOf(category), gu: null }, options.categories.map((c) => c.key)),
     );
+  // Changed amounts belong to one size: another size starts from its own scale again.
+  const pickSize = (key: string) => {
+    if (key === tier) return;
+    setTier(key);
+    setItems((rows) => rows.map((r) => ({ ...r, gu: size && key === size.tier ? (size.items.find((i) => i.category === r.category)?.gu.toString() ?? null) : null })));
+  };
   const pickPlan = (id: string) => {
     setPlanId(id);
-    if (!options.plans.find((p) => p.id === id)?.sizes.some((s) => s.key === tier)) setTier("");
+    if (!options.plans.find((p) => p.id === id)?.sizes.some((s) => s.key === tier)) pickSize("");
   };
   const perGu = (category: string) => options.categories.find((c) => c.key === category)?.servingsPerGu ?? 0;
+  const scale = plan?.sizes.find((s) => s.key === tier)?.scale ?? 1;
+  // A full serving of the category, times the size's scale.
+  const autoGu = (category: string) => (perGu(category) ? round2(scale / perGu(category)) : 1);
+  const guOf = (i: (typeof items)[number]) => i.gu ?? String(autoGu(i.category));
+  const changed = shown.some((i) => Number(guOf(i)) !== autoGu(i.category));
+  const labelOf = (category: string) => options.categories.find((c) => c.key === category)?.label ?? category;
+  // A missing meal time or a repeated category can only be put right in the open list.
+  const stuck = shown.some((i) => !i.mealTimeId) || new Set(shown.map((i) => i.category)).size !== shown.length;
+  const open = opened || stuck;
   const count = new Set(shown.map((i) => i.category)).size;
-  const servings = round2(shown.reduce((sum, i) => sum + Number(i.gu) * perGu(i.category), 0));
+  const servings = round2(shown.reduce((sum, i) => sum + Number(guOf(i)) * perGu(i.category), 0));
   const save = async () => {
     const refused = { ok: false as const, code: "invalid", message: "Pick a plan and portion, and give every item its own category from that plan and a meal time." };
     if (!planId || !tier || !shown.length || shown.some((i) => !i.mealTimeId)) return refused;
-    const data = { name, description, planId, tier, priceAed: Number(price), active, items: shown.map(({ category, mealTimeId, gu }) => ({ category, mealTimeId, gu: Number(gu) })) };
+    const data = { name, description, planId, tier, priceAed: Number(price), active, items: shown.map((i) => ({ category: i.category, mealTimeId: i.mealTimeId, gu: Number(guOf(i)) })) };
     const res = size ? await updateMealSizeFn({ data: { id: size.id, ...data } }) : await createMealSizeFn({ data });
     return !res.ok && res.code === "invalid" ? refused : res;
   };
@@ -205,11 +221,10 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
           );
         })}
       </div>
-      <h3 className={STEP_TITLE}>3 · Set the portion size, amounts and price</h3>
-      <p className="text-xs text-muted-foreground">GU is how we measure food. 1 GU is one snack-sized portion. The green line shows what the customer gets.</p>
+      <h3 className={STEP_TITLE}>3 · Choose the portion size and price</h3>
       <div role="group" aria-label="Portion" className="grid auto-cols-fr grid-flow-col gap-2">
         {plan?.sizes.map((s) => (
-          <Button key={s.key} type="button" variant={s.key === tier ? "default" : "outline"} aria-pressed={s.key === tier} onClick={() => setTier(s.key)}>
+          <Button key={s.key} type="button" variant={s.key === tier ? "default" : "outline"} aria-pressed={s.key === tier} onClick={() => pickSize(s.key)}>
             {s.name}
           </Button>
         ))}
@@ -218,7 +233,22 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
         <span className="text-sm">Price per day</span>
         <Stepper id="ms-price" label="Price per day" lead="AED" value={price} step={5} max={10_000} onChange={setPrice} />
       </div>
-      {shown.map((i) => {
+      {tier && shown.length ? (
+        <div className="grid gap-1 border-t pt-3">
+          <Button type="button" variant="ghost" className="justify-between px-0" aria-expanded={open} onClick={() => setOpened(!opened)} suffix={open ? <ChevronUpIcon /> : <ChevronDownIcon />}>
+            {changed ? "Amounts: changed by you" : `Amounts: ${sizeName} (${Math.round(scale * 100)}% of a full serving)`}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            {open ? "GU is how we measure food. 1 GU is one snack-sized portion." : shown.map((i) => `${labelOf(i.category)} ${guOf(i)} GU`).join(" · ")}
+          </p>
+          {open && changed ? (
+            <Button type="button" variant="outline" className="justify-self-start" onClick={() => setItems((rows) => rows.map((r) => ({ ...r, gu: null })))}>
+              Reset to {sizeName} amounts
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {(open && tier ? shown : []).map((i) => {
         const label = options.categories.find((c) => c.key === i.category)?.label ?? i.category;
         const repeated = shown.filter((r) => r.category === i.category).length > 1;
         const per = perGu(i.category);
@@ -239,8 +269,8 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
               ) : null}
             </div>
             <div className="grid gap-1">
-              <Stepper id={`ms-gu-${i.key}`} label={`${label} GU`} unit="GU" value={i.gu} step={0.25} max={100} onChange={(gu) => set(i.key, { gu })} />
-              {per && Number(i.gu) > 0 ? <span className="text-center text-xs text-success">{`Customer gets ${servingsText(round2(Number(i.gu) * per))}`}</span> : null}
+              <Stepper id={`ms-gu-${i.key}`} label={`${label} GU`} unit="GU" value={guOf(i)} step={0.25} max={100} onChange={(gu) => set(i.key, { gu })} />
+              {per && Number(guOf(i)) > 0 ? <span className="text-center text-xs text-success">{`Customer gets ${servingsText(round2(Number(guOf(i)) * per))}`}</span> : null}
             </div>
           </div>
         );

@@ -48,7 +48,7 @@ export type MealSizeOptions = {
   categories: { key: string; label: string; servingsPerGu: number; planKeys: string[] }[];
   mealTimes: { id: string; key: string; label: string }[];
   /** `sizes` are the ones the plan ticks that are switched on. */
-  plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string }[] }[];
+  plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string; scale: number }[] }[];
 };
 export type CatalogDishRow = {
   id: string;
@@ -464,8 +464,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         ),
         mealTimes.list(),
         db.all<{ id: string; key: string; name: string; active: number }>(sql`SELECT id, key, name, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`),
-        db.all<{ plan_id: string; key: string; name: string }>(
-          sql`SELECT s.plan_id, z.key, z.name FROM plan_sizes s JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
+        db.all<{ plan_id: string; key: string; name: string; scale: number }>(
+          sql`SELECT s.plan_id, z.key, z.name, z.scale FROM plan_sizes s JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
             WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`,
         ),
       ]);
@@ -478,7 +478,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       return {
         categories: [...categories.values()],
         mealTimes: times.map(({ id, key, label }) => ({ id, key, label })),
-        plans: planRows.map((r) => ({ ...r, active: Boolean(r.active), sizes: offered.filter((s) => s.plan_id === r.id).map(({ key, name }) => ({ key, name })) })),
+        plans: planRows.map((r) => ({ ...r, active: Boolean(r.active), sizes: offered.filter((s) => s.plan_id === r.id).map(({ key, name, scale }) => ({ key, name, scale: scale / 100 })) })),
       };
     },
 

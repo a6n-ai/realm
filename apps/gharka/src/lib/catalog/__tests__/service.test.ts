@@ -213,7 +213,7 @@ test("the server rejects a meal size for a size the plan does not offer", async 
   await env.DB.prepare("update portion_sizes set active = 0 where key = 'small'").run();
   expect(await svc().createMealSize({ ...fresh, tier: "small" }, owner)).toEqual(refused);
   expect(await svc().createMealSize({ ...fresh, tier: "small", active: false }, owner)).toEqual({ ok: true });
-  expect((await svc().mealSizeOptions()).plans.find((p) => p.id === fresh.planId)!.sizes).toEqual([{ key: "medium", name: "Medium" }]);
+  expect((await svc().mealSizeOptions()).plans.find((p) => p.id === fresh.planId)!.sizes).toEqual([{ key: "medium", name: "Medium", scale: 1 }]);
 });
 
 test("a restore is refused when the plan no longer offers the size", async () => {
