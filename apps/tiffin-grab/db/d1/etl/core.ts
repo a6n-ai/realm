@@ -11,6 +11,8 @@ export interface Source {
   ids(table: string, idColumn: string): Promise<{ id: string; publicId: string | null }[]>;
   /** Rows in batches; each row is keyed by Postgres column name. */
   rows(table: string, columns: string[]): AsyncIterable<Record<string, unknown>[]>;
+  /** A deterministic pseudo-random sample of whole rows (for the spot check); the key column decides the order. */
+  sample?(table: string, columns: string[], keyColumn: string, n: number): Promise<Record<string, unknown>[]>;
   /** Row count and the exact `sum()` text of each named numeric column. */
   aggregates(table: string, sumColumns: string[]): Promise<{ count: number; sums: Record<string, string> }>;
 }

@@ -32,6 +32,9 @@ export async function openPgSource(url: string): Promise<{ source: Source; close
         for await (const batch of cursor) yield batch as Record<string, unknown>[];
       })();
     },
+    async sample(table, cols, keyColumn, n) {
+      return (await client`select ${client(cols)} from ${client(table)} order by md5(${client(keyColumn)}::text) limit ${n}`) as unknown as Record<string, unknown>[];
+    },
     async aggregates(table, sumColumns) {
       const sums = sumColumns.map((c) => client`coalesce(sum(${client(c)}), 0)::text as ${client(c)}`);
       const select = sums.length ? client`, ${sums.flatMap((s, i) => (i ? [client`, `, s] : [s]))}` : client``;

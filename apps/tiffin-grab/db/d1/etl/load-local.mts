@@ -8,6 +8,8 @@ import { getPlatformProxy } from "wrangler";
 import type { TableDef } from "@foundry/database/factory";
 import * as schema from "../schema/index";
 import { buildPlan, compareTotals, d1Totals, type Manifest, type Source } from "./core";
+import { openPgSource } from "./pg-source";
+import { spotCheck } from "./spot-check";
 
 const dir = process.argv[2];
 if (!dir) {
@@ -56,5 +58,14 @@ const got = await d1Totals(async (q) => (await d1.prepare(q).all<Record<string, 
 const diffs = compareTotals(source, got);
 console.log(`parity: ${Object.keys(source).length} tables compared, ${diffs.length} differences`);
 for (const d of diffs.slice(0, 15)) console.log(` ${d.table} ${d.what}: source ${d.source}, d1 ${d.d1}`);
+if (process.env.TIFFIN_SOURCE_URL) {
+  const pg = await openPgSource(process.env.TIFFIN_SOURCE_URL);
+  const realPlan = await buildPlan(pg.source, defs);
+  const results = await spotCheck(pg.source, realPlan, defs, async (q, params) => (await (d1.prepare(q) as unknown as { bind(...v: unknown[]): { all<T>(): Promise<{ results: T[] }> } }).bind(...params).all<Record<string, unknown>>()).results);
+  await pg.close();
+  const bad = results.filter((r) => r.mismatches.length);
+  console.log(`spot check: ${results.reduce((a, r) => a + r.checked, 0)} rows in ${results.filter((r) => r.checked).length} tables, ${results.filter((r) => r.skipped).length} tables skipped, ${bad.reduce((a, r) => a + r.mismatches.length, 0)} mismatches`);
+  for (const r of bad.slice(0, 12)) console.log(` ${r.table}: ${r.mismatches.slice(0, 3).join(" | ")}`);
+}
 await proxy.dispose();
 process.exit(failures.length || diffs.length ? 1 : 0);
