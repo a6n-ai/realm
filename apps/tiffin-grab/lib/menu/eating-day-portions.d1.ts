@@ -1,52 +1,12 @@
-import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { forPlan } from "./dish-categories.d1";
 import { buildPortionsAfterSwaps, type EatingDayForPortions, type PortionsByDate } from "./eating-day-portions.pure";
-import { ADDON_SORT_BASE } from "./grid-types";
 import { loadMealSizeItems } from "./meal-size-items.d1";
+import { addonItemsForOrder, type AddonItemRow } from "./order-addon-items.d1";
 
-export type { PortionsByDate };
-
-export type AddonItemRow = {
-  category: string;
-  tuAmount: string;
-  sortOrder: number;
-  planId: string;
-  fallbackPlanIds: string[];
-  maxTuAmount: null;
-  addon: true;
-};
-
-/** Add-on rows for one order, expanded by qty after meal_size_items sortOrders. Shared with resolve-delivery-meal.d1. */
-export async function addonItemsForOrder(db: Db, orderId: string): Promise<AddonItemRow[]> {
-  const rows = await db
-    .select({
-      category: s.orderAddons.category,
-      tuAmount: s.orderAddons.tuAmount,
-      qty: s.orderAddons.qty,
-      planId: s.orderAddons.planId,
-      fallbackPlanIds: s.orderAddons.fallbackPlanIds,
-    })
-    .from(s.orderAddons)
-    .where(and(eq(s.orderAddons.orderId, orderId), isNotNull(s.orderAddons.planId)))
-    .orderBy(asc(s.orderAddons.createdAt), sql`${s.orderAddons}.rowid`);
-  const list: AddonItemRow[] = [];
-  for (const r of rows) {
-    for (let i = 0; i < r.qty; i++) {
-      list.push({
-        category: r.category,
-        tuAmount: r.tuAmount,
-        sortOrder: ADDON_SORT_BASE + list.length,
-        planId: r.planId,
-        fallbackPlanIds: r.fallbackPlanIds,
-        maxTuAmount: null,
-        addon: true,
-      });
-    }
-  }
-  return list;
-}
+export { addonItemsForOrder, type AddonItemRow, type PortionsByDate };
 
 /**
  * Portions per category for each eating day that has swaps, after them (2 roti → 1 rice makes

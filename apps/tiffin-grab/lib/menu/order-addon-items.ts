@@ -2,8 +2,7 @@ import { and, asc, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { addons as addonCatalog, orderAddons, plans } from "@/db/schema";
 import { dishCategoryRef } from "./dish-category-ref";
-import { slotRowsAfterSwaps, type MealSizeItemRow, type PortionSwap } from "./pick-size";
-import { formatTuHuman, isCountCategory, type TuCategory } from "./format-tu";
+import type { TuCategory } from "./format-tu";
 
 /**
  * Catalog add-ons as extra rows in every tiffin. Each qty of an order's add-on is one
@@ -14,6 +13,15 @@ import { formatTuHuman, isCountCategory, type TuCategory } from "./format-tu";
  */
 import { ADDON_SORT_BASE } from "./grid-types";
 import { round2 } from "@foundry/commons/util/money";
+import { buildSubscriptionAddons, type SubscriptionAddon } from "./order-addon-items.pure";
+
+export {
+  addonPickIndexes,
+  buildSubscriptionAddons,
+  countsWithAddons,
+  countsWithoutAddons,
+  type SubscriptionAddon,
+} from "./order-addon-items.pure";
 
 export type AddonItemRow = {
   category: string;
@@ -45,31 +53,6 @@ export async function addonItemsByOrder(orderIds: bigint[]): Promise<Map<bigint,
   return out;
 }
 
-type AddonViewRow = { orderId: bigint; name: string; qty: number; category: string; tuAmount: string };
-
-/** Portions read as oz/roti, never raw TU; roti/rice add-ons fold into one total, a sabzi is a row each. */
-export type SubscriptionAddon = {
-  name: string;
-  qty: number;
-  category: string;
-  /** Roti/rice: every qty folds into one total ("2 roti"); else each qty is its own row (a sabzi). */
-  folded: boolean;
-  /** The folded total, or one row's portion; null when the category is unknown. */
-  portion: string | null;
-};
-
-export function buildSubscriptionAddons(rows: AddonViewRow[], cats: Map<string, TuCategory>): Map<bigint, SubscriptionAddon[]> {
-  const out = new Map<bigint, SubscriptionAddon[]>();
-  for (const a of rows) {
-    const tu = cats.get(a.category);
-    const folded = isCountCategory(tu, { unsetIsCount: true });
-    const list = out.get(a.orderId) ?? [];
-    list.push({ name: a.name, qty: a.qty, category: a.category, folded, portion: tu ? formatTuHuman(tu, Number(a.tuAmount) * (folded ? a.qty : 1)) : null });
-    out.set(a.orderId, list);
-  }
-  return out;
-}
-
 export async function loadSubscriptionAddons(orderIds: bigint[]): Promise<Map<bigint, SubscriptionAddon[]>> {
   if (orderIds.length === 0) return new Map();
   const rows = await db
@@ -88,8 +71,6 @@ export async function loadSubscriptionAddons(orderIds: bigint[]): Promise<Map<bi
 export async function addonItemsForOrder(orderId: bigint): Promise<AddonItemRow[]> {
   return (await addonItemsByOrder([orderId])).get(orderId) ?? [];
 }
-
-export { countsWithAddons, countsWithoutAddons } from "./composition-counts";
 
 /** order_addons rows for a priced order: the snapshot of what each tiffin carries and costs. */
 export function orderAddonValues(
@@ -115,29 +96,4 @@ export function orderAddonValues(
       organizationId,
     };
   });
-}
-
-/**
- * Which picks (1-based, per category) are add-on rows once the day's swaps are folded in.
- * slotRowsAfterSwaps keeps each slot's source row, so a slot is an add-on exactly when its
- * source row is one — whatever swaps gave away or brought in around it.
- */
-export function addonPickIndexes(
-  items: (MealSizeItemRow & { addon?: true })[],
-  swaps: PortionSwap[],
-  categoriesByKey?: Map<string, TuCategory>,
-): Map<string, Set<number>> {
-  const out = new Map<string, Set<number>>();
-  if (!items.some((i) => i.addon)) return out;
-  for (const [category, slots] of slotRowsAfterSwaps(items, swaps, categoriesByKey)) {
-    const sorted = items.filter((i) => i.category === category).sort((a, b) => a.sortOrder - b.sortOrder);
-    slots.forEach((slot, i) => {
-      if (slot.row != null && sorted[slot.row]?.addon) {
-        const set = out.get(category) ?? new Set<number>();
-        set.add(i + 1);
-        out.set(category, set);
-      }
-    });
-  }
-  return out;
 }
