@@ -1,5 +1,5 @@
 // Export a Postgres snapshot as D1 INSERT files:
-//   TIFFIN_SOURCE_URL=... pnpm exec tsx --tsconfig tsconfig.d1.json db/d1/etl/run.ts <outDir>
+//   TIFFIN_SOURCE_URL=... pnpm exec tsx --tsconfig tsconfig.d1.json db/d1/etl/run.mts <outDir>
 // Read only against Postgres. Writes NNN-<table>.sql, source-totals.json, report.json and parity.sql; touches no D1.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ import { openPgSource } from "./pg-source";
 const url = process.env.TIFFIN_SOURCE_URL;
 const out = process.argv[2];
 if (!url || !out) {
-  console.error("usage: TIFFIN_SOURCE_URL=<postgres url> tsx db/d1/etl/run.ts <outDir>");
+  console.error("usage: TIFFIN_SOURCE_URL=<postgres url> tsx db/d1/etl/run.mts <outDir>");
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });

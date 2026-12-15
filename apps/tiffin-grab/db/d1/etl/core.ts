@@ -53,8 +53,11 @@ const REF_TARGETS: Record<string, string> = {
 
 /** A soft reference whose table depends on another column of the same row. */
 const POLYMORPHIC: Record<string, (row: Record<string, unknown>) => string | null> = {
-  "discounts.target_id": (row) => ({ delivery: "delivery_frequencies", meal_size: "meal_sizes", waiver_strategy: "delivery_strategies" })[String(row.kind) as "delivery"] ?? null,
+  "discounts.target_id": (row) => ({ delivery: "delivery_frequencies", duration: "duration_packages", meal_size: "meal_sizes", waiver_strategy: "delivery_strategies" })[String(row.kind) as "delivery"] ?? null,
 };
+
+/** Tables that exist only in D1 (new in the port): nothing to import, they start empty. */
+const D1_ONLY = new Set(["payment_effects"]);
 
 export type Plan = { tables: TablePlan[]; problems: string[]; missingTables: string[]; droppedColumns: Record<string, string[]> };
 
@@ -64,6 +67,7 @@ const isTextType = (t: string) => /^(text|character varying|character|varchar|uu
 export async function buildPlan(source: Source, defs: Record<string, TableDef>): Promise<Plan> {
   const plan: Plan = { tables: [], problems: [], missingTables: [], droppedColumns: {} };
   for (const [key, def] of Object.entries(defs)) {
+    if (D1_ONLY.has(def.name)) continue;
     const pgColumns = await source.columns(def.name);
     if (!pgColumns) {
       plan.missingTables.push(def.name);
@@ -97,7 +101,53 @@ export async function buildPlan(source: Source, defs: Record<string, TableDef>):
     if (dropped.length) plan.droppedColumns[def.name] = dropped;
     plan.tables.push({ key, name: def.name, cols, idMode, idColumn, keyColumn: pgNames.has("id") ? "id" : idColumn, pgColumns });
   }
+  plan.tables = fkOrder(plan.tables, defs);
   return plan;
+}
+
+/** Parents before children by real foreign keys (`.references`), so a load needs no deferred constraints between tables. */
+function fkOrder(tables: TablePlan[], defs: Record<string, TableDef>): TablePlan[] {
+  const byName = new Map(tables.map((t) => [t.name, t]));
+  const deps = new Map<string, Set<string>>();
+  for (const t of tables) {
+    const set = new Set<string>();
+    for (const col of Object.values(defs[t.key]!.columns) as Col[]) {
+      const target = col.spec.references?.target()._table;
+      if (target && target !== t.name && byName.has(target)) set.add(target);
+    }
+    deps.set(t.name, set);
+  }
+  const out: TablePlan[] = [];
+  const done = new Set<string>();
+  while (out.length < tables.length) {
+    const ready = tables.filter((t) => !done.has(t.name) && [...deps.get(t.name)!].every((d) => done.has(d)));
+    if (!ready.length) throw new Error(`foreign key cycle between tables: ${tables.filter((t) => !done.has(t.name)).map((t) => t.name).join(", ")}`);
+    for (const t of ready) {
+      out.push(t);
+      done.add(t.name);
+    }
+  }
+  return out;
+}
+
+/** Rows of a self-referencing table, each after the rows it points at (a row pointing at itself is fine). */
+export function parentsFirst(rows: SqlValue[][], idIdx: number, refIdx: number[]): SqlValue[][] {
+  const ids = new Set(rows.map((r) => r[idIdx]));
+  const emitted = new Set<SqlValue>();
+  const out: SqlValue[][] = [];
+  let pending = rows;
+  while (pending.length) {
+    const next: SqlValue[][] = [];
+    for (const r of pending) {
+      const ok = refIdx.every((i) => r[i] === null || r[i] === r[idIdx] || !ids.has(r[i]!) || emitted.has(r[i]!));
+      if (ok) out.push(r);
+      else next.push(r);
+    }
+    for (const r of out) emitted.add(r[idIdx]!);
+    if (next.length === pending.length) return [...out, ...next];
+    pending = next;
+  }
+  return out;
 }
 
 /** "12.50" at scale 2 becomes 1250, on the digits (never floats), half away from zero; as foundry's decimalToInt. */
@@ -250,13 +300,17 @@ export async function exportAll(source: Source, defs: Record<string, TableDef>, 
     const sumCols = t.cols.filter((c) => c.col.spec.kind === "decimal" && c.pg).map((c) => c.col.spec.name);
     const sums: Record<string, number> = Object.fromEntries(sumCols.map((n) => [n, 0]));
     let count = 0;
+    const held: SqlValue[][] = [];
+    const selfRefIdx = t.cols.flatMap((c, i) => (c.target === t.name ? [i] : []));
     for await (const batch of source.rows(t.name, wanted)) {
       const rows: SqlValue[][] = batch.map((raw) => {
         count += 1;
         return t.cols.map((cp) => {
           const where = `${t.name}.${cp.col.spec.name}`;
           if (cp.col.spec.kind === "id") {
-            const internal = String(raw[t.keyColumn ?? ""] ?? "");
+            // Natural-key tables (no id column in Postgres) get a fresh id; nothing references them.
+            if (!t.keyColumn) return cp.col.spec.defaultFn!() as string;
+            const internal = String(raw[t.keyColumn] ?? "");
             const id = idMap?.get(internal);
             if (!id) {
               report.problems.push(`${where}: no id for row ${internal}`);
@@ -271,8 +325,10 @@ export async function exportAll(source: Source, defs: Record<string, TableDef>, 
           return out;
         });
       });
-      if (rows.length) await sink(t.name, insertStatements(t.name, outCols, rows));
+      if (selfRefIdx.length) held.push(...rows);
+      else if (rows.length) await sink(t.name, insertStatements(t.name, outCols, rows));
     }
+    if (selfRefIdx.length && held.length) await sink(t.name, insertStatements(t.name, outCols, parentsFirst(held, outCols.indexOf("id"), selfRefIdx)));
     report.rows[t.name] = count;
     manifest[t.name] = { rows: count, sums };
   }

@@ -3,7 +3,7 @@ import type { PgColumn, Source } from "./core";
 
 /** Reads one consistent snapshot: every query runs in a single read-only repeatable-read transaction. */
 export async function openPgSource(url: string): Promise<{ source: Source; close(): Promise<void> }> {
-  const client = postgres(url, { max: 1, ssl: "require", connection: { default_transaction_read_only: true }, onnotice: () => {} });
+  const client = postgres(url, { max: 1, ssl: /sslmode=/.test(url) ? undefined : "require", connection: { default_transaction_read_only: true }, onnotice: () => {} });
   await client`begin isolation level repeatable read read only`;
   const cache = new Map<string, PgColumn[] | null>();
 
