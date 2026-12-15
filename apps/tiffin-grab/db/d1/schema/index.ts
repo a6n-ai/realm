@@ -46,6 +46,18 @@ import { mealSelectionsDef } from "./menu";
 import { customMealPricingDef } from "./menu";
 import { menuSideDefaultsDef } from "./menu";
 import { menuDaySidesDef } from "./menu";
+import {
+  campaignDef,
+  campaignContentDef,
+  contactListDef,
+  contactListMemberDef,
+  notificationsDef,
+  notificationOutboxDef,
+  notificationPrefsDef,
+  notificationTemplateDef,
+  messageSuppressionDef,
+  phoneVerificationDef,
+} from "./notifications";
 import { ordersDef } from "./orders";
 import { paymentsDef } from "./orders";
 import { orderAddonsDef } from "./orders";
@@ -72,7 +84,7 @@ import { trialSettingsDef } from "./trial-settings";
 import { deliveryZonesDef, deliveryTypesDef, deliveryZoneTypesDef, deliveryChargeConfigsDef, deliveryStrategyGroupsDef, deliveryStrategyConnectionsDef, deliveryStrategiesDef, addressTagsDef, customerAddressesDef, walletLedgerDef, eventPayoutDef, coinRateDef, fileSystemDef, filesAccessPathDef, filesSecuredAccessKeyDef, discountsDef, shortLinksDef, reviewNudgesDef } from "./shared";
 
 /** Every table definition by key: the data import reads columns, ids and references from here. */
-export const tableDefs = { app: appDef, auditLog: auditLogDef, users: usersDef, session: sessionDef, account: accountDef, verification: verificationDef, foodCategories: foodCategoriesDef, plans: plansDef, dishes: dishesDef, mealSizes: mealSizesDef, mealSizeItems: mealSizeItemsDef, addons: addonsDef, deliveryFrequencies: deliveryFrequenciesDef, durationPackages: durationPackagesDef, categoryCostRates: categoryCostRatesDef, deliveryCategorySwaps: deliveryCategorySwapsDef, coupons: couponsDef, couponRedemptions: couponRedemptionsDef, ledgerEntries: ledgerEntriesDef, cronRuns: cronRunsDef, customerGroups: customerGroupsDef, customerGroupMembers: customerGroupMembersDef, customerGroupActions: customerGroupActionsDef, cutoffChanges: cutoffChangesDef, deliveries: deliveriesDef, deliveryDishPicks: deliveryDishPicksDef, deliveryExtraTiffins: deliveryExtraTiffinsDef, deliveryMoves: deliveryMovesDef, publicFaqs: publicFaqsDef, holidays: holidaysDef, inquiries: inquiriesDef, inquiryActivities: inquiryActivitiesDef, leadCounters: leadCountersDef, leadSources: leadSourcesDef, leadSubsources: leadSubsourcesDef, listFilterUsage: listFilterUsageDef, mealRules: mealRulesDef, mealRuleConditions: mealRuleConditionsDef, dishCategories: dishCategoriesDef, categorySwapPairs: categorySwapPairsDef, categoryPlans: categoryPlansDef, menuWeeks: menuWeeksDef, menuItems: menuItemsDef, mealSelections: mealSelectionsDef, customMealPricing: customMealPricingDef, menuSideDefaults: menuSideDefaultsDef, menuDaySides: menuDaySidesDef, orders: ordersDef, payments: paymentsDef, orderAddons: orderAddonsDef, orderActivities: orderActivitiesDef, organization: organizationDef, member: memberDef, invitation: invitationDef, organizationRole: organizationRoleDef, ownerPool: ownerPoolDef, promotions: promotionsDef, referrals: referralsDef, relayBlockQueue: relayBlockQueueDef, relayOutbox: relayOutboxDef, runtimeLeases: runtimeLeasesDef, otpThrottle: otpThrottleDef, paymentEffects: paymentEffectsDef, rateLimit: rateLimitDef, sectionSeen: sectionSeenDef, stripeEvents: stripeEventsDef, subscriptionPauses: subscriptionPausesDef, tickets: ticketsDef, ticketMessages: ticketMessagesDef, trialSettings: trialSettingsDef, deliveryZones: deliveryZonesDef, deliveryTypes: deliveryTypesDef, deliveryZoneTypes: deliveryZoneTypesDef, deliveryChargeConfigs: deliveryChargeConfigsDef, deliveryStrategyGroups: deliveryStrategyGroupsDef, deliveryStrategyConnections: deliveryStrategyConnectionsDef, deliveryStrategies: deliveryStrategiesDef, addressTags: addressTagsDef, customerAddresses: customerAddressesDef, walletLedger: walletLedgerDef, eventPayout: eventPayoutDef, coinRate: coinRateDef, fileSystem: fileSystemDef, filesAccessPath: filesAccessPathDef, filesSecuredAccessKey: filesSecuredAccessKeyDef, discounts: discountsDef, shortLinks: shortLinksDef, reviewNudges: reviewNudgesDef };
+export const tableDefs = { app: appDef, auditLog: auditLogDef, users: usersDef, session: sessionDef, account: accountDef, verification: verificationDef, foodCategories: foodCategoriesDef, plans: plansDef, dishes: dishesDef, mealSizes: mealSizesDef, mealSizeItems: mealSizeItemsDef, addons: addonsDef, deliveryFrequencies: deliveryFrequenciesDef, durationPackages: durationPackagesDef, categoryCostRates: categoryCostRatesDef, deliveryCategorySwaps: deliveryCategorySwapsDef, coupons: couponsDef, couponRedemptions: couponRedemptionsDef, ledgerEntries: ledgerEntriesDef, cronRuns: cronRunsDef, customerGroups: customerGroupsDef, customerGroupMembers: customerGroupMembersDef, customerGroupActions: customerGroupActionsDef, cutoffChanges: cutoffChangesDef, deliveries: deliveriesDef, deliveryDishPicks: deliveryDishPicksDef, deliveryExtraTiffins: deliveryExtraTiffinsDef, deliveryMoves: deliveryMovesDef, publicFaqs: publicFaqsDef, holidays: holidaysDef, inquiries: inquiriesDef, inquiryActivities: inquiryActivitiesDef, leadCounters: leadCountersDef, leadSources: leadSourcesDef, leadSubsources: leadSubsourcesDef, listFilterUsage: listFilterUsageDef, mealRules: mealRulesDef, mealRuleConditions: mealRuleConditionsDef, dishCategories: dishCategoriesDef, categorySwapPairs: categorySwapPairsDef, categoryPlans: categoryPlansDef, menuWeeks: menuWeeksDef, menuItems: menuItemsDef, mealSelections: mealSelectionsDef, customMealPricing: customMealPricingDef, menuSideDefaults: menuSideDefaultsDef, menuDaySides: menuDaySidesDef, notifications: notificationsDef, notificationOutbox: notificationOutboxDef, notificationPrefs: notificationPrefsDef, notificationTemplate: notificationTemplateDef, messageSuppression: messageSuppressionDef, phoneVerification: phoneVerificationDef, campaign: campaignDef, campaignContent: campaignContentDef, contactList: contactListDef, contactListMember: contactListMemberDef, orders: ordersDef, payments: paymentsDef, orderAddons: orderAddonsDef, orderActivities: orderActivitiesDef, organization: organizationDef, member: memberDef, invitation: invitationDef, organizationRole: organizationRoleDef, ownerPool: ownerPoolDef, promotions: promotionsDef, referrals: referralsDef, relayBlockQueue: relayBlockQueueDef, relayOutbox: relayOutboxDef, runtimeLeases: runtimeLeasesDef, otpThrottle: otpThrottleDef, paymentEffects: paymentEffectsDef, rateLimit: rateLimitDef, sectionSeen: sectionSeenDef, stripeEvents: stripeEventsDef, subscriptionPauses: subscriptionPausesDef, tickets: ticketsDef, ticketMessages: ticketMessagesDef, trialSettings: trialSettingsDef, deliveryZones: deliveryZonesDef, deliveryTypes: deliveryTypesDef, deliveryZoneTypes: deliveryZoneTypesDef, deliveryChargeConfigs: deliveryChargeConfigsDef, deliveryStrategyGroups: deliveryStrategyGroupsDef, deliveryStrategyConnections: deliveryStrategyConnectionsDef, deliveryStrategies: deliveryStrategiesDef, addressTags: addressTagsDef, customerAddresses: customerAddressesDef, walletLedger: walletLedgerDef, eventPayout: eventPayoutDef, coinRate: coinRateDef, fileSystem: fileSystemDef, filesAccessPath: filesAccessPathDef, filesSecuredAccessKey: filesSecuredAccessKeyDef, discounts: discountsDef, shortLinks: shortLinksDef, reviewNudges: reviewNudgesDef };
 
 // drizzle-kit only sees top-level exports, so this stays one destructured call.
 export const {
@@ -123,6 +135,16 @@ export const {
   customMealPricing,
   menuSideDefaults,
   menuDaySides,
+  notifications,
+  notificationOutbox,
+  notificationPrefs,
+  notificationTemplate,
+  messageSuppression,
+  phoneVerification,
+  campaign,
+  campaignContent,
+  contactList,
+  contactListMember,
   orders,
   payments,
   orderAddons,
