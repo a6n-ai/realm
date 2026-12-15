@@ -1,12 +1,17 @@
 // D1 sibling of menu-reminder.ts. Only the Relay path is ported: reminders are marketing notices queued to relay_outbox, one batch per slice of
-// recipients, deduped by key so pressing the button twice sends once. Dropped: ensureMenuReminder / the local system campaign (the PG engine's
-// campaign row and its seeded copy; Relay owns campaigns and the copy renders in relay/render.ts from the event) and the engine runSystemCampaign path.
+// recipients, deduped by key so pressing the button twice sends once. `ensureMenuReminder` seeds the system campaign row staff see on the
+// campaigns page; the Relay send path renders its copy from the event (relay/render.ts), not from that row. Dropped: the engine runSystemCampaign path.
 // Keys are `menu_reminder:<category>:<runKey>:<userId>` (the PG ones embedded the local campaign's id, which does not exist here), so a week that
 // was already reminded under the old keys can be reminded once more the first time it is pressed after the move.
 //
 // Authorization is required: every entry point takes `actor.visible` and reaches only weeks and customers of those organizations.
 import { NotFoundError, ValidationError } from "@foundry/commons";
-import { sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { render } from "react-email";
+import * as s from "@/db/d1/schema";
+import { foodCategoryRef, templateFor } from "@/lib/catalog/food-category-ref.d1";
+import { MENU_REMINDER, MENU_REMINDER_MEALS } from "@/emails/transactional";
+import { ensureSystemCampaign } from "./engine/system-campaign.d1";
 import type { Db } from "@/db/d1/client";
 import type { PlanType } from "@/db/schema/enums";
 import { siteForPlanType } from "@/lib/brand";
@@ -127,4 +132,34 @@ export async function sendMenuRemindersToCustomer(db: Db, actor: Actor, userId: 
   }
   if (firstError && queued === 0) throw firstError;
   return { queued };
+}
+
+/** One system campaign per category; the email event (template) stays MENU_REMINDER_KEY. */
+export const menuReminderCampaignKey = (foodCategory: string) => (foodCategory === "tiffin" ? MENU_REMINDER_KEY : `${MENU_REMINDER_KEY}:${foodCategory}`);
+
+export async function renderMenuReminder(meals = false) {
+  const copy = meals ? MENU_REMINDER_MEALS : MENU_REMINDER;
+  return {
+    subject: copy.subject,
+    html: await render(copy.element),
+    text: await render(copy.element, { plainText: true }),
+  };
+}
+
+// Seeded once from the shared email design; after that staff edit the copy on the campaign page.
+export async function ensureMenuReminder(db: Db, foodCategory = "tiffin") {
+  const name = (await foodCategoryRef(db)).find((c) => c.key === foodCategory)?.name ?? foodCategory;
+  const template = await templateFor(db, foodCategory);
+  const brand = siteForPlanType(template);
+  const seeded = await ensureSystemCampaign(db, {
+    key: menuReminderCampaignKey(foodCategory),
+    name: foodCategory === "tiffin" ? "Weekly menu reminder" : `Weekly ${name} menu reminder`,
+    channels: ["email"],
+    content: [{ channel: "email", locale: "en", ...(await renderMenuReminder(TEMPLATES[template].ordering === "quantity")) }],
+  });
+  // Seeded campaigns are already "sent", so a brand change is refused later. Only an unset brand is filled, so an admin's choice stands.
+  if (brand !== "tiffingrab") {
+    await db.update(s.campaign).set({ brand } as never).where(and(eq(s.campaign.id, seeded.id), isNull(s.campaign.brand)));
+  }
+  return seeded;
 }
