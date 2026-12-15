@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sizeKeySchema } from "../portion-sizes/schemas";
+import { BADGE_COLORS, BADGE_TEXT_MAX } from "./plan-badge";
 
 const id = z.string().min(1).max(64);
 const planKey = z.string().min(1).max(32);
@@ -48,6 +49,9 @@ export const updatePlanSchema = z.object({
   name: z.string().trim().min(1).max(64),
   description: z.string().trim().max(500).optional(),
   image: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(2000)]).optional(),
+  // Empty text clears the badge; a badge without a colour is green.
+  tagLabel: z.string().trim().max(BADGE_TEXT_MAX).optional(),
+  tagColor: z.enum(BADGE_COLORS).optional(),
   sizes: planSizesSchema,
   // Left out: a new plan takes every category, a saved one keeps its own.
   categoryKeys: z.array(z.string().min(1).max(32)).min(1).max(20).optional(),

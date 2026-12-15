@@ -14,6 +14,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
+import { PlanBadge } from "../../../../../components/catalog/plan-badge";
 import { LINK } from "../../../../../components/link-class";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -23,6 +24,7 @@ import { RowActions, StatusBadge } from "../../../../../components/page/row-acti
 import { catalogPlansFn, createPlanFn, deletePlanFn, setActiveFn, updatePlanFn } from "../../../../../lib/catalog/catalog.fns";
 import type { CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
 import type { PortionSize } from "../../../../../lib/portion-sizes/service";
+import { BADGE_COLORS, BADGE_TEXT_MAX, type BadgeColor } from "../../../../../lib/catalog/plan-badge";
 import { errorText } from "../../../../../lib/error-copy";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
@@ -76,7 +78,10 @@ function PlansPage() {
           columns={[
             { header: "Plan", kind: "name", cell: (p) => (
               <span className="grid whitespace-normal">
-                <span>{p.name}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  {p.name}
+                  <PlanBadge plan={p} />
+                </span>
                 <span className="hidden max-w-md truncate text-xs font-normal text-muted-foreground sm:block">{p.description}</span>
               </span>
             ) },
@@ -110,6 +115,8 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
   const [description, setDescription] = useState(plan?.description ?? "");
   const [image, setImage] = useState(plan?.image ?? "");
   // A switched-off size shows only while the plan ticks it, so it can be unticked.
+  const [tagLabel, setTagLabel] = useState(plan?.tagLabel ?? "");
+  const [tagColor, setTagColor] = useState<BadgeColor>(BADGE_COLORS.find((c) => c === plan?.tagColor) ?? "green");
   const options = sizes.filter((s) => s.active || plan?.sizes.some((t) => t.key === s.key));
   const [targets, setTargets] = useState(() =>
     Object.fromEntries(
@@ -138,6 +145,8 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
           name,
           description: description || undefined,
           image: image.trim(),
+          tagLabel: tagLabel.trim(),
+          tagColor,
           sizes: options.filter((s) => targets[s.key].on).map((s) => ({ key: s.key, kcal: Number(targets[s.key].kcal), protein: grams(targets[s.key].protein) })),
           categoryKeys: categories.length ? ticked : undefined,
         };
@@ -157,6 +166,15 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
       <Field id="pln-image" label="Picture link (optional, https)">
         <Input id="pln-image" type="url" inputMode="url" maxLength={2000} placeholder="https://" value={image} onChange={(e) => setImage(e.target.value)} />
       </Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field id="pln-badge" label="Badge text (optional)">
+          <Input id="pln-badge" maxLength={BADGE_TEXT_MAX} placeholder="Most popular" value={tagLabel} onChange={(e) => setTagLabel(e.target.value)} />
+        </Field>
+        <Field id="pln-badge-color" label="Badge colour">
+          <Choice id="pln-badge-color" placeholder="Pick one" value={tagColor} onChange={setTagColor} options={BADGE_COLORS.map((c) => ({ value: c, label: c[0].toUpperCase() + c.slice(1) }))} />
+        </Field>
+      </div>
+      {tagLabel.trim() ? <PlanBadge plan={{ tagLabel: tagLabel.trim(), tagColor }} /> : null}
       {categoryChoices.length ? (
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Categories</legend>

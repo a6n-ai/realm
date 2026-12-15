@@ -3,6 +3,7 @@ import type { CrmDb } from "../../db/client";
 import { round, totals } from "../kitchen/nutrition";
 import { allMeals } from "../subscribe/choices";
 import { publicOffer } from "../subscribe/public";
+import type { PlanBadgeData } from "./plan-badge";
 import { createCatalogService } from "./service";
 
 // What anyone on the internet may read about a dish. Every field is picked by hand: recipes also
@@ -158,7 +159,7 @@ export async function publicDish(db: CrmDb, org: string, slug: string): Promise<
 
 /** `priceAed` and `kcal` are with every meal picked; `fromAed` is the cheapest pick. All per delivery day. */
 export type PublicSize = { id: string; name: string; tier: string; sizeName: string; scale: number; meals: string[]; priceAed: number; fromAed: number; kcal: [number, number] };
-export type PublicPlan = {
+export type PublicPlan = PlanBadgeData & {
   key: string;
   name: string;
   description: string | null;
@@ -175,7 +176,7 @@ export async function publicPlans(db: CrmDb, org: string, now: () => number = Da
   const [offer, rows] = await Promise.all([publicOffer(db, org, now), createCatalogService(db, org).staffPlans()]);
   return rows
     .filter((p) => p.active)
-    .map(({ key, name, description, image, sizes: targets }) => {
+    .map(({ key, name, description, image, tagLabel, tagColor, sizes: targets }) => {
       const sizes = offer.sizes
         .filter((s) => s.planKey === key)
         .map((s) => ({
@@ -191,6 +192,6 @@ export async function publicPlans(db: CrmDb, org: string, now: () => number = Da
         }));
       const kcal = Object.fromEntries(targets.map((t) => [t.key, t.kcal]));
       const protein = Object.fromEntries(targets.map((t) => [t.key, t.protein]));
-      return { key, name, description, image, kcal, protein, sizes, fromAed: sizes.length ? Math.min(...sizes.map((s) => s.fromAed)) : null };
+      return { key, name, description, image, tagLabel, tagColor, kcal, protein, sizes, fromAed: sizes.length ? Math.min(...sizes.map((s) => s.fromAed)) : null };
     });
 }

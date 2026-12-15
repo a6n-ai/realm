@@ -1,3 +1,4 @@
+import type { PlanBadgeData } from "../catalog/plan-badge";
 import { isValidPick, pickKey } from "../orders/meal-pick";
 import { defaultPick, type OrderPeriod, parseIso, type PeriodPick, resolvePick, SET_PATTERN } from "../order-periods/period";
 import { firstDeliveryFrom, isDeliveryDay, startWindow, toIso } from "../plan-builder";
@@ -9,7 +10,7 @@ import type { SellableMealSize } from "../orders/service";
 export type Offer = {
   /** `kcal` is per pickKey, like `prices`. */
   sizes: (SellableMealSize & { kcal: Record<string, [number, number]> })[];
-  plans: { key: string; image: string | null }[];
+  plans: ({ key: string; image: string | null } & PlanBadgeData)[];
   /** The periods on sale. */
   periods: OrderPeriod[];
   rules: BusinessRules;

@@ -38,7 +38,7 @@ export async function publicOffer(db: CrmDb, org: string, now: () => number = Da
     );
     return { ...s, kcal };
   });
-  const plans = planRows.filter((p) => p.active).map((p) => ({ key: p.key, image: p.image }));
+  const plans = planRows.filter((p) => p.active).map((p) => ({ key: p.key, image: p.image, tagLabel: p.tagLabel, tagColor: p.tagColor }));
   return {
     sizes,
     plans,

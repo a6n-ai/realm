@@ -1,3 +1,4 @@
+import { PlanBadge } from "../../components/catalog/plan-badge";
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, getRouteApi, Link, redirect, useRouter } from "@tanstack/react-router";
@@ -224,6 +225,7 @@ function PlanStepper() {
                   >
                     {pictureOf(offer, key) ?? written?.small ? <Photo src={pictureOf(offer, key) ?? written?.small} alt="" width={120} height={120} className={cn("size-28 transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
+                    <PlanBadge plan={offer.plans.find((x) => x.key === key) ?? { tagLabel: null, tagColor: null }} />
                     <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{planKcal(sizes, written?.blurb)} kcal a day</span>
                     <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>From {formatAed(Math.min(...sizes.flatMap((x) => Object.values(x.prices))))} a day</span>
                   </button>

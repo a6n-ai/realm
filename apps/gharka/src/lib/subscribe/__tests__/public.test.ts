@@ -4,6 +4,7 @@ import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, mealSizeStmts
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createCatalogService } from "../../catalog/service";
+import { publicPlans } from "../../catalog/public";
 import { createOrderService } from "../../orders/service";
 import { createPortionSizeService } from "../../portion-sizes/service";
 import { publicOffer, publicPeriodPrices, publicQuote } from "../public";
@@ -99,7 +100,17 @@ test("a full day shows the plan's own calories and picture from the catalogue", 
   await env.DB.prepare("update plan_sizes set kcal = 2222 where plan_id = 'pln_b' and size_key = 'medium'").run();
   const offer = await publicOffer(db(), TEST_ORG, clock);
   expect(offer.sizes.find((s) => s.id === "msz_full")).toMatchObject({ kcal: { [ALL]: [2222, 2222] } });
-  expect(offer.plans).toContainEqual({ key: "balanced", image: "https://example.com/b.jpg" });
+  expect(offer.plans).toContainEqual({ key: "balanced", image: "https://example.com/b.jpg", tagLabel: null, tagColor: null });
+});
+
+test("the offer and the public plans carry a plan's badge text and colour name, and nothing else of it", async () => {
+  const plan = (await createCatalogService(db(), TEST_ORG).staffPlans()).find((p) => p.active)!;
+  await env.DB.prepare("update plans set tag_label = 'Most popular', tag_color = 'amber' where id = ?").bind(plan.id).run();
+  const offer = await publicOffer(db(), TEST_ORG, clock);
+  expect(offer.plans.find((p) => p.key === plan.key)).toEqual({ key: plan.key, image: plan.image, tagLabel: "Most popular", tagColor: "amber" });
+  expect((await publicPlans(db(), TEST_ORG, clock)).find((p) => p.key === plan.key)).toMatchObject({ tagLabel: "Most popular", tagColor: "amber" });
+  await env.DB.prepare("update plans set tag_label = null, tag_color = null where id = ?").bind(plan.id).run();
+  expect((await publicOffer(db(), TEST_ORG, clock)).plans.find((p) => p.key === plan.key)).toMatchObject({ tagLabel: null, tagColor: null });
 });
 
 test("fewer meals cost less, and a part day adds up its own recipes, not the plan's target", async () => {

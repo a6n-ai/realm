@@ -76,6 +76,8 @@ export type StaffPlanRow = {
   name: string;
   description: string | null;
   image: string | null;
+  tagLabel: string | null;
+  tagColor: string | null;
   /** The sizes the plan ticks, in list order. A switched-off one stays here so staff can untick it. */
   sizes: { key: string; name: string; active: boolean; kcal: number; protein: number | null }[];
   active: boolean;
@@ -199,8 +201,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     /** Every plan, retired ones too, for staff. Customers see createKitchenService().plans(). */
     async staffPlans(): Promise<StaffPlanRow[]> {
       const [rows, sizes, cats] = await Promise.all([
-        db.all<{ id: string; key: string; name: string; description: string | null; image: string | null; active: number }>(
-          sql`SELECT id, key, name, description, image, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
+        db.all<{ id: string; key: string; name: string; description: string | null; image: string | null; tagLabel: string | null; tagColor: string | null; active: number }>(
+          sql`SELECT id, key, name, description, image, tag_label AS tagLabel, tag_color AS tagColor, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
         ),
         db.all<{ plan_id: string; key: string; name: string; active: number; kcal: number; protein: number | null }>(
           sql`SELECT s.plan_id, s.size_key AS key, z.name, z.active, s.kcal, s.protein FROM plan_sizes s
@@ -252,7 +254,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       );
       const at = Date.now();
       const [upd] = await atomic(db, () => [
-        sql`UPDATE plans SET name = ${input.name}, description = ${input.description || null}, image = ${input.image || null}, updated_at = ${at}, updated_by = ${actor.userId}
+        sql`UPDATE plans SET name = ${input.name}, description = ${input.description || null}, image = ${input.image || null},
+          tag_label = ${input.tagLabel || null}, tag_color = ${input.tagLabel ? (input.tagColor ?? "green") : null}, updated_at = ${at}, updated_by = ${actor.userId}
           WHERE id = ${input.id} AND organization_id = ${org} AND ${free}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "plan.update", input.id, input) },
         sql`DELETE FROM plan_sizes WHERE plan_id = ${input.id} AND organization_id = ${org} AND ${free}`,
@@ -303,8 +306,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         AND NOT EXISTS (SELECT 1 FROM recipe_lines r JOIN ingredients i ON i.id = r.ingredient_id WHERE r.dish_id = l.dish_id AND r.plan_key = ${source?.key ?? ""} AND i.veg = 0)`;
       await atomic(db, () => [
         // Prices are set on Meal sizes; nothing sells the plan before that.
-        sql`INSERT INTO plans (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, image, veg_only, sort_order)
-          VALUES (${planId}, ${stamp}, ${key}, ${input.name}, ${input.description || null}, ${input.image || null}, ${input.vegOnly ? 1 : 0}, ${Math.max(0, ...rows.map((p) => p.sort_order)) + 1})`,
+        sql`INSERT INTO plans (id, created_at, created_by, updated_at, updated_by, organization_id, key, name, description, image, tag_label, tag_color, veg_only, sort_order)
+          VALUES (${planId}, ${stamp}, ${key}, ${input.name}, ${input.description || null}, ${input.image || null},
+            ${input.tagLabel || null}, ${input.tagLabel ? (input.tagColor ?? "green") : null}, ${input.vegOnly ? 1 : 0}, ${Math.max(0, ...rows.map((p) => p.sort_order)) + 1})`,
         ...planSizeRows(planId, input.sizes, actor, at),
         source && !picked
           ? sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)

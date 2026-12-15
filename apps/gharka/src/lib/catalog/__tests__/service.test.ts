@@ -433,6 +433,25 @@ test("a plan edit saves its name, description and targets, is audited, and stays
   expect(await audits("plan.update")).toBe(1);
 });
 
+const badgeOf = async () => (await svc().staffPlans()).find((p) => p.key === "balanced")!;
+
+test("a plan saves its badge, clears it with empty text, and audits each save", async () => {
+  const edit = await planEdit([offer("small", 1500), offer("medium", 1800), offer("large", 2100)]);
+  expect(await svc().updatePlan({ ...edit, tagLabel: "Most popular", tagColor: "amber" }, owner)).toEqual({ ok: true });
+  expect(await badgeOf()).toMatchObject({ tagLabel: "Most popular", tagColor: "amber" });
+  expect(await svc().updatePlan({ ...edit, tagLabel: "New" }, owner)).toEqual({ ok: true });
+  expect(await badgeOf()).toMatchObject({ tagLabel: "New", tagColor: "green" });
+  expect(await svc().updatePlan({ ...edit, tagLabel: "", tagColor: "red" }, owner)).toEqual({ ok: true });
+  expect(await badgeOf()).toMatchObject({ tagLabel: null, tagColor: null });
+  expect(await audits("plan.update")).toBe(3);
+});
+
+test("another kitchen cannot set a plan's badge", async () => {
+  const edit = { ...(await planEdit([offer("small", 1500), offer("medium", 1800), offer("large", 2100)])), tagLabel: "New", tagColor: "blue" as const };
+  expect(await svc(await insertOrg()).updatePlan(edit, owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await badgeOf()).toMatchObject({ tagLabel: null, tagColor: null });
+});
+
 test("a plan saves the sizes it ticks with their targets", async () => {
   await svc().setActive({ kind: "meal_size", id: (await sizeNamed("balanced-large-full")).id, active: false }, owner);
   expect(await svc().updatePlan(await planEdit([offer("medium", 2000, 100), offer("small", 1500)]), owner)).toEqual({ ok: true });
