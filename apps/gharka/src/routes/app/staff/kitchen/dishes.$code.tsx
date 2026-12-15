@@ -9,7 +9,7 @@ import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ChefHatIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Choice, Field } from "../../../../components/customers/forms";
 import { DishDialog } from "../../../../components/kitchen/dish-dialog";
 import { aed, VegMark } from "../../../../components/kitchen/format";
@@ -17,6 +17,7 @@ import { LINK, TAB_LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
 import { FormDialog } from "../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
+import { type Crumb, PageHeader } from "../../../../components/shell/page-header";
 import { saveRecipeFn, setDishPlansFn } from "../../../../lib/catalog/catalog.fns";
 import { RECIPE_ROLES, type RecipeRole } from "../../../../lib/catalog/schemas";
 import { errorText } from "../../../../lib/error-copy";
@@ -31,22 +32,48 @@ export const Route = createFileRoute("/app/staff/kitchen/dishes/$code")({
     const [data, pantry] = await Promise.all([kitchenDishFn({ data: { code: params.code, tier: deps.tier } }), ingredientsFn()]);
     return data && { ...data, ingredients: pantry?.ingredients ?? [] };
   },
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <>
+      <DishHeader title="Dish" />
+      <ListSkeleton />
+    </>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
-    return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
+    return (
+      <>
+        <DishHeader title="Dish" />
+        <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />
+      </>
+    );
   },
   component: DishPage,
 });
 
 const ROLE: Record<RecipeRole, string> = { C: "Carb", F: "Flavour", P: "Protein", V: "Veg", B: "Base" };
 
+// The layout steps aside for dish pages: the dish is the title, and the crumbs lead back to where it was opened from.
+function DishHeader({ title, heading, badge, actions }: { title: string; heading?: ReactNode; badge?: ReactNode; actions?: ReactNode }) {
+  const { date, from } = Route.useSearch();
+  const crumbs: Crumb[] =
+    from === "dishes"
+      ? [{ label: "Catalog", to: "/app/staff/kitchen/catalog" }, { label: "Dishes & Categories", to: "/app/staff/kitchen/catalog/dishes" }, { label: title }]
+      : [{ label: "Kitchen", to: "/app/staff/kitchen" }, { label: "Weekly menus", to: "/app/staff/kitchen", search: date ? { date } : undefined }, { label: title }];
+  return <PageHeader title={title} crumbs={crumbs} heading={heading} badge={badge} actions={actions} />;
+}
+
 function DishPage() {
   const data = Route.useLoaderData();
   const { date, from } = Route.useSearch();
   const [editing, setEditing] = useState<"dish" | "plans" | null>(null);
   const [recipe, setRecipe] = useState<PlanRow | null>(null);
-  if (!data) return <DeniedState />;
+  if (!data)
+    return (
+      <>
+        <DishHeader title="Dish" />
+        <DeniedState />
+      </>
+    );
   const dish = data.dish;
   const back =
     from === "dishes" ? (
@@ -60,101 +87,110 @@ function DishPage() {
     );
   if (!dish)
     return (
-      <Panel>
-        <EmptyState icon={ChefHatIcon} title="Dish not found" description="It may have been removed by the last import." action={back} />
-      </Panel>
+      <>
+        <DishHeader title="Dish not found" />
+        <Panel>
+          <EmptyState icon={ChefHatIcon} title="Dish not found" description="It may have been removed by the last import." action={back} />
+        </Panel>
+      </>
     );
   const offered = data.plans.filter((p) => dish.planKeys.includes(p.key));
   // Staff see every plan: a plan can only be added once its recipe is saved.
   const recipePlans = data.canEdit ? data.plans : offered;
 
   return (
-    <div className="grid grid-cols-1 gap-6 px-4 pb-8">
-      <div className="grid gap-2">
-        <p className="text-sm">{back}</p>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-xl font-semibold">
-            <VegMark veg={dish.veg} /> {dish.name}
-            {dish.active ? null : <Badge variant="outline">Retired</Badge>}
-          </h2>
-          {data.canEdit ? (
-            <div className="flex gap-2">
+    <>
+      <DishHeader
+        title={dish.name}
+        heading={
+          <h1 className="flex min-w-0 items-center gap-2 text-3xl font-semibold tracking-tight">
+            <VegMark veg={dish.veg} /> <span className="truncate">{dish.name}</span>
+          </h1>
+        }
+        badge={dish.active ? null : <Badge variant="outline">Retired</Badge>}
+        actions={
+          data.canEdit ? (
+            <>
               <Button variant="outline" onClick={() => setEditing("plans")}>
                 Plans
               </Button>
               <Button variant="outline" onClick={() => setEditing("dish")}>
                 Edit dish
               </Button>
-            </div>
-          ) : null}
+            </>
+          ) : null
+        }
+      />
+      <div className="grid grid-cols-1 gap-6 px-4 pb-8">
+        <div className="grid gap-2">
+          <p className="text-sm text-muted-foreground">
+            <span className="font-mono text-xs">{dish.code}</span> · {dish.cycleDay ? `Day ${dish.cycleDay}` : "Added in app"} · {data.categories.find((c) => c.code === dish.slot)?.label} · {dish.region ?? "—"}
+          </p>
+          <p className="text-sm text-muted-foreground">{offered.length ? `Plans: ${offered.map((p) => p.name).join(", ")}` : "Not on any plan yet."}</p>
+          {dish.description ? <p className="max-w-2xl text-sm">{dish.description}</p> : null}
+          <nav aria-label="Portion" className="flex gap-1">
+            {data.sizes.map((s) => (
+              <ConsoleLink key={s.key} to={`/app/staff/kitchen/dishes/${dish.code}`} search={{ date, from, tier: s.key }} data-active={s.key === data.tier} aria-current={s.key === data.tier ? "page" : undefined} className={TAB_LINK}>
+                {s.name}
+              </ConsoleLink>
+            ))}
+          </nav>
         </div>
-        <p className="text-sm text-muted-foreground">
-          <span className="font-mono text-xs">{dish.code}</span> · {dish.cycleDay ? `Day ${dish.cycleDay}` : "Added in app"} · {data.categories.find((c) => c.code === dish.slot)?.label} · {dish.region ?? "—"}
-        </p>
-        <p className="text-sm text-muted-foreground">{offered.length ? `Plans: ${offered.map((p) => p.name).join(", ")}` : "Not on any plan yet."}</p>
-        {dish.description ? <p className="max-w-2xl text-sm">{dish.description}</p> : null}
-        <nav aria-label="Portion" className="flex gap-1">
-          {data.sizes.map((s) => (
-            <ConsoleLink key={s.key} to={`/app/staff/kitchen/dishes/${dish.code}`} search={{ date, from, tier: s.key }} data-active={s.key === data.tier} aria-current={s.key === data.tier ? "page" : undefined} className={TAB_LINK}>
-              {s.name}
-            </ConsoleLink>
-          ))}
-        </nav>
-      </div>
 
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {offered.map((p) => {
-          const t = dish.byPlan[p.key];
-          return (
-            <div key={p.key} className="grid gap-1 rounded-xl border bg-card p-4">
-              <dt className="text-sm font-medium">{p.name}</dt>
-              <dd className="grid gap-0.5 text-sm tabular-nums">
-                <span className="text-lg font-semibold">{Math.round(t.kcal)} kcal</span>
-                <span className="text-muted-foreground">
-                  P {t.protein.toFixed(1)} g · C {t.carbs.toFixed(1)} g · F {t.fat.toFixed(1)} g · Fibre {t.fibre.toFixed(1)} g
-                </span>
-                <span>Food cost {aed(t.costAed)}</span>
-              </dd>
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {offered.map((p) => {
+            const t = dish.byPlan[p.key];
+            return (
+              <div key={p.key} className="grid gap-1 rounded-xl border bg-card p-4">
+                <dt className="text-sm font-medium">{p.name}</dt>
+                <dd className="grid gap-0.5 text-sm tabular-nums">
+                  <span className="text-lg font-semibold">{Math.round(t.kcal)} kcal</span>
+                  <span className="text-muted-foreground">
+                    P {t.protein.toFixed(1)} g · C {t.carbs.toFixed(1)} g · F {t.fat.toFixed(1)} g · Fibre {t.fibre.toFixed(1)} g
+                  </span>
+                  <span>Food cost {aed(t.costAed)}</span>
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+
+        {recipePlans.map((p) => (
+          <section key={p.key} className="grid grid-cols-1 gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-medium">
+                {p.name} recipe
+                {dish.planKeys.includes(p.key) ? null : <Badge variant="outline">Not offered</Badge>}
+              </h3>
+              {data.canEdit ? (
+                <Button size="sm" variant="outline" aria-label={`Edit ${p.name} recipe`} onClick={() => setRecipe(p)}>
+                  Edit recipe
+                </Button>
+              ) : null}
             </div>
-          );
-        })}
-      </dl>
+            <div className="-mx-4">
+              <Panel>
+                <ResourceTable
+                  label={`${p.name} recipe`}
+                  rows={dish.lines.filter((l) => l.planKey === p.key).map((l, i) => ({ ...l, i }))}
+                  rowKey={(l) => String(l.i)}
+                  empty="No recipe lines."
+                  columns={[
+                    { header: "Ingredient", kind: "name", cell: (l) => l.ingredient },
+                    { header: "Role", cell: (l) => ROLE[l.role as RecipeRole] ?? l.role },
+                    ...data.sizes.map((s) => ({ header: s.name, numeric: true, cell: (l: DishDetail["lines"][number]) => `${l.grams[s.key]} g` })),
+                  ]}
+                />
+              </Panel>
+            </div>
+          </section>
+        ))}
 
-      {recipePlans.map((p) => (
-        <section key={p.key} className="grid grid-cols-1 gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-medium">
-              {p.name} recipe
-              {dish.planKeys.includes(p.key) ? null : <Badge variant="outline">Not offered</Badge>}
-            </h3>
-            {data.canEdit ? (
-              <Button size="sm" variant="outline" aria-label={`Edit ${p.name} recipe`} onClick={() => setRecipe(p)}>
-                Edit recipe
-              </Button>
-            ) : null}
-          </div>
-          <div className="-mx-4">
-            <Panel>
-              <ResourceTable
-                label={`${p.name} recipe`}
-                rows={dish.lines.filter((l) => l.planKey === p.key).map((l, i) => ({ ...l, i }))}
-                rowKey={(l) => String(l.i)}
-                empty="No recipe lines."
-                columns={[
-                  { header: "Ingredient", kind: "name", cell: (l) => l.ingredient },
-                  { header: "Role", cell: (l) => ROLE[l.role as RecipeRole] ?? l.role },
-                  ...data.sizes.map((s) => ({ header: s.name, numeric: true, cell: (l: DishDetail["lines"][number]) => `${l.grams[s.key]} g` })),
-                ]}
-              />
-            </Panel>
-          </div>
-        </section>
-      ))}
-
-      {editing === "dish" ? <DishDialog dish={dish} categories={data.categories} onClose={() => setEditing(null)} /> : null}
-      {editing === "plans" ? <PlansDialog dish={dish} plans={data.plans} onClose={() => setEditing(null)} /> : null}
-      {recipe ? <RecipeDialog key={recipe.key} dish={dish} plan={recipe} ingredients={data.ingredients} onClose={() => setRecipe(null)} /> : null}
-    </div>
+        {editing === "dish" ? <DishDialog dish={dish} categories={data.categories} onClose={() => setEditing(null)} /> : null}
+        {editing === "plans" ? <PlansDialog dish={dish} plans={data.plans} onClose={() => setEditing(null)} /> : null}
+        {recipe ? <RecipeDialog key={recipe.key} dish={dish} plan={recipe} ingredients={data.ingredients} onClose={() => setRecipe(null)} /> : null}
+      </div>
+    </>
   );
 }
 
