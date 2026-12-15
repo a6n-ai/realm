@@ -598,3 +598,14 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
 .admin-ui input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .admin-ui input[type="number"]::-webkit-inner-spin-button,
 .admin-ui input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Step 2 meal cards: a picked card's sun or moon floats, the cloud drifts, the stars twinkle. Transform and opacity only. */
+@keyframes meal-float { 50% { translate: 0 5px; } }
+@keyframes meal-drift { to { translate: 190px 0; } }
+@keyframes meal-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+[data-meal-card][aria-pressed="true"] [data-meal-orb] { animation: meal-float 3.2s ease-in-out infinite; }
+[data-meal-card][aria-pressed="true"] [data-meal-moon] { animation: meal-float 3.6s ease-in-out infinite; }
+[data-meal-card][aria-pressed="true"] [data-meal-cloud] { animation: meal-drift 7s linear infinite; }
+[data-meal-card][aria-pressed="true"] [data-meal-star] { animation: meal-twinkle 1.8s ease-in-out infinite; }
+[data-meal-card][aria-pressed="true"] [data-meal-check] > svg { animation: step-pop 350ms var(--ease-soft) both; }
+@media (prefers-reduced-motion: reduce) { [data-meal-card] * { animation: none !important; } }
