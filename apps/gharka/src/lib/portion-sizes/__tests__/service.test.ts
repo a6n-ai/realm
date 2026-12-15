@@ -50,7 +50,7 @@ test("switching a size off is refused while an active meal size uses it, naming 
 });
 
 const uses: [string, (key: string) => Promise<unknown>][] = [
-  ["a plan", (key) => run("insert into plan_sizes (id, created_at, updated_at, organization_id, plan_id, size_key, kcal) values ('pls_1', 0, 0, ?, 'pln_b', ?, 1800)", TEST_ORG, key)],
+  ["a plan", (key) => run("insert into plan_sizes (id, created_at, updated_at, organization_id, plan_id, size_key) values ('pls_1', 0, 0, ?, 'pln_b', ?)", TEST_ORG, key)],
   ["a switched-off meal size", (key) => mealSize(key, 0)],
   ["an order", (key) => run(`insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, days, start_date, price_per_day, total)
     values ('ord_p', 0, 0, ?, 'cus_p', 'balanced', ?, 6, '2026-12-08', 9000, 54000)`, TEST_ORG, key)],

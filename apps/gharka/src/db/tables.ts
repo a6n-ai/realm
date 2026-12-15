@@ -410,7 +410,7 @@ const portionSizes = defineTable(
   (t) => [unique("portion_sizes_org_key_uq").on(t.organizationId, t.key)],
 );
 
-// The sizes one plan offers, with its daily targets for each.
+// The portion sizes one plan offers.
 const planSizes = defineTable(
   "plan_sizes",
   {
@@ -418,8 +418,6 @@ const planSizes = defineTable(
     organizationId: orgRef().notNull(),
     planId: c.ref("plan_id").notNull().references(() => plans.columns.id, { onDelete: "cascade" }),
     sizeKey: c.string("size_key", 32).notNull(),
-    kcal: c.int("kcal").notNull(),
-    protein: c.int("protein"),
   },
   (t) => [unique("plan_sizes_plan_key_uq").on(t.planId, t.sizeKey)],
 );

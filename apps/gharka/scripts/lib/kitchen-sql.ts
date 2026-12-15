@@ -94,15 +94,14 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
   out.push(`INSERT INTO kitchen_settings (id, created_at, updated_at, organization_id, data) VALUES (${id("kst")}, ${stamp}, ${org}, ${quote(JSON.stringify(settings))})
     ON CONFLICT(organization_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`);
 
-  // Plans: blurbs from READ ME; targets (Daily Check) and prices (Costing & Pricing) go to the sizes.
+  // Plans: blurbs from READ ME; the plan and tier rows of Daily Check say which sizes a plan ticks (its typed targets are not read), prices come from Costing & Pricing.
   const blurb = new Map((sheets["READ ME"] ?? []).filter((r) => r[0] && r[1]).map((r) => [String(r[0]).trim(), String(r[1]).trim()]));
-  const targets = new Map<string, { kcal: number; protein: number }>();
-  for (const r of table(sheets, "Daily Check", "Plan").rows) targets.set(`${r[0]}|${r[1]}`, { kcal: num(r[2]), protein: num(r[3]) });
+  const ticked = new Set(table(sheets, "Daily Check", "Plan").rows.map((r) => `${r[0]}|${r[1]}`));
   const prices = new Map<string, number>();
   const costing = table(sheets, "Costing & Pricing", "Plan");
   const priceCol = costing.header.indexOf("Recommended price/day");
   for (const r of costing.rows) if (["S", "M", "L"].includes(String(r[1]))) prices.set(`${r[0]}|${r[1]}`, num(r[priceCol]));
-  const planNames = [...new Set([...targets.keys()].map((k) => k.split("|")[0]))];
+  const planNames = [...new Set([...ticked].map((k) => k.split("|")[0]))];
   planNames.forEach((name, i) => {
     const title = name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
     out.push(`INSERT INTO plans (id, created_at, updated_at, organization_id, key, name, description, veg_only, sort_order)
@@ -111,20 +110,20 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
         sort_order = excluded.sort_order, updated_at = excluded.updated_at`);
   });
 
-  // Portion sizes and each plan's targets. Both only fill what is missing, so the owner's edits survive a reimport.
+  // Portion sizes and the sizes each plan ticks. Both only fill what is missing, so the owner's edits survive a reimport.
   const factor = (label: string) => num((sheets["Costing & Pricing"] ?? []).find((r) => String(r[0] ?? "").startsWith(label))?.[1]);
   const scaleOf = (s: (typeof SEED_SIZES)[number]) => factor(s.setting) || s.fallback;
   out.push(`INSERT INTO portion_sizes (id, created_at, updated_at, organization_id, key, name, scale, sort_order)
     SELECT v.* FROM (VALUES ${SEED_SIZES.map((s, i) => `(${id("psz")}, ${stamp}, ${org}, '${s.key}', '${s.name}', ${Math.round(scaleOf(s) * 100)}, ${i})`).join(", ")}) v
     WHERE NOT EXISTS (SELECT 1 FROM portion_sizes WHERE organization_id = ${org})`);
-  const planSizes = [...targets].map(([k, t]) => {
+  const planSizes = [...ticked].map((k) => {
     const [name, code] = k.split("|");
     const size = SEED_SIZES.find((s) => s.code === code);
     if (!size) throw new Error(`Daily Check has an unknown tier "${code}" for ${name}`);
-    return `(${id("pls")}, ${stamp}, ${org}, ${quote(planKey(name))}, '${size.key}', ${t.kcal}, ${t.protein})`;
+    return `(${id("pls")}, ${stamp}, ${org}, ${quote(planKey(name))}, '${size.key}')`;
   });
-  out.push(`INSERT INTO plan_sizes (id, created_at, updated_at, organization_id, plan_id, size_key, kcal, protein)
-    SELECT v.column1, v.column2, v.column3, v.column4, p.id, v.column6, v.column7, v.column8 FROM (VALUES ${planSizes.join(", ")}) v
+  out.push(`INSERT INTO plan_sizes (id, created_at, updated_at, organization_id, plan_id, size_key)
+    SELECT v.column1, v.column2, v.column3, v.column4, p.id, v.column6 FROM (VALUES ${planSizes.join(", ")}) v
     JOIN plans p ON p.organization_id = v.column4 AND p.key = v.column5
     JOIN portion_sizes z ON z.organization_id = v.column4 AND z.key = v.column6
     WHERE NOT EXISTS (SELECT 1 FROM plan_sizes x WHERE x.plan_id = p.id)`);

@@ -197,6 +197,13 @@
       "when": 1797328455039,
       "tag": "0027_lonely_morbius",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1797333735664,
+      "tag": "0028_left_shocker",
+      "breakpoints": true
     }
   ]
 }

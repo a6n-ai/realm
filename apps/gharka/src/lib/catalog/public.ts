@@ -164,9 +164,6 @@ export type PublicPlan = PlanBadgeData & {
   name: string;
   description: string | null;
   image: string | null;
-  /** Daily targets by portion size key. */
-  kcal: Record<string, number>;
-  protein: Record<string, number | null>;
   fromAed: number | null;
   sizes: PublicSize[];
 };
@@ -176,7 +173,7 @@ export async function publicPlans(db: CrmDb, org: string, now: () => number = Da
   const [offer, rows] = await Promise.all([publicOffer(db, org, now), createCatalogService(db, org).staffPlans()]);
   return rows
     .filter((p) => p.active)
-    .map(({ key, name, description, image, tagLabel, tagColor, sizes: targets }) => {
+    .map(({ key, name, description, image, tagLabel, tagColor, }) => {
       const sizes = offer.sizes
         .filter((s) => s.planKey === key)
         .map((s) => ({
@@ -190,8 +187,6 @@ export async function publicPlans(db: CrmDb, org: string, now: () => number = Da
           fromAed: Math.min(...Object.values(s.prices)),
           kcal: s.kcal[allMeals(s)] ?? [0, 0],
         }));
-      const kcal = Object.fromEntries(targets.map((t) => [t.key, t.kcal]));
-      const protein = Object.fromEntries(targets.map((t) => [t.key, t.protein]));
-      return { key, name, description, image, tagLabel, tagColor, kcal, protein, sizes, fromAed: sizes.length ? Math.min(...sizes.map((s) => s.fromAed)) : null };
+      return { key, name, description, image, tagLabel, tagColor, sizes, fromAed: sizes.length ? Math.min(...sizes.map((s) => s.fromAed)) : null };
     });
 }

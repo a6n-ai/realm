@@ -38,11 +38,11 @@ export type UpdateDishInput = z.infer<typeof updateDishSchema>;
 export const setActiveSchema = z.object({ kind: z.enum(["plan", "meal_size", "dish", "category", "ingredient"]), id, active: z.boolean() });
 export type SetActiveInput = z.infer<typeof setActiveSchema>;
 
-// The sizes a plan ticks, each with its daily targets.
+// The portion size keys a plan ticks.
 const planSizesSchema = z
-  .array(z.object({ key: sizeKeySchema, kcal: z.number().int().positive(), protein: z.number().int().min(0).nullable() }))
+  .array(sizeKeySchema)
   .min(1)
-  .refine((sizes) => new Set(sizes.map((s) => s.key)).size === sizes.length);
+  .refine((sizes) => new Set(sizes).size === sizes.length);
 export const deletePlanSchema = z.object({ id });
 export const updatePlanSchema = z.object({
   id,

@@ -95,11 +95,10 @@ test("quote recomputes days on the server", async () => {
     expect(await publicQuote(db(), TEST_ORG, { ...pick, ...bad }, clock), JSON.stringify(bad)).toBeNull();
 });
 
-test("a full day shows the plan's own calories and picture from the catalogue", async () => {
+test("a full day shows the plan's picture from the catalogue, and no calories while its recipes add up to none", async () => {
   await env.DB.prepare("update plans set image = 'https://example.com/b.jpg' where organization_id = ? and key = 'balanced'").bind(TEST_ORG).run();
-  await env.DB.prepare("update plan_sizes set kcal = 2222 where plan_id = 'pln_b' and size_key = 'medium'").run();
   const offer = await publicOffer(db(), TEST_ORG, clock);
-  expect(offer.sizes.find((s) => s.id === "msz_full")).toMatchObject({ kcal: { [ALL]: [2222, 2222] } });
+  expect(offer.sizes.find((s) => s.id === "msz_full")).toMatchObject({ kcal: { [ALL]: [0, 0] } });
   expect(offer.plans).toContainEqual({ key: "balanced", image: "https://example.com/b.jpg", tagLabel: null, tagColor: null });
 });
 
@@ -113,14 +112,14 @@ test("the offer and the public plans carry a plan's badge text and colour name, 
   expect((await publicOffer(db(), TEST_ORG, clock)).plans.find((p) => p.key === plan.key)).toMatchObject({ tagLabel: null, tagColor: null });
 });
 
-test("fewer meals cost less, and a part day adds up its own recipes, not the plan's target", async () => {
+test("fewer meals cost less, and every pick adds up its own recipes", async () => {
   expect((await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...dayPick(6), meals: ["lunch", "dinner"] }, clock))?.pricePerDayAed).toBe(45);
   expect(await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...dayPick(6), meals: ["lunch"] }, clock)).toBeNull();
   const [size] = (await publicOffer(db(), TEST_ORG, clock)).sizes;
   expect(size.prices["lunch,dinner"]).toBe(45);
-  // The fixture has no recipes, so a part day adds up to nothing while the full day keeps the plan's target.
+  // The fixture has no recipes, so no pick adds up to anything.
   expect(size.kcal["lunch,dinner"]).toEqual([0, 0]);
-  expect(size.kcal[ALL]).toEqual([2100, 2100]);
+  expect(size.kcal[ALL]).toEqual([0, 0]);
 });
 
 test("a part day's calories are those of the picked meals only", async () => {
@@ -170,7 +169,7 @@ test("a fourth size sells end to end", async () => {
   const catalog = createCatalogService(db(), org);
   expect(await createPortionSizeService(db(), org).create({ name: "XL", scale: 1.3, sortOrder: 3, active: true }, owner)).toEqual({ ok: true });
   const plan = (await catalog.staffPlans()).find((p) => p.key === "balanced")!;
-  const sizes = [...plan.sizes.map(({ key, kcal, protein }) => ({ key, kcal, protein })), { key: "xl", kcal: 2600, protein: null }];
+  const sizes = [...plan.sizes.map(({ key }) => key), "xl"];
   expect(await catalog.updatePlan({ id: plan.id, name: plan.name, sizes }, owner)).toEqual({ ok: true });
   const medium = (await catalog.mealSizes()).find((m) => m.planKey === "balanced" && m.tier === "medium")!;
   const items = medium.items.map(({ category, mealTimeId, gu }) => ({ category, mealTimeId, gu }));
@@ -179,6 +178,13 @@ test("a fourth size sells end to end", async () => {
   const offer = await publicOffer(db(), org, clock);
   const xl = offer.sizes.find((s) => s.planKey === "balanced" && s.tier === "xl")!;
   expect(xl).toMatchObject({ sizeName: "XL", scale: 130 });
+  // Its calories are what its recipes add up to, the same sum staff see on Meal sizes.
+  const row = (await catalog.mealSizes()).find((m) => m.id === xl.id)!;
+  expect(row.kcalMax).toBeGreaterThan(0);
+  expect(xl.kcal[ALL]).toEqual([row.kcalMin, row.kcalMax]);
+  const listed = (await publicPlans(db(), org, clock)).find((p) => p.key === "balanced")!;
+  expect(listed).not.toHaveProperty("protein");
+  expect(listed.sizes.find((z) => z.tier === "xl")!.kcal).toEqual([row.kcalMin, row.kcalMax]);
   const week = offer.periods.find((p) => p.label === "Weekly")!;
   const pick = { mealSizeId: xl.id, period: week.id, set: "mon,tue,wed,thu,fri,sat", count: 1, meals: xl.times.map((t) => t.key) };
   expect((await publicQuote(db(), org, pick, clock))?.pricePerDayAed).toBe(120);

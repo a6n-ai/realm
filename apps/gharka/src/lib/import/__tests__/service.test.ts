@@ -282,24 +282,20 @@ describe("replace", () => {
 describe("portion sizes", () => {
   const all = async (query: string) => (await env.DB.prepare(query).all()).results;
   const portions = () => all(`SELECT key, name, scale, sort_order FROM portion_sizes WHERE organization_id = '${TEST_ORG}' ORDER BY sort_order`);
-  const targets = () =>
-    all(`SELECT s.size_key, s.kcal, s.protein FROM plan_sizes s JOIN plans p ON p.id = s.plan_id
-         WHERE p.organization_id = '${TEST_ORG}' AND p.key = 'balanced' ORDER BY s.kcal`);
+  const ticked = () =>
+    all(`SELECT s.size_key FROM plan_sizes s JOIN plans p ON p.id = s.plan_id
+         WHERE p.organization_id = '${TEST_ORG}' AND p.key = 'balanced' ORDER BY s.size_key`);
   const tiers = async (plan: string) =>
     (await all(`SELECT m.tier FROM meal_sizes m JOIN plans p ON p.id = m.plan_id WHERE p.organization_id = '${TEST_ORG}' AND p.key = '${plan}' ORDER BY m.tier`)).map((r) => r.tier);
 
-  test("an import seeds three portion sizes and each plan's targets", async () => {
+  test("an import seeds three portion sizes and ticks them on each plan, without reading the typed targets", async () => {
     await load(GOOD);
     expect(await portions()).toEqual([
       { key: "small", name: "Small", scale: 85, sort_order: 0 },
       { key: "medium", name: "Medium", scale: 100, sort_order: 1 },
       { key: "large", name: "Large", scale: 115, sort_order: 2 },
     ]);
-    expect(await targets()).toEqual([
-      { size_key: "small", kcal: 1700, protein: 85 },
-      { size_key: "medium", kcal: 2000, protein: 100 },
-      { size_key: "large", kcal: 2300, protein: 115 },
-    ]);
+    expect(await ticked()).toEqual([{ size_key: "large" }, { size_key: "medium" }, { size_key: "small" }]);
   });
 
   test("a reimport keeps renamed sizes and builds meal sizes only for offered sizes", async () => {
@@ -308,7 +304,7 @@ describe("portion sizes", () => {
     await run("DELETE FROM plan_sizes WHERE size_key = 'large' AND plan_id = (SELECT id FROM plans WHERE organization_id = ? AND key = 'balanced')", TEST_ORG);
     expect(await load(GOOD, true)).toMatchObject({ ok: true });
     expect((await portions())[0]).toMatchObject({ key: "small", name: "Petite", scale: 80 });
-    expect((await targets()).map((r) => r.size_key)).toEqual(["small", "medium"]);
+    expect((await ticked()).map((r) => r.size_key)).toEqual(["medium", "small"]);
     expect(await tiers("balanced")).toEqual(["medium", "small"]);
     expect(await tiers("vegetarian")).toEqual(["large", "medium", "small"]);
   });

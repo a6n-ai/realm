@@ -3,7 +3,7 @@ import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Explore } from "../../components/catalog/explore";
 import { PlanBadge } from "../../components/catalog/plan-badge";
-import { PlanSizes, TEXT_LINK } from "../../components/catalog/parts";
+import { kcalText, PlanSizes, TEXT_LINK } from "../../components/catalog/parts";
 import { defaultSize } from "../../lib/portion-sizes/pick";
 import { PlanPicture } from "../../components/catalog/pictures";
 import { CARD, PAGE, SplitTitle } from "../../components/home/parts";
@@ -37,6 +37,12 @@ const fullDayFrom = ({ sizes }: PublicPlan) => {
   return Math.min(...sizes.filter((s) => s.meals.length === most).map((s) => s.priceAed));
 };
 
+/** What the recipes of the plan's default size add up to in a day with every meal; empty while it has none. */
+const kcalOf = ({ sizes }: PublicPlan) => {
+  const size = defaultSize(sizes);
+  return size ? kcalText(size.kcal) : null;
+};
+
 function Plans() {
   const { plans } = Route.useLoaderData();
   return (
@@ -56,7 +62,7 @@ function Plans() {
                   <span className="type-title font-semibold">{p.name}</span>
                   <PlanBadge plan={p} />
                   <span className="type-caption text-muted-foreground tabular-nums">
-                    {(p.kcal[defaultSize(p.sizes)?.tier ?? ""] ?? Object.values(p.kcal)[0])?.toLocaleString("en-GB")} kcal
+                    {kcalOf(p) && <span className="block">{kcalOf(p)} kcal</span>}
                     {/* The same basis as the home page: the smallest size with every meal. */}
                     {p.sizes.length > 0 && <span className="block">all meals from AED {fullDayFrom(p)}</span>}
                   </span>

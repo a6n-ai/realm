@@ -13,8 +13,14 @@ describe("kitchenSql", () => {
   it("stores fixed-unit integers: x10 macros and grams, fils, yield x1000", () => {
     expect(all).toContain("'idli', 'Idli', 'carb', 1, 1400, 45, 280, 6, 10,\n        600, 1000");
     expect(all).toContain("550, 650, 755");
-    for (const target of ["'small', 1700, 85", "'medium', 2000, 100", "'large', 2300, 115"]) expect(all).toContain(target);
     expect(all).toContain("7700"); // AED 77 a day
+  });
+
+  it("ticks a plan's sizes from Daily Check without reading its typed targets", () => {
+    const sizes = statements.find((q) => q.startsWith("INSERT INTO plan_sizes"))!;
+    expect(sizes).toContain("plan_id, size_key)");
+    for (const size of ["small", "medium", "large"]) expect(sizes).toContain(`'balanced', '${size}')`);
+    expect(sizes).not.toMatch(/1700|2300/);
   });
 
   it("scales a size and its meal size items by the workbook's factor", () => {

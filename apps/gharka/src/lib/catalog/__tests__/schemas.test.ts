@@ -11,14 +11,13 @@ describe("recipe schema", () => {
 });
 
 describe("plan, category and flag schemas", () => {
-  const size = { key: "small", kcal: 1, protein: 0 };
-  const plan = { id: "p", name: "Balanced", description: "", sizes: [size, { key: "xl_2", kcal: 2, protein: null }] };
+  const plan = { id: "p", name: "Balanced", description: "", sizes: ["small", "xl_2"] };
   const ok = (patch: object) => updatePlanSchema.safeParse({ ...plan, ...patch }).success;
 
-  it("takes a name of 1 to 64, a description to 500, positive whole kcal and protein from 0", () => {
+  it("takes a name of 1 to 64, a description to 500 and at least one distinct size key", () => {
     expect(ok({})).toBe(true);
     expect(ok({ name: "x".repeat(64), description: "x".repeat(500) })).toBe(true);
-    expect([{ name: " " }, { name: "x".repeat(65) }, { description: "x".repeat(501) }, { sizes: [{ ...size, kcal: 0 }] }, { sizes: [{ ...size, kcal: 1.5 }] }, { sizes: [{ ...size, protein: -1 }] }, { sizes: [] }, { sizes: [size, size] }, { sizes: [{ ...size, key: "No" }] }].some(ok)).toBe(false);
+    expect([{ name: " " }, { name: "x".repeat(65) }, { description: "x".repeat(501) }, { sizes: [] }, { sizes: ["small", "small"] }, { sizes: ["No"] }].some(ok)).toBe(false);
   });
 
   it("takes a badge text of up to 24, trimmed, and a colour from the fixed list only", () => {

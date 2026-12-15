@@ -7,7 +7,7 @@ import { createOrderService } from "../orders/service";
 import { startWindow, toIso } from "../plan-builder";
 import { orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
-import { allMeals, type Offer } from "./choices";
+import type { Offer } from "./choices";
 import type { PeriodPricesInput, QuoteInput } from "./schemas";
 
 export type Quote = { pricePerDayAed: number; discountAed: number; discountLabel: string | null; discountPct: number; totalAed: number; vatBps: number };
@@ -22,9 +22,8 @@ export async function publicOffer(db: CrmDb, org: string, now: () => number = Da
     createOrderPeriodsService(db, org).list(),
     createSettingsService(db, org, now).rules(),
   ]);
-  // All meals shows the plan's own target kcal (Plans in the catalogue); fewer shows what their recipes add up to.
+  // Calories are what the picked meals' recipes add up to; a size with no recipes adds up to 0 and shows nothing.
   const items = new Map(catalogue.map((m) => [m.id, m.items]));
-  const target = new Map(planRows.map((p) => [p.key, Object.fromEntries(p.sizes.map((s) => [s.key, s.kcal]))]));
   const sizes = sellable.map((s) => {
     const own = items.get(s.id) ?? [];
     const kcal = Object.fromEntries(
@@ -32,8 +31,7 @@ export async function publicOffer(db: CrmDb, org: string, now: () => number = Da
         const picked = key.split(",");
         const chosen = own.filter((i) => picked.includes(i.time));
         const sum = (end: 0 | 1) => chosen.reduce((t, i) => t + i.kcal[end], 0);
-        const full = key === allMeals(s) ? target.get(s.planKey)?.[s.tier] : undefined;
-        return [key, (full ? [full, full] : [sum(0), sum(1)]) as [number, number]];
+        return [key, [sum(0), sum(1)] as [number, number]];
       }),
     );
     return { ...s, kcal };

@@ -55,7 +55,7 @@ function PlansPage() {
   return (
     <div className="grid gap-2 pb-8">
       <p className="px-4 text-sm text-muted-foreground">
-        Each plan's categories, portion sizes and daily targets. Prices are set on{" "}
+        Each plan's categories and portion sizes. Calories come from the recipes. Prices are set on{" "}
         <ConsoleLink to="/app/staff/kitchen/catalog/meal-sizes" className={LINK}>
           Meal sizes
         </ConsoleLink>
@@ -118,28 +118,18 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
   const [tagLabel, setTagLabel] = useState(plan?.tagLabel ?? "");
   const [tagColor, setTagColor] = useState<BadgeColor>(BADGE_COLORS.find((c) => c === plan?.tagColor) ?? "green");
   const options = sizes.filter((s) => s.active || plan?.sizes.some((t) => t.key === s.key));
-  const [targets, setTargets] = useState(() =>
-    Object.fromEntries(
-      options.map((s) => {
-        const saved = plan?.sizes.find((t) => t.key === s.key);
-        // A new plan starts with every size ticked.
-        return [s.key, { on: plan ? Boolean(saved) : true, kcal: String(saved?.kcal ?? ""), protein: String(saved?.protein ?? "") }];
-      }),
-    ),
-  );
-  const set = (key: string, patch: Partial<(typeof targets)[string]>) => setTargets({ ...targets, [key]: { ...targets[key], ...patch } });
+  // A new plan starts with every size ticked.
+  const [on, setOn] = useState(() => Object.fromEntries(options.map((s) => [s.key, plan ? plan.sizes.some((t) => t.key === s.key) : true])));
   const [vegOnly, setVegOnly] = useState(false);
   const [copyFrom, setCopyFrom] = useState(plans.find((p) => p.active)?.id ?? "none");
   // Null until touched: a new plan then follows the plan it copies.
   const [picked, setPicked] = useState<string[] | null>(null);
   const ticked = picked ?? (plan ?? plans.find((p) => p.id === copyFrom))?.categories ?? categories.map((c) => c.key);
   const categoryChoices = categories.filter((c) => c.active || plan?.categories.includes(c.key));
-  // An empty protein box is "not set", never 0.
-  const grams = (v: string) => (v === "" ? null : Number(v));
   return (
     <FormDialog
       title={plan ? `Edit ${plan.name}` : "New plan"}
-      description={plan ? "Name, picture and calories show on the public plan builder. Plan text on the home page is fixed." : "It goes on sale once it has a meal size. The home and menu pages keep their four written plans."}
+      description={plan ? "Name, picture and badge show on the public plan builder. Plan text on the home page is fixed." : "It goes on sale once it has a meal size. The home and menu pages keep their four written plans."}
       run={() => {
         const fields = {
           name,
@@ -147,7 +137,7 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
           image: image.trim(),
           tagLabel: tagLabel.trim(),
           tagColor,
-          sizes: options.filter((s) => targets[s.key].on).map((s) => ({ key: s.key, kcal: Number(targets[s.key].kcal), protein: grams(targets[s.key].protein) })),
+          sizes: options.filter((s) => on[s.key]).map((s) => s.key),
           categoryKeys: categories.length ? ticked : undefined,
         };
         if (fields.categoryKeys && !fields.categoryKeys.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one category." });
@@ -191,23 +181,11 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
       <fieldset className="grid gap-3">
         <legend className="mb-2 text-sm font-medium">Portion sizes</legend>
         {options.map((s) => (
-          <div key={s.key} className="grid gap-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={targets[s.key].on} onCheckedChange={(v) => set(s.key, { on: v === true })} />
-              {s.name}
-              {s.active ? null : <span className="text-muted-foreground">(switched off)</span>}
-            </label>
-            {targets[s.key].on ? (
-              <div className="grid grid-cols-2 gap-4">
-                <Field id={`pln-kcal-${s.key}`} label={`${s.name} kcal`}>
-                  <Input id={`pln-kcal-${s.key}`} type="number" inputMode="numeric" min={1} step={1} required value={targets[s.key].kcal} onChange={(e) => set(s.key, { kcal: e.target.value })} />
-                </Field>
-                <Field id={`pln-protein-${s.key}`} label={`${s.name} protein, g`}>
-                  <Input id={`pln-protein-${s.key}`} type="number" inputMode="numeric" min={0} step={1} value={targets[s.key].protein} onChange={(e) => set(s.key, { protein: e.target.value })} />
-                </Field>
-              </div>
-            ) : null}
-          </div>
+          <label key={s.key} className="flex items-center gap-2 text-sm">
+            <Checkbox checked={on[s.key]} onCheckedChange={(v) => setOn({ ...on, [s.key]: v === true })} />
+            {s.name}
+            {s.active ? null : <span className="text-muted-foreground">(switched off)</span>}
+          </label>
         ))}
       </fieldset>
       {plan ? null : (

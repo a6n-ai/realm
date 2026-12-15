@@ -16,12 +16,12 @@ import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
-import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon, TicketPercentIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon, TicketPercentIcon, Trash2Icon } from "lucide-react";
 import { ActionButton, RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { createMealSizeFn, mealSizesFn, setActiveFn, updateMealSizeFn } from "../../../../../lib/catalog/catalog.fns";
 import type { MealSizeOptions, MealSizeRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
-import { calorieRange, kcalOutsideTarget, kcalRangeText } from "../../../../../lib/kitchen/nutrition";
+import { calorieRange, kcalRangeText } from "../../../../../lib/kitchen/nutrition";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-sizes")({
   validateSearch: (s: Record<string, unknown>) => listSearch(s, "plan", "portion", "status"),
@@ -118,21 +118,9 @@ function MealSizesPage() {
   );
 }
 
-/** The calories a day of one size gives, against the plan's target for that portion. */
+/** The calories a day of one size gives, worked out from its recipes. */
 function DayCalories({ size }: { size: MealSizeRow }) {
-  const range: [number, number] = [size.kcalMin, size.kcalMax];
-  const off = kcalOutsideTarget(range, size.targetKcal);
-  const note = size.targetKcal ? `Outside the plan target of ${size.targetKcal.toLocaleString("en-GB")} kcal by more than 10%` : "";
-  return (
-    <span className="grid whitespace-normal">
-      <span className={off ? "flex items-center justify-end gap-1 text-warning" : undefined} title={off ? note : undefined}>
-        {off ? <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" /> : null}
-        {size.kcalMax ? kcalRangeText(range) : "No recipes yet"}
-        {off ? <span className="sr-only">{`. ${note}`}</span> : null}
-      </span>
-      {size.targetKcal ? <span className="text-xs font-normal text-muted-foreground">{`Target ${size.targetKcal.toLocaleString("en-GB")}`}</span> : null}
-    </span>
-  );
+  return <span className="whitespace-normal">{size.kcalMax ? kcalRangeText([size.kcalMin, size.kcalMax]) : "No recipes yet"}</span>;
 }
 
 /** A -/+ control whose value can still be typed. */
@@ -202,12 +190,10 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   const stuck = shown.some((i) => !i.mealTimeId) || new Set(shown.map((i) => i.category)).size !== shown.length;
   const open = opened || stuck;
   const count = new Set(shown.map((i) => i.category)).size;
-  const target = plan?.sizes.find((s) => s.key === tier)?.kcal ?? null;
   const kcalPerServing = (category: string) => options.categories.find((c) => c.key === category)?.kcal[plan?.key ?? ""];
   const servingsOfItem = (i: (typeof items)[number]) => Number(guOf(i)) * perGu(i.category);
   const dayKcal = calorieRange(shown.map((i) => ({ servings: servingsOfItem(i), kcal: kcalPerServing(i.category) ?? [] })));
   const noRecipe = shown.filter((i) => !kcalPerServing(i.category)).map((i) => labelOf(i.category));
-  const dayOff = kcalOutsideTarget(dayKcal, target);
   const servings = round2(shown.reduce((sum, i) => sum + Number(guOf(i)) * perGu(i.category), 0));
   const save = async () => {
     const refused = { ok: false as const, code: "invalid", message: "Pick a plan and portion, and give every item its own category from that plan and a meal time." };
@@ -308,10 +294,9 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
         );
       })}
       {tier && shown.length ? (
-        <p className={`text-sm ${dayOff ? "text-warning" : "text-muted-foreground"}`} aria-live="polite">
-          {`Calories a day: ${dayKcal[1] ? kcalRangeText(dayKcal) : "no recipe yet"}${target ? ` · plan target ${target.toLocaleString("en-GB")}` : ""}`}
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {`Calories a day: ${dayKcal[1] ? kcalRangeText(dayKcal) : "no recipe yet"}`}
           {dayKcal[1] && noRecipe.length ? ` (no recipe yet for ${noRecipe.join(", ")})` : ""}
-          {dayOff ? " (more than 10% off the target)" : ""}
         </p>
       ) : null}
       {size ? (

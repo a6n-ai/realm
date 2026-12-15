@@ -42,7 +42,7 @@ export type PlanRow = {
   description: string | null;
   vegOnly: boolean;
   /** Ticked on the plan and switched on. priceAed is what the full-day meal size costs, null when none is sold. */
-  sizes: { key: string; name: string; kcal: number; protein: number | null; priceAed: number | null }[];
+  sizes: { key: string; name: string; priceAed: number | null }[];
 };
 export type IngredientRow = {
   id: string;
@@ -156,7 +156,7 @@ export function createKitchenService(db: CrmDb, org: string) {
       const [rows, sellable, ticked] = await Promise.all([
         db.all<Record<string, number | string | null>>(sql`SELECT * FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`),
         createOrderService(db, org).mealSizes(),
-        db.all<{ plan_id: string; key: string; name: string; kcal: number; protein: number | null }>(sql`SELECT s.plan_id, z.key, z.name, s.kcal, s.protein FROM plan_sizes s
+        db.all<{ plan_id: string; key: string; name: string }>(sql`SELECT s.plan_id, z.key, z.name FROM plan_sizes s
           JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
           WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`),
       ]);
@@ -167,11 +167,9 @@ export function createKitchenService(db: CrmDb, org: string) {
         vegOnly: Boolean(r.veg_only),
         sizes: ticked
           .filter((t) => t.plan_id === r.id)
-          .map(({ key, name, kcal, protein }) => ({
+          .map(({ key, name }) => ({
             key,
             name,
-            kcal,
-            protein,
             priceAed: sellable.find((s) => s.planKey === r.key && s.tier === key && s.meals === "full")?.priceAed ?? null,
           })),
       }));

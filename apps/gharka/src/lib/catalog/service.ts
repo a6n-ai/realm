@@ -43,8 +43,6 @@ export type MealSizeRow = {
   kcalMax: number;
   /** Servings in one day: every item's GU times its category's servings per GU. */
   servings: number;
-  /** The plan's daily calories for this portion size (plan_sizes.kcal); null when the plan does not tick the size. */
-  targetKcal: number | null;
   /** `time` is the meal time key and `mealTimeId` its id ("" when none is set); `kcal` is this item's [min, max] and `servings` what it serves. */
   items: { id: string; category: string; label: string; gu: number; servings: number; time: string; mealTimeId: string; kcal: [number, number] }[];
 };
@@ -53,7 +51,7 @@ export type MealSizeOptions = {
   categories: { key: string; label: string; servingsPerGu: number; planKeys: string[]; kcal: Record<string, [number, number]> }[];
   mealTimes: { id: string; key: string; label: string }[];
   /** `sizes` are the ones the plan ticks that are switched on. */
-  plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string; scale: number; kcal: number }[] }[];
+  plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string; scale: number }[] }[];
 };
 export type CatalogDishRow = {
   id: string;
@@ -79,7 +77,7 @@ export type StaffPlanRow = {
   tagLabel: string | null;
   tagColor: string | null;
   /** The sizes the plan ticks, in list order. A switched-off one stays here so staff can untick it. */
-  sizes: { key: string; name: string; active: boolean; kcal: number; protein: number | null }[];
+  sizes: { key: string; name: string; active: boolean }[];
   active: boolean;
 };
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
@@ -193,8 +191,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
   const planSizeRows = (planId: string, sizes: UpdatePlanInput["sizes"], actor: Actor, at: number, guard = sql`1`) =>
     sizes.map(
-      (s) => sql`INSERT INTO plan_sizes (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, size_key, kcal, protein)
-        SELECT ${newId("pls")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${planId}, ${s.key}, ${s.kcal}, ${s.protein} WHERE ${guard}`,
+      (s) => sql`INSERT INTO plan_sizes (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, size_key)
+        SELECT ${newId("pls")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${planId}, ${s} WHERE ${guard}`,
     );
 
   return {
@@ -204,8 +202,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         db.all<{ id: string; key: string; name: string; description: string | null; image: string | null; tagLabel: string | null; tagColor: string | null; active: number }>(
           sql`SELECT id, key, name, description, image, tag_label AS tagLabel, tag_color AS tagColor, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
         ),
-        db.all<{ plan_id: string; key: string; name: string; active: number; kcal: number; protein: number | null }>(
-          sql`SELECT s.plan_id, s.size_key AS key, z.name, z.active, s.kcal, s.protein FROM plan_sizes s
+        db.all<{ plan_id: string; key: string; name: string; active: number }>(
+          sql`SELECT s.plan_id, s.size_key AS key, z.name, z.active FROM plan_sizes s
             JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key
             WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`,
         ),
@@ -232,7 +230,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       ]);
       if (!plan) return notFound;
       const before = new Set(ticked.map((s) => s.key));
-      const after = new Set(input.sizes.map((s) => s.key));
+      const after = new Set(input.sizes);
       if (!(await onOffer([...after].filter((k) => !before.has(k))))) return invalid;
       const removed = [...before].filter((k) => !after.has(k));
       const had = new Set(linked.map((c) => c.key));
@@ -287,7 +285,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const rows = await db.all<{ id: string; key: string; name: string; sort_order: number }>(sql`SELECT id, key, name, sort_order FROM plans WHERE organization_id = ${org}`);
       if (rows.some((p) => p.name.toLowerCase() === input.name.toLowerCase())) return { ok: false, code: "name_taken" };
       const source = input.copyFromPlanId ? rows.find((p) => p.id === input.copyFromPlanId) : null;
-      if (source === undefined || !(await onOffer(input.sizes.map((s) => s.key)))) return invalid;
+      if (source === undefined || !(await onOffer(input.sizes))) return invalid;
       if (input.categoryKeys) {
         const known = await categoryKeys();
         if (input.categoryKeys.some((k) => !known.has(k))) return invalid;
@@ -416,7 +414,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     },
 
     async mealSizes(): Promise<MealSizeRow[]> {
-      const [sizes, items, kcal, fixed, targets] = await Promise.all([
+      const [sizes, items, kcal, fixed] = await Promise.all([
         db.all<{ id: string; key: string; description: string | null; plan_id: string; plan_key: string; plan_name: string; tier: string; size_name: string; meals: string; name: string; base_price: number; active: number }>(
           sql`SELECT m.id, m.key, m.description, m.plan_id, p.key AS plan_key, p.name AS plan_name, m.tier, coalesce(z.name, '') AS size_name, m.composition_key AS meals, m.name, m.base_price, m.active
             FROM meal_sizes m JOIN plans p ON p.id = m.plan_id
@@ -433,13 +431,11 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         ),
         dishKcal(),
         mealTimes.fixedFils(),
-        db.all<{ plan_id: string; size_key: string; kcal: number }>(sql`SELECT plan_id, size_key, kcal FROM plan_sizes WHERE organization_id = ${org}`),
       ]);
       return sizes.map((s) => {
         const own = items.filter((i) => i.meal_size_id === s.id);
         const portions = own.map((i) => ({ servings: servingsOf(i.tu_amount, i.tu_unit_size), kcal: kcal.get(`${s.plan_id}|${i.category}`) ?? [] }));
         const [kcalMin, kcalMax] = calorieRange(portions);
-        const target = targets.find((t) => t.plan_id === s.plan_id && t.size_key === s.tier);
         return {
           id: s.id,
           key: s.key,
@@ -458,7 +454,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
           kcalMin,
           kcalMax,
           servings: Math.round(portions.reduce((t, p) => t + p.servings, 0) * 100) / 100,
-          targetKcal: target?.kcal ?? null,
           items: own.map((i, n) => ({ id: i.id, category: i.category, label: i.label ?? i.name, gu: i.tu_amount / 100, servings: Math.round(portions[n].servings * 100) / 100, time: i.time, mealTimeId: i.time_id, kcal: calorieRange([portions[n]]) })),
         };
       });
@@ -475,8 +470,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         ),
         mealTimes.list(),
         db.all<{ id: string; key: string; name: string; active: number }>(sql`SELECT id, key, name, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`),
-        db.all<{ plan_id: string; key: string; name: string; scale: number; kcal: number }>(
-          sql`SELECT s.plan_id, z.key, z.name, z.scale, s.kcal FROM plan_sizes s JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
+        db.all<{ plan_id: string; key: string; name: string; scale: number }>(
+          sql`SELECT s.plan_id, z.key, z.name, z.scale FROM plan_sizes s JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
             WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`,
         ),
         dishKcal(),
@@ -496,7 +491,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       return {
         categories: [...categories.values()],
         mealTimes: times.map(({ id, key, label }) => ({ id, key, label })),
-        plans: planRows.map((r) => ({ ...r, active: Boolean(r.active), sizes: offered.filter((s) => s.plan_id === r.id).map(({ key, name, scale, kcal }) => ({ key, name, scale: scale / 100, kcal })) })),
+        plans: planRows.map((r) => ({ ...r, active: Boolean(r.active), sizes: offered.filter((s) => s.plan_id === r.id).map(({ key, name, scale }) => ({ key, name, scale: scale / 100 })) })),
       };
     },
 

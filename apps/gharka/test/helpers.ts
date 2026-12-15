@@ -146,9 +146,9 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
     dayPeriodStmt(),
     env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name)
       values ('pln_b', ?, ?, ?, 'balanced', 'Balanced')`).bind(at, at, TEST_ORG),
-    ...([["small", "Small", 85, 1785], ["medium", "Medium", 100, 2100], ["large", "Large", 115, 2415]] as const).flatMap(([key, name, scale, kcal], i) => [
+    ...([["small", "Small", 85], ["medium", "Medium", 100], ["large", "Large", 115]] as const).flatMap(([key, name, scale], i) => [
       env.DB.prepare("insert into portion_sizes (id, created_at, updated_at, organization_id, key, name, scale, sort_order) values (?, 0, 0, ?, ?, ?, ?, ?) on conflict do nothing").bind(`psz_${key}`, TEST_ORG, key, name, scale, i),
-      env.DB.prepare("insert into plan_sizes (id, created_at, updated_at, organization_id, plan_id, size_key, kcal) values (?, 0, 0, ?, 'pln_b', ?, ?) on conflict do nothing").bind(`pls_${key}`, TEST_ORG, key, kcal),
+      env.DB.prepare("insert into plan_sizes (id, created_at, updated_at, organization_id, plan_id, size_key) values (?, 0, 0, ?, 'pln_b', ?) on conflict do nothing").bind(`pls_${key}`, TEST_ORG, key),
     ]),
     size("msz_full", "full", "Balanced Medium, Full day", 9000, 1),
     size("msz_off", "bld", "Balanced Medium, Breakfast, lunch and dinner", 7200, 0),
