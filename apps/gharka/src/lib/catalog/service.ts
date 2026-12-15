@@ -15,6 +15,7 @@ import type {
   CreateMealSizeInput,
   DishPlansInput,
   RecipeInput,
+  RecipeSourceInput,
   SetActiveInput,
   UpdateCategoryInput,
   UpdateDishInput,
@@ -90,6 +91,8 @@ export type StaffPlanRow = {
   dishes: number;
   active: boolean;
 };
+export type RecipeSourceLine = { ingredientId: string; name: string; role: string; gramsM: number; retired: boolean };
+export type RecipeDish = { id: string; code: string; name: string; planKeys: string[] };
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
 type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | "size_in_use" | "size_not_offered" | "category_in_use" | "plan_in_use" | VegReason; message?: string };
 export type CatalogResult = { ok: true } | Refusal;
@@ -669,6 +672,36 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         audit(actor, "dish.update", input.dishId, { planKeys: chosen.map((p) => p.key) }),
       ]);
       return { ok: true };
+    },
+
+    /** One plan's lines of a dish, to pre-fill another recipe. `gramsM` is real grams at Medium; empty for another kitchen's dish. */
+    async recipeSource(input: RecipeSourceInput): Promise<RecipeSourceLine[]> {
+      const rows = await db.all<{ ingredient_id: string; name: string; role: string; grams_m: number; active: number }>(
+        sql`SELECT r.ingredient_id, i.name, r.role, r.grams_m, i.active FROM recipe_lines r
+          JOIN dishes d ON d.id = r.dish_id AND d.organization_id = ${org}
+          JOIN ingredients i ON i.id = r.ingredient_id AND i.organization_id = ${org}
+          WHERE r.organization_id = ${org} AND r.dish_id = ${input.dishId} AND r.plan_key = ${input.planKey}
+          ORDER BY r.sort_order`,
+      );
+      return rows.map((r) => ({ ingredientId: r.ingredient_id, name: r.name, role: r.role, gramsM: r.grams_m / 10, retired: !r.active }));
+    },
+
+    /** Every dish with a recipe, with the plans that have one, in plan order. */
+    async recipeDishes(): Promise<RecipeDish[]> {
+      const rows = await db.all<{ id: string; code: string; name: string; plan_key: string }>(
+        sql`SELECT d.id, d.code, d.name, r.plan_key FROM recipe_lines r
+          JOIN dishes d ON d.id = r.dish_id AND d.organization_id = ${org}
+          LEFT JOIN plans p ON p.key = r.plan_key AND p.organization_id = ${org}
+          WHERE r.organization_id = ${org}
+          GROUP BY d.id, r.plan_key ORDER BY d.name, d.code, p.sort_order`,
+      );
+      const made = new Map<string, RecipeDish>();
+      for (const r of rows) {
+        const d = made.get(r.id) ?? { id: r.id, code: r.code, name: r.name, planKeys: [] };
+        d.planKeys.push(r.plan_key);
+        made.set(r.id, d);
+      }
+      return [...made.values()];
     },
 
     /** Replaces a dish's lines for one plan. No lines takes the dish off that plan. */

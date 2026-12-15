@@ -80,6 +80,9 @@ export const recipeSchema = z.object({
 });
 export type RecipeInput = z.infer<typeof recipeSchema>;
 
+export const recipeSourceSchema = z.object({ dishId: id, planKey });
+export type RecipeSourceInput = z.infer<typeof recipeSourceSchema>;
+
 // The last part of a public address: a dish's slug or a plan's key.
 export const publicSlugSchema = z.object({ slug: z.string().min(1).max(160) });
 // The address bar is read as JSON, so `?q=5` and `?veg=1` arrive as numbers.

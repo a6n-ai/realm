@@ -13,6 +13,7 @@ import { ChefHatIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Choice, Field } from "../../../../components/customers/forms";
 import { DishDialog } from "../../../../components/kitchen/dish-dialog";
+import { RecipeCopy } from "../../../../components/kitchen/recipe-copy";
 import { type CompareRow, ComparePanel, NutritionCards, RecipeTable } from "../../../../components/kitchen/dish-panels";
 import { VegMark } from "../../../../components/kitchen/format";
 import { LINK, TAB_LINK } from "../../../../components/link-class";
@@ -264,7 +265,7 @@ function DishPage() {
 
         {editing === "dish" ? <DishDialog dish={dish} categories={data.categories} onClose={() => setEditing(null)} /> : null}
         {editing === "plans" ? <PlansDialog dish={dish} plans={data.plans} onClose={() => setEditing(null)} /> : null}
-        {recipe ? <RecipeDialog key={`${recipe.plan.key}-${recipe.add}`} dish={dish} plan={recipe.plan} adding={recipe.add} ingredients={data.ingredients} onClose={() => setRecipe(null)} /> : null}
+        {recipe ? <RecipeDialog key={`${recipe.plan.key}-${recipe.add}`} dish={dish} plan={recipe.plan} plans={data.plans} adding={recipe.add} ingredients={data.ingredients} onClose={() => setRecipe(null)} /> : null}
       </div>
     </>
   );
@@ -294,7 +295,7 @@ function PlansDialog({ dish, plans, onClose }: { dish: DishDetail; plans: PlanRo
   );
 }
 
-function RecipeDialog({ dish, plan, adding, ingredients, onClose }: { dish: DishDetail; plan: PlanRow; adding: boolean; ingredients: IngredientRow[]; onClose: () => void }) {
+function RecipeDialog({ dish, plan, plans, adding, ingredients, onClose }: { dish: DishDetail; plan: PlanRow; plans: PlanRow[]; adding: boolean; ingredients: IngredientRow[]; onClose: () => void }) {
   const [lines, setLines] = useState(() => {
     const own = dish.lines.filter((l) => l.planKey === plan.key).map((l, key) => ({ key, ingredientId: l.ingredientId, role: l.role, grams: String(l.base) }));
     return adding ? [...own, { key: own.length, ingredientId: "", role: "", grams: "" }] : own;
@@ -318,6 +319,7 @@ function RecipeDialog({ dish, plan, adding, ingredients, onClose }: { dish: Dish
       success="Recipe saved"
       onClose={onClose}
     >
+      <RecipeCopy dish={dish} plan={plan} plans={plans} filled={lines.some((l) => l.ingredientId || l.grams)} onCopy={(copied) => setLines(copied.map((l, key) => ({ key, ...l })))} />
       {lines.map((l) => (
         <div key={l.key} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_7rem_6rem_auto]">
           <div className="col-span-3 sm:col-span-1">

@@ -383,6 +383,33 @@ test("a vegetarian dish refuses meat in its recipe and keeps its lines", async (
   expect(await recipe("D01-BF-V1", "balanced")).toEqual([{ grams_s: 550, grams_m: 650, grams_l: 755, role: "C" }]);
 });
 
+test("a recipe source returns one plan's lines with the ingredient name and Medium grams", async () => {
+  const res = await svc().recipeSource({ dishId: await idliDish(), planKey: "balanced" });
+  expect(res).toEqual([{ ingredientId: await idli(), name: expect.any(String), role: "C", gramsM: 65, retired: false }]);
+});
+
+test("a recipe source of another kitchen, an unknown dish or a plan with no recipe is empty", async () => {
+  const dishId = await idliDish();
+  expect(await svc("org_other").recipeSource({ dishId, planKey: "balanced" })).toEqual([]);
+  expect(await svc().recipeSource({ dishId: "dsh_nope", planKey: "balanced" })).toEqual([]);
+  await svc().saveRecipe({ dishId, planKey: "vegetarian", lines: [] }, owner);
+  expect(await svc().recipeSource({ dishId, planKey: "vegetarian" })).toEqual([]);
+});
+
+test("a recipe source flags a retired ingredient", async () => {
+  await svc().setActive({ kind: "ingredient", id: await idli(), active: false }, owner);
+  expect(await svc().recipeSource({ dishId: await idliDish(), planKey: "balanced" })).toMatchObject([{ retired: true }]);
+});
+
+test("recipe dishes list the dishes with a recipe and the plans that have one, for this kitchen only", async () => {
+  await svc().saveRecipe({ dishId: await idliDish(), planKey: "vegetarian", lines: [] }, owner);
+  const dishes = await svc().recipeDishes();
+  expect(dishes.length).toBeGreaterThan(1);
+  expect(dishes.find((d) => d.code === "D01-BF-V1")).toMatchObject({ name: expect.any(String), planKeys: ["balanced"] });
+  expect(dishes.every((d) => d.planKeys.length > 0)).toBe(true);
+  expect(await svc("org_other").recipeDishes()).toEqual([]);
+});
+
 test("a recipe save refuses an unknown plan or another kitchen's ingredient", async () => {
   const other = await insertOrg();
   await env.DB.prepare(`insert into ingredients (id, created_at, updated_at, organization_id, key, name, "group", veg, kcal, protein, carbs, fat, fibre, buy_per_kg, yield)

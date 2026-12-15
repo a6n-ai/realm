@@ -13,6 +13,7 @@ import {
   createMealSizeSchema,
   dishPlansSchema,
   recipeSchema,
+  recipeSourceSchema,
   setActiveSchema,
   updateCategorySchema,
   updateDishSchema,
@@ -99,3 +100,9 @@ export const setDishPlansFn = createServerFn({ method: "POST" })
 export const saveRecipeFn = createServerFn({ method: "POST" })
   .validator(validate(recipeSchema))
   .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).saveRecipe(data, actor)));
+
+export const recipeDishesFn = createServerFn({ method: "GET" }).handler(() => read("kitchen:read", (actor) => svc(actor.organizationId).recipeDishes()));
+
+export const recipeSourceFn = createServerFn({ method: "GET" })
+  .validator(validate(recipeSourceSchema))
+  .handler(({ data }) => read("kitchen:read", (actor) => svc(actor.organizationId).recipeSource(data)));
