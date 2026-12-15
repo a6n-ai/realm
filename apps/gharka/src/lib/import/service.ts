@@ -66,6 +66,8 @@ function removeStmts(org: string): SQL[] {
     // What an order gave or took goes with it; staff gives and takes stay.
     sql`DELETE FROM coin_entries WHERE organization_id = ${org} AND order_id IS NOT NULL`,
     sql`UPDATE referrals SET order_id = NULL WHERE organization_id = ${org}`,
+    // Coupons stay; the uses they counted go with the orders.
+    all("coupon_uses"),
     ...["payments", "deliveries", "order_activity", "orders", "menu_weeks"].map(all),
     // The sizes and order periods a targeted rule points at get new ids.
     sql`DELETE FROM discounts WHERE organization_id = ${org} AND (kind = 'meal_size' OR (kind = 'delivery' AND target_id IS NOT NULL))`,

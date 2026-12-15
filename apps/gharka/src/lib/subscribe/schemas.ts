@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { typedCode } from "../coupons/schemas";
 import { addressSchema } from "../customers/schemas";
 import { SET_PATTERN } from "../order-periods/period";
 import { isoDate } from "../settings/schemas";
@@ -20,6 +21,10 @@ export const quoteSchema = z.object({
   meals,
 });
 export type QuoteInput = z.infer<typeof quoteSchema>;
+
+// The pick as the public quote takes it, plus the code the customer typed.
+export const couponQuoteSchema = quoteSchema.extend({ code: typedCode });
+export type CouponQuoteInput = z.infer<typeof couponQuoteSchema>;
 
 export const periodPricesSchema = z.object({
   plan: z.string().min(1).max(64),
@@ -54,6 +59,7 @@ export const placeOrderSchema = z.object({
   start: isoDate,
   meals,
   useCoins: z.boolean().optional(),
+  couponCode: typedCode.optional(),
   deliverySlot: z.string().max(32).optional(),
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;

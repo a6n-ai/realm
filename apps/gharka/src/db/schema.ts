@@ -50,7 +50,7 @@ export const {
   stripeEvents,
   discounts,
   promotions,
-  walletEntries, coinEntries, referrals,
+  walletEntries, coinEntries, coupons, couponUses, referrals,
   appSettings,
   checkoutDrafts,
   cutoffChanges,

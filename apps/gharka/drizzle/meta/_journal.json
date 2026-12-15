@@ -204,6 +204,13 @@
       "when": 1797333735664,
       "tag": "0028_left_shocker",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797361651627,
+      "tag": "0029_third_blonde_phantom",
+      "breakpoints": true
     }
   ]
 }

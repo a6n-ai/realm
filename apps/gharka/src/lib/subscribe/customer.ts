@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import { isStaffEmail } from "../auth/membership";
 import { createCoinService } from "../coins/service";
+import { type CouponRefusal, refusalText } from "../coupons/pricing";
 import { normalizePhone } from "../customers/phone";
 import { createOrderPeriodsService } from "../delivery-options/service";
 import { pickForDays, resolvePick } from "../order-periods/period";
@@ -13,7 +14,7 @@ import { codEnabled } from "../payments/cod";
 import type { AddressInput } from "../customers/schemas";
 import { toIso, startWindow, } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
-import type { DeliveryInput, PlaceOrderInput } from "./schemas";
+import type { CouponQuoteInput, DeliveryInput, PlaceOrderInput } from "./schemas";
 
 export type LinkResult = { ok: true; customerId: string } | { ok: false; code: "unverified" | "conflict" | "staff" };
 export type Profile = { name: string; ownName: boolean; phone: string | null; dietary: string | null; address: AddressInput | null };
@@ -33,6 +34,9 @@ export type MyPlan = {
   totalAed: number;
   vatBps: number;
   coinDiscountAed: number;
+  /** The coupon on the order, with what it took off. */
+  couponCode: string | null;
+  couponDiscountAed: number;
   /** Coins this order will earn once its payment is confirmed; 0 once paid, when earning is off, or for a cancelled order. */
   earnCoins: number;
   /** The /plan query that picks the same plan again. */
@@ -148,8 +152,8 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
   const times = await db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order`);
   const periods = await createOrderPeriodsService(db, org).list();
   const waiting = new Map((await createCoinService(db, org, now).pending(customerId)).map((p) => [p.orderId, p.coins]));
-  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "earnCoins" | "renew" | "meals"> & { total: number; coinDiscount: number; planKey: string; tier: string; meals: string; weekdays: string | null }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days, o.delivery_weekdays AS weekdays,
-      o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.vat_bps AS vatBps,
+  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "couponDiscountAed" | "earnCoins" | "renew" | "meals"> & { total: number; coinDiscount: number; couponDiscount: number; planKey: string; tier: string; meals: string; weekdays: string | null }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days, o.delivery_weekdays AS weekdays,
+      o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.coupon_code AS couponCode, o.coupon_discount AS couponDiscount, o.vat_bps AS vatBps,
       max(d.date) AS lastDate, min(CASE WHEN d.date >= ${today} THEN d.date END) AS nextDate, count(CASE WHEN d.date >= ${today} THEN 1 END) AS remaining
     FROM orders o
     LEFT JOIN plans p ON p.key = o.plan_key AND p.organization_id = o.organization_id
@@ -157,7 +161,7 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
     LEFT JOIN deliveries d ON d.order_id = o.id AND d.status = 'scheduled'
     WHERE o.customer_id = ${customerId} AND o.organization_id = ${org}
     GROUP BY o.id ORDER BY o.start_date DESC`);
-  return rows.map(({ total, coinDiscount, planKey, tier, meals, days, weekdays, ...r }) => {
+  return rows.map(({ total, coinDiscount, couponDiscount, planKey, tier, meals, days, weekdays, ...r }) => {
     const picked = meals.split(",");
     const again = weekdays ? pickForDays(periods, JSON.parse(weekdays) as string[], days) : null;
     return {
@@ -166,6 +170,7 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
       meals: times.filter((t) => picked.includes(t.key)).map((t) => t.label),
       totalAed: total / 100,
       coinDiscountAed: coinDiscount / 100,
+      couponDiscountAed: couponDiscount / 100,
       earnCoins: waiting.get(r.id) ?? 0,
       // With no period that sells the same again, `days` makes the plan page say the choices changed.
       renew: new URLSearchParams({ plan: planKey, portion: tier, meals, ...(again ? { period: again.period, set: again.set, n: String(again.count) } : { days: String(days) }) }).toString(),
@@ -191,6 +196,21 @@ const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: s
   return o;
 };
 
+export type CouponQuote =
+  | { ok: true; code: string; discountAed: number; totalAed: number; earnCoins: number; earnAed: number }
+  | { ok: false; code: CouponRefusal | "invalid"; message: string };
+
+/** Judges a typed code for this customer on the picked plan, with the price the order would be written at. Nothing is recorded: the order's own write counts the use. */
+export async function couponQuote(db: CrmDb, org: string, customerId: string, input: CouponQuoteInput, now: () => number = Date.now): Promise<CouponQuote> {
+  const { mealSizeId, meals, code, ...pick } = input;
+  const price = await createOrderService(db, org, now).quote(mealSizeId, pick, meals, { code, customerId });
+  if (!price) return { ok: false, code: "invalid", message: "We could not price this plan. Check your plan and try again." };
+  if (price.refused) return { ok: false, code: price.refused.code, message: refusalText(price.refused.code, price.refused.minAed) };
+  const vatBps = await createSettingsService(db, org, now).vatBps();
+  const earn = await createCoinService(db, org, now).earnOn(price.total, vatBps);
+  return { ok: true, code: price.coupon!.code, discountAed: price.couponOff / 100, totalAed: price.total / 100, earnCoins: earn.coins, earnAed: earn.aed };
+}
+
 /**
  * A cash on delivery order from the public stepper. It waits for staff to start it; price, plan and
  * address come from the server, and only an order period on sale is taken.
@@ -200,7 +220,7 @@ export async function placeOrder(db: CrmDb, org: string, customerId: string, use
   const sold = resolvePick(periods, input, rules);
   if (!cod || !profile.phone || !profile.address || !sold) return { ok: false, code: "invalid" };
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
-  const made = await createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: input.start, endDate: input.end, meals: input.meals, useCoins: input.useCoins, deliverySlot: input.deliverySlot }, actor, { waiting: true });
+  const made = await createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: input.start, endDate: input.end, meals: input.meals, useCoins: input.useCoins, couponCode: input.couponCode, deliverySlot: input.deliverySlot }, actor, { waiting: true });
   if (!made.ok) return made;
   // From the stored order, so it is the total after the coins just spent.
   const earned = (await createCoinService(db, org, now).pending(customerId)).find((p) => p.orderId === made.id);
