@@ -325,7 +325,7 @@ export const Route = createFileRoute("/_public/plan")({
       : undefined;
     return { ...urls, offer, initial, siteKey: config.siteKey };
   },
-  staleTime: 30_000,
+  staleTime: 10_000,
   head: ({ loaderData }) =>
     loaderData ? pageHead({ title: "Build your plan - Gharka", description: DESCRIPTION, path: "/plan", publicUrl: loaderData.publicUrl }) : {},
   component: PlanStepper,

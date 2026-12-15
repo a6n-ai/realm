@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_public/plans/")({
     const [urls, plans] = await Promise.all([getSiteUrls(), planListFn()]);
     return { ...urls, plans };
   },
-  staleTime: 60_000,
+  staleTime: 10_000,
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const names = loaderData.plans.map((p) => p.name).join(", ");

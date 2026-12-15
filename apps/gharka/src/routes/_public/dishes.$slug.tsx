@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_public/dishes/$slug")({
     if (!dish) throw notFound();
     return { ...urls, dish };
   },
-  staleTime: 60_000,
+  staleTime: 10_000,
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const { dish, publicUrl } = loaderData;

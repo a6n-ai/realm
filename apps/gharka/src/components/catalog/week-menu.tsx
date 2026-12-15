@@ -3,7 +3,9 @@ import { useState } from "react";
 import { addDays, isDeliveryDay, startWindow, toIso } from "../../lib/plan-builder";
 import { publicMenuFn, publicRulesFn } from "../../lib/kitchen/public.fns";
 import type { BusinessRules } from "../../lib/rules";
-import { type Dish, PHOTOS, PLANS, type PlanId } from "../home/content";
+import { planListFn } from "../../lib/catalog/public.fns";
+import { planCards } from "../../lib/home-plans";
+import { type Dish, PHOTOS, PLANS } from "../home/content";
 import { DateTile, DietMark, MenuDishCard, Pill } from "../home/parts";
 
 function mondayOf(now: number, rules: BusinessRules) {
@@ -16,20 +18,22 @@ export async function loadWeekMenu() {
   const now = Date.now();
   const rules = await publicRulesFn();
   const dates = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(now, rules), i)).filter((d) => isDeliveryDay(d, rules)).map(toIso);
-  const menus = await Promise.all(dates.map((date) => publicMenuFn({ data: { date } })));
-  return { now, rules, days: Object.fromEntries(dates.map((d, i) => [d, menus[i]])) };
+  const [menus, rows] = await Promise.all([Promise.all(dates.map((date) => publicMenuFn({ data: { date } }))), planListFn().catch(() => [])]);
+  // Only what the pills need; the written-in plans stand in when the catalogue cannot be read.
+  const plans = planCards(rows, PLANS, "").map(({ key, name }) => ({ key, name }));
+  return { now, rules, plans, days: Object.fromEntries(dates.map((d, i) => [d, menus[i]])) };
 }
 
-export function WeekMenu({ now, days, rules }: Awaited<ReturnType<typeof loadWeekMenu>>) {
+export function WeekMenu({ now, days, rules, plans }: Awaited<ReturnType<typeof loadWeekMenu>>) {
   const { today } = startWindow(new Date(now), rules);
   const week = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(now, rules), i));
   const todayIndex = week.findIndex((d) => toIso(d) === toIso(today));
 
-  const [plan, setPlan] = useState<PlanId>("balanced");
+  const [plan, setPlan] = useState(() => (plans.find((p) => p.key === "balanced") ?? plans[0]).key);
   // Today, or the delivery day before it; the first one of the week when none came yet.
   const open = week.map((d) => isDeliveryDay(d, rules));
   const [day, setDay] = useState(() => Math.max(open.lastIndexOf(true, todayIndex), open.indexOf(true), 0));
-  const planName = PLANS.find((p) => p.id === plan)?.name;
+  const planName = plans.find((p) => p.key === plan)?.name;
   const menu = days[toIso(week[day])];
   // A dish shows only under the plans the kitchen offers it to (Vegetarian never gets egg or meat).
   const sections = (menu?.slots ?? [])
@@ -49,8 +53,8 @@ export function WeekMenu({ now, days, rules }: Awaited<ReturnType<typeof loadWee
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex max-w-full gap-3 overflow-x-auto p-0.5" role="group" aria-label="Plan">
-          {PLANS.map((p) => (
-            <Pill key={p.id} selected={plan === p.id} onClick={() => setPlan(p.id)}>
+          {plans.map((p) => (
+            <Pill key={p.key} selected={plan === p.key} onClick={() => setPlan(p.key)}>
               {p.name}
             </Pill>
           ))}

@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_public/plans/$plan")({
     if (!page) throw notFound();
     return { ...urls, ...page };
   },
-  staleTime: 60_000,
+  staleTime: 10_000,
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const { plan, publicUrl, total } = loaderData;

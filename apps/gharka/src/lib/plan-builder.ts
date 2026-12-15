@@ -8,12 +8,6 @@ import { type BusinessRules, cutoffAtFor, DEFAULT_RULES, isDeliveryDayFor } from
 export const TIME_ZONE = DEFAULT_RULES.timeZone;
 export const CUTOFF_HOUR = DEFAULT_RULES.cutoffHour;
 
-/** The written-in plans the kitchen still returns; all of them when it returns none of theirs. */
-export function offeredPlans<P extends { id: string }>(plans: readonly P[], keys: readonly string[]): readonly P[] {
-  const on = plans.filter((p) => keys.includes(p.id));
-  return on.length ? on : plans;
-}
-
 // Dates are UTC-midnight Date objects standing for a calendar day in Dubai.
 const DAY = 86_400_000;
 export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);

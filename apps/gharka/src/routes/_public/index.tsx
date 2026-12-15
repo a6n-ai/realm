@@ -4,6 +4,7 @@ import { cn } from "@foundry/ui/cn";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { OfferCards, PromoSticker } from "../../components/site/promos";
 import { ArrowRight } from "lucide-react";
+import emptyPlate from "../../assets/plates/empty.webp";
 import { DISHES, FROM_PRICE, HERO_CHIP, KITCHEN, LEDE, MEALS, PLANS, STATS, STEPS } from "../../components/home/content";
 import { Chillies, Coriander, CurryLeaf, CurrySprig, Steam } from "../../components/home/garnish";
 import { CARD, DishCard, PAGE, Plate, PlanCard, SplitTitle } from "../../components/home/parts";
@@ -18,12 +19,11 @@ import kitchenTadkaSmall from "../../assets/home/kitchen-tadka-720.webp";
 import motifArch from "../../assets/home/motif-arch.svg";
 import motifWindow from "../../assets/home/motif-window.svg";
 import plateCta from "../../assets/home/plate-cta.webp";
-import { publicPlansFn } from "../../lib/kitchen/public.fns";
-import { offeredPlans } from "../../lib/plan-builder";
+import { planListFn } from "../../lib/catalog/public.fns";
+import { countTitle, planCards } from "../../lib/home-plans";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 
-const PLAN_COUNT = ["One plan.", "Two plans.", "Three plans.", "Four plans."];
 const HERO_SIZES = "(min-width: 1024px) 520px, min(80vw, 360px)";
 const HERO_SRCSET = `${heroThaliPhone} 640w, ${heroThaliSmall} 720w, ${heroThali} 1056w`;
 // Preload what <Photo> will pick: the AVIF set, or the WebP one if a twin file is ever missing.
@@ -37,7 +37,7 @@ const publicRoute = getRouteApi("/_public");
 function Home() {
   const { promos } = publicRoute.useLoaderData();
   const main = useScrollReveals();
-  const plans = offeredPlans(PLANS, Route.useLoaderData().planKeys);
+  const plans = planCards(Route.useLoaderData().plans, PLANS, emptyPlate);
   return (
     <main ref={main} data-page="public-home" className={cn(PAGE, "flex flex-col pb-4")}>
       {/* Mobile order is copy, art, caption; from lg the art takes the second column. */}
@@ -87,14 +87,14 @@ function Home() {
 
       <section id="plans" className="scroll-mt-6 pt-14 lg:pt-22">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <SplitTitle lead={PLAN_COUNT[plans.length - 1]} rest="One kitchen." />
+          <SplitTitle lead={countTitle(plans.length)} rest="One kitchen." />
           <Link to="/plans" data-arrow className="inline-flex min-h-11 items-center gap-2 type-label font-medium hover:text-brand">
             Sizes and prices <ArrowRight aria-hidden className="size-4" />
           </Link>
         </div>
         <ul data-reveal="plates" className="mt-2 grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-6 sm:gap-y-4 lg:grid-cols-4">
           {plans.map((plan) => (
-            <PlanCard key={plan.name} plan={plan} />
+            <PlanCard key={plan.key} plan={plan} />
           ))}
         </ul>
         <ol data-reveal="steps" className={cn(CARD, "mt-14 grid gap-6 p-6 md:grid-cols-3 lg:gap-10 lg:p-10")}>
@@ -171,11 +171,11 @@ function Home() {
 
 export const Route = createFileRoute("/_public/")({
   loader: async () => {
-    // An unreadable plan list must not take the home page down: offeredPlans([]) keeps the written-in plans.
-    const [urls, rows] = await Promise.all([getSiteUrls(), publicPlansFn().catch(() => [])]);
-    return { ...urls, planKeys: rows.map((r) => r.key) };
+    // An unreadable plan list must not take the home page down: planCards([]) keeps the written-in plans.
+    const [urls, plans] = await Promise.all([getSiteUrls(), planListFn().catch(() => [])]);
+    return { ...urls, plans };
   },
-  staleTime: Infinity,
+  staleTime: 10_000,
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const head = pageHead({
