@@ -47,11 +47,18 @@ export function couponUse(org: string, couponId: string, customerId: string, ord
   };
 }
 
-/** Gives the use back when the order was cancelled before any money stayed on it. Append it to the batch that cancels or refunds; it is safe to run again. */
+/**
+ * Keeps the use in step with the money on the order: it is given back when the order is cancelled with nothing paid or was fully refunded,
+ * and taken again when money is paid on it afterwards (a late payment link or a recorded payment), so the discount is never kept for free.
+ * Append it to the batch that cancels, pays or refunds; it is safe to run again.
+ */
 export function couponSync(org: string, orderId: string, at: number): SQL[] {
+  const order = (where: SQL) => sql`EXISTS (SELECT 1 FROM orders o WHERE o.id = ${orderId} AND o.organization_id = ${org} AND ${where})`;
   return [
     sql`UPDATE coupon_uses SET released_at = ${at} WHERE order_id = ${orderId} AND organization_id = ${org} AND released_at IS NULL
-      AND EXISTS (SELECT 1 FROM orders o WHERE o.id = ${orderId} AND o.organization_id = ${org} AND o.status = 'cancelled' AND o.payment_status IN ('unpaid', 'refunded'))`,
+      AND ${order(sql`(o.status = 'cancelled' AND o.payment_status = 'unpaid') OR o.payment_status = 'refunded'`)}`,
+    sql`UPDATE coupon_uses SET released_at = NULL WHERE order_id = ${orderId} AND organization_id = ${org} AND released_at IS NOT NULL
+      AND ${order(sql`o.payment_status IN ('paid', 'partial')`)}`,
   ];
 }
 

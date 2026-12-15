@@ -173,6 +173,29 @@ test("a refund that clears a cancelled order gives the use back", async () => {
   expect(await live(cid)).toBe(0);
 });
 
+test("paying a cancelled order after its use was given back takes the use again", async () => {
+  const cid = await make({ maxUses: 1 });
+  const id = await placed("cus_a", "SAVE10");
+  await orders().cancel(id, owner);
+  expect(await live(cid)).toBe(0);
+  const pay = createPaymentService(db(), TEST_ORG, () => NOW);
+  expect((await pay.record({ orderId: id, amountAed: 100, method: "cash" }, owner)).ok).toBe(true);
+  expect(await live(cid)).toBe(1);
+  expect(await place("cus_b", "SAVE10")).toEqual({ ok: false, code: "coupon_limit" });
+});
+
+test("a fully refunded order gives the use back even when it is not cancelled, and paying again takes it", async () => {
+  const cid = await make({ maxUses: 1 });
+  const id = await placed("cus_a", "SAVE10");
+  const pay = createPaymentService(db(), TEST_ORG, () => NOW);
+  const paid = await pay.record({ orderId: id, amountAed: 100, method: "cash" }, owner);
+  if (!paid.ok) throw new Error(paid.code);
+  await pay.refund({ id: paid.id, amountAed: 100 }, owner);
+  expect(await live(cid)).toBe(0);
+  expect((await pay.record({ orderId: id, amountAed: 100, method: "cash" }, owner)).ok).toBe(true);
+  expect(await live(cid)).toBe(1);
+});
+
 test("two orders at once cannot both take the last use", async () => {
   const cid = await make({ maxUses: 1 });
   const made = await Promise.all([place("cus_a", "SAVE10"), place("cus_b", "SAVE10")]);

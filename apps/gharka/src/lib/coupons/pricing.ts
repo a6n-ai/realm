@@ -1,4 +1,6 @@
-export const COUPON_REFUSALS = ["coupon_unknown", "coupon_not_started", "coupon_expired", "coupon_minimum", "coupon_limit", "coupon_used", "coupon_first_order", "coupon_not_valid"] as const;
+export const COUPON_REFUSALS = ["coupon_unknown", "coupon_not_started", "coupon_expired", "coupon_minimum", "coupon_limit", "coupon_used", "coupon_first_order", "coupon_not_valid", "coupon_rate"] as const;
+// Codes a customer may try in an hour, checks and orders together: enough to fix a typo, too few to guess a code.
+export const COUPON_TRIES = 20;
 export type CouponRefusal = (typeof COUPON_REFUSALS)[number];
 
 /** pct is percent x100 (1000 = 10%); amount is fils. Exactly one is set. minOrder is fils, 0 for none. */
@@ -38,5 +40,7 @@ export function refusalText(code: CouponRefusal, minAed?: number): string {
       return "That code is for a first order only.";
     case "coupon_not_valid":
       return "That code does not apply to this order.";
+    case "coupon_rate":
+      return "Too many tries. Try again in an hour.";
   }
 }
