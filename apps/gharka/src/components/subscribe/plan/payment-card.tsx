@@ -2,6 +2,7 @@ import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
+import { arriveText } from "../../../lib/coins/offer-text";
 import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
 import { showsPayment } from "../../../lib/subscribe/finances/due";
 import { myFinancesFn } from "../../../lib/subscribe/finances/finances.fns";
@@ -12,7 +13,7 @@ import { FOCUS } from "./day-strip";
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" });
 
 /** What the order costs and what has been received, while it waits for approval or money is still due. */
-export function PaymentCard({ orderId }: { orderId: string }) {
+export function PaymentCard({ orderId, earnCoins }: { orderId: string; earnCoins: number }) {
   const [money, setMoney] = useState<Finances | null>(null);
   useEffect(() => {
     let live = true;
@@ -35,6 +36,7 @@ export function PaymentCard({ orderId }: { orderId: string }) {
         <span className={cn("rounded-full px-3 py-1 type-caption font-semibold", due ? "bg-terracotta-tint text-terracotta" : "bg-tint text-brand")}>{due ? (bill.paidAed ? "Partly paid" : "Unpaid") : "Paid"}</span>
       </div>
       <BillAmounts bill={bill} transactions={money!.transactions} />
+      {earnCoins > 0 ? <p className="type-body-s text-muted-foreground">{arriveText(earnCoins)}</p> : null}
       <Link to="/app/finances" search={{ tab: "bills" }} className={cn(FOCUS, "flex min-h-11 items-center gap-1 self-start type-body-s font-semibold text-brand")}>
         All bills
         <ChevronRight aria-hidden className="size-4" />

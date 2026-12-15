@@ -1,6 +1,7 @@
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
+import { arriveText } from "../../lib/coins/offer-text";
 import { formatAed, formatDay, fromIso } from "../../lib/plan-builder";
 import type { MyPlan } from "../../lib/subscribe/customer";
 import { CARD } from "../home/parts";
@@ -67,6 +68,7 @@ export function MyPlans({ plans, planUrl }: { plans: MyPlan[]; planUrl: string }
             <div className="min-w-0">
               <dt className="type-caption text-muted-foreground">Payment</dt>
               <dd className="mt-1 type-body-s font-medium">{asWords(plan.paymentStatus)}</dd>
+              {plan.earnCoins > 0 ? <dd className="type-caption text-muted-foreground">{arriveText(plan.earnCoins)}</dd> : null}
             </div>
           </dl>
           <Link to="/app/deliveries/$orderId" params={{ orderId: plan.id }} className={cn(buttonVariants({ variant: "outline" }), "min-h-11 self-start rounded-full px-6")}>

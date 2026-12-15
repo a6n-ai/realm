@@ -272,10 +272,25 @@ const orderRow = () => env.DB.prepare("select status, payment_status, source, ow
 
 test("a cash order waits, unowned and priced by the server, with nothing to cook", async () => {
   const id = await ready();
-  expect(await place(id)).toEqual({ ok: true, id: expect.any(String) });
+  expect(await place(id)).toEqual({ ok: true, id: expect.any(String), earnCoins: 0 });
   expect(await orderRow()).toEqual({ status: "pending", payment_status: "unpaid", source: "website", owner_id: null, start_date: "2026-12-14", total: 9000 * 6 });
   expect(await count("deliveries")).toBe(0);
   expect((await myPlans(db(), TEST_ORG, id, () => NOW))[0]).toMatchObject({ status: "pending", lastDate: null, remaining: 0 });
+});
+
+test("a placed order says the coins it earns on payment, and so does the customer's plan card, until it is paid", async () => {
+  const id = await ready();
+  await env.DB.prepare("delete from app_settings").run();
+  expect(await place(id)).toMatchObject({ ok: true, earnCoins: 0 });
+  await env.DB.batch([env.DB.prepare("update orders set status = 'cancelled'"), env.DB.prepare("insert into app_settings (id, created_at, updated_at, organization_id, time_zone, delivery_days, cutoff_hour, coin_value_fils, coin_earn_bps) values ('set_e', ?, ?, ?, 'Asia/Dubai', 'mon,tue,wed,thu,fri', 12, 10, 200)").bind(NOW, NOW, TEST_ORG)]);
+  // AED 540 at 2%, 10 fils a coin.
+  const made = await place(id);
+  expect(made).toMatchObject({ ok: true, earnCoins: 108 });
+  const mine = async () => (await myPlans(db(), TEST_ORG, id, () => NOW)).find((p) => p.id === (made as { id: string }).id);
+  expect(await mine()).toMatchObject({ earnCoins: 108 });
+  await env.DB.prepare("update orders set payment_status = 'paid'").run();
+  expect(await mine()).toMatchObject({ earnCoins: 0 });
+  await env.DB.prepare("delete from app_settings").run();
 });
 
 test("the picked meals are stored and priced by the server", async () => {
@@ -335,7 +350,7 @@ test("a waiting order can be cancelled", async () => {
   const id = await ready();
   const made = await place(id);
   if (!made.ok) throw new Error(made.code);
-  expect(await createOrderService(db(), TEST_ORG, () => NOW).cancel(made.id, staff)).toEqual(made);
+  expect(await createOrderService(db(), TEST_ORG, () => NOW).cancel(made.id, staff)).toEqual({ ok: true, id: made.id });
   expect(await orderRow()).toMatchObject({ status: "cancelled" });
 });
 

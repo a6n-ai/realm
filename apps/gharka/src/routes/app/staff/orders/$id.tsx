@@ -209,6 +209,7 @@ function OrderPage() {
               </Row>
               <Row label="Payment">
                 <PaymentStatus status={o.paymentStatus} />
+                {o.earnCoins > 0 ? <span className="block text-xs text-muted-foreground">{`Earns ${o.earnCoins} ${o.earnCoins === 1 ? "coin" : "coins"} when paid`}</span> : null}
               </Row>
               <Row label="Deliver to">{o.addressText}</Row>
               {o.ownerName ? <Row label="Owner">{o.ownerName}</Row> : null}

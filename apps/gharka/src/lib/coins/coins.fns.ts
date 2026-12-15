@@ -75,7 +75,7 @@ export const myUsableCoinsFn = createServerFn({ method: "GET" })
       const db = depsFor(env).db;
       const org = user && (await siteOrgId(db));
       const customerId = org && (await linkedId(db, org, user.id));
-      return org && customerId ? svc(org).forSubtotal(customerId, data.subtotalAed) : { balance: 0, usable: 0, discountAed: 0 };
+      return org && customerId ? svc(org).forSubtotal(customerId, data.subtotalAed) : { balance: 0, usable: 0, discountAed: 0, earnCoins: 0, earnAed: 0 };
     }),
   );
 

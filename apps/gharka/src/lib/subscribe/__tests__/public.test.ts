@@ -27,6 +27,7 @@ beforeEach(async () => {
     ...clearCatalogueStmts(),
     ...mealSizeStmts(NOW),
     env.DB.prepare("delete from discounts"),
+    env.DB.prepare("delete from app_settings"),
     env.DB.prepare("delete from duration_packages"),
     dayPeriodStmt(),
     env.DB.prepare("insert or ignore into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', 0, 0)"),
@@ -38,7 +39,25 @@ test("the public price is the staff price", async () => {
   const staff = await createOrderService(db(), TEST_ORG, clock).quote("msz_full", dayPick(6), meals);
   const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...dayPick(6), meals }, clock);
   expect(shown?.totalAed).toBe(staff!.total / 100);
-  expect(shown).toEqual({ pricePerDayAed: 90, discountAed: 54, discountLabel: "Week", discountPct: 1000, totalAed: 486, vatBps: 0 });
+  expect(shown).toEqual({ pricePerDayAed: 90, discountAed: 54, discountLabel: "Week", discountPct: 1000, totalAed: 486, vatBps: 0, earnCoins: 0, earnAed: 0 });
+});
+
+const earn = (bps: number, value = 10) =>
+  env.DB.prepare("insert into app_settings (id, created_at, updated_at, organization_id, time_zone, delivery_days, cutoff_hour, coin_value_fils, coin_earn_bps) values ('set_e', ?, ?, ?, 'Asia/Dubai', 'mon,tue,wed,thu,fri', 12, ?, ?)").bind(NOW, NOW, TEST_ORG, value, bps).run();
+
+test("a quote says the coins its total earns once paid, rounded down, and 0 while earning is off", async () => {
+  const quote = (m = meals, pick = dayPick(6)) => publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...pick, meals: m }, clock);
+  expect((await quote())?.earnCoins).toBe(0);
+  // AED 540 at 2%: 10 800 fils, 10 fils a coin.
+  await earn(200);
+  expect(await quote()).toMatchObject({ earnCoins: 108, earnAed: 10.8 });
+  // The total after discounts, not the price before them.
+  await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_w', ?, ?, ?, 'Week', 'delivery', 'dur_day', 0, 1000)").bind(NOW, NOW, TEST_ORG).run();
+  expect((await quote())?.earnCoins).toBe(97);
+  await env.DB.prepare("update app_settings set coin_earn_bps = 1").run();
+  expect((await quote())?.earnCoins).toBe(0);
+  await env.DB.prepare("update app_settings set coin_earn_bps = 0").run();
+  expect((await quote())?.earnCoins).toBe(0);
 });
 
 test("each period card is priced per delivery day from the server's total", async () => {

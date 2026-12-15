@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { type BarInput, barLines } from "../bar";
 
-const quote = { pricePerDayAed: 100, discountAed: 240, discountLabel: "Monthly saving", discountPct: 10, totalAed: 2160, vatBps: 500 };
+const quote = { pricePerDayAed: 100, discountAed: 240, discountLabel: "Monthly saving", discountPct: 10, totalAed: 2160, vatBps: 500, earnCoins: 0, earnAed: 0 };
 const base: BarInput = { step: 3, fromAed: 75, planName: "Balanced", sizeName: "Medium", mealNames: ["Breakfast", "Lunch", "Dinner"], dayAed: 90, sold: true, days: 24, length: "24 delivery days, Mon-Sat", first: "Wed 16 Dec", quote };
 
 test("step 1 shows the lowest daily price, never a dash", () => {
@@ -35,4 +35,10 @@ test("custom dates still open show the rate and ask for both days", () => {
 test("a price on the way or a choice that is not sold says so", () => {
   expect(barLines({ ...base, quote: undefined }).sub).toBe("Updating the price");
   expect(barLines({ ...base, quote: null }).sub).toBe("Not sold, try other choices");
+});
+
+test("the bar says what the order earns once paid, to a visitor who has not signed in too, and nothing when it earns none", () => {
+  const out = barLines({ ...base, quote: { ...quote, earnCoins: 64, earnAed: 6.4 } });
+  expect(out.rows).toContainEqual(["Earns", "64 coins (AED 6.40) once it is paid"]);
+  expect(barLines(base).rows.map(([k]) => k)).not.toContain("Earns");
 });

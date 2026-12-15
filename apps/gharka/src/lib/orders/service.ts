@@ -53,7 +53,8 @@ export type SellableMealSize = { id: string; planKey: string; planName: string; 
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
-export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
+/** `earnCoins`: coins this order earns when its payment is confirmed; 0 once paid, cancelled, or while earning is off. */
+export type OrderDetail = OrderRow & { earnCoins: number; deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
 export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" };
 
 type Raw = Record<string, string | number | null>;
@@ -239,8 +240,11 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         db.all<Raw>(sql`SELECT a.id, a.type, a.created_at, a.data, u.name AS actor_name FROM order_activity a LEFT JOIN users u ON u.id = a.created_by
           WHERE a.order_id = ${id} AND a.organization_id = ${org} ORDER BY a.created_at DESC, a.rowid DESC LIMIT 50`),
       ]);
+      const row = toRow(r, labels);
+      const waiting = row.status !== "cancelled" && (row.paymentStatus === "unpaid" || row.paymentStatus === "partial");
       return {
-        ...toRow(r, labels),
+        ...row,
+        earnCoins: waiting ? (await createCoinService(db, org, now).earnOn(r.total as number)).coins : 0,
         pricePerDayAed: (r.price_per_day as number) / 100,
         discountAed: (r.discount as number) / 100,
         discountPct: r.discount_pct as number,

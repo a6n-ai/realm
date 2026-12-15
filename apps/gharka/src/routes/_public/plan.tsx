@@ -99,7 +99,8 @@ function PlanStepper() {
   // Only where an order can be placed: the review step, with cash on delivery on.
   const coinSubtotal = step === 6 && account.me?.state === "ok" && quote ? quote.totalAed : null;
   const coins = useUsableCoins(coinSubtotal === null ? null : String(coinSubtotal), () => myUsableCoinsFn({ data: { subtotalAed: coinSubtotal! } }));
-  const priced = quote && coins.offAed ? { ...quote, totalAed: Math.round((quote.totalAed - coins.offAed) * 100) / 100, coinsAed: coins.offAed } : quote;
+  // The coins taken off lower what the order earns: the server worked that out for this subtotal.
+  const priced = quote && coins.usable && coins.on ? { ...quote, totalAed: Math.round((quote.totalAed - coins.offAed) * 100) / 100, coinsAed: coins.offAed, earnCoins: coins.usable.earnCoins, earnAed: coins.usable.earnAed } : quote;
 
   const cardPrices = usePeriodPrices(step === 3 && c.meals ? { plan: c.plan!, portion: c.portion!, meals: c.meals, set: c.set! } : null);
 

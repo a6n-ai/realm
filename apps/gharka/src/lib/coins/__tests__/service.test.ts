@@ -7,6 +7,7 @@ import { createOrderService } from "../../orders/service";
 import { createPaymentService } from "../../payments/service";
 import { createSettingsService } from "../../settings/service";
 import { createWalletService } from "../../wallet/service";
+import { coinsEarnedOn } from "../earn";
 import { attachReferral, coinSync, createCoinService } from "../service";
 
 // Tue 8 Dec 2026, 10:00 in Dubai: the earliest start is Wed 9 Dec.
@@ -193,7 +194,7 @@ test("a customer with a running order cannot be referred, one whose order was ca
 
 test("using coins lowers the total and the balance", async () => {
   await give("cus_a", 1000);
-  expect(await coins().forSubtotal("cus_a", 540)).toEqual({ balance: 1000, usable: 1000, discountAed: 100 });
+  expect(await coins().forSubtotal("cus_a", 540)).toEqual({ balance: 1000, usable: 1000, discountAed: 100, earnCoins: 0, earnAed: 0 });
   const o = await orders().get(await create("cus_a", 0, true));
   expect(o).toMatchObject({ totalAed: 440, coinsUsed: 1000, coinDiscountAed: 100 });
   expect(await bal("cus_a")).toBe(0);
@@ -203,7 +204,7 @@ test("coins never pay more than the maximum percent, and are not used unless ask
   await give("cus_a", 100_000);
   expect((await orders().get(await create("cus_a", 1)))?.totalAed).toBe(540);
   // Half of AED 540 at AED 0.10 a coin.
-  expect(await coins().forSubtotal("cus_a", 540)).toEqual({ balance: 100_000, usable: 2700, discountAed: 270 });
+  expect(await coins().forSubtotal("cus_a", 540)).toEqual({ balance: 100_000, usable: 2700, discountAed: 270, earnCoins: 0, earnAed: 0 });
   expect(await orders().get(await create("cus_a", 0, true))).toMatchObject({ totalAed: 270, coinsUsed: 2700 });
   expect(await bal("cus_a")).toBe(97_300);
 });
@@ -276,7 +277,7 @@ test("one kitchen cannot read, move or refer another's coins", async () => {
   expect(await coins(other).give({ customerId: "cus_a", coins: 1, direction: "take", note: "x" }, owner)).toEqual({ ok: false, code: "not_found" });
   expect((await coins(other).ledger({ page: 1 }, ["customer:read"])).rows).toEqual([]);
   expect((await coins(other).balances({ page: 1 }, ["customer:read"])).rows).toEqual([]);
-  expect(await coins(other).forSubtotal("cus_a", 540)).toEqual({ balance: 0, usable: 0, discountAed: 0 });
+  expect(await coins(other).forSubtotal("cus_a", 540)).toEqual({ balance: 0, usable: 0, discountAed: 0, earnCoins: 0, earnAed: 0 });
   expect(await coins(other).mine("cus_a")).toBeNull();
   await settings({ friendCoins: 50 });
   await coins(other).saveSettings({ ...OFF, friendCoins: 50 }, owner);
@@ -330,4 +331,85 @@ test("a phone search finds nothing without customer:read", async () => {
   expect((await coins().ledger(q, ["wallet:read"])).rows).toEqual([]);
   expect((await coins().balances(q, ["customer:read"])).rows).toHaveLength(1);
   expect((await coins().ledger(q, ["customer:read"])).rows).toHaveLength(1);
+});
+
+test("the earn helper rounds down and says 0 for off, tiny or negative totals", () => {
+  expect(coinsEarnedOn(32000, 200, 10)).toBe(64);
+  expect(coinsEarnedOn(54000, 250, 10)).toBe(135);
+  // 2% of AED 4.99 is 9.98 fils: not one 10 fil coin.
+  expect(coinsEarnedOn(499, 200, 10)).toBe(0);
+  expect(coinsEarnedOn(32000, 0, 10)).toBe(0);
+  expect(coinsEarnedOn(0, 200, 10)).toBe(0);
+  expect(coinsEarnedOn(-500, 200, 10)).toBe(0);
+  expect(coinsEarnedOn(32000, 200, 0)).toBe(0);
+});
+
+test("the helper and coinSync's SQL give the same coins for several totals", async () => {
+  const db = getDb(env);
+  await settings({ coinEarnPct: 2, coinValueFils: 10 });
+  const id = await create("cus_a", 0);
+  for (const [total, bps, value] of [[54000, 200, 10], [53999, 200, 10], [499, 200, 10], [599, 200, 10], [32000, 200, 10], [1, 200, 10], [99999, 333, 7], [100000, 10000, 100], [4999, 150, 25], [0, 200, 10]] as const) {
+    await env.DB.batch([
+      env.DB.prepare("delete from coin_entries"),
+      env.DB.prepare("update orders set total = ?, payment_status = 'paid' where id = ?").bind(total, id),
+      env.DB.prepare("update app_settings set coin_earn_bps = ?, coin_value_fils = ?").bind(bps, value),
+    ]);
+    for (const q of coinSync(TEST_ORG, id, NOW)) await db.run(q);
+    const [row] = await rows<{ coins: number }>("select coalesce(sum(coins), 0) as coins from coin_entries where kind = 'earn'");
+    expect(row!.coins, `${total} fils at ${bps} bps, ${value} fils a coin`).toBe(coinsEarnedOn(total, bps, value));
+  }
+});
+
+test("pending coins list a customer's own unpaid orders only, never cancelled or paid ones", async () => {
+  await settings({ coinEarnPct: 2 });
+  const unpaid = await create("cus_a", 0);
+  const paid = await create("cus_a", 1);
+  await pay(paid);
+  const gone = await create("cus_a", 2);
+  await orders().cancel(gone, owner);
+  await create("cus_b", 0);
+  // 2% of AED 540 at 10 fils a coin.
+  expect(await coins().pending("cus_a")).toEqual([{ orderId: unpaid, planName: expect.any(String), startDate: STARTS[0], coins: 108 }]);
+  expect((await coins().mine("cus_a"))?.pending).toHaveLength(1);
+  expect(await bal("cus_a")).toBe(108);
+  await pay(unpaid);
+  expect(await coins().pending("cus_a")).toEqual([]);
+  expect(await bal("cus_a")).toBe(216);
+});
+
+test("pending coins are empty while earning is off, for a tiny order, and for another kitchen", async () => {
+  await create("cus_a", 0);
+  expect(await coins().pending("cus_a")).toEqual([]);
+  await settings({ coinEarnPct: 0.01 });
+  expect(await coins().pending("cus_a")).toEqual([]);
+  await settings({ coinEarnPct: 2 });
+  const other = await insertOrg();
+  expect(await coins(other).pending("cus_a")).toEqual([]);
+  expect(await coins().pending("cus_a")).toHaveLength(1);
+});
+
+test("earnOn reads today's settings, and forSubtotal earns on the total after the coins it spends", async () => {
+  expect(await coins().earnOn(54000)).toEqual({ coins: 0, aed: 0 });
+  await settings({ coinEarnPct: 2 });
+  expect(await coins().earnOn(54000)).toEqual({ coins: 108, aed: 10.8 });
+  expect(await coins().earnOn(499)).toEqual({ coins: 0, aed: 0 });
+  await give("cus_a", 1000);
+  // AED 100 of coins off AED 540 leaves 44000 fils: 88 coins.
+  expect(await coins().forSubtotal("cus_a", 540)).toMatchObject({ discountAed: 100, earnCoins: 88, earnAed: 8.8 });
+  expect(await coins().forSubtotal("cus_b", 540)).toMatchObject({ discountAed: 0, earnCoins: 108 });
+});
+
+test("the staff order detail says what an unpaid order earns, and nothing once paid, cancelled or with earning off", async () => {
+  const detail = async (id: string) => (await orders().get(id))!.earnCoins;
+  const id = await create("cus_a", 0);
+  expect(await detail(id)).toBe(0);
+  await settings({ coinEarnPct: 2 });
+  expect(await detail(id)).toBe(108);
+  await pay(id, 200);
+  expect(await detail(id)).toBe(108);
+  await pay(id, 340);
+  expect(await detail(id)).toBe(0);
+  const gone = await create("cus_a", 1);
+  await orders().cancel(gone, owner);
+  expect(await detail(gone)).toBe(0);
 });

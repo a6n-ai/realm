@@ -4,7 +4,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { coinsText } from "../../lib/coins/offer-text";
 import type { MyCoins } from "../../lib/coins/service";
-import { formatAed } from "../../lib/plan-builder";
+import { formatAed, formatDay, fromIso } from "../../lib/plan-builder";
 import { CARD } from "../home/parts";
 
 const WORDS: Record<string, string> = {
@@ -24,13 +24,32 @@ const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", y
 export const BOX = `${CARD} flex w-full flex-col gap-5 p-5 sm:p-8`;
 
 export function CoinsPanel({ coins, publicUrl, share = true }: { coins: MyCoins; publicUrl: string; share?: boolean }) {
-  const { balance, valueAed, code, entries, referrerCoins, friendCoins } = coins;
+  const { balance, valueAed, code, entries, referrerCoins, friendCoins, pending } = coins;
   return (
     <>
       <section className={BOX}>
         <p className="type-price font-bold tabular-nums">{coinsText(balance)}</p>
         <p className="type-body text-muted-foreground">Worth {formatAed(valueAed)} off a meal plan.</p>
       </section>
+      {pending.length ? (
+        <section className={BOX} aria-labelledby="coins-waiting">
+          <h2 id="coins-waiting" className="type-title font-semibold">
+            Waiting for payment
+          </h2>
+          <p className="type-body-s text-muted-foreground">These arrive when the order is paid. They are not in your balance yet.</p>
+          <ul className="flex flex-col divide-y divide-border">
+            {pending.map((p) => (
+              <li key={p.orderId} className="flex items-center justify-between gap-4 py-3">
+                <span className="flex min-w-0 flex-col">
+                  <span className="type-body-s font-medium">{p.planName}</span>
+                  <span className="type-caption text-muted-foreground">{`Starts ${formatDay(fromIso(p.startDate))}`}</span>
+                </span>
+                <span className="type-label font-medium tabular-nums text-muted-foreground">{`+${p.coins}`}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {share && (referrerCoins > 0 || friendCoins > 0) ? <Share link={new URL(`/r/${code}`, publicUrl).href} referrerCoins={referrerCoins} friendCoins={friendCoins} /> : null}
       <section className={BOX}>
         <h2 className="type-title font-semibold">History</h2>

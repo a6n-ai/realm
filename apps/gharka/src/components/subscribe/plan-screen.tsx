@@ -109,7 +109,7 @@ export function PlanScreen({ name, plans, plan, detail }: { name: string; plans:
         </Link>
       </section>
 
-      <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} />
+      <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} earnCoins={plan.earnCoins} />
 
       {detail.deliveries.length ? (
         <Week key={`week-${plan.id}`} detail={detail} />

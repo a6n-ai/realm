@@ -1,3 +1,4 @@
+import { coinsText } from "../coins/offer-text";
 import { formatAed } from "../plan-builder";
 import { vatText } from "../vat";
 import type { Quote } from "./public";
@@ -32,6 +33,7 @@ export function barLines(i: BarInput): BarLines {
   if (i.quote && i.quote.discountAed > 0) rows.push([i.quote.discountLabel ?? "Discount", `-${formatAed(i.quote.discountAed)}`]);
   const vat = i.quote?.vatBps ? vatText(i.quote.totalAed, i.quote.vatBps) : null;
   if (vat) rows.push(["VAT", vat]);
+  if (i.quote && i.quote.earnCoins > 0) rows.push(["Earns", `${coinsText(i.quote.earnCoins)} (${formatAed(i.quote.earnAed)}) once it is paid`]);
   if (!i.sold) return { what, big: formatAed(i.dayAed), sub: "a day · pick your first and last day", rows };
   const sub = i.quote ? `${formatAed(Math.round((i.quote.totalAed / i.days) * 100) / 100)} a day × ${i.days} days` : i.quote === null ? "Not sold, try other choices" : "Updating the price";
   return { what, big: null, sub, rows };

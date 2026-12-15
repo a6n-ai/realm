@@ -6,6 +6,7 @@ import type { Actor } from "../auth/actor";
 import { phoneNeedle } from "../customers/phone";
 import { pageAt } from "../paging";
 import { DEFAULT_RULES } from "../rules";
+import { coinsEarnedOn } from "./earn";
 import type { CoinListInput, CoinSettings, GiveCoinsInput } from "./schemas";
 
 // Coins are reward points, never money: they are not in wallet_entries.
@@ -18,7 +19,10 @@ const OFF: CoinSettings = { coinValueFils: 10, coinEarnPct: 0, coinMaxPct: 50, r
 export type CoinEntryRow = { id: string; customerId: string; customerName: string; coins: number; kind: string; orderId: string | null; note: string | null; actorName: string | null; createdAt: number };
 export type CoinBalanceRow = { customerId: string; customerName: string; phone: string | null; balance: number; lastAt: number };
 export type ReferralRow = { id: string; referrerCustomerId: string; referrerName: string; friendCustomerId: string; friendName: string; status: string; orderId: string | null; referrerCoins: number; friendCoins: number; createdAt: number };
-export type UsableCoins = { balance: number; usable: number; discountAed: number };
+/** `earnCoins` and `earnAed`: what an order of this subtotal earns once paid, with the usable coins spent on it. */
+export type UsableCoins = { balance: number; usable: number; discountAed: number; earnCoins: number; earnAed: number };
+/** Coins an unpaid order will earn when it is paid. Never part of the balance. */
+export type PendingCoins = { orderId: string; planName: string; startDate: string; coins: number };
 export type MyCoins = {
   balance: number;
   valueAed: number;
@@ -27,6 +31,7 @@ export type MyCoins = {
   entries: { id: string; coins: number; kind: string; orderId: string | null; createdAt: number }[];
   referrerCoins: number;
   friendCoins: number;
+  pending: PendingCoins[];
 };
 export type ReferralOffer = { referrerCoins: number; friendCoins: number; coinValueFils: number; coinMaxPct: number; maxPerReferrer: number | null; firstName?: string };
 export type GiveCoinsResult = { ok: true; id: string } | { ok: false; code: "not_found" | "insufficient" };
@@ -119,6 +124,26 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
       : OFF;
   }
 
+  /** What a paid order of this total earns today, in coins and AED; 0 while earning is off. */
+  async function earnOn(totalFils: number): Promise<{ coins: number; aed: number }> {
+    const s = await settings();
+    const coins = coinsEarnedOn(totalFils, Math.round(s.coinEarnPct * 100), s.coinValueFils);
+    return { coins, aed: (coins * s.coinValueFils) / 100 };
+  }
+
+  /** The customer's own orders still waiting for payment and the coins each will earn. Cancelled orders earn nothing. */
+  async function pending(customerId: string): Promise<PendingCoins[]> {
+    const [s, rows] = await Promise.all([
+      settings(),
+      db.all<{ orderId: string; planName: string; startDate: string; total: number }>(sql`SELECT o.id AS orderId, coalesce(p.name, o.plan_key) AS planName, o.start_date AS startDate, o.total
+        FROM orders o LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
+        WHERE o.customer_id = ${customerId} AND o.organization_id = ${org} AND o.payment_status IN ('unpaid', 'partial') AND o.status <> 'cancelled'
+        ORDER BY o.created_at DESC, o.id`),
+    ]);
+    const bps = Math.round(s.coinEarnPct * 100);
+    return rows.map(({ total, ...o }) => ({ ...o, coins: coinsEarnedOn(total, bps, s.coinValueFils) })).filter((o) => o.coins > 0);
+  }
+
   async function balance(customerId: string): Promise<number> {
     const [b] = await db.all<{ n: number }>(sql`SELECT ${balanceOf(org, customerId)} AS n`);
     return b!.n;
@@ -141,10 +166,14 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
     settings,
     balance,
     usable,
+    earnOn,
+    pending,
 
     async forSubtotal(customerId: string, subtotalAed: number): Promise<UsableCoins> {
-      const u = await usable(customerId, Math.round(subtotalAed * 100));
-      return { balance: u.balance, usable: u.coins, discountAed: u.discount / 100 };
+      const fils = Math.round(subtotalAed * 100);
+      const u = await usable(customerId, fils);
+      const earn = await earnOn(fils - u.discount);
+      return { balance: u.balance, usable: u.coins, discountAed: u.discount / 100, earnCoins: earn.coins, earnAed: earn.aed };
     },
 
     async saveSettings(input: CoinSettings, actor: Actor): Promise<void> {
@@ -214,13 +243,14 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
       await db.run(sql`UPDATE customers SET referral_code = ${makeCode()} WHERE id = ${customerId} AND organization_id = ${org} AND referral_code IS NULL`);
       const [c] = await db.all<{ referral_code: string }>(sql`SELECT referral_code FROM customers WHERE id = ${customerId} AND organization_id = ${org}`);
       if (!c) return null;
-      const [s, held, entries] = await Promise.all([
+      const [s, held, waiting, entries] = await Promise.all([
         settings(),
         balance(customerId),
+        pending(customerId),
         db.all<MyCoins["entries"][number]>(sql`SELECT id, coins, kind, order_id AS orderId, created_at AS createdAt FROM coin_entries
           WHERE customer_id = ${customerId} AND organization_id = ${org} ORDER BY created_at DESC, rowid DESC LIMIT 100`),
       ]);
-      return { balance: held, valueAed: (Math.max(0, held) * s.coinValueFils) / 100, code: c.referral_code, entries, referrerCoins: s.referrerCoins, friendCoins: s.friendCoins };
+      return { balance: held, valueAed: (Math.max(0, held) * s.coinValueFils) / 100, code: c.referral_code, entries, referrerCoins: s.referrerCoins, friendCoins: s.friendCoins, pending: waiting };
     },
 
     /** Public: the offer, with the referrer's first name and nothing else about them. Null while referrals are off. */

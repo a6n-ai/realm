@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { PeriodPick } from "../../lib/order-periods/period";
 import type { Profile } from "../../lib/subscribe/customer";
 import { overlapFn, placeOrderFn } from "../../lib/subscribe/me.fns";
-import { coinsText } from "../../lib/coins/offer-text";
+import { arriveText, coinsText } from "../../lib/coins/offer-text";
 import { formatAed } from "../../lib/plan-builder";
 import type { Quote } from "../../lib/subscribe/public";
 import { vatText } from "../../lib/vat";
@@ -34,7 +34,7 @@ function Amount({ label, value, saving }: { label: string; value: string; saving
 export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, onPickDate, onEdit }: { profile: Profile; cod: boolean; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: (Quote & { coinsAed?: number }) | null | undefined; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const [placed, setPlaced] = useState(false);
+  const [placed, setPlaced] = useState<{ earnCoins: number } | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
 
@@ -45,7 +45,7 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
     setRefused(null);
     try {
       const res = await placeOrderFn({ data: { mealSizeId, ...pick, start, meals: meals.split(","), useCoins: coins.on, deliverySlot: slot ?? undefined } });
-      if (res.ok) return setPlaced(true);
+      if (res.ok) return setPlaced({ earnCoins: res.earnCoins ?? 0 });
       if (res.code === "coins_changed") coins.reload();
       setRefused(REFUSED[res.code] ?? "We could not place the order. Check your plan and try again.");
     } catch {
@@ -71,6 +71,7 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
       <div role="status" className="flex flex-col gap-4">
         <p className="type-title font-semibold">Order placed</p>
         <p className="type-body text-muted-foreground">We will check it. When we approve it, we book your deliveries. Pay in cash when your food arrives.</p>
+        {placed.earnCoins > 0 ? <p className="type-body font-medium">{arriveText(placed.earnCoins)}</p> : null}
         <a href={homeUrl} className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full")}>
           Go to my plan
         </a>
@@ -139,6 +140,12 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
               </dd>
             </div>
             {quote.vatBps ? <dd className="text-right type-caption text-muted-foreground">{vatText(quote.totalAed, quote.vatBps)}</dd> : null}
+            {quote.earnCoins > 0 ? (
+              <dd className="flex items-center justify-end gap-2 type-caption text-muted-foreground">
+                <Coins aria-hidden className="size-4 shrink-0" />
+                <span>{`This order earns ${coinsText(quote.earnCoins)} (${formatAed(quote.earnAed)}) once it is paid`}</span>
+              </dd>
+            ) : null}
           </dl>
         ) : (
           <p className="type-body-s text-muted-foreground">{totalText(quote)}</p>

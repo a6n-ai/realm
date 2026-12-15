@@ -1,5 +1,6 @@
 import type { CrmDb } from "../../db/client";
 import { createCatalogService } from "../catalog/service";
+import { createCoinService } from "../coins/service";
 import { createOrderPeriodsService } from "../delivery-options/service";
 import { defaultPick, resolvePick } from "../order-periods/period";
 import { deliveryDates } from "../orders/schedule";
@@ -10,7 +11,12 @@ import { createSettingsService } from "../settings/service";
 import type { Offer } from "./choices";
 import type { PeriodPricesInput, QuoteInput } from "./schemas";
 
-export type Quote = { pricePerDayAed: number; discountAed: number; discountLabel: string | null; discountPct: number; totalAed: number; vatBps: number };
+const earnFields = ({ coins, aed }: { coins: number; aed: number }) => ({ earnCoins: coins, earnAed: aed });
+
+export type Quote = { pricePerDayAed: number; discountAed: number; discountLabel: string | null; discountPct: number; totalAed: number; vatBps: number;
+  /** Coins this total earns once paid (none are spent in a quote); 0 while earning is off. */
+  earnCoins: number;
+  earnAed: number };
 
 /** What the public stepper can sell: the same sizes and order periods the New order form offers. */
 export async function publicOffer(db: CrmDb, org: string, now: () => number = Date.now): Promise<Offer> {
@@ -51,7 +57,7 @@ export async function publicQuote(db: CrmDb, org: string, input: QuoteInput, now
   // The order service resolves the pick as `create` does, so a price is never shown for what cannot be ordered.
   const price = await createOrderService(db, org, now).quote(mealSizeId, pick, meals);
   if (!price) return null;
-  return { pricePerDayAed: price.pricePerDay / 100, discountAed: price.discount / 100, discountLabel: price.discountLabel, discountPct: price.discountPct, totalAed: price.total / 100, vatBps: await createSettingsService(db, org, now).vatBps() };
+  return { pricePerDayAed: price.pricePerDay / 100, discountAed: price.discount / 100, discountLabel: price.discountLabel, discountPct: price.discountPct, totalAed: price.total / 100, vatBps: await createSettingsService(db, org, now).vatBps(), ...earnFields(await createCoinService(db, org, now).earnOn(price.total)) };
 }
 
 export type PeriodPrice = { perDayAed: number; savePct: number };
