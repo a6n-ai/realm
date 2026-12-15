@@ -273,6 +273,36 @@ test("a new dish is outside the cycle, with an APP code and no plans", async () 
   expect(await svc().createDish({ ...dish, category: "brunch" }, owner)).toEqual({ ok: false, code: "invalid" });
 });
 
+test("each dish says its calories and ingredient count for one Medium serving, per plan with a recipe", async () => {
+  const lineRows = await all("select r.plan_key, r.grams_m, i.kcal from recipe_lines r join ingredients i on i.id = r.ingredient_id join dishes d on d.id = r.dish_id where d.code = 'D01-BF-V1' and r.grams_m > 0");
+  const plans = [...new Set(lineRows.map((r) => r.plan_key as string))];
+  expect(plans.length).toBeGreaterThan(0);
+  const row = (await svc().dishes()).find((d) => d.code === "D01-BF-V1")!;
+  expect(Object.keys(row.recipes).sort()).toEqual(plans.sort());
+  for (const plan of plans) {
+    const own = lineRows.filter((r) => r.plan_key === plan);
+    const kcal = Math.round(own.reduce((t, r) => t + (r.grams_m as number) * (r.kcal as number), 0) / 10000);
+    expect(row.recipes[plan]).toEqual({ kcal, lines: own.length });
+    expect(kcal).toBeGreaterThan(0);
+  }
+  expect(row.recipes).not.toHaveProperty("grams");
+});
+
+test("a plan with no recipe lines for the dish, or only empty ones, is left out of its calories", async () => {
+  const id = await idliDish();
+  await env.DB.prepare("update recipe_lines set grams_m = 0 where dish_id = ? and plan_key = 'balanced'").bind(id).run();
+  expect((await svc().dishes()).find((d) => d.id === id)!.recipes).not.toHaveProperty("balanced");
+  await env.DB.prepare("delete from recipe_lines where dish_id = ?").bind(id).run();
+  expect((await svc().dishes()).find((d) => d.id === id)!.recipes).toEqual({});
+});
+
+test("a dish made in the app has no recipe on any plan, and another kitchen's recipes never show", async () => {
+  const res = await svc().createDish(dish, owner);
+  const code = res.ok ? res.code : "";
+  expect((await svc().dishes()).find((d) => d.code === code)).toMatchObject({ planKeys: [], recipes: {} });
+  expect(await svc("org_other").dishes()).toEqual([]);
+});
+
 test("a taken dish code is tried again", async () => {
   const codes = ["APP-AAAAAA", "APP-AAAAAA", "APP-BBBBBB"];
   const next = () => codes.shift()!;

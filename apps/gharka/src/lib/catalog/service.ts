@@ -66,6 +66,8 @@ export type CatalogDishRow = {
   cycleDay: number;
   active: boolean;
   planKeys: string[];
+  /** Per plan key, one Medium serving: calories (as the public menu counts them) and the lines that make them. A plan with no lines is absent. No grams or costs. */
+  recipes: Record<string, { kcal: number; lines: number }>;
 };
 export type StaffPlanRow = {
   categories: string[];
@@ -554,17 +556,25 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     },
 
     async dishes(): Promise<CatalogDishRow[]> {
-      const [rows, links] = await Promise.all([
+      const [rows, links, recipes] = await Promise.all([
         db.all<{ id: string; code: string; name: string; category: string | null; slot: string; veg: number; region: string | null; description: string | null; image: string | null; cycle_day: number; active: number }>(
           sql`SELECT id, code, name, category, slot, veg, region, description, image, cycle_day, active FROM dishes WHERE organization_id = ${org} ORDER BY cycle_day, code`,
         ),
         db.all<{ dish_id: string; key: string }>(
           sql`SELECT l.dish_id, p.key FROM dish_plans l JOIN plans p ON p.id = l.plan_id WHERE l.organization_id = ${org} ORDER BY p.sort_order`,
         ),
+        // Stored grams and per-100 g calories are both ten times the real value, as on the public menu.
+        db.all<{ dish_id: string; plan_key: string; kcal: number; lines: number }>(
+          sql`SELECT r.dish_id, r.plan_key, SUM(r.grams_m * i.kcal) / 10000.0 AS kcal, COUNT(*) AS lines FROM recipe_lines r
+            JOIN ingredients i ON i.id = r.ingredient_id
+            WHERE r.organization_id = ${org} AND r.grams_m > 0 GROUP BY r.dish_id, r.plan_key`,
+        ),
       ]);
       const keys = new Map<string, string[]>();
       for (const l of links) keys.set(l.dish_id, [...(keys.get(l.dish_id) ?? []), l.key]);
-      return rows.map(({ cycle_day, ...r }) => ({ ...r, veg: Boolean(r.veg), cycleDay: cycle_day, active: Boolean(r.active), planKeys: keys.get(r.id) ?? [] }));
+      const made = new Map<string, CatalogDishRow["recipes"]>();
+      for (const r of recipes) made.set(r.dish_id, { ...made.get(r.dish_id), [r.plan_key]: { kcal: Math.round(r.kcal), lines: r.lines } });
+      return rows.map(({ cycle_day, ...r }) => ({ ...r, veg: Boolean(r.veg), cycleDay: cycle_day, active: Boolean(r.active), planKeys: keys.get(r.id) ?? [], recipes: made.get(r.id) ?? {} }));
     },
 
     /** A dish made in the app: outside the 14-day cycle, and on no plan until it has a recipe. */

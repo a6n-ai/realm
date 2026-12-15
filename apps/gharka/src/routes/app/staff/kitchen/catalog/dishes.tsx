@@ -25,7 +25,7 @@ import { errorText } from "../../../../../lib/error-copy";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/dishes")({
   validateSearch: (s: Record<string, unknown>) => ({
-    ...listSearch(s, "category", "plan", "veg", "day", "status"),
+    ...listSearch(s, "category", "plan", "veg", "day", "status", "cal", "sort"),
     tab: s.tab === "categories" ? ("categories" as const) : undefined,
   }),
   loader: async () => {
@@ -43,6 +43,26 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/dishes")({
 
 const DAY_OPTIONS = [{ value: "0", label: "Added in app" }, ...Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: `Day ${i + 1}` }))];
 
+const SORT_OPTIONS = [{ value: "kcal", label: "Calories, low to high" }, { value: "kcal-desc", label: "Calories, high to low" }];
+
+/** Not offered on the plan sorts last either way; an offered dish with no recipe counts as lowest, so a broken one comes first. */
+const kcalKey = (d: CatalogDishRow, plan: string) => (d.planKeys.includes(plan) ? (d.recipes[plan]?.kcal ?? -1) : null);
+
+function sortByKcal(rows: CatalogDishRow[], plan: string, sort: string | undefined) {
+  if (sort !== "kcal" && sort !== "kcal-desc") return rows;
+  const dir = sort === "kcal" ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const [x, y] = [kcalKey(a, plan), kcalKey(b, plan)];
+    return x === null || y === null ? Number(x === null) - Number(y === null) : (x - y) * dir;
+  });
+}
+
+function KcalCell({ dish, plan }: { dish: CatalogDishRow; plan: string }) {
+  if (!dish.planKeys.includes(plan)) return <span className="text-muted-foreground">-</span>;
+  const r = dish.recipes[plan];
+  return r ? <>{r.kcal} kcal</> : <span className="font-medium text-warning">No recipe</span>;
+}
+
 // Named from the fns: reading it off Route would make the route type refer to itself.
 type Data = NonNullable<Awaited<ReturnType<typeof catalogDishesFn>>> & { plans: StaffPlanRow[] };
 
@@ -51,7 +71,7 @@ function DishesTabs() {
   return (
     <SearchTabs
       param="tab"
-      reset={["page", "q", "category", "plan", "veg", "day", "status"]}
+      reset={["page", "q", "category", "plan", "veg", "day", "status", "cal", "sort"]}
       tabs={[
         { value: "dishes", label: "Dishes" },
         { value: "categories", label: "Categories" },
@@ -88,14 +108,19 @@ function DishList({ data }: { data: Data }) {
   const goTo = useNavigate();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CatalogDishRow | null>(null);
+  const calPlan = data.plans.find((p) => p.key === search.cal) ?? data.plans.find((p) => p.active) ?? data.plans[0];
   const paged = usePaged(
-    filterRows(data.dishes, search, (d) => [`${d.name} ${d.code}`], {
-      category: (d, v) => d.category === v,
-      plan: (d, v) => d.planKeys.includes(v),
-      veg: (d, v) => d.veg === (v === "veg"),
-      day: (d, v) => String(d.cycleDay) === v,
-      status: (d, v) => d.active === (v === "active"),
-    }),
+    sortByKcal(
+      filterRows(data.dishes, search, (d) => [`${d.name} ${d.code}`], {
+        category: (d, v) => d.category === v,
+        plan: (d, v) => d.planKeys.includes(v),
+        veg: (d, v) => d.veg === (v === "veg"),
+        day: (d, v) => String(d.cycleDay) === v,
+        status: (d, v) => d.active === (v === "active"),
+      }),
+      calPlan?.key ?? "",
+      search.sort,
+    ),
   );
   const add = data.canEdit ? (
     <Button onClick={() => setCreating(true)} prefix={<PlusIcon />}>
@@ -113,6 +138,8 @@ function DishList({ data }: { data: Data }) {
           { key: "veg", label: "Diet", options: [{ value: "veg", label: "Vegetarian" }, { value: "nonveg", label: "Non-vegetarian" }] },
           { key: "day", label: "Cycle day", options: DAY_OPTIONS },
           { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
+          { key: "cal", label: "Calories for plan", options: data.plans.map((p) => ({ value: p.key, label: p.name })) },
+          { key: "sort", label: "Sort", options: SORT_OPTIONS },
         ]}
       >
         {add}
@@ -136,6 +163,12 @@ function DishList({ data }: { data: Data }) {
             { header: "Code", kind: "mono", secondary: true, cell: (d) => d.code },
             { header: "Category", secondary: true, cell: (d) => data.options.find((c) => c.key === d.category)?.label ?? "—" },
             { header: "Cycle day", numeric: true, secondary: true, cell: (d) => d.cycleDay || "—" },
+            ...(calPlan
+              ? [
+                  { header: `Calories per serving, ${calPlan.name}`, numeric: true, cell: (d: CatalogDishRow) => <KcalCell dish={d} plan={calPlan.key} /> },
+                  { header: "Ingredients", numeric: true, secondary: true, cell: (d: CatalogDishRow) => <span className="text-muted-foreground">{d.planKeys.includes(calPlan.key) ? (d.recipes[calPlan.key]?.lines ?? 0) : "-"}</span> },
+                ]
+              : []),
             { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
             ...(data.canEdit
               ? [{ header: "Actions", numeric: true, cell: (d: CatalogDishRow) => <RowActions noun="dish" active={d.active} onEdit={() => setEditing(d)} setActive={(active) => setActiveFn({ data: { kind: "dish", id: d.id, active } })} /> }]
