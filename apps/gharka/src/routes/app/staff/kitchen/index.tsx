@@ -27,10 +27,10 @@ import { formatDay, fromIso, mondayOf } from "../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/kitchen/")({
   validateSearch: menuSearch,
-  loaderDeps: ({ search }) => ({ view: search.view ?? "calendar", weekStart: search.date && mondayOf(search.date), weeks: search.weeks }),
+  loaderDeps: ({ search }) => ({ view: search.view ?? "calendar", weekStart: search.date && mondayOf(search.date) }),
   loader: async ({ deps }) => {
     if (deps.view === "calendar") {
-      const menu = await menuCalendarFn({ data: { from: deps.weekStart, weeks: deps.weeks } });
+      const menu = await menuCalendarFn({ data: { from: deps.weekStart } });
       return menu && { view: "calendar" as const, ...menu };
     }
     const [menu, kitchen] = await Promise.all([menuWeekFn({ data: { weekStart: deps.weekStart } }), kitchenSettingsFn()]);
@@ -52,7 +52,7 @@ function WeekPage() {
   const data = Route.useLoaderData();
   const { date } = Route.useSearch();
   if (!data) return <DeniedState />;
-  if (data.view === "calendar") return <MenuCalendar key={data.calendar.weeks[0]!.weekStart + data.calendar.weeks.length} calendar={data.calendar} canEdit={data.canEdit} date={date} />;
+  if (data.view === "calendar") return <MenuCalendar key={data.calendar.weeks[0]!.weekStart} calendar={data.calendar} strip={data.strip} canEdit={data.canEdit} date={date} />;
   // Keyed by week, so a refusal or an open dialog never carries over to another one.
   return <WeekView key={data.week.weekStart} week={data.week} canEdit={data.canEdit} cycleDays={data.cycleDays} date={date} />;
 }

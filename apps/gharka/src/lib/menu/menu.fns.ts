@@ -17,7 +17,11 @@ export const menuWeekFn = createServerFn({ method: "GET" })
 export const menuCalendarFn = createServerFn({ method: "GET" })
   .validator(validate(calendarSchema))
   .handler(({ data }) =>
-    read("kitchen:read", async (actor) => ({ calendar: await svc(actor.organizationId).calendar(data.from, data.weeks), canEdit: actor.permissions.includes("kitchen:update") })),
+    read("kitchen:read", async (actor) => {
+      const menu = svc(actor.organizationId);
+      const [calendar, strip] = await Promise.all([menu.calendar(data.from), menu.weekStatuses()]);
+      return { calendar, strip, canEdit: actor.permissions.includes("kitchen:update") };
+    }),
   );
 
 export const menuDishesFn = createServerFn({ method: "GET" })

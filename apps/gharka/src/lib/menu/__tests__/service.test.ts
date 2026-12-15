@@ -574,10 +574,29 @@ test("the calendar, previews included, never writes", async () => {
   expect(await counts()).toEqual(before);
 });
 
-test("the calendar asks for 1 to 12 weeks starting on a Monday", () => {
-  expect(calendarSchema.parse(undefined)).toEqual({ weeks: 4 });
-  expect(calendarSchema.parse({ from: MONDAY, weeks: 12 })).toEqual({ from: MONDAY, weeks: 12 });
-  expect(() => calendarSchema.parse({ weeks: 13 })).toThrow();
-  expect(() => calendarSchema.parse({ weeks: 0 })).toThrow();
+test("the calendar asks for one week starting on a Monday, and ignores an old `weeks`", () => {
+  expect(calendarSchema.parse(undefined)).toEqual({});
+  expect(calendarSchema.parse({ from: MONDAY })).toEqual({ from: MONDAY });
+  expect(calendarSchema.parse({ from: MONDAY, weeks: 12 })).toEqual({ from: MONDAY });
+  expect(calendarSchema.parse({ weeks: 0 })).toEqual({});
   expect(() => calendarSchema.parse({ from: TUESDAY })).toThrow();
+});
+
+test("the week strip reads this week and the next five from the week rows alone", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await svc().fill("2026-12-14", owner);
+  await svc().fill(MONDAY, owner);
+  expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
+  const strip = await svc().weekStatuses();
+  expect(strip.map((w) => [w.weekStart, w.status])).toEqual([
+    [MONDAY, "released"],
+    ["2026-12-14", "draft"],
+    ["2026-12-21", null],
+    ["2026-12-28", null],
+    ["2027-01-04", null],
+    ["2027-01-11", null],
+  ]);
+  expect(await svc().weekStatuses(2)).toHaveLength(2);
+  expect(await count("menu_weeks")).toBe(2);
 });

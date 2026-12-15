@@ -26,11 +26,10 @@ export const editIngredientSchema = ingredientSchema.extend({ id: z.string().min
 // URL search params for the week screen and the day list. No date means today.
 export const kitchenSearch = z.object({ date: z.iso.date().optional().catch(undefined) });
 
-// The Menu page: the calendar is the default view, `weeks` is how many weeks it shows from the week of `date`.
+// The Menu page: the calendar is the default view, one week at a time. An old `weeks` in a bookmarked URL is dropped by the parse.
 export const MENU_VIEWS = ["calendar", "day"] as const;
 export const menuSearch = kitchenSearch.extend({
   view: z.enum(MENU_VIEWS).optional().catch(undefined),
-  weeks: z.number().int().min(4).max(12).optional().catch(undefined),
 });
 
 // The day list's tabs; no view means the ordered meal plans table.

@@ -1,18 +1,16 @@
 import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
+import { Button, buttonVariants } from "@foundry/ui/admin/button";
 import { cn } from "@foundry/ui/cn";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { Panel } from "@foundry/ui/admin/panel";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { ConsoleLink } from "@foundry/ui/admin/router";
-import { useRouter } from "@tanstack/react-router";
 import { ChefHatIcon } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { cycleDates } from "../../lib/kitchen/cycle";
 import { MENU_ERRORS } from "./add-dish-dialog";
-import { MAX_CALENDAR_WEEKS } from "../../lib/menu/schemas";
-import type { Calendar, CalendarDay, CalendarItem, CalendarWeek, Missing } from "../../lib/menu/service";
-import { fromIso } from "../../lib/plan-builder";
-import { TAB_LINK } from "../link-class";
+import type { Calendar, CalendarDay, CalendarItem, CalendarWeek, Missing, WeekStatus } from "../../lib/menu/service";
+import { addDays, fromIso, toIso } from "../../lib/plan-builder";
 import { EmptyState } from "../page/empty-state";
 import { DateNav } from "./date-nav";
 import { VegMark } from "./format";
@@ -23,83 +21,130 @@ const utc = { timeZone: "UTC" } as const;
 const head = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", ...utc });
 const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...utc });
 const full = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", ...utc });
-const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", ...utc });
+const weekdayShort = new Intl.DateTimeFormat("en-GB", { weekday: "short", ...utc });
+const dayNumber = new Intl.DateTimeFormat("en-GB", { day: "numeric", ...utc });
 const year = new Intl.DateTimeFormat("en-GB", { year: "numeric", ...utc });
 const fmt = (f: Intl.DateTimeFormat, date: string) => f.format(fromIso(date));
 
-/** "14 to 20 Dec", or "28 Dec to 3 Jan" across a month. */
-function weekRange(week: CalendarWeek) {
-  const [a, b] = [week.days[0]!.date, week.days[6]!.date];
-  return fmt(dayMonth, a).split(" ")[1] === fmt(dayMonth, b).split(" ")[1] ? `${fromIso(a).getUTCDate()} to ${fmt(dayMonth, b)}` : `${fmt(dayMonth, a)} to ${fmt(dayMonth, b)}`;
+/** "14 to 20 Dec", or "28 Dec to 3 Jan" across a month; with the year, "14 to 20 Dec 2026". */
+function weekRange(weekStart: string, withYear = false) {
+  const end = toIso(addDays(fromIso(weekStart), 6));
+  const [a, b] = [fmt(dayMonth, weekStart), fmt(dayMonth, end)];
+  const range = a.split(" ")[1] === b.split(" ")[1] ? `${fromIso(weekStart).getUTCDate()} to ${b}` : `${a} to ${b}`;
+  return withYear ? `${range} ${fmt(year, end)}` : range;
 }
 
 const STATUS = { released: "Released", draft: "Draft" } as const;
+const statusText = (status: WeekStatus["status"]) => (status ? STATUS[status] : "Not filled");
 
 export function ViewSwitch({ view, date }: { view: "calendar" | "day"; date?: string }) {
+  const segment = "inline-flex h-full flex-1 items-center justify-center rounded-md px-4 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:bg-background data-[active=true]:font-medium data-[active=true]:text-foreground data-[active=true]:shadow-sm sm:flex-none";
   return (
-    <nav aria-label="Menu view" className="flex items-center gap-1 print:hidden">
-      <ConsoleLink to={TO} search={{ date }} data-active={view === "calendar"} aria-current={view === "calendar" ? "page" : undefined} className={TAB_LINK}>
+    <nav aria-label="Menu view" className="flex h-9 w-full items-center gap-0.5 rounded-lg border bg-muted p-0.5 print:hidden sm:w-auto">
+      <ConsoleLink to={TO} search={{ date }} data-active={view === "calendar"} aria-current={view === "calendar" ? "page" : undefined} className={segment}>
         Calendar
       </ConsoleLink>
-      <ConsoleLink to={TO} search={{ view: "day", date }} data-active={view === "day"} aria-current={view === "day" ? "page" : undefined} className={TAB_LINK}>
+      <ConsoleLink to={TO} search={{ view: "day", date }} data-active={view === "day"} aria-current={view === "day" ? "page" : undefined} className={segment}>
         Day
       </ConsoleLink>
     </nav>
   );
 }
 
-export function MenuCalendar({ calendar, canEdit, date }: { calendar: Calendar; canEdit: boolean; date?: string }) {
-  const router = useRouter();
+export function MenuCalendar({ calendar, strip, canEdit, date }: { calendar: Calendar; strip: WeekStatus[]; canEdit: boolean; date?: string }) {
   const actions = useWeekActions();
   const [releasing, setReleasing] = useState<string | null>(null);
-  const shown = calendar.weeks.length;
-  const noDishes = calendar.categories.length === 0;
+  const week = calendar.weeks[0]!;
 
   return (
     <div className="grid grid-cols-1 gap-4 pb-8">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4">
-        <DateNav to={TO} date={date ?? calendar.weeks[0]!.weekStart} step={7} noun="week" currentLabel="This week" keep={shown > 4 ? { weeks: shown } : undefined} />
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4">
+        <DateNav to={TO} date={date ?? week.weekStart} step={7} noun="week" currentLabel="This week" label={weekRange(week.weekStart, true)} />
         <ViewSwitch view="calendar" date={date} />
       </div>
-      <CyclePanel calendar={calendar} canEdit={canEdit} />
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <VegMark veg /> Vegetarian
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <VegMark veg={false} /> Non-vegetarian
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <DefaultDot /> Default dish
-        </span>
-      </p>
+      <WeekStrip strip={strip} selected={week.weekStart} />
+      <CycleSummary calendar={calendar} canEdit={canEdit} />
       {actions.error && actions.error !== MENU_ERRORS.incomplete ? (
         <div className="px-4">
           <FormError error={actions.error} />
         </div>
       ) : null}
-      {calendar.weeks.map((week) => (
-        <WeekBlock
-          key={week.weekStart}
-          week={week}
-          calendar={calendar}
-          canEdit={canEdit}
-          noDishes={noDishes}
-          pending={actions.pending}
-          gaps={actions.refused?.weekStart === week.weekStart ? actions.refused.missing : []}
-          onFill={() => void actions.fill(week.weekStart)}
-          onRelease={() => setReleasing(week.weekStart)}
-        />
-      ))}
-      {shown < MAX_CALENDAR_WEEKS ? (
-        <div className="px-4">
-          <Button variant="outline" onClick={() => void router.navigate({ to: "/app/staff/kitchen", search: { date, weeks: Math.min(shown + 4, MAX_CALENDAR_WEEKS) }, resetScroll: false })}>
-            Show 4 more weeks
-          </Button>
-        </div>
-      ) : null}
+      <WeekBlock
+        week={week}
+        calendar={calendar}
+        canEdit={canEdit}
+        pending={actions.pending}
+        gaps={actions.refused?.weekStart === week.weekStart ? actions.refused.missing : []}
+        onFill={() => void actions.fill(week.weekStart)}
+        onRelease={() => setReleasing(week.weekStart)}
+      />
       {releasing ? <ReleaseWeekDialog onOpenChange={(open) => !open && setReleasing(null)} onConfirm={() => actions.release(releasing)} /> : null}
     </div>
+  );
+}
+
+/** This week and the next five, as equal chips with their status. */
+function WeekStrip({ strip, selected }: { strip: WeekStatus[]; selected: string }) {
+  return (
+    <nav aria-label="Weeks" className="grid auto-cols-[minmax(9.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 pb-1 print:hidden">
+      {strip.map((w, i) => (
+        <ConsoleLink
+          key={w.weekStart}
+          to={TO}
+          search={{ date: w.weekStart }}
+          aria-current={w.weekStart === selected ? "page" : undefined}
+          data-active={w.weekStart === selected}
+          className="flex flex-col items-center gap-1 rounded-lg border px-3 py-2 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-foreground data-[active=true]:bg-muted"
+        >
+          <span className="whitespace-nowrap font-medium">{weekRange(w.weekStart)}</span>
+          <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
+            <span aria-hidden className={cn("size-1.5 rounded-full", w.status === "released" ? "bg-ok" : w.status === "draft" ? "bg-warn" : "border border-muted-foreground")} />
+            {statusText(w.status)}
+            {i === 0 ? " · This week" : ""}
+          </span>
+        </ConsoleLink>
+      ))}
+    </nav>
+  );
+}
+
+function CycleSummary({ calendar, canEdit }: { calendar: Calendar; canEdit: boolean }) {
+  const { cycleStart, cycleDays, todayCycleDay, today } = calendar;
+  const [open, setOpen] = useState(false);
+  const sameYear = (d: string) => fmt(year, d) === fmt(year, today);
+  const rows = Array.from({ length: cycleDays }, (_, i) => {
+    const dates = cycleDates(i + 1, today, cycleStart, cycleDays, 2);
+    return { day: i + 1, dates, weekday: cycleDays % 7 === 0 ? fmt(weekdayShort, dates[0]!) : "Varies" };
+  });
+  return (
+    <section aria-label="Menu cycle" className="flex flex-wrap items-center justify-between gap-2 px-4">
+      <p className="text-sm text-muted-foreground">
+        Cycle: day 1 is {fmt(full, cycleStart)}, {cycleDays} days, today is day {todayCycleDay}
+      </p>
+      <Button variant="secondary" size="small" onClick={() => setOpen(true)}>
+        Cycle table
+      </Button>
+      {open ? (
+        <ResponsiveDialog open onOpenChange={setOpen} title="Menu cycle" description={`Day 1 is ${fmt(full, cycleStart)}. The cycle is ${cycleDays} days; today is day ${todayCycleDay}.`}>
+          <div className="grid gap-3">
+            <ul className="grid max-h-[55vh] gap-0 overflow-y-auto rounded-lg border text-sm">
+              {rows.map((r) => (
+                <li key={r.day} className={cn("grid grid-cols-[4.5rem_3rem_1fr] items-baseline gap-2 border-t px-3 py-2 first:border-t-0", r.day === todayCycleDay && "bg-muted font-medium")}>
+                  <span>Day {r.day}</span>
+                  <span className="text-muted-foreground">{r.weekday}</span>
+                  <span>{r.dates.map((d) => (sameYear(d) ? fmt(dayMonth, d) : `${fmt(dayMonth, d)} ${fmt(year, d)}`)).join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+            {canEdit ? (
+              <ConsoleLink to="/app/staff/settings/kitchen" className="text-sm text-(--link) underline-offset-4 hover:underline">
+                Change in Settings &gt; Kitchen
+              </ConsoleLink>
+            ) : null}
+          </div>
+        </ResponsiveDialog>
+      ) : null}
+    </section>
   );
 }
 
@@ -107,7 +152,6 @@ function WeekBlock({
   week,
   calendar,
   canEdit,
-  noDishes,
   pending,
   gaps,
   onFill,
@@ -116,12 +160,12 @@ function WeekBlock({
   week: CalendarWeek;
   calendar: Calendar;
   canEdit: boolean;
-  noDishes: boolean;
   pending: boolean;
   gaps: Missing[];
   onFill: () => void;
   onRelease: () => void;
 }) {
+  const noDishes = calendar.categories.length === 0;
   const preview = week.status === null;
   const hasToday = week.days.some((d) => d.date === calendar.today);
   // A category is a row when the week serves it; a week with nothing yet keeps every row, so its shape is clear.
@@ -131,24 +175,24 @@ function WeekBlock({
 
   return (
     <Panel>
-      <section aria-label={`Week of ${weekRange(week)}`}>
+      <section aria-label={`Week of ${weekRange(week.weekStart)}`}>
         <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
           <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
-            {weekRange(week)}
-            <Badge variant={week.status === "released" ? "secondary" : "outline"}>{week.status ? STATUS[week.status] : "Not filled"}</Badge>
+            {weekRange(week.weekStart, true)}
+            <Badge variant={week.status === "released" ? "secondary" : "outline"}>{statusText(week.status)}</Badge>
             {hasToday ? <span className="text-xs font-normal text-muted-foreground">This week</span> : null}
           </h2>
           <div className="flex items-center gap-2">
-            <ConsoleLink to={TO} search={{ view: "day", date: editDate }} className={cn(TAB_LINK, "border")}>
+            <ConsoleLink to={TO} search={{ view: "day", date: editDate }} className={buttonVariants({ variant: "secondary", size: "medium" })}>
               Edit week
             </ConsoleLink>
             {canEdit && preview && !noDishes ? (
-              <Button size="sm" disabled={pending} onClick={onFill}>
+              <Button disabled={pending} onClick={onFill}>
                 Fill week
               </Button>
             ) : null}
             {canEdit && week.status === "draft" ? (
-              <Button size="sm" disabled={pending} onClick={onRelease}>
+              <Button disabled={pending} onClick={onRelease}>
                 Release
               </Button>
             ) : null}
@@ -161,6 +205,17 @@ function WeekBlock({
           <div className={cn("border-t", preview && "border-dashed bg-muted/30")}>
             {preview ? <p className="px-4 pt-3 text-xs text-muted-foreground">Preview from the cycle. This is what Fill week will create; nothing is saved yet.</p> : null}
             <WeekGrid week={week} rows={rows} today={calendar.today} preview={preview} />
+            <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <VegMark veg /> Vegetarian
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <VegMark veg={false} /> Non-vegetarian
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <DefaultDot /> Default dish
+              </span>
+            </p>
           </div>
         )}
       </section>
@@ -172,32 +227,25 @@ function DefaultDot() {
   return <span role="img" aria-label="Default dish" className="inline-block size-1.5 shrink-0 rounded-full bg-foreground" />;
 }
 
+// The veg mark sits in a slot one line high, and the default dot in the cell padding at the end, so both line up on every dish and take no room from the name.
 function Dishes({ items, labelled }: { items: CalendarItem[]; labelled?: boolean }) {
   if (!items.length) return <span className="text-muted-foreground">-</span>;
   return (
-    <ul className="grid gap-1.5">
+    <ul className="grid grid-cols-1 gap-2">
       {items.map((i) => (
-        <li key={i.code} className="flex items-start gap-1.5">
-          <span className="mt-[3px]">
+        <li key={i.code} title={i.name} className="relative flex items-start gap-1.5 text-sm leading-snug">
+          <span className="flex h-[1lh] shrink-0 items-center">
             <VegMark veg={i.veg} />
           </span>
-          <span className="min-w-0 break-words">
-            {i.isDefault && !labelled ? (
-              // The dot stays with the last word, so it never sits alone on a line.
-              <>
-                {i.name.slice(0, i.name.lastIndexOf(" ") + 1)}
-                <span className="whitespace-nowrap">
-                  {i.name.slice(i.name.lastIndexOf(" ") + 1)}
-                  <span className="ml-1.5 inline-block align-middle">
-                    <DefaultDot />
-                  </span>
-                </span>
-              </>
-            ) : (
-              i.name
-            )}
+          <span className="min-w-0 flex-1 hyphens-auto [overflow-wrap:anywhere]">
+            {i.name}
             {i.isDefault && labelled ? <span className="ml-1.5 text-xs text-muted-foreground">Default</span> : null}
           </span>
+          {labelled || !i.isDefault ? null : (
+            <span className="absolute top-0 -right-2.5 flex h-[1lh] items-center">
+              <DefaultDot />
+            </span>
+          )}
         </li>
       ))}
     </ul>
@@ -206,30 +254,36 @@ function Dishes({ items, labelled }: { items: CalendarItem[]; labelled?: boolean
 
 function DayHead({ day, today }: { day: CalendarDay; today: boolean }) {
   return (
-    <>
-      <span className="font-medium">{fmt(head, day.date)}</span>
-      <span className="mt-1 flex flex-wrap items-center gap-1">
-        <Badge variant="outline">Day {day.cycleDay}</Badge>
-        {today ? <span className="text-xs text-foreground">Today</span> : null}
-        {day.delivery ? null : <span className="text-xs font-normal text-muted-foreground">No delivery</span>}
-      </span>
-    </>
+    <span className="grid justify-items-center gap-1">
+      <span className="text-sm font-medium">{fmt(head, day.date)}</span>
+      <Badge variant="outline">Day {day.cycleDay}</Badge>
+      <span className={cn("h-4 text-xs font-normal leading-4", today ? "font-medium text-foreground" : "text-muted-foreground")}>{today ? "Today" : day.delivery ? "" : "No delivery"}</span>
+    </span>
   );
 }
 
 function WeekGrid({ week, rows, today, preview }: { week: CalendarWeek; rows: { key: string; label: string }[]; today: string; preview: boolean }) {
   const itemsOf = (d: CalendarDay, key: string) => d.items.filter((i) => i.category === key);
+  const [picked, setPicked] = useState(week.days.some((d) => d.date === today) ? today : week.days[0]!.date);
+  const shown = week.days.find((d) => d.date === picked) ?? week.days[0]!;
+  const tint = (d: CalendarDay) => (d.date === today ? "bg-foreground/[0.05]" : !d.delivery ? "bg-muted/50 text-muted-foreground" : "");
   return (
     <>
-      <div className="hidden overflow-x-auto sm:block">
+      <div className="hidden overflow-x-auto lg:block">
         <table className={cn("w-full table-fixed border-collapse text-sm", preview && "text-muted-foreground")}>
+          <colgroup>
+            <col className="w-20" />
+            {week.days.map((d) => (
+              <col key={d.date} />
+            ))}
+          </colgroup>
           <thead>
             <tr>
-              <th scope="col" className="w-24 px-3 py-2 text-left align-top text-xs font-normal text-muted-foreground">
+              <th scope="col" className="px-3 py-3 text-left align-top text-xs font-normal text-muted-foreground">
                 Meal
               </th>
               {week.days.map((d) => (
-                <th key={d.date} scope="col" aria-current={d.date === today ? "date" : undefined} className={cn("border-l px-2 py-2 text-left align-top", d.date === today && "bg-muted", !d.delivery && "text-muted-foreground")}>
+                <th key={d.date} scope="col" aria-current={d.date === today ? "date" : undefined} className={cn("border-l px-2 py-3 text-center align-top font-normal", tint(d))}>
                   <DayHead day={d} today={d.date === today} />
                 </th>
               ))}
@@ -237,12 +291,12 @@ function WeekGrid({ week, rows, today, preview }: { week: CalendarWeek; rows: { 
           </thead>
           <tbody>
             {rows.map((c) => (
-              <tr key={c.key} className="border-t">
-                <th scope="row" className="px-3 py-2 text-left align-top text-xs font-medium text-muted-foreground">
+              <tr key={c.key} className="h-20 border-t">
+                <th scope="row" className="px-2.5 py-3 text-left align-top text-xs font-medium text-muted-foreground">
                   {c.label}
                 </th>
                 {week.days.map((d) => (
-                  <td key={d.date} className={cn("border-l px-2 py-2 align-top", d.date === today && "bg-muted", !d.delivery && !d.items.length && "bg-muted/40")}>
+                  <td key={d.date} className={cn("border-l py-3 pr-3 pl-2 align-top", tint(d))}>
                     <Dishes items={itemsOf(d, c.key)} />
                   </td>
                 ))}
@@ -251,94 +305,47 @@ function WeekGrid({ week, rows, today, preview }: { week: CalendarWeek; rows: { 
           </tbody>
         </table>
       </div>
-      <div className="grid gap-2 p-3 sm:hidden">
-        {week.days.map((d) => (
-          <article key={d.date} aria-current={d.date === today ? "date" : undefined} className={cn("rounded-lg border bg-card p-3 text-sm", preview && "border-dashed", d.date === today && "border-foreground/50")}>
-            <header className="flex flex-wrap items-center gap-2">
-              <h3 className="font-medium">{fmt(head, d.date)}</h3>
-              <Badge variant="outline">Day {d.cycleDay}</Badge>
-              {d.date === today ? <span className="text-xs">Today</span> : null}
-              {d.delivery ? null : <span className="text-xs text-muted-foreground">No delivery</span>}
-            </header>
-            {d.delivery || d.items.length ? (
-              <dl className="mt-2 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2">
-                {rows.map((c) => (
-                  <Fragment key={c.key}>
-                    <dt className="text-xs font-medium text-muted-foreground">{c.label}</dt>
-                    <dd className={preview ? "text-muted-foreground" : undefined}>
-                      <Dishes items={itemsOf(d, c.key)} labelled />
-                    </dd>
-                  </Fragment>
-                ))}
-              </dl>
-            ) : null}
-          </article>
-        ))}
+      <div className="grid gap-3 p-3 lg:hidden">
+        <div role="group" aria-label="Day" className="grid grid-cols-7 gap-1">
+          {week.days.map((d) => (
+            <button
+              key={d.date}
+              type="button"
+              aria-pressed={d.date === shown.date}
+              onClick={() => setPicked(d.date)}
+              className={cn(
+                "grid justify-items-center gap-0.5 rounded-lg border py-1.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                d.date === shown.date ? "border-foreground bg-foreground text-background" : "text-muted-foreground hover:bg-muted",
+                !d.delivery && d.date !== shown.date && "bg-muted/50",
+              )}
+            >
+              <span>{fmt(weekdayShort, d.date)}</span>
+              <span className="text-sm font-medium">{fmt(dayNumber, d.date)}</span>
+              <span aria-hidden className={cn("size-1 rounded-full", d.date === today ? "bg-current" : "bg-transparent")} />
+            </button>
+          ))}
+        </div>
+        <article aria-current={shown.date === today ? "date" : undefined} className={cn("rounded-lg border bg-card p-3 text-sm", preview && "border-dashed", shown.date === today && "border-foreground/50")}>
+          <header className="flex flex-wrap items-center gap-2">
+            <h3 className="font-medium">{fmt(head, shown.date)}</h3>
+            <Badge variant="outline">Day {shown.cycleDay}</Badge>
+            {shown.date === today ? <span className="text-xs">Today</span> : null}
+            {shown.delivery ? null : <span className="text-xs text-muted-foreground">No delivery</span>}
+          </header>
+          {shown.delivery || shown.items.length ? (
+            <dl className="mt-3 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-3">
+              {rows.map((c) => (
+                <Fragment key={c.key}>
+                  <dt className="text-xs font-medium text-muted-foreground">{c.label}</dt>
+                  <dd className={preview ? "text-muted-foreground" : undefined}>
+                    <Dishes items={itemsOf(shown, c.key)} labelled />
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+          ) : null}
+        </article>
       </div>
     </>
-  );
-}
-
-function CyclePanel({ calendar, canEdit }: { calendar: Calendar; canEdit: boolean }) {
-  const { cycleStart, cycleDays, todayCycleDay, today } = calendar;
-  // Closed on phones, open on wider screens; the first paint follows the CSS, then a tap decides.
-  const [open, setOpen] = useState<boolean | null>(null);
-  useEffect(() => setOpen(window.matchMedia("(min-width: 640px)").matches), []);
-  const rows = Array.from({ length: cycleDays }, (_, i) => {
-    const dates = cycleDates(i + 1, today, cycleStart, cycleDays);
-    return { day: i + 1, dates, weekday: cycleDays % 7 === 0 ? fmt(weekday, dates[0]!) : "Varies" };
-  });
-  const half = Math.ceil(rows.length / 2);
-  const sameYear = (d: string) => fmt(year, d) === fmt(year, today);
-  return (
-    <Panel>
-      <section aria-label="Menu cycle" className="grid gap-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm">
-            Day 1 is {fmt(full, cycleStart)}, cycle of {cycleDays} days. Today is day {todayCycleDay}.
-          </p>
-          <div className="flex items-center gap-2">
-            {canEdit ? (
-              <ConsoleLink to="/app/staff/settings/kitchen" className="text-sm text-(--link) underline-offset-4 hover:underline">
-                Change in Settings &gt; Kitchen
-              </ConsoleLink>
-            ) : null}
-            <Button size="sm" variant="outline" aria-expanded={open ?? undefined} aria-controls="cycle-days" onClick={() => setOpen(!open)}>
-              {open ? "Hide days" : "Show days"}
-            </Button>
-          </div>
-        </div>
-        <div id="cycle-days" className={cn("gap-x-6 gap-y-4 lg:grid-cols-2", open === null ? "hidden sm:grid" : open ? "grid" : "hidden")}>
-          {[rows.slice(0, half), rows.slice(half)].map((chunk, k) =>
-            chunk.length ? (
-              <table key={k} className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-muted-foreground">
-                    <th scope="col" className="py-1 pr-3 font-normal">
-                      Cycle day
-                    </th>
-                    <th scope="col" className="py-1 pr-3 font-normal">
-                      Weekday
-                    </th>
-                    <th scope="col" className="py-1 font-normal">
-                      Next dates
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {chunk.map((r) => (
-                    <tr key={r.day} className={cn("border-t", r.day === todayCycleDay && "bg-muted font-medium")}>
-                      <td className="py-1 pr-3">Day {r.day}</td>
-                      <td className="py-1 pr-3">{r.weekday}</td>
-                      <td className="py-1">{r.dates.map((d) => (sameYear(d) ? fmt(dayMonth, d) : `${fmt(dayMonth, d)} ${fmt(year, d)}`)).join(", ")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : null,
-          )}
-        </div>
-      </section>
-    </Panel>
   );
 }

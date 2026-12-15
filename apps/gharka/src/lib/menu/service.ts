@@ -35,6 +35,8 @@ export type CalendarItem = { category: string; code: string; name: string; veg: 
 export type CalendarDay = { date: string; day: WeekDay; delivery: boolean; cycleDay: number; items: CalendarItem[] };
 /** A week with no status is a preview from the cycle: what fill would create, written nowhere. */
 export type CalendarWeek = { weekStart: string; status: "draft" | "released" | null; days: CalendarDay[] };
+/** A week's status and nothing else: what the week strip needs. */
+export type WeekStatus = { weekStart: string; status: "draft" | "released" | null };
 export type Calendar = {
   today: string;
   cycleStart: string;
@@ -220,11 +222,22 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       };
     },
 
+    /** The status of this week and the next ones, from the week rows alone: no items, no cycle. */
+    async weekStatuses(count = 6): Promise<WeekStatus[]> {
+      const first = mondayOf(todayIn(await rulesNow()));
+      const starts = Array.from({ length: count }, (_, i) => toIso(addDays(fromIso(first), i * 7)));
+      const rows = await db.all<{ week_start: string; status: "draft" | "released" }>(
+        sql`SELECT week_start, status FROM menu_weeks WHERE organization_id = ${org} AND food_category = 'tiffin' AND week_start BETWEEN ${starts[0]!} AND ${starts[count - 1]!}`,
+      );
+      const status = new Map(rows.map((r) => [r.week_start, r.status]));
+      return starts.map((weekStart) => ({ weekStart, status: status.get(weekStart) ?? null }));
+    },
+
     /**
      * Consecutive weeks from `from` (this week by default) in one pass: the weeks' rows and all their items in one query each.
      * A week that was never filled is built from the cycle the way fill does it, so staff see what Fill would create.
      */
-    async calendar(from?: string, count = 4): Promise<Calendar> {
+    async calendar(from?: string, count = 1): Promise<Calendar> {
       const [rules, { cycleStart, menuCycleDays }] = await Promise.all([rulesNow(), menuCycle(db, org)]);
       const today = todayIn(rules);
       const starts = Array.from({ length: count }, (_, i) => toIso(addDays(fromIso(from ?? mondayOf(today)), i * 7)));
