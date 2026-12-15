@@ -30,11 +30,11 @@ beforeEach(async () => {
     env.DB.prepare("delete from duration_packages"),
     dayPeriodStmt(),
     env.DB.prepare("insert or ignore into users (id, name, email, status, created_at, updated_at) values ('usr_o', 'Olive', 'o@x.io', 'active', 0, 0)"),
-    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_w', ?, ?, ?, 'Week', 6, 1000)").bind(NOW, NOW, TEST_ORG),
   ]);
 });
 
 test("the public price is the staff price", async () => {
+  await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_w', ?, ?, ?, 'Week', 'delivery', 'dur_day', 0, 1000)").bind(NOW, NOW, TEST_ORG).run();
   const staff = await createOrderService(db(), TEST_ORG, clock).quote("msz_full", dayPick(6), meals);
   const shown = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...dayPick(6), meals }, clock);
   expect(shown?.totalAed).toBe(staff!.total / 100);
@@ -45,7 +45,7 @@ test("each period card is priced per delivery day from the server's total", asyn
   const pick = dayPick(6);
   const { sizes, periods } = await publicOffer(db(), TEST_ORG, clock);
   const { planKey: plan, tier: portion } = sizes.find((x) => x.id === "msz_full")!;
-  // A card is priced at one of its period, so the 6-day discount is not in it.
+  // A card is priced at one of its period, and no discount is set here.
   const quoted = await publicQuote(db(), TEST_ORG, { mealSizeId: "msz_full", ...pick, count: 1, meals }, clock);
   const prices = await publicPeriodPrices(db(), TEST_ORG, { plan, portion, meals: ALL, set: pick.set }, clock);
   expect(prices).toEqual({ [periods[0].id]: { perDayAed: quoted!.totalAed, savePct: 0 } });
@@ -65,10 +65,10 @@ test("the custom card is priced at its fewest days, and a quote follows the two 
   const set = "mon,tue,wed,thu,fri,sat";
   const { sizes } = await publicOffer(db(), TEST_ORG, clock);
   const { planKey: plan, tier: portion } = sizes.find((x) => x.id === "msz_full")!;
-  // Six days from the first open one, with the 6-day discount. No saving is promised before the dates are picked.
-  expect((await publicPeriodPrices(db(), TEST_ORG, { plan, portion, meals: ALL, set }, clock)).dur_custom).toEqual({ perDayAed: 81, savePct: 0 });
+  // Six days from the first open one. No saving is promised before the dates are picked.
+  expect((await publicPeriodPrices(db(), TEST_ORG, { plan, portion, meals: ALL, set }, clock)).dur_custom).toEqual({ perDayAed: 90, savePct: 0 });
   const range = { mealSizeId: "msz_full", period: "dur_custom", set, count: 1, start: "2026-12-14", meals };
-  expect((await publicQuote(db(), TEST_ORG, { ...range, end: "2026-12-21" }, clock))?.totalAed).toBe(567);
+  expect((await publicQuote(db(), TEST_ORG, { ...range, end: "2026-12-21" }, clock))?.totalAed).toBe(630);
   expect(await publicQuote(db(), TEST_ORG, { ...range, end: "2026-12-18" }, clock)).toBeNull();
 });
 
@@ -89,8 +89,8 @@ test("quote recomputes days on the server", async () => {
   const pick = { mealSizeId: "msz_full", period: "dur_week", set: "mon,tue,wed,thu,fri", count: 2, meals };
   const sent = quoteSchema.parse({ ...pick, days: 1 });
   expect(sent).not.toHaveProperty("days");
-  // Ten days at 90, less the 10% from six days up.
-  expect((await publicQuote(db(), TEST_ORG, sent, clock))?.totalAed).toBe(810);
+  // Ten days at 90: two weeks of five.
+  expect((await publicQuote(db(), TEST_ORG, sent, clock))?.totalAed).toBe(900);
   for (const bad of [{ period: "dur_x" }, { set: "mon,tue" }, { count: 5 }])
     expect(await publicQuote(db(), TEST_ORG, { ...pick, ...bad }, clock), JSON.stringify(bad)).toBeNull();
 });

@@ -85,7 +85,7 @@ async function inUse(org = TEST_ORG, tag = "a") {
       `rob_${key}_${tag}`, org, event, `${key}:ord_${tag}`, `cus_${tag}`,
     );
   await run(`INSERT INTO discounts (${base}, label, kind, target_id, min_days, pct) VALUES (?, 1, 1, ?, 'Size off', 'meal_size', ?, 0, 500)`, `dsc_m${tag}`, org, size);
-  await run(`INSERT INTO discounts (${base}, label, kind, min_days, pct) VALUES (?, 1, 1, ?, 'Month off', 'duration', 26, 500)`, `dsc_d${tag}`, org);
+  await run(`INSERT INTO discounts (${base}, label, kind, min_days, pct) VALUES (?, 1, 1, ?, 'Every period off', 'delivery', 0, 500)`, `dsc_d${tag}`, org);
   await run(`INSERT INTO discounts (${base}, label, kind, target_id, min_days, pct) VALUES (?, 1, 1, ?, 'Period off', 'delivery', 'dur_gone', 0, 500)`, `dsc_p${tag}`, org);
 }
 

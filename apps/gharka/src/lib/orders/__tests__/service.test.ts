@@ -96,12 +96,12 @@ test("tabs split running, upcoming and ended orders", async () => {
   expect(await svc(Date.parse("2026-12-20T06:00:00Z")).counts()).toMatchObject({ ended: 1 });
 });
 
-test("the best active duration discount is priced on the server and kept on the order", async () => {
+test("the active order period discount is priced on the server and kept on the order", async () => {
   await env.DB.batch([
-    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_m', ?, ?, ?, 'Month', 26, 1000)").bind(NOW, NOW, TEST_ORG),
-    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct, active) values ('dsc_off', ?, ?, ?, 'Old', 6, 5000, 0)").bind(NOW, NOW, TEST_ORG),
+    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_m', ?, ?, ?, 'Daily', 'delivery', 'dur_day', 0, 1000)").bind(NOW, NOW, TEST_ORG),
+    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct, active) values ('dsc_off', ?, ?, ?, 'Old', 'delivery', 'dur_day', 0, 5000, 0)").bind(NOW, NOW, TEST_ORG),
   ]);
-  expect((await svc().get(await create()))?.totalAed).toBe(540);
+  expect((await svc().get(await create()))?.totalAed).toBe(486);
   const month = await svc().get(await create({ ...days(26), startDate: "2026-12-21" }));
   expect(month).toMatchObject({ totalAed: 2106, discountAed: 234, discountPct: 1000 });
 });
@@ -194,9 +194,9 @@ test("delivery dates follow the set and skip holidays", async () => {
   await env.DB.prepare("delete from holidays").run();
 });
 
-test("a duration discount applies by the resulting day count", async () => {
+test("an order period discount applies to the days that period gives", async () => {
   await period("dur_month", "Monthly", 4, "weeks", [[...MON_FRI, "sat"]], 6);
-  await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_24', ?, ?, ?, 'Month', 24, 1000)").bind(NOW, NOW, TEST_ORG).run();
+  await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_24', ?, ?, ?, 'Month', 'delivery', 'dur_month', 0, 1000)").bind(NOW, NOW, TEST_ORG).run();
   const id = await create({ periodId: "dur_month", weekdays: [...MON_FRI, "sat"], count: 1 });
   expect((await stored(id))?.days).toBe(24);
   expect((await svc().get(id))?.totalAed).toBe(1944);
@@ -359,14 +359,14 @@ test("a custom pick is refused below the fewest days, backwards, without an end 
   expect(await svc().create({ ...range, startDate: "2026-12-07" }, owner)).toEqual({ ok: false, code: "start_too_soon" });
 });
 
-test("the price shown for custom dates counts holidays out and discounts by the counted days", async () => {
+test("the price shown for custom dates counts holidays out of the discounted total", async () => {
   await customStmt().run();
   await env.DB.batch([
-    env.DB.prepare(`insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_7', 0, 0, ?, 'Long plan', 7, 1000)`).bind(TEST_ORG),
+    env.DB.prepare(`insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_7', 0, 0, ?, 'Custom off', 'delivery', 'dur_custom', 0, 1000)`).bind(TEST_ORG),
   ]);
   const pick = { period: "dur_custom", set: "mon,tue,wed,thu,fri,sat", count: 1, start: "2026-12-09", end: "2026-12-16" };
   expect(await svc().quote("msz_full", pick, ALL_MEALS)).toMatchObject({ discount: 6300, total: 56700 });
   await createSettingsService(getDb(env), TEST_ORG, () => NOW).addHoliday({ date: "2026-12-14", name: "Off" }, owner);
-  expect(await svc().quote("msz_full", pick, ALL_MEALS)).toMatchObject({ discount: 0, total: 54000 });
+  expect(await svc().quote("msz_full", pick, ALL_MEALS)).toMatchObject({ discount: 5400, total: 48600 });
   expect(await svc().quote("msz_full", { ...pick, start: "2026-12-01" }, ALL_MEALS)).toBeNull();
 });

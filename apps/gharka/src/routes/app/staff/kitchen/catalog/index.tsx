@@ -29,7 +29,7 @@ function CatalogPage() {
       title: "Delivery and pricing",
       items: [
         { label: "Order periods", description: "The lengths and delivery days you sell", to: "/app/staff/kitchen/catalog/order-periods", icon: CalendarRangeIcon, tone: "sky", hidden: !can("settings:read") },
-        { label: "Discounts", description: "Money off by plan length", to: "/app/staff/kitchen/catalog/discounts", icon: TicketPercentIcon, tone: "pink", hidden: !can("discount:read") },
+        { label: "Discounts", description: "Money off by order period and meal size", to: "/app/staff/kitchen/catalog/discounts", icon: TicketPercentIcon, tone: "pink", hidden: !can("discount:read") },
       ],
     },
   ];
