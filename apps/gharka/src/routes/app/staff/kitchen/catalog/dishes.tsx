@@ -7,7 +7,8 @@ import { Button } from "@foundry/ui/admin/button";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { Input } from "@foundry/ui/admin/input";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { PlusIcon, UtensilsIcon } from "lucide-react";
+import { ExternalLinkIcon, PlusIcon, UtensilsIcon } from "lucide-react";
+import { ConsoleLink } from "@foundry/ui/admin/router";
 import { useState } from "react";
 import { round2, servingsText } from "../../../../../components/kitchen/meal-size-form";
 import { Field } from "../../../../../components/customers/forms";
@@ -18,7 +19,7 @@ import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
-import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
+import { ActionButton, RowActions, StatusBadge } from "../../../../../components/page/row-actions";
 import { catalogDishesFn, catalogPlansFn, setActiveFn, updateCategoryFn } from "../../../../../lib/catalog/catalog.fns";
 import type { CatalogDishRow, CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
@@ -171,7 +172,14 @@ function DishList({ data }: { data: Data }) {
               : []),
             { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
             ...(data.canEdit
-              ? [{ header: "Actions", numeric: true, cell: (d: CatalogDishRow) => <RowActions noun="dish" active={d.active} onEdit={() => setEditing(d)} setActive={(active) => setActiveFn({ data: { kind: "dish", id: d.id, active } })} /> }]
+              ? [{ header: "Actions", numeric: true, cell: (d: CatalogDishRow) => (
+                  <span className="flex items-center justify-end gap-1">
+                    <ActionButton tip="Open dish and recipes" aria-label={`Open ${d.name}`} render={<ConsoleLink to={`/app/staff/kitchen/dishes/${d.code}`} search={{ from: "dishes" }} />}>
+                      <ExternalLinkIcon />
+                    </ActionButton>
+                    <RowActions noun="dish" active={d.active} onEdit={() => setEditing(d)} setActive={(active) => setActiveFn({ data: { kind: "dish", id: d.id, active } })} />
+                  </span>
+                ) }]
               : []),
           ]}
         />
