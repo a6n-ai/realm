@@ -55,7 +55,7 @@ function CostsCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
     <form onSubmit={submit}>
       <SettingsCard
         title="Daily fixed costs"
-        description="Charged in full each delivery day, however many meals are picked. Only the food part of a price follows the pick."
+        description="What a delivery day costs to pack, deliver and cook, for costing. They do not change what a customer pays."
         footer={<FormError error={error} />}
         action={canEdit ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >

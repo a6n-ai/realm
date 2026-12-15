@@ -497,7 +497,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     },
 
     async mealSizes(): Promise<MealSizeRow[]> {
-      const [sizes, items, kcal, fixed] = await Promise.all([
+      const [sizes, items, kcal] = await Promise.all([
         db.all<{ id: string; key: string; description: string | null; plan_id: string; plan_key: string; plan_name: string; tier: string; size_name: string; meals: string; name: string; base_price: number; active: number }>(
           sql`SELECT m.id, m.key, m.description, m.plan_id, p.key AS plan_key, p.name AS plan_name, m.tier, coalesce(z.name, '') AS size_name, m.composition_key AS meals, m.name, m.base_price, m.active
             FROM meal_sizes m JOIN plans p ON p.id = m.plan_id
@@ -513,7 +513,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
             WHERE i.organization_id = ${org} ORDER BY i.sort_order`,
         ),
         dishKcal(),
-        mealTimes.fixedFils(),
       ]);
       return sizes.map((s) => {
         const own = items.filter((i) => i.meal_size_id === s.id);
@@ -532,7 +531,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
           name: s.name,
           priceAed: s.base_price / 100,
           // The same sum an order of every active meal time is priced by.
-          fullDayAed: pickPrice(s.base_price, fixed, own.map((i) => ({ time: i.time, tuAmount: i.tu_amount, multiplier: i.multiplier })), own.filter((i) => i.time_on).map((i) => i.time)) / 100,
+          fullDayAed: pickPrice(s.base_price, own.map((i) => ({ time: i.time, tuAmount: i.tu_amount, multiplier: i.multiplier })), own.filter((i) => i.time_on).map((i) => i.time)) / 100,
           active: Boolean(s.active),
           kcalMin,
           kcalMax,

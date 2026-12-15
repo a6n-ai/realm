@@ -318,10 +318,10 @@ test("a size whose items have no meal time is not sold", async () => {
   expect(await svc().mealSizes()).toEqual([]);
 });
 
-test("the fixed daily cost does not scale with the pick", async () => {
+test("a pick costs its share of the base price, whatever the kitchen costs are", async () => {
   await env.DB.prepare("insert into kitchen_settings (id, created_at, updated_at, organization_id, data) values ('kst_1', ?, ?, ?, ?)")
     .bind(NOW, NOW, TEST_ORG, JSON.stringify({ packagingPerDay: 5, deliveryPerDay: 10, labourPerDay: 5 })).run();
-  expect((await svc().mealSizes())[0].prices).toMatchObject({ "lunch,dinner": 55, "breakfast,lunch,dinner": 73 });
+  expect((await svc().mealSizes())[0].prices).toMatchObject({ "lunch,dinner": 45, "breakfast,lunch,dinner": 68 });
 });
 
 test("plan and payment filters narrow rows and pages, and a page past the end shows the last", async () => {

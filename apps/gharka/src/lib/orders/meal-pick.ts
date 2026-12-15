@@ -36,8 +36,8 @@ export function validPicks(times: readonly MealTime[], rule: PickRule): string[]
     .map((set) => set.join(","));
 }
 
-/** Only the food part (base above the fixed cost) scales with the picked share. Money in fils. */
-export function pickPrice(baseFils: number, fixedFils: number, items: readonly PickItem[], picked: readonly string[]): number {
+/** The base price times the picked share of the size's meals (amount x multiplier), to the whole dirham. Fewer meals never cost more than the base. Money in fils. */
+export function pickPrice(baseFils: number, items: readonly PickItem[], picked: readonly string[]): number {
   let all = 0;
   let chosen = 0; // x100, so it stays an integer
   for (const item of items) {
@@ -45,8 +45,7 @@ export function pickPrice(baseFils: number, fixedFils: number, items: readonly P
     if (picked.includes(item.time)) chosen += item.tuAmount * item.multiplier;
   }
   if (chosen === all * 100) return baseFils;
-  const food = Math.max(0, baseFils - fixedFils);
-  const price = Math.round((baseFils - food + (food * chosen) / (all * 100)) / 100) * 100;
+  const price = Math.round((baseFils * chosen) / (all * 100) / 100) * 100;
   return chosen < all * 100 ? Math.min(baseFils, price) : price;
 }
 

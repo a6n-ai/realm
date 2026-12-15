@@ -133,7 +133,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       JOIN plan_sizes s ON s.plan_id = m.plan_id AND s.size_key = m.tier
       JOIN portion_sizes z ON z.organization_id = m.organization_id AND z.key = m.tier AND z.active = 1
       WHERE m.organization_id = ${org} AND m.active = 1 AND p.active = 1 AND m.composition_key IS NOT NULL AND ${where}`;
-    const [sizes, items, times, fixed, rule] = await Promise.all([
+    const [sizes, items, times, rule] = await Promise.all([
       db.all<{ id: string; plan_key: string; plan_name: string; tier: string; size_name: string; scale: number; meals: string; name: string; description: string | null; base_price: number }>(
         sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, z.name AS size_name, z.scale, m.composition_key AS meals, m.name, m.description, m.base_price ${from}
           ORDER BY p.sort_order, z.sort_order, m.rowid`,
@@ -143,13 +143,12 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         FROM meal_size_items i LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
         WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT m.id ${from})`),
       mealTimes.list(),
-      mealTimes.fixedFils(),
       mealTimes.pickRule(),
     ]);
     return sizes.flatMap((m) => {
       const own = items.filter((i) => i.mealSizeId === m.id);
       const offered: MealTime[] = times.filter((t) => t.active && own.some((i) => i.time === t.key)).map(({ key, label, icon, main }) => ({ key, label, icon, main }));
-      const prices: Record<string, number> = Object.fromEntries(validPicks(offered, rule).map((key) => [key, pickPrice(m.base_price, fixed, own, key.split(","))]));
+      const prices: Record<string, number> = Object.fromEntries(validPicks(offered, rule).map((key) => [key, pickPrice(m.base_price, own, key.split(","))]));
       return Object.keys(prices).length ? [{ ...m, times: offered, rule, prices }] : [];
     });
   };

@@ -138,7 +138,7 @@ function MealTimeDialog({ time, rule, nextOrder, onClose }: { time: MealTimeRow 
   return (
     <FormDialog
       title={time ? `Edit ${time.label}` : "New meal time"}
-      description={`A multiplier of 1.2 charges 120% of this meal's share of the food price.${time ? "" : " Customers see a new meal time once a meal size has an item for it."}`}
+      description={`A multiplier of 1.2 charges 120% of this meal's share of the price.${time ? "" : " Customers see a new meal time once a meal size has an item for it."}`}
       run={save}
       success={time ? "Meal time saved" : "Meal time added"}
       onClose={onClose}

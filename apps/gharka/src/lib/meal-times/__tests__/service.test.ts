@@ -30,13 +30,6 @@ test("lists the kitchen's meal times in order, switched-off ones too", async () 
   expect(times[2]).toEqual({ id: "mtm_lunch", key: "lunch", label: "Lunch", icon: null, main: true, sortOrder: 2, active: false, multiplier: 120 });
 });
 
-test("the fixed daily cost is packaging, delivery and labour in fils; missing is 0", async () => {
-  expect(await svc().fixedFils()).toBe(0);
-  await env.DB.prepare("insert into kitchen_settings (id, created_at, updated_at, organization_id, data) values ('kst_1', 0, 0, ?, ?)")
-    .bind(TEST_ORG, JSON.stringify({ packagingPerDay: 5.5, deliveryPerDay: 10, wastePct: 0.05 })).run();
-  expect(await svc().fixedFils()).toBe(1550);
-});
-
 test("a meal time save stores the multiplier x100 and audits it", async () => {
   expect(await svc().update(await edit("lunch", { label: "Midday", icon: "sun", sortOrder: 7, multiplier: 1.2 }), owner)).toEqual({ ok: true });
   expect(await row("lunch")).toEqual({ id: "mtm_lunch", key: "lunch", label: "Midday", icon: "sun", main: true, sortOrder: 7, active: true, multiplier: 120 });
@@ -77,7 +70,6 @@ test("saving the daily costs keeps the other settings and creates a missing row"
   await env.DB.prepare("update kitchen_settings set data = ?").bind(JSON.stringify({ wastePct: 0.05 })).run();
   expect(await svc().saveCosts(costs, owner)).toEqual({ ok: true });
   expect(await stored()).toEqual({ wastePct: 0.05, ...costs });
-  expect(await svc().fixedFils()).toBe(350);
   expect(await svc().saveCosts({ ...costs, labourPerDay: 1000.01 }, owner)).toEqual({ ok: false, code: "invalid" });
   expect(await audits("kitchen.costs")).toBe(2);
 });

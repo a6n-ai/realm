@@ -102,12 +102,6 @@ export function createMealTimeService(db: CrmDb, org: string) {
       return found ? invalid : { ok: false, code: "not_found" };
     },
 
-    /** The daily cost that does not scale with the food, in fils. The settings hold AED. */
-    async fixedFils(): Promise<number> {
-      const costs = dailyCosts(await kitchenData(db, org));
-      return Math.round(DAILY_COSTS.reduce((sum, key) => sum + costs[key], 0) * 100);
-    },
-
     /** Staff only: the fns ask for kitchen:read. */
     async settings(): Promise<KitchenSettings> {
       const [data, cycle, rule, max, counts] = await Promise.all([kitchenData(db, org), menuCycle(db, org), pickRule(db, org), maxCycleDays(), activeCounts()]);

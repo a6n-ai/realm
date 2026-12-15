@@ -162,7 +162,7 @@ test("a meal size save refuses an unlinked category, an unknown meal time and an
   expect(await audits("meal_size.update")).toBe(0);
 });
 
-test("the full-day price adds the meal time multipliers to the food part", async () => {
+test("the full-day price adds the meal time multipliers to the price", async () => {
   expect((await sizeNamed("balanced-medium-full")).fullDayAed).toBe(90);
   await env.DB.prepare("update meal_times set price_multiplier = 200").run();
   await env.DB.prepare("delete from kitchen_settings").run();

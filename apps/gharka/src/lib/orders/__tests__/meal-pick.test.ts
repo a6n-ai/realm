@@ -7,12 +7,12 @@ const items: PickItem[] = A.map((time) => ({ time, tuAmount: time === "mid_morni
 
 describe("meal pick", () => {
   it("prices a pick by its share of the food", () => {
-    expect(pickPrice(9000, 2000, items, A)).toBe(9000);
-    expect(pickPrice(9000, 2000, items, ["breakfast", "lunch", "dinner"])).toBe(7300);
-    expect(pickPrice(9000, 2000, items, ["lunch", "dinner"])).toBe(5500);
-    expect(pickPrice(9000, 2000, items.map((i) => (i.time === "lunch" ? { ...i, multiplier: 120 } : i)), A)).toBe(9400);
-    expect(pickPrice(1500, 2000, items, ["lunch", "dinner"])).toBe(1500);
-    expect(pickPrice(1550, 2000, items, ["lunch", "dinner"])).toBe(1550);
+    expect(pickPrice(9000, items, A)).toBe(9000);
+    expect(pickPrice(9000, items, ["breakfast", "lunch", "dinner"])).toBe(6800); // 75% = 67.50, to the dirham
+    expect(pickPrice(9000, items, ["lunch", "dinner"])).toBe(4500);
+    expect(pickPrice(9000, items, ["lunch"])).toBe(2300); // 25% = 22.50
+    expect(pickPrice(9000, items.map((i) => (i.time === "lunch" ? { ...i, multiplier: 120 } : i)), A)).toBe(9500);
+    expect(pickPrice(1550, items, ["lunch", "dinner"])).toBe(800);
   });
 
   it("names the rule and the main times in the hint", () => {
