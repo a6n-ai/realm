@@ -3,7 +3,11 @@ import { eq } from "drizzle-orm";
 import { openD1 } from "@/db/d1/spike/harness";
 import { seedOrder } from "@/db/d1/spike/seed";
 import * as s from "@/db/d1/schema";
-import { findUnpaidRenewal, findUnpaidRenewalForOwner } from "../quick-renew.service.d1";
+import { parsePaymentConfig } from "@foundry/payments";
+import { setPaymentConfig } from "@/lib/payments/payment-config.d1";
+import { findUnpaidRenewal, findUnpaidRenewalForOwner, defaultPaymentMethodId, loadPriorSelections, loadQuickRenewForCustomer, pickRenewSource } from "../quick-renew.service.d1";
+import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
+import { initialSelections } from "@/lib/wizard/selections";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -83,5 +87,76 @@ describe("quick-renew.service.d1", () => {
     const hit = await findUnpaidRenewalForOwner(h.db, a.user.id);
     expect(hit).toEqual({ publicId: a.order.id, deploymentId: a.order.deploymentId, payPublicId: null });
     expect(await findUnpaidRenewalForOwner(h.db, b.user.id)).toBeNull();
+  });
+
+  it("loadPriorSelections, loadQuickRenewForCustomer, defaultPaymentMethodId, and pickRenewSource work with D1", async () => {
+    const src = await seedOrder(h.db, "active");
+    const other = await seedOrder(h.db, "active");
+    await h.db.update(s.plans).set({ tagLabel: "Classic", tagColor: "#112233" }).where(eq(s.plans.id, src.order.planId));
+    await h.db.update(s.orders).set({ eatingDays: ["mon", "tue", "wed", "thu", "fri"] }).where(eq(s.orders.id, src.order.id));
+    await h.db.insert(s.deliveries).values({
+      orderId: src.order.id,
+      organizationId: src.org.id,
+      deliveryDate: "2027-01-15",
+      cutoffAt: 1000,
+      status: "scheduled",
+    } as never);
+    const [addr] = await h.db.insert(s.customerAddresses).values({
+      userId: src.user.id,
+      organizationId: src.org.id,
+      label: "Home",
+      fullName: "Test",
+      addressLine: "1 Main",
+      city: "Calgary",
+      postalCode: "T2T 2T2",
+      isDefault: true,
+    } as never).returning();
+
+    const [planRow] = await h.db.select().from(s.plans).where(eq(s.plans.id, src.order.planId));
+    const [sizeRow] = await h.db.select().from(s.mealSizes).where(eq(s.mealSizes.id, src.order.mealSizeId));
+    const [freqRow] = await h.db.select().from(s.deliveryFrequencies).where(eq(s.deliveryFrequencies.id, src.order.frequencyId));
+
+    const client: ClientCatalogSnapshot = {
+      foodCategories: [{ key: "tiffin", name: "Indian", template: "tiffin", ordering: "days", minUnitsPerWeek: null, maxUnitsPerWeek: null, baseDeliveryCharge: null }],
+      plans: [{ publicId: planRow!.id, key: planRow!.key, name: planRow!.name, description: null, planType: "tiffin", foodCategory: "tiffin", offeredSlots: ["sabzi"], allowedStartDays: ["mon", "tue", "wed", "thu", "fri"] }],
+      mealSizes: [{
+        publicId: sizeRow!.id, key: sizeRow!.key, name: sizeRow!.name, description: null, planKey: planRow!.key, tier: "medium",
+        components: [], items: [], kcalMin: 1, kcalMax: 2, proteinG: null, carbsG: null, fatG: null, basePrice: 10,
+        discountType: "none", discountValue: 0, trial: false, custom: false, priceable: true, servesWeekends: false, allowedDays: null,
+      }],
+      frequencies: [{ publicId: freqRow!.id, key: freqRow!.key, name: freqRow!.name, daysPerWeek: 5, weekdays: ["mon", "tue", "wed", "thu", "fri"], foodCategory: "tiffin" }],
+      durations: [{ publicId: "dur_1", weeks: 4 }],
+      zones: [],
+      timezone: "America/Toronto",
+      cutoffHour: 18,
+    };
+
+    const prior = await loadPriorSelections(h.db, src.user.id, client, "tiffin");
+    // A days order with no start date is blocked at the wizard's last step, as on Postgres, so the form opens fresh.
+    expect(prior).toEqual(initialSelections);
+    expect(await loadPriorSelections(h.db, other.user.id, client, "healthy")).toEqual(initialSelections);
+
+    // defaultPaymentMethodId throws without stripeMethodAvailable seam, and resolves with it
+    await expect(defaultPaymentMethodId(h.db, null)).rejects.toThrow("not ported");
+    await setPaymentConfig(h.db, parsePaymentConfig({
+      methods: [{ id: "etransfer", kind: "manual", label: "e-Transfer", enabled: true, payeeHandle: "pay@example.com", taxes: [] }],
+    }));
+    expect(await defaultPaymentMethodId(h.db, "etransfer", { stripeMethodAvailable: async () => false })).toBe("etransfer");
+    expect(await defaultPaymentMethodId(h.db, "etransfer", { stripeMethodAvailable: async () => true })).toBe("stripe");
+
+    const loaded = await loadQuickRenewForCustomer(h.db, src.user.id, src.org.id, "tiffin", {
+      loadBuilderInputs: async () => ({ client, today: new Date("2027-01-10T00:00:00Z"), holidayDates: [] }),
+      stripeMethodAvailable: async () => false,
+    });
+    expect(loaded).not.toBeNull();
+    expect(loaded!.sourceOrderPublicId).toBe(src.order.id);
+    expect(loaded!.lastTiffin).toBe("2027-01-15");
+    expect(loaded!.defaultAddressPublicId).toBe(addr!.id);
+    expect(loaded!.defaultPaymentMethodId).toBe("etransfer");
+    expect(loaded!.tagLabel).toBe("Classic");
+    expect(loaded!.tagColor).toBe("#112233");
+
+    expect(await loadQuickRenewForCustomer(h.db, src.user.id, src.org.id, "healthy")).toBeNull();
+    expect(pickRenewSource([{ status: "active", trialLength: null, endDate: "2027-01-10", planType: "tiffin" }], "tiffin")).not.toBeNull();
   });
 });

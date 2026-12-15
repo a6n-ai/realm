@@ -1,32 +1,14 @@
 import { db } from "@/db/client";
 import { inquiryActivities, orders, users } from "@/db/schema";
-import { effectiveTrackStatus, isClosedTrack, type TrackActivityType, type TrackStatus } from "@/lib/renewals/status";
+import { isClosedTrack, type TrackActivityType, type TrackStatus } from "@/lib/renewals/status";
 import { NotFoundError, ValidationError } from "@foundry/commons";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { assertFiniteFollowUp, type LostReason } from "../inquiries/lost-reason";
 import { ensureInquiryForOrder, logReminderSent, mirrorRenewalActivity } from "@/lib/inquiries/inquiry-links.service";
 import { loadPlanFacts, type PlanFact } from "./renewal-facts";
+import { trackRowsFromFacts, trackType, type TrackActivity, type TrackRow } from "./renewal-tracking.service.pure";
 
-export type TrackRow = {
-  status: TrackStatus | null;
-  source: "staff" | "auto" | null;
-  lostReason: LostReason | null;
-  nextFollowUpAt: number | null;
-  /** When the newest later plan was booked (epoch ms), or null: an auto status's timeline entry. */
-  laterBookedAt: number | null;
-};
-
-export type TrackActivity = {
-  publicId: string;
-  type: TrackActivityType;
-  note: string | null;
-  outcome: string | null;
-  fromStatus: TrackStatus | null;
-  toStatus: TrackStatus | null;
-  nextFollowUpAt: number | null;
-  createdAt: number;
-  actor: { label: string; kind: "system" | "staff" };
-};
+export { type TrackActivity, type TrackRow };
 
 type InquiryActivityType = (typeof inquiryActivities.type.enumValues)[number];
 
@@ -34,10 +16,6 @@ type InquiryActivityType = (typeof inquiryActivities.type.enumValues)[number];
 const TRACK_TYPES: InquiryActivityType[] = ["note", "call", "whatsapp", "email", "callback", "reminder_sent"];
 const isStatusChange = sql`(${inquiryActivities.type} = 'stage_change' and ${inquiryActivities.details} -> 'renewalStatusTo' is not null)`;
 const trackActivityWhere = or(inArray(inquiryActivities.type, TRACK_TYPES), isStatusChange);
-
-function trackType(type: InquiryActivityType): TrackActivityType {
-  return type === "stage_change" ? "status_change" : (type as TrackActivityType);
-}
 
 async function orderFor(orderPublicId: string) {
   const [o] = await db
@@ -179,19 +157,6 @@ export async function latestTrackActivities(orderPublicIds: string[]): Promise<M
 
 /** `facts`: already loaded plan facts covering these orders, to skip loading them again. */
 export async function getTrackRows(orderPublicIds: string[], facts?: readonly PlanFact[]): Promise<Map<string, TrackRow>> {
-  const out = new Map<string, TrackRow>();
-  if (!orderPublicIds.length) return out;
-  const wanted = new Set(orderPublicIds);
-  for (const f of facts ?? (await loadPlanFacts(orderPublicIds))) {
-    if (!wanted.has(f.orderPublicId)) continue;
-    const { source } = effectiveTrackStatus({ staff: f.trackStaff, staffSetAt: f.trackStaffSetAt, staffSource: f.trackStaffSource, computed: f.renewal, laterBookedAt: f.laterBookedAtLatest });
-    out.set(f.orderPublicId, {
-      status: f.track,
-      source,
-      lostReason: f.track === "not_renewed" ? f.trackLostReason : null,
-      nextFollowUpAt: isClosedTrack(f.track) ? null : f.trackFollowUpAt,
-      laterBookedAt: f.laterBookedAtLatest,
-    });
-  }
-  return out;
+  if (!orderPublicIds.length) return new Map();
+  return trackRowsFromFacts(orderPublicIds, facts ?? (await loadPlanFacts(orderPublicIds)));
 }

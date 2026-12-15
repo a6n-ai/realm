@@ -4,7 +4,8 @@ import { enabledMethods } from "@foundry/payments";
 import { db } from "@/db/client";
 import { deliveries, deliveryFrequencies, mealSizes, orders, payments, plans } from "@/db/schema";
 import type { PlanType } from "@/db/schema/enums";
-import { RUNNING_OR_DONE, UNSTARTED, inOrderStatuses } from "@/lib/orders/status";
+import { UNSTARTED } from "@/lib/orders/status";
+import { pickRenewSource } from "./quick-renew.service.pure";
 import { loadBuilderInputs } from "@/lib/wizard/builder-inputs";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import { initialSelections, type WizardSelections } from "@/lib/wizard/selections";
@@ -19,14 +20,7 @@ import { earliestNewPlanStart, lastRunningTiffinDate } from "../orders/order-win
 import { earliestPlanStart, frequencyStartDays, planStartDays } from "../dates/start-date";
 import { todayFor } from "@/lib/dates/order-today";
 
-export type { QuickRenewData };
-
-/** The renewable order that ends last: running plans lose to a queued one that ends later. With a template, only that template's orders count. */
-export function pickRenewSource<T extends { status: string; trialLength: number | null; endDate: string | null; planType?: PlanType }>(rows: T[], template?: PlanType): T | null {
-  const eligible = rows.filter((r) => inOrderStatuses(RUNNING_OR_DONE, r.status) && r.trialLength == null && (template == null || r.planType === template));
-  eligible.sort((a, b) => (b.endDate ?? "").localeCompare(a.endDate ?? ""));
-  return eligible[0] ?? null;
-}
+export { pickRenewSource, type QuickRenewData };
 
 const lastDelivery = sql<string | null>`(select max(${deliveries.deliveryDate}) from ${deliveries} where ${deliveries.orderId} = ${orders.id} and ${deliveries.status} <> 'cancelled')`;
 

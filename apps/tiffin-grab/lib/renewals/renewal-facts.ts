@@ -4,73 +4,12 @@
 import { and, eq, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, inquiries, orders, payments, plans, users } from "@/db/schema";
-import type { RenewalStatus } from "@/lib/orders/queries";
-import { effectiveTrackStatus, type TrackStatus } from "@/lib/renewals/status";
-import type { Visible } from "@/lib/tenant/org-scope";
-import type { LostReason } from "@/lib/inquiries/lost-reason";
+import type { TrackStatus } from "@/lib/renewals/status";
+import { computePlanFacts, renewalOf, visibleTo, type BasePlanFact, type PlanFact } from "./renewal-facts.pure";
 
-type OrderStatus = (typeof orders.status.enumValues)[number];
+export { renewalOf, visibleTo, type PlanFact };
 
-export type PlanFact = {
-  id: bigint;
-  orderPublicId: string;
-  userId: bigint | null;
-  status: OrderStatus;
-  startDate: string;
-  trial: boolean;
-  createdAt: number;
-  organizationId: string | null;
-  currentOwner: bigint | null;
-  fullName: string;
-  deploymentId: string;
-  phone: string | null;
-  /** `plans.food_category`: a plan renews only within its own category. */
-  foodCategory: string;
-  /** The last non-cancelled delivery date, or null before any is scheduled. */
-  last: string | null;
-  /** Has a paid (or simulated paid) payment. */
-  paid: boolean;
-  /** Where the renewal stands: the best later plan by the same customer; trials count only later paid plans. */
-  renewal: RenewalStatus;
-  /** The same over every later plan, trials included (`renewalStatusSql()`): the customer page's "next". */
-  renewalAny: RenewalStatus;
-  /** The first booking among those later plans: when it renewed (`laterBookedAtFor`). */
-  laterBookedAtFirst: number | null;
-  /** The newest booking among those later plans (`laterBookedAtLatestFor`). */
-  laterBookedAtLatest: number | null;
-  /** The tracking inquiry's renewal fields (the lowest-id inquiry whose current order this is). */
-  trackFollowUpAt: number | null;
-  trackLostReason: LostReason | null;
-  /** The tracking inquiry's own status, when and who set it (staff or auto), before overrides. */
-  trackStaff: TrackStatus | null;
-  trackStaffSetAt: number | null;
-  trackStaffSource: "staff" | "auto" | null;
-  /** Staff or auto status after a later booking overrides it (`effectiveTrackStatus`). */
-  track: TrackStatus | null;
-};
-
-// "Later" plan statuses: cancelled never counts (laterOrderWhere).
-const LATER: ReadonlySet<OrderStatus> = new Set(["pending", "waitlisted", "active", "paused", "completed"]);
-const RUNNING_OR_DONE: ReadonlySet<OrderStatus> = new Set(["active", "paused", "completed"]);
-
-type Base = Omit<PlanFact, "renewal" | "renewalAny" | "laterBookedAtFirst" | "laterBookedAtLatest" | "track">;
-
-/** Later plans: same customer, another plan, starts after this one and runs at least as long. A plan with no tiffins yet counts. */
-function laterPlans(o: Base, byUser: Map<string, Base[]>): Base[] {
-  if (o.userId == null) return [];
-  const mine = o.last ?? "0001-01-01";
-  return (byUser.get(String(o.userId)) ?? []).filter(
-    (n) => n.id !== o.id && n.foodCategory === o.foodCategory && LATER.has(n.status) && n.startDate > o.startDate && (n.last ?? "9999-12-31") >= mine,
-  );
-}
-
-/** Running, finished or paid wins over unpaid, which wins over waitlisted. Trials only count later paid (non-trial) plans. */
-export function renewalOf(later: readonly Pick<Base, "status" | "paid">[]): RenewalStatus {
-  if (later.some((n) => RUNNING_OR_DONE.has(n.status) || n.paid)) return "renewed";
-  if (later.some((n) => n.status === "pending")) return "unpaid";
-  if (later.some((n) => n.status === "waitlisted")) return "waitlisted";
-  return "none";
-}
+type Base = BasePlanFact<bigint>;
 
 /**
  * Facts for every plan, or only for `forOrders` and their customers' other plans (all a plan's rules need).
@@ -133,23 +72,8 @@ export async function loadPlanFacts(forOrders?: readonly string[]): Promise<Plan
       trackStaff: (t?.status as TrackStatus | null) ?? null, trackStaffSetAt: t?.setAt == null ? null : Number(t.setAt), trackStaffSource: t?.source ?? null,
     };
   });
-  const byUser = new Map<string, Base[]>();
-  for (const o of base) if (o.userId != null) (byUser.get(String(o.userId)) ?? byUser.set(String(o.userId), []).get(String(o.userId))!).push(o);
-
-  return base.map((o) => {
-    const any = laterPlans(o, byUser);
-    const later = o.trial ? any.filter((n) => !n.trial) : any;
-    const renewal = renewalOf(later);
-    const renewalAny = renewalOf(any);
-    const laterBookedAtFirst = later.length ? Math.min(...later.map((n) => n.createdAt)) : null;
-    const laterBookedAtLatest = later.length ? Math.max(...later.map((n) => n.createdAt)) : null;
-    const track = effectiveTrackStatus({ staff: o.trackStaff, staffSetAt: o.trackStaffSetAt, staffSource: o.trackStaffSource, computed: renewal, laterBookedAt: laterBookedAtLatest }).status;
-    return { ...o, renewal, renewalAny, laterBookedAtFirst, laterBookedAtLatest, track };
-  });
+  return computePlanFacts(base);
 }
-
-export const visibleTo = (visible: Visible) => (p: PlanFact) =>
-  visible === "all" || (p.organizationId != null && visible.includes(p.organizationId));
 
 export async function ownerIdOf(publicId: string): Promise<bigint | null> {
   const [u] = await db.select({ id: users.id }).from(users).where(eq(users.publicId, publicId)).limit(1);

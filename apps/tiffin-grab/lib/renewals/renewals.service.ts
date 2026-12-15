@@ -21,6 +21,21 @@ import { loadPlanFacts, ownerIdOf, visibleTo, type PlanFact } from "./renewal-fa
 import { renewalMatches, renewalOrder } from "./renewal-filter";
 import { emailViaRelay } from "@/lib/runtime/env";
 import { deliveryState, engineStatus, relayAllStreamReason } from "@/lib/relay/delivery-state";
+import {
+  computePrevTotals,
+  NO_TRACK,
+  parseRenewalReminders,
+  reminderDelivery,
+  summarizeRenewalCounts,
+  withBookingEntry,
+  type DayBounds,
+  type EmailBlock,
+  type ReminderDelivery,
+  type RenewalReminder,
+  type TrackQueueCounts,
+} from "./renewals.service.pure";
+
+export { reminderDelivery, type DayBounds, type EmailBlock, type ReminderDelivery, type RenewalReminder, type TrackQueueCounts };
 
 // Last 50 renewal reminders to one customer. With email via Relay, relay_outbox rows (Relay's delivery state wins) are
 // merged with the older engine rows.
@@ -88,9 +103,6 @@ export type RenewalRow = {
 };
 
 export type RenewalCounts = { plans: number; renewed: number; renewedNotPaid: number; notRenewed: number; lapsed: number };
-
-/** The app-timezone day bounds (epoch ms) for "today": the follow-up filters compare against them. */
-export type DayBounds = { dayStart: number; dayEnd: number };
 
 const running = sql`${orders.status} in ('active', 'paused')`;
 
@@ -205,22 +217,10 @@ export async function listRenewalsForExport(visible: Visible, f: RenewalsFilter,
 }
 
 export async function countRenewals(visible: Visible, type: PlanType | null, today: string, range: RenewalRange): Promise<RenewalCounts> {
-  const c: RenewalCounts = { plans: 0, renewed: 0, renewedNotPaid: 0, notRenewed: 0, lapsed: 0 };
-  if (visible !== "all" && visible.length === 0) return c;
-  const f: RenewalsFilter = { tab: "renewals", type, track: null, followUp: null, dateBy: range.by, ending: null, ended: null, status: null, renewed: null, from: null, to: null, q: "" };
-  const keep = renewalMatches(f, { today, range, day: { dayStart: 0, dayEnd: 0 }, ownerId: null });
-  for (const p of (await scopedFacts(visible, null)).facts) {
-    if (!keep(p)) continue;
-    c.plans++;
-    if (p.renewal === "renewed") c.renewed++;
-    else if (p.renewal === "unpaid" || p.renewal === "waitlisted") c.renewedNotPaid++;
-    // A plan with no tiffins yet is neither.
-    else if (p.last != null) p.last >= today ? c.notRenewed++ : c.lapsed++;
-  }
-  return c;
+  if (visible !== "all" && visible.length === 0) return { plans: 0, renewed: 0, renewedNotPaid: 0, notRenewed: 0, lapsed: 0 };
+  return summarizeRenewalCounts((await scopedFacts(visible, null)).facts, type, today, range);
 }
 
-export type TrackQueueCounts = { renew: number; due: number; overdue: number; upcoming: number; open: number; closed: number };
 /** The Inquiries Renewals queues: the follow-up lists ignore the top range (as listRenewals does), Open and Closed use it. */
 export async function countTrackQueues(visible: Visible, filter: RenewalsFilter, today: string, range: RenewalRange, day: DayBounds): Promise<TrackQueueCounts> {
   if (visible !== "all" && visible.length === 0) return { renew: 0, due: 0, overdue: 0, upcoming: 0, open: 0, closed: 0 };
@@ -354,46 +354,6 @@ export type RenewalPlan = {
   activities: TrackActivity[];
 };
 
-const NO_TRACK: TrackRow = { status: null, source: null, lostReason: null, nextFollowUpAt: null, laterBookedAt: null };
-
-/** An auto status has no row to read, so its timeline entry is made here: the booking that set it. */
-function withBookingEntry(orderPublicId: string, track: TrackRow, acts: TrackActivity[]): TrackActivity[] {
-  if (track.source !== "auto" || track.laterBookedAt == null) return acts;
-  const entry: TrackActivity = {
-    publicId: `auto-${orderPublicId}`,
-    type: "status_change",
-    note: "New plan booked",
-    outcome: null,
-    fromStatus: null,
-    toStatus: track.status,
-    nextFollowUpAt: null,
-    createdAt: track.laterBookedAt,
-    actor: { label: "System", kind: "system" },
-  };
-  return [...acts, entry].sort((a, b) => b.createdAt - a.createdAt);
-}
-
-/**
- * What AWS SES told us about one reminder. SES reports delivery, bounces and spam complaints; it never
- * says whether mail landed in a spam folder, and opens are not tracked on transactional mail (spam risk).
- */
-export type ReminderDelivery = "queued" | "sent" | "delivered" | "bounced" | "spam" | "failed";
-
-/** `daysLeft` is 5 or 1 for the automatic reminder; null when staff sent it by hand. */
-export type RenewalReminder = {
-  sentAt: number;
-  daysLeft: number | null;
-  byStaff: boolean;
-  orderPublicId: string | null;
-  delivery: ReminderDelivery;
-  deliveredAt: number | null;
-  error: string | null;
-};
-
-/** The customer's address is blocked after a hard bounce or spam complaint: no email reaches them. */
-/** since is null for a Relay suppression, which carries no date here. */
-export type EmailBlock = { reason: "bounce" | "complaint" | "other"; since: number | null };
-
 export type CustomerRenewal = {
   customer: { publicId: string; name: string; phone: string | null; email: string | null };
   plans: RenewalPlan[];
@@ -402,18 +362,6 @@ export type CustomerRenewal = {
   walletCoins: number;
   totalSpent: string;
 };
-
-/**
- * One reminder's outcome. A block that started after the send is what that send ran into: a complaint
- * after delivery means the customer marked it spam; a bounce on an undelivered send means it bounced.
- */
-export function reminderDelivery(status: string, deliveredAt: number | null, sentAt: number, block: EmailBlock | null): ReminderDelivery {
-  if (status === "failed") return "failed";
-  if (status === "pending" || status === "processing") return "queued";
-  const after = block != null && block.since != null && block.since >= sentAt;
-  if (deliveredAt != null) return after && block.reason === "complaint" ? "spam" : "delivered";
-  return after && block.reason === "bounce" ? "bounced" : "sent";
-}
 
 /** Everything about one customer's renewals, limited to plans in the staff member's organizations; null when none are visible. */
 export async function getCustomerRenewal(visible: Visible, customerPublicId: string): Promise<CustomerRenewal | null> {
@@ -498,22 +446,7 @@ export async function getCustomerRenewal(visible: Visible, customerPublicId: str
   // Key shape: renewal:<orderPublicId>:<lastTiffin>:<daysLeft | staff-<date>>:<channel>.
   // Only reminders for plans this staff member can see: another client's plans stay hidden.
   const visiblePlans = new Set(rows.map((r) => r.orderPublicId));
-  const reminders = reminderRows
-    .map((r) => {
-      const [, orderPublicId, , days] = (r.key ?? "").split(":");
-      const byStaff = days?.startsWith("staff") ?? false;
-      const sentAt = Number(r.sentAt);
-      return {
-        sentAt,
-        daysLeft: !byStaff && days ? Number(days) : null,
-        byStaff,
-        orderPublicId: orderPublicId ?? null,
-        delivery: reminderDelivery(r.status, r.deliveredAt, sentAt, emailBlock),
-        deliveredAt: r.deliveredAt == null ? null : Number(r.deliveredAt),
-        error: r.error ?? null,
-      };
-    })
-    .filter((r) => r.orderPublicId != null && visiblePlans.has(r.orderPublicId));
+  const reminders = parseRenewalReminders(reminderRows, visiblePlans, emailBlock);
 
   return {
     customer: { publicId: user.publicId, name: user.name ?? "", phone: user.phone, email: user.email },
@@ -575,19 +508,7 @@ async function renewalMoney(
   for (const w of wallets) walletByUser.set(w.userId.toString(), Number(w.balance) || 0);
   for (const s of spends) spentByUser.set(s.userId.toString(), Number(s.spent).toFixed(2));
 
-  // Walk each customer's plans in created order; lag(total) is the previous plan.
-  let lastUser: string | null = null;
-  let lastTotal: string | null = null;
-  const prevById = new Map<string, string | null>();
-  for (const h of history) {
-    const uid = h.userId!.toString();
-    if (uid !== lastUser) {
-      lastUser = uid;
-      lastTotal = null;
-    }
-    prevById.set(h.id.toString(), lastTotal);
-    lastTotal = h.total;
-  }
+  const prevById = computePrevTotals(history);
   for (const r of rows) prevTotalByOrder.set(r.id.toString(), prevById.get(r.id.toString()) ?? null);
 
   return { walletByUser, spentByUser, prevTotalByOrder };
