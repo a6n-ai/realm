@@ -8,19 +8,27 @@ import { db } from "@/db/client";
 import { deliveries, deliveryCategorySwaps, dishCategories, dishes, mealSelections, mealSizes, menuItems, menuWeeks, orders } from "@/db/schema";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { allowedDishIdsForMealSize, exclusiveDishIdsForPlan } from "@/lib/menu/dish-eligibility";
-import { defaultMenuItem, keepDefaultsWithinRules, maxTuPickIndex } from "@/lib/menu/default-pick";
 import { mealRulesService } from "@/lib/menu/meal-rules.service";
-import type { MealRule } from "@/lib/menu/meal-rule-types";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { applySwapsToCounts, type SwapRow } from "@/lib/menu/swap-rules";
 import { swapAppliesTo } from "@/lib/deliveries/schedule/coverage";
 import { carryingTrips } from "@/lib/menu/trip-lookup";
-import { isContainerCategory } from "@/lib/menu/format-tu";
-import { itemsForRow, rowPlanIds, rowPlansAfterSwaps, type RowPlans } from "@/lib/menu/row-plans";
+import { rowPlansAfterSwaps, type RowPlans } from "@/lib/menu/row-plans";
 import { addonItemsForOrder, type AddonItemRow } from "@/lib/menu/order-addon-items";
-import { loadSideRules, rolesAfterSwaps, rolesByCategory, sideKey, sideOptions, sideRulesForDay, type MealItemRole, type SideRules } from "@/lib/menu/side-rules";
+import { loadSideRules, rolesAfterSwaps, sideRulesForDay } from "@/lib/menu/side-rules";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { dateInWeek } from "@/lib/menu/week";
+import {
+  buildPickContext,
+  resolveCategoriesForDay,
+  resolvedMealsWeekKey,
+  sideResolver,
+  validateSwapStack,
+  type MealItem,
+  type MealPick,
+  type ResolvedCategory,
+  type ResolvedMealsWeek,
+} from "@/lib/menu/resolve-delivery-meal.pure";
 
 // Narrowed to the fields actually used, so both a full `orders`/`menuWeeks` row (single-day
 // callers) and the lighter shapes buildMealsGrid works with satisfy this structurally.
@@ -30,151 +38,19 @@ type Order = Pick<typeof orders.$inferSelect, "id" | "planId" | "mealSizeId" | "
 // in one batched query rather than per day.
 type Week = Pick<typeof menuWeeks.$inferSelect, "id" | "weekStart">;
 
-// Re-exported: existing server callers import the fold from here.
-export { applySwapsToCounts, type SwapRow };
-
-// Can `next` still be applied on top of `applied`? Folds every swap already in
-// play before checking the from-category balance, so several swaps can stack on
-// one composition but never past what is actually there. Shared by the
-// per-delivery apply path and checkout — two copies of this arithmetic is how
-// the two surfaces end up disagreeing about what a customer may order.
-export function validateSwapStack(
-  baseCounts: Record<string, number>,
-  applied: SwapRow[],
-  next: SwapRow,
-): { ok: true } | { ok: false; reason: string } {
-  const effective = applySwapsToCounts(baseCounts, applied);
-  const available = effective[next.fromCategory] ?? 0;
-  if (available < next.qtyFrom) {
-    return { ok: false, reason: `Not enough ${next.fromCategory} left to give up (have ${available}, need ${next.qtyFrom})` };
-  }
-  return { ok: true };
-}
-
-type Item = { slot: string; dishId: bigint; isDefault: boolean; name: string; publicId: string; planId: bigint };
-type Pick_ = { slot: string; pickIndex: number; dishId: bigint };
-type Category = { key: string; selectable: boolean; label: string; tuUnitType?: string };
-
-export type ResolvedCategory = {
-  category: string;
-  selectable: boolean;
-  label: string;
-  picks: { dishId: bigint; dishPublicId: string; name: string; isDefaulted: boolean }[];
-  quantity: number;
+// Re-exported: existing server callers import the fold and pure resolution helpers from here.
+export {
+  applySwapsToCounts,
+  resolveCategoriesForDay,
+  resolvedMealsWeekKey,
+  validateSwapStack,
+  type ResolvedCategory,
+  type ResolvedMealsWeek,
+  type SwapRow,
 };
 
-// Core, pure resolution for one (day, person): default selection, stale-pick re-validation, and
-// plan-membership filtering. Shared by the single-day and week-batched entry points below so there is
-// exactly one implementation of this logic — buildMealsGrid must call one of these two, never
-// re-derive it.
-export function resolveCategoriesForDay(
-  dayItems: Item[],
-  dayPersonPicks: Pick_[],
-  cats: Category[],
-  counts: Record<string, number>,
-  // Dish ids attached to the order's plan. A menu item whose dish is not in
-  // here is simply not offered — this is the food-safety filter.
-  planDishIds: Set<bigint>,
-  exclusiveDishIds: Set<bigint>,
-  maxTuByCategory: Map<string, number>,
-  rules: MealRule[] = [],
-  // Custom meals: pick N serves only row N's plan (see row-plans.ts). null = catalog union.
-  rowPlans: RowPlans | null = null,
-  // Side picks (role side_1/side_2) of standard meals: the dishes that pick may take besides
-  // its own category's (the day's dal). Its default is the one marked default, else the first;
-  // empty keeps the normal default. A customer's own pick still wins.
-  sideFor: ((category: string, pickIndex: number) => Item[]) | null = null,
-): ResolvedCategory[] {
-  const out: ResolvedCategory[] = [];
-  for (const c of cats) {
-    const slotItems = dayItems.filter((i) => i.slot === c.key && planDishIds.has(i.dishId));
-    // A row with its own plans (an add-on, a custom row) takes the day's dish of those plans even
-    // when the meal size never composes with them (a non-veg add-on on a veg size). Meal rows stay
-    // within the meal size's plans, so a veg meal row never gets chicken.
-    const daySlot = dayItems.filter((i) => i.slot === c.key);
-    const rowsOwnPlans = rowPlans?.get(c.key) ?? [];
-    const allRowsPlanned = rowsOwnPlans.length > 0 && rowsOwnPlans.every((r) => r != null);
-    if (slotItems.length === 0 && !(allRowsPlanned && daySlot.length > 0)) continue; // nothing on this plan for that slot today
-    const rowItems = (pi: number) => (rowPlans?.get(c.key)?.[pi - 1] ? itemsForRow(daySlot, rowPlans, c.key, pi, slotItems.length ? slotItems : daySlot) : slotItems);
-    // A category absent from the counts isn't part of this meal: 0, not 1.
-    const count = counts[c.key] ?? 0;
-    if (count === 0) continue;
-    // Missing composition rows: treat pick 1 as the largest container.
-    const maxTuPi = maxTuByCategory.get(c.key) ?? 1;
-    // A custom row's own diet already decides the dish, so the exclusive-dish override is off.
-    const sideItems = (pi: number) => sideFor?.(c.key, pi) ?? [];
-    const rowDefault = (pi: number) => {
-      const options = sideItems(pi);
-      const side = options.find((i) => i.isDefault) ?? options[0];
-      if (side) return side;
-      const row = rowItems(pi);
-      // Only a pick with its own plans (a custom row, an add-on) defaults within them; a catalog
-      // meal row keeps the shared default and the exclusive-dish rule.
-      return rowPlans?.get(c.key)?.[pi - 1]
-        ? (row.find((i) => i.isDefault) ?? row[0]!)
-        : (defaultMenuItem(slotItems, pi, { exclusiveDishIds, maxTuPickIndex: maxTuPi }) ?? slotItems[0]!);
-    };
-
-    if (!c.selectable) {
-      if (isContainerCategory(c)) {
-        const picks: ResolvedCategory["picks"] = [];
-        for (let pi = 1; pi <= count; pi++) {
-          const def = rowDefault(pi);
-          picks.push({
-            dishId: def.dishId,
-            dishPublicId: def.publicId,
-            name: def.name,
-            isDefaulted: true,
-          });
-        }
-        out.push({
-          category: c.key,
-          selectable: false,
-          label: c.label,
-          quantity: count,
-          picks,
-        });
-      } else {
-        const def = rowDefault(1);
-        out.push({
-          category: c.key,
-          selectable: false,
-          label: c.label,
-          quantity: count,
-          picks: [{ dishId: def.dishId, dishPublicId: def.publicId, name: def.name, isDefaulted: true }],
-        });
-      }
-      continue;
-    }
-
-    const picks: ResolvedCategory["picks"] = [];
-    for (let pi = 1; pi <= count; pi++) {
-      const chosen = dayPersonPicks.find((p) => p.slot === c.key && p.pickIndex === pi);
-      // If the chosen dish was removed from this day's menu (or no longer matches the plan's
-      // plan membership) since the pick was made, fall back to the default dish entirely — never a
-      // half-stale mix of ids/name.
-      const chosenItem = chosen
-        ? (rowItems(pi).find((i) => i.dishId === chosen.dishId) ?? sideItems(pi).find((i) => i.dishId === chosen.dishId))
-        : undefined;
-      const def = rowDefault(pi);
-      const resolvedItem = chosenItem ?? def;
-      picks.push({
-        dishId: resolvedItem.dishId, dishPublicId: resolvedItem.publicId, name: resolvedItem.name,
-        isDefaulted: !chosenItem,
-      });
-    }
-    out.push({ category: c.key, selectable: true, label: c.label, quantity: picks.length, picks });
-  }
-  return keepDefaultsWithinRules(
-    out,
-    (category, pickIndex) => {
-      const slot = dayItems.filter((i) => i.slot === category && planDishIds.has(i.dishId));
-      if (pickIndex == null || !rowPlans?.get(category)?.[pickIndex - 1]) return slot;
-      return itemsForRow(dayItems.filter((i) => i.slot === category), rowPlans, category, pickIndex, slot);
-    },
-    rules,
-  );
-}
+type Item = MealItem;
+type Pick_ = MealPick;
 
 // Everything defaultPickContext reads except the order's own add-ons: shared by every
 // order on the same plan + meal size, which is what lets MealResolveCache load it once.
@@ -252,45 +128,11 @@ async function defaultPickContext(order: Order, cache?: MealResolveCache) {
     cache ? cache.sizeContext(order) : loadSizeContext(order),
     cache ? cache.addons(order.id) : addonItemsForOrder(order.id),
   ]);
-  // Add-on rows count as picks too (same default as the meal), after the meal's own rows.
-  const itemRows = [...sizeRows, ...addonRows];
-  const byCat = new Map<string, typeof itemRows>();
-  const liveCounts: Record<string, number> = {};
-  for (const row of itemRows) {
-    liveCounts[row.category] = (liveCounts[row.category] ?? 0) + 1;
-    const list = byCat.get(row.category);
-    if (list) list.push(row);
-    else byCat.set(row.category, [row]);
-  }
-  const maxTuByCat = new Map<string, number>();
-  for (const [category, list] of byCat) {
-    const idx = maxTuPickIndex(list);
-    if (idx != null) maxTuByCat.set(category, idx);
-  }
   return {
     planDishIds,
     exclusiveDishIds,
-    maxTuByCat,
-    liveCounts: itemRows.length > 0 ? liveCounts : null,
     rules,
-    rowPlans: rowPlanIds(itemRows, size?.custom ?? false),
-    // Standard meals only: a custom meal's second sabzi is a real second sabzi.
-    roles: size?.custom ? null : rolesByCategory(sizeRows),
-  };
-}
-
-/** Side picks for one day: the role of pick N, then the dishes that role's rule offers that day. */
-function sideResolver(
-  roles: Map<string, MealItemRole[]> | null,
-  rules: SideRules,
-  dayItems: Item[],
-  planDishIds: Set<bigint>,
-): ((category: string, pickIndex: number) => Item[]) | null {
-  if (!roles || rules.size === 0) return null;
-  return (category, pickIndex) => {
-    const role = roles.get(category)?.[pickIndex - 1];
-    if (!role || role === "main") return [];
-    return sideOptions(rules.get(sideKey(category, role)), dayItems, planDishIds);
+    ...buildPickContext(sizeRows, addonRows, size?.custom ?? false),
   };
 }
 
@@ -378,12 +220,6 @@ export async function resolveDeliveryMeal(
     rowPlansAfterSwaps(rowPlans, swaps),
     sideResolver(rolesAfterSwaps(roles, swaps), sideRules, items, planDishIds),
   );
-}
-
-export type ResolvedMealsWeek = Map<string, ResolvedCategory[]>;
-
-export function resolvedMealsWeekKey(day: DayOfWeek, personIndex: number): string {
-  return `${day}:${personIndex}`;
 }
 
 // Batched variant of resolveDeliveryMeal for a whole week/order — one set of queries instead of

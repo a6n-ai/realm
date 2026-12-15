@@ -4,11 +4,10 @@ import { db } from "@/db/client";
 import { orders } from "@/db/schema";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import type { CalendarDay } from "@/lib/deliveries/customer-deliveries.service";
-import { isCountCategory, type TuCategory } from "./format-tu";
+import { buildPortionsAfterSwaps, type PortionsByDate } from "./eating-day-portions.pure";
 import { addonItemsForOrder } from "./order-addon-items";
-import { portionsByCategory } from "./pick-size";
 
-export type PortionsByDate = Record<string, Record<string, (string | null)[]>>;
+export type { PortionsByDate };
 
 /**
  * Portions per category for each eating day that has swaps, after them (2 roti → 1 rice makes
@@ -26,15 +25,5 @@ export async function portionsAfterSwaps(orderPublicId: string, days: CalendarDa
     addonItemsForOrder(order.id),
     dishCategoriesService.forPlan(order.planId),
   ]);
-  const items = [...sizeItems, ...addonItems];
-  const tu = new Map<string, TuCategory>(planCats.map((c) => [c.key, {
-    tuUnitType: c.tuUnitType, tuUnitSize: Number(c.tuUnitSize), tuUnitLabel: c.tuUnitLabel, selectable: c.selectable,
-  }]));
-  // A folded total (roti) shows the meal's own count: its add-on (3 extra roti) is a tile of its own.
-  const folded = new Set(addonItems.map((a) => a.category).filter((c) => isCountCategory(tu.get(c))));
-  return Object.fromEntries(swapped.map((e) => {
-    const all = portionsByCategory(items, tu, e.appliedSwaps);
-    const meal = folded.size ? portionsByCategory(sizeItems, tu, e.appliedSwaps) : all;
-    return [e.date, Object.fromEntries([...all].map(([c, p]) => [c, folded.has(c) ? (meal.get(c) ?? []) : p]))];
-  }));
+  return buildPortionsAfterSwaps(swapped, sizeItems, addonItems, planCats);
 }

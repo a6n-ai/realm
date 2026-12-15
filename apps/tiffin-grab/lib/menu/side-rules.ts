@@ -2,54 +2,23 @@
 // category on the day's menu, or from one fixed dish: "sabzi side_1 -> daal" packs the day's
 // dal as the 8oz side of a 5 Item thali while the 12oz main stays the day's sabzi.
 // menu_side_defaults is the standing rule; menu_day_sides overrides it for one menu day.
-import type { MealItemRole } from "@/db/schema/enums";
 import { eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import { dishCategories, dishes, menuDaySides, menuSideDefaults } from "@/db/schema";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import { foldSwaps, type SwapRow } from "@/lib/menu/swap-rules";
+import { sideKey, type SideRule, type SideRules } from "@/lib/menu/side-rules.pure";
 
-export type { MealItemRole };
-
-type SideItem = { slot: string; dishId: bigint; isDefault: boolean; name: string; publicId: string; planId: bigint };
-
-export type SideRule = { sourceCategory: string; dish?: undefined } | { sourceCategory?: undefined; dish: SideItem };
-
-/** `${categoryKey}:${role}` -> rule. */
-export type SideRules = Map<string, SideRule>;
-
-export const sideKey = (category: string, role: MealItemRole) => `${category}:${role}`;
-
-/** Each category's item roles in pick order (pick N = the Nth item by sortOrder). */
-export function rolesByCategory(items: { category: string; sortOrder: number; role?: MealItemRole | null }[]): Map<string, MealItemRole[]> {
-  const out = new Map<string, MealItemRole[]>();
-  for (const it of items.toSorted((a, b) => a.sortOrder - b.sortOrder)) {
-    const list = out.get(it.category) ?? [];
-    list.push(it.role ?? "main");
-    out.set(it.category, list);
-  }
-  return out;
-}
-
-/**
- * Roles after a day's swaps, folded like row diets (rowPlansAfterSwaps): the row given up goes and
- * later rows keep their role. Without this, swapping the 12oz main away made the 8oz side "pick 1",
- * read as a main, and it lost its dal default. A pick a swap brings in is a main.
- */
-export function rolesAfterSwaps(roles: Map<string, MealItemRole[]> | null, swaps: SwapRow[]): Map<string, MealItemRole[]> | null {
-  if (!roles || swaps.length === 0) return roles;
-  const slots = new Map([...roles].map(([category, list]) => [category, list.map((value: MealItemRole | null, row) => ({ row, value }))]));
-  const folded = foldSwaps(slots, swaps.map((s) => ({ ...s, receiveTu: null })), { sameUnit: () => false, receiveTu: () => null });
-  return new Map([...folded].map(([category, rows]) => [category, rows.map((r) => r.value ?? "main")]));
-}
-
-/** The dishes a side pick may take that day besides its own category's: the fixed dish, or the source category's. */
-export function sideOptions(rule: SideRule | undefined, dayItems: SideItem[], planDishIds: Set<bigint>): SideItem[] {
-  if (!rule) return [];
-  if (rule.dish) return [rule.dish];
-  return dayItems.filter((i) => i.slot === rule.sourceCategory && planDishIds.has(i.dishId));
-}
+export {
+  rolesAfterSwaps,
+  rolesByCategory,
+  sideKey,
+  sideOptions,
+  sideRulesForDay,
+  type MealItemRole,
+  type SideRule,
+  type SideRules,
+} from "@/lib/menu/side-rules.pure";
 
 /** Standing rules, then each day's overrides on top, for one menu week. */
 export async function loadSideRules(weekId: bigint): Promise<Map<DayOfWeek | "*", SideRules>> {
@@ -83,8 +52,4 @@ export async function loadSideRules(weekId: bigint): Promise<Map<DayOfWeek | "*"
     out.set(o.day, day);
   }
   return out;
-}
-
-export function sideRulesForDay(rules: Map<DayOfWeek | "*", SideRules>, day: DayOfWeek): SideRules {
-  return rules.get(day) ?? rules.get("*") ?? new Map();
 }
