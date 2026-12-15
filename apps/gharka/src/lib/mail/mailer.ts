@@ -1,5 +1,6 @@
 import type { OtpType } from "@foundry/auth/tanstack";
 import type { Env } from "../../env";
+import type { Rendered } from "./account";
 import { consoleMailer } from "./console-mailer";
 import { memoryMailer } from "./memory-mailer";
 import { RelayMailer } from "./relay-mailer";
@@ -12,12 +13,14 @@ export type EventMail = { to: string; event: string; subject: string; html: stri
 export interface Mailer {
   /** Throws when Relay did not take the message; the outbox retries it. */
   sendEvent(mail: EventMail): Promise<{ status: "queued" | "sent" | "failed" | "suppressed"; messageId: string }>;
-  sendSignInCode(to: string, code: string, type?: OtpType): Promise<void>;
+  /** `rendered` is the kitchen's own wording; without it the built-in mail goes out. */
+  sendSignInCode(to: string, code: string, type?: OtpType, rendered?: Rendered): Promise<void>;
   sendInvite(
     to: string,
     link: string,
     inviterName: string,
     idempotencyKey: string,
+    rendered?: Rendered,
   ): Promise<{ ok: boolean; messageId?: string; error?: string }>;
   statusByKeys(keys: string[]): Promise<Record<string, InviteStatus>>;
 }

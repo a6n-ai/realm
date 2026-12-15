@@ -3,6 +3,7 @@ import type { Env } from "../../env";
 import { depsFor } from "../deps";
 import type { Mailer } from "../mail/mailer";
 import { forwardOutbox } from "./forward";
+import { queueCompletions } from "./completions";
 import { queueReminders } from "./reminders";
 
 const log = createLogger("outbox");
@@ -25,7 +26,10 @@ export async function flushOutbox(env: Env, opts: { mailer?: Mailer; now?: () =>
   try {
     const { db, mailer } = depsFor(env);
     // Reminders are looked for on the cron only; a request that queued mail does not rescan every order.
-    if (opts.reminders) await queueReminders(db, now());
+    if (opts.reminders) {
+      await queueReminders(db, now());
+      await queueCompletions(db, now());
+    }
     const dueAt = await forwardOutbox(db, opts.mailer ?? mailer(), now);
     if (dueAt !== null) await env.OUTBOX?.send({ at: now() }, { delaySeconds: retryDelaySeconds(dueAt, now()) });
     return true;

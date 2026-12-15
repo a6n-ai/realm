@@ -89,3 +89,35 @@ describe("the summary card", () => {
     expect(templateProblems("wallet_credited", { ...base, details: "Plan: {{planName}}" })).toEqual(["planName"]);
   });
 });
+describe("account and completion emails", () => {
+  const empty = {} as Details;
+  const who = { name: "there", kitchen: empty };
+  test("the code box is added even when the template has no {{code}}", () => {
+    const m = eventMail("sign_in_code", { code: "482910" }, who, { subject: "Hello", body: "Welcome back." }, { code: "482910" });
+    expect(m.html).toContain("482910");
+    expect(m.subject).toBe("Hello");
+  });
+  test("the default sign-in subject carries the code", () => {
+    expect(eventMail("sign_in_code", { code: "482910" }, who, undefined, { code: "482910" }).subject).toBe("Your Ghar Ka sign-in code: 482910");
+  });
+  test("the reset code mail says reset-password code", () => {
+    expect(eventMail("password_reset_code", { code: "111222" }, who, undefined, { code: "111222" }).subject).toBe("Your Ghar Ka reset-password code: 111222");
+  });
+  test("the invite has a button with the link, in html and text", () => {
+    const link = "https://app.example.com/invite?token=abc";
+    const m = eventMail("staff_invite", { inviterName: "Asha" }, who, undefined, { link: { href: link, label: "Accept invitation" } });
+    expect(m.subject).toBe("Asha invited you to Ghar Ka");
+    expect(m.html).toContain(`href="${link}"`);
+    expect(m.text).toContain(link);
+  });
+  test("order_completed fills plan and last delivery", () => {
+    const m = eventMail("order_completed", { planName: "Full Meal", endDate: "2026-12-15" }, to);
+    expect(m.text).toContain("Full Meal");
+    expect(m.text).toContain("Tue 15 Dec");
+  });
+  test("the new events are grouped: six under Account, order_completed under Orders", () => {
+    const account = EVENTS.filter((e) => EVENT_INFO[e].category === "Account").sort();
+    expect(account).toEqual(["email_verification_code", "password_changed", "password_reset_code", "sign_in_code", "staff_invite", "welcome"]);
+    expect(EVENT_INFO.order_completed.category).toBe("Orders");
+  });
+});

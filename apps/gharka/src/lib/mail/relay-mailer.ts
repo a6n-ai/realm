@@ -1,6 +1,7 @@
 import type { OtpType } from "@foundry/auth/tanstack";
 import { type EventMail, type InviteStatus, MailUnavailableError, type Mailer } from "./mailer";
 import { readSecret, type SecretValue } from "../secrets";
+import type { Rendered } from "./account";
 import { inviteMail, signInCodeMail } from "./templates";
 
 // The slice of Relay's RPC surface the app calls: send + messagesByKeys.
@@ -51,16 +52,16 @@ export class RelayMailer implements Mailer {
     return key;
   }
 
-  async sendSignInCode(to: string, code: string, type?: OtpType): Promise<void> {
-    await this.rpc.send(await this.apiKey(), { stream: "transactional", to, ...signInCodeMail(code, type) });
+  async sendSignInCode(to: string, code: string, type?: OtpType, rendered?: Rendered): Promise<void> {
+    await this.rpc.send(await this.apiKey(), { stream: "transactional", to, ...(rendered ?? signInCodeMail(code, type)) });
   }
 
-  async sendInvite(to: string, link: string, inviterName: string, idempotencyKey: string) {
+  async sendInvite(to: string, link: string, inviterName: string, idempotencyKey: string, rendered?: Rendered) {
     try {
       const r = await this.rpc.send(await this.apiKey(), {
         stream: "transactional",
         to,
-        ...inviteMail(link, inviterName),
+        ...(rendered ?? inviteMail(link, inviterName)),
         idempotencyKey,
       });
       return { ok: true, messageId: r.messageId };
