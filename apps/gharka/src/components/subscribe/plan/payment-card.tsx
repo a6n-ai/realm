@@ -58,6 +58,12 @@ export function BillAmounts({ bill, transactions }: { bill: Bill; transactions: 
             <dd className="text-right font-semibold tabular-nums">{formatAed(bill.discountAed)}</dd>
           </>
         ) : null}
+        {bill.couponCode ? (
+          <>
+            <dt className="text-muted-foreground">Coupon {bill.couponCode}</dt>
+            <dd className="text-right font-semibold tabular-nums">{`−${formatAed(bill.couponDiscountAed)}`}</dd>
+          </>
+        ) : null}
         {bill.coinDiscountAed > 0 ? (
           <>
             <dt className="text-muted-foreground">Coin discount</dt>

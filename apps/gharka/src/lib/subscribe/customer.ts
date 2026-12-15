@@ -198,7 +198,7 @@ const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: s
 
 export type CouponQuote =
   | { ok: true; code: string; discountAed: number; totalAed: number; earnCoins: number; earnAed: number }
-  | { ok: false; code: CouponRefusal | "invalid"; message: string };
+  | { ok: false; code: CouponRefusal | "invalid" | "signed_out"; message: string };
 
 /** Judges a typed code for this customer on the picked plan, with the price the order would be written at. Nothing is recorded: the order's own write counts the use. */
 export async function couponQuote(db: CrmDb, org: string, customerId: string, input: CouponQuoteInput, now: () => number = Date.now): Promise<CouponQuote> {

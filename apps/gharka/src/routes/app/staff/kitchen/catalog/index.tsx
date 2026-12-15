@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarRangeIcon, CarrotIcon, Clock3Icon, LayersIcon, PackageIcon, RulerIcon, SoupIcon, TicketPercentIcon } from "lucide-react";
+import { CalendarRangeIcon, CarrotIcon, Clock3Icon, LayersIcon, PackageIcon, RulerIcon, SoupIcon, TicketIcon, TicketPercentIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/")({ component: CatalogPage });
@@ -30,6 +30,7 @@ function CatalogPage() {
       items: [
         { label: "Order periods", description: "The lengths and delivery days you sell", to: "/app/staff/kitchen/catalog/order-periods", icon: CalendarRangeIcon, tone: "sky", hidden: !can("settings:read") },
         { label: "Discounts", description: "Money off by order period and meal size", to: "/app/staff/kitchen/catalog/discounts", icon: TicketPercentIcon, tone: "pink", hidden: !can("discount:read") },
+        { label: "Coupons", description: "Codes customers type for money off", to: "/app/staff/kitchen/catalog/coupons", icon: TicketIcon, tone: "gray", hidden: !can("kitchen:read") },
       ],
     },
   ];

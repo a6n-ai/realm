@@ -7,6 +7,8 @@ import { vatText } from "../../lib/vat";
 import { quoteFn } from "../../lib/subscribe/public.fns";
 import { CARD } from "../home/parts";
 
+/** The server's quote with what the coupon and the coins take off it, as the review step shows. */
+export type PricedQuote = Quote & { coinsAed?: number; couponAed?: number; couponCode?: string };
 export type QuoteState = { key: string; quote: Quote | null };
 export const quoteKey = (size?: string, { period, set, count, start, end }: Partial<PeriodPick> = {}, meals?: string) => (size && period && set && count && meals ? `${size}:${period}:${set}:${count}:${meals}${end ? `:${start}:${end}` : ""}` : "");
 
@@ -83,7 +85,7 @@ export const totalText = (quote: Quote | null | undefined) => (quote ? formatAed
 export type SummaryRow = [label: string, value: string, note?: ReactNode];
 
 /** `waiting`: the dates are not all picked, so there is no total yet. */
-export function PlanSummary({ planName, line, rows, quote, art, waiting }: { planName: string; line: string; rows: SummaryRow[]; quote: (Quote & { coinsAed?: number }) | null | undefined; art?: ReactNode; waiting?: boolean }) {
+export function PlanSummary({ planName, line, rows, quote, art, waiting }: { planName: string; line: string; rows: SummaryRow[]; quote: PricedQuote | null | undefined; art?: ReactNode; waiting?: boolean }) {
   return (
     <aside aria-label="Your plan" className="max-lg:hidden lg:pt-10">
       <div className={cn(CARD, "flex flex-col gap-4 px-6 pb-6 sm:px-8 lg:sticky lg:top-4", art ? "mt-14" : "pt-8")}>
@@ -104,6 +106,12 @@ export function PlanSummary({ planName, line, rows, quote, art, waiting }: { pla
             <div className="flex justify-between gap-4">
               <dt className="text-muted-foreground">{quote.discountLabel}</dt>
               <dd className="type-label font-medium text-brand">-{formatAed(quote.discountAed)}</dd>
+            </div>
+          ) : null}
+          {quote?.couponAed ? (
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">Coupon {quote.couponCode}</dt>
+              <dd className="type-label font-medium text-brand">-{formatAed(quote.couponAed)}</dd>
             </div>
           ) : null}
           {quote?.coinsAed ? (
