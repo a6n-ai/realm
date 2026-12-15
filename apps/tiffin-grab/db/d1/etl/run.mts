@@ -24,7 +24,7 @@ try {
     files.set(table, [...(files.get(table) ?? []), ...statements]);
   });
   const totals = await sourceTotals(source, plan);
-  writeFileSync(join(out, "report.json"), JSON.stringify({ rows: report.rows, orphans: report.orphans, problems: report.problems, missingTables: plan.missingTables, droppedColumns: plan.droppedColumns }, null, 2));
+  writeFileSync(join(out, "report.json"), JSON.stringify({ rows: report.rows, orphans: report.orphans, jsonIds: report.jsonIds, problems: report.problems, missingTables: plan.missingTables, droppedColumns: plan.droppedColumns }, null, 2));
   writeFileSync(join(out, "source-totals.json"), JSON.stringify(totals, null, 2));
   writeFileSync(join(out, "exported-totals.json"), JSON.stringify(manifest, null, 2));
   if (report.problems.length || plan.missingTables.length) {

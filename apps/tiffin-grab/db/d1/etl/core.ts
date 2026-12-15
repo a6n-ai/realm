@@ -166,7 +166,7 @@ export function decimalToInt(value: string, scale: number): number {
 }
 
 export type IdMaps = Map<string, Map<string, string>>;
-export type Report = { rows: Record<string, number>; orphans: Record<string, number>; problems: string[] };
+export type Report = { rows: Record<string, number>; orphans: Record<string, number>; problems: string[]; jsonIds?: Record<string, number> };
 export type SqlValue = string | number | null;
 
 function toMs(v: unknown): number {
@@ -175,6 +175,29 @@ function toMs(v: unknown): number {
   const ms = Date.parse(String(v));
   if (Number.isNaN(ms)) throw new Error(`not a time: ${String(v)}`);
   return ms;
+}
+
+const flatIds = new WeakMap<IdMaps, Map<string, string>>();
+/** Internal ids are Snowflakes (16+ digits) and unique across tables, so one flat map serves JSON that names rows of any table. */
+function flatIdMap(ids: IdMaps): Map<string, string> {
+  let flat = flatIds.get(ids);
+  if (!flat) {
+    flat = new Map();
+    for (const map of ids.values()) for (const [internal, id] of map) if (/^\d{16,19}$/.test(internal)) flat.set(internal, id);
+    flatIds.set(ids, flat);
+  }
+  return flat;
+}
+
+/** JSON written by the app holds internal ids as quoted digit strings (planId, awardedUserIds, ...); point them at the new ids. */
+export function rewriteJsonIds(text: string, ids: IdMaps, onHit?: () => void): string {
+  const flat = flatIdMap(ids);
+  return text.replace(/"(\d{16,19})"/g, (whole, digits: string) => {
+    const id = flat.get(digits);
+    if (id === undefined) return whole;
+    onHit?.();
+    return JSON.stringify(id);
+  });
 }
 
 const newIds = new WeakMap<Map<string, string>, Set<string>>();
@@ -222,7 +245,9 @@ export function convertValue(cp: ColPlan, raw: unknown, pgType: string, ids: IdM
     case "timestamp":
       return toMs(v);
     case "json":
-      return typeof v === "string" && isTextType(pgType) ? v : JSON.stringify(v);
+      return rewriteJsonIds(typeof v === "string" && isTextType(pgType) ? v : JSON.stringify(v), ids, () => {
+        (report.jsonIds ??= {})[where] = (report.jsonIds[where] ?? 0) + 1;
+      });
     case "decimal":
       return decimalToInt(String(v), spec.scale ?? 0);
     case "real":

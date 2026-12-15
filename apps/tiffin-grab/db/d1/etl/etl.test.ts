@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AnyCol, TableDef } from "@foundry/database/factory";
 import { openD1 } from "../spike/harness";
 import { tableDefs } from "../schema/index";
-import { buildPlan, compareTotals, d1Totals, decimalToInt, exportAll, sourceTotals, type PgColumn, type Source } from "./core";
+import { buildPlan, compareTotals, rewriteJsonIds, d1Totals, decimalToInt, exportAll, sourceTotals, type PgColumn, type Source } from "./core";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -109,5 +109,13 @@ describe("postgres to D1 import", () => {
     expect(plan.missingTables).toEqual([]);
     expect(plan.tables).toHaveLength(all.length - 1);
     expect(plan.tables.map((t) => t.name)).not.toContain("payment_effects");
+  });
+
+  it("rewrites internal ids inside JSON and leaves everything else", () => {
+    const ids = new Map([["plans", new Map([["436130181959122957", "pln_abc"]])], ["users", new Map([["460488966227886123", "usr_x"]])]]);
+    let hits = 0;
+    const out = rewriteJsonIds(JSON.stringify({ planId: "436130181959122957", awardedUserIds: ["460488966227886123", "999999999999999999"], at: 1792442753024, note: "436130181959122957 stays in prose" }), ids, () => (hits += 1));
+    expect(JSON.parse(out)).toEqual({ planId: "pln_abc", awardedUserIds: ["usr_x", "999999999999999999"], at: 1792442753024, note: "436130181959122957 stays in prose" });
+    expect(hits).toBe(2);
   });
 });

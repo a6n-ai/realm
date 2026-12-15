@@ -3,11 +3,20 @@ import { loadIdMaps, type Plan, type Source } from "./core";
 
 export type SpotResult = { table: string; checked: number; mismatches: string[]; skipped?: string };
 
-const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
-function sortKeys(v: unknown): unknown {
-  if (Array.isArray(v)) return v.map(sortKeys);
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, x]) => [k, sortKeys(x)]));
-  return v;
+/** Equal as JSON, except a Postgres string that is an internal id may stand as its new id in D1. */
+function sameJsonMapped(pg: unknown, d1: unknown, flat: Map<string, string>): boolean {
+  if (typeof pg === "string") return pg === d1 || (typeof d1 === "string" && flat.get(pg) === d1);
+  if (Array.isArray(pg)) return Array.isArray(d1) && pg.length === d1.length && pg.every((x, i) => sameJsonMapped(x, d1[i], flat));
+  if (pg && typeof pg === "object") {
+    if (!d1 || typeof d1 !== "object" || Array.isArray(d1)) return false;
+    const a = pg as Record<string, unknown>;
+    const b = d1 as Record<string, unknown>;
+    const mapKey = (k: string) => flat.get(k) ?? k;
+    const bk = Object.keys(b).sort();
+    const ak = Object.keys(a).map(mapKey).sort();
+    return bk.length === ak.length && bk.every((k, i) => k === ak[i]) && Object.keys(a).every((k) => sameJsonMapped(a[k], b[mapKey(k)], flat));
+  }
+  return pg === d1;
 }
 const ms = (v: unknown) => (v instanceof Date ? v.getTime() : Number(v));
 
@@ -21,6 +30,8 @@ export async function spotCheck(
 ): Promise<SpotResult[]> {
   if (!source.sample) throw new Error("source has no sample()");
   const ids = await loadIdMaps(source, plan, defs);
+  const flat = new Map<string, string>();
+  for (const map of ids.values()) for (const [internal, id] of map) if (/^\d{16,19}$/.test(internal)) flat.set(internal, id);
   const out: SpotResult[] = [];
   for (const t of plan.tables) {
     const idMap = ids.get(t.name);
@@ -57,7 +68,7 @@ export async function spotCheck(
         if (cp.target) {
           const targets = cp.target === "*" ? [...ids.keys()] : [cp.target];
           ok = targets.some((tg) => ids.get(tg)?.get(String(pv)) === dv) || (cp.target === "*" && false) || targets.some((tg) => [...(ids.get(tg)?.values() ?? [])].includes(String(pv)) && dv === String(pv));
-        } else if (spec.kind === "json") ok = typeof dv === "string" && sameJson(JSON.parse(dv), typeof pv === "string" ? safeParse(pv) : pv);
+        } else if (spec.kind === "json") ok = typeof dv === "string" && sameJsonMapped(typeof pv === "string" ? safeParse(pv) : pv, JSON.parse(dv), flat);
         else if (spec.kind === "decimal") ok = typeof dv === "number" && Math.abs(dv - Math.round(Number(pv) * 10 ** (spec.scale ?? 0))) < 1;
         else if (spec.kind === "time" || spec.kind === "timestamp") ok = dv === ms(pv);
         else if (spec.kind === "bool") ok = dv === (pv === true || pv === "t" || pv === 1 ? 1 : 0);
