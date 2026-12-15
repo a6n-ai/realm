@@ -226,115 +226,121 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
       success={size ? "Meal size saved" : "Meal size added"}
       onClose={onClose}
     >
-      <h3 className={STEP_TITLE}>1 · Choose a plan</h3>
-      <div role="group" aria-label="Plan" className="flex flex-wrap gap-2">
-        {options.plans.filter((p) => p.active || p.id === size?.planId).map((p) => (
-          <Button key={p.id} type="button" variant={p.id === planId ? "default" : "outline"} aria-pressed={p.id === planId} onClick={() => pickPlan(p.id)}>
-            {p.name}
-          </Button>
-        ))}
-      </div>
-      <h3 className={STEP_TITLE}>2 · Choose the meals in one day</h3>
-      <div role="group" aria-label="Meals" className="flex flex-wrap gap-2">
-        {meals.map((c) => {
-          const on = shown.some((i) => i.category === c.key);
-          return (
-            <Button key={c.key} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => toggle(c.key)}>
-              {`${on ? "✓" : "+"} ${c.label}`}
-            </Button>
-          );
-        })}
-      </div>
-      {shown.length ? (
-        <div role="group" aria-label="Meal times" className="grid gap-2">
-          {shown.map((i) => (
-            <div key={i.key} className="grid items-center gap-2 text-sm sm:grid-cols-[1fr_13rem]">
-              <span>{`${labelOf(i.category)} is delivered at`}</span>
-              <Choice id={`ms-time-${i.key}`} value={i.mealTimeId} placeholder="Meal time" onChange={(mealTimeId) => set(i.key, { mealTimeId })} options={timesFor(i.category).map((t) => ({ value: t.id, label: t.label }))} />
+      <div data-wide-form className="grid items-start gap-x-8 gap-y-4 lg:grid-cols-2">
+        <div className="grid content-start gap-4">
+          <h3 className={STEP_TITLE}>1 · Choose a plan</h3>
+          <div role="group" aria-label="Plan" className="flex flex-wrap gap-2">
+            {options.plans.filter((p) => p.active || p.id === size?.planId).map((p) => (
+              <Button key={p.id} type="button" variant={p.id === planId ? "default" : "outline"} aria-pressed={p.id === planId} onClick={() => pickPlan(p.id)}>
+                {p.name}
+              </Button>
+            ))}
+          </div>
+          <h3 className={STEP_TITLE}>2 · Choose the meals in one day</h3>
+          <div role="group" aria-label="Meals" className="flex flex-wrap gap-2">
+            {meals.map((c) => {
+              const on = shown.some((i) => i.category === c.key);
+              return (
+                <Button key={c.key} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => toggle(c.key)}>
+                  {`${on ? "✓" : "+"} ${c.label}`}
+                </Button>
+              );
+            })}
+          </div>
+          {shown.length ? (
+            <div role="group" aria-label="Meal times" className="grid gap-2">
+              {shown.map((i) => (
+                <div key={i.key} className="grid items-center gap-2 text-sm sm:grid-cols-[1fr_13rem]">
+                  <span>{`${labelOf(i.category)} is delivered at`}</span>
+                  <Choice id={`ms-time-${i.key}`} value={i.mealTimeId} placeholder="Meal time" onChange={(mealTimeId) => set(i.key, { mealTimeId })} options={timesFor(i.category).map((t) => ({ value: t.id, label: t.label }))} />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      ) : null}
-      <h3 className={STEP_TITLE}>3 · Choose the portion size and price</h3>
-      <div role="group" aria-label="Portion" className="grid auto-cols-fr grid-flow-col gap-2">
-        {plan?.sizes.map((s) => (
-          <Button key={s.key} type="button" variant={s.key === tier ? "default" : "outline"} aria-pressed={s.key === tier} onClick={() => pickSize(s.key)}>
-            {s.name}
-          </Button>
-        ))}
-      </div>
-      <div className={LINE}>
-        <span className="text-sm">Price per day</span>
-        <Stepper id="ms-price" label="Price per day" lead="AED" value={price} step={5} max={10_000} onChange={setPrice} />
-      </div>
-      {tier && shown.length ? (
-        <div className="grid gap-1 border-t pt-3">
-          <Button type="button" variant="ghost" className="justify-between px-0" aria-expanded={open} onClick={() => setOpened(!opened)} suffix={open ? <ChevronUpIcon /> : <ChevronDownIcon />}>
-            {changed ? "Amounts: changed by you" : `Amounts: ${sizeName} (${Math.round(scale * 100)}% of a full serving)`}
-          </Button>
-          <p className="text-xs text-muted-foreground">
-            {open ? "GU is how we measure food. 1 GU is one snack-sized portion." : shown.map((i) => `${labelOf(i.category)} ${guOf(i)} GU`).join(" · ")}
-          </p>
-          {open && changed ? (
-            <Button type="button" variant="outline" className="justify-self-start" onClick={() => setItems((rows) => rows.map((r) => ({ ...r, gu: null })))}>
-              Reset to {sizeName} amounts
-            </Button>
           ) : null}
+          <h3 className={STEP_TITLE}>3 · Choose the portion size and price</h3>
+          <div role="group" aria-label="Portion" className="grid auto-cols-fr grid-flow-col gap-2">
+            {plan?.sizes.map((s) => (
+              <Button key={s.key} type="button" variant={s.key === tier ? "default" : "outline"} aria-pressed={s.key === tier} onClick={() => pickSize(s.key)}>
+                {s.name}
+              </Button>
+            ))}
+          </div>
+          <div className={LINE}>
+            <span className="text-sm">Price per day</span>
+            <Stepper id="ms-price" label="Price per day" lead="AED" value={price} step={5} max={10_000} onChange={setPrice} />
+          </div>
         </div>
-      ) : null}
-      {(open && tier ? shown : []).map((i) => {
-        const label = options.categories.find((c) => c.key === i.category)?.label ?? i.category;
-        const repeated = shown.filter((r) => r.category === i.category).length > 1;
-        const per = perGu(i.category);
-        return (
-          <div key={i.key} role="group" aria-label={label} className={LINE}>
-            <div className="grid gap-1">
-              <span className="flex items-center gap-1 text-sm">
-                {label}
-                {repeated ? (
-                  <ActionButton type="button" tip="Remove item" aria-label={`Remove this ${label}`} onClick={() => setItems((rows) => rows.filter((r) => r.key !== i.key))}>
-                    <Trash2Icon />
-                  </ActionButton>
-                ) : null}
-              </span>
-              {per ? <span className="text-xs text-muted-foreground">{conversionText(per)}</span> : null}
-            </div>
-            <div className="grid gap-1">
-              <Stepper id={`ms-gu-${i.key}`} label={`${label} GU`} unit="GU" value={guOf(i)} step={0.25} max={100} onChange={(gu) => set(i.key, { gu })} />
-              {per && Number(guOf(i)) > 0 ? <span className="text-center text-xs text-success">{`Customer gets ${servingsText(round2(Number(guOf(i)) * per))}`}</span> : null}
-              {Number(guOf(i)) > 0 ? (
-                <span className="text-center text-xs text-muted-foreground">
-                  {kcalPerServing(i.category) ? `about ${kcalRangeText(calorieRange([{ servings: servingsOfItem(i), kcal: kcalPerServing(i.category)! }]))}` : "no recipe yet"}
-                </span>
+        <div className="grid content-start gap-4">
+          {tier && shown.length ? (
+            <div className="grid gap-1 border-t pt-3">
+              <Button type="button" variant="ghost" className="justify-between px-0" aria-expanded={open} onClick={() => setOpened(!opened)} suffix={open ? <ChevronUpIcon /> : <ChevronDownIcon />}>
+                {changed ? "Amounts: changed by you" : `Amounts: ${sizeName} (${Math.round(scale * 100)}% of a full serving)`}
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                {open ? "GU is how we measure food. 1 GU is one snack-sized portion." : shown.map((i) => `${labelOf(i.category)} ${guOf(i)} GU`).join(" · ")}
+              </p>
+              {open && changed ? (
+                <Button type="button" variant="outline" className="justify-self-start" onClick={() => setItems((rows) => rows.map((r) => ({ ...r, gu: null })))}>
+                  Reset to {sizeName} amounts
+                </Button>
               ) : null}
             </div>
-          </div>
-        );
-      })}
-      {tier && shown.length ? (
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {`Calories a day: ${dayKcal[1] ? kcalRangeText(dayKcal) : "no recipe yet"}`}
-          {dayKcal[1] && noRecipe.length ? ` (no recipe yet for ${noRecipe.join(", ")})` : ""}
-        </p>
-      ) : null}
-      {size ? (
-        <Field id="ms-key" label="Key">
-          <Input id="ms-key" value={size.key} disabled />
-        </Field>
-      ) : null}
-      <Field id="ms-name" label="Name">
-        <Input id="ms-name" required maxLength={128} value={name} onChange={(e) => setName(e.target.value)} />
-      </Field>
-      <Field id="ms-description" label="Description">
-        <Textarea id="ms-description" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
-      </Field>
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
-        Active
-      </label>
-      <p className="border-t pt-3 text-xs text-muted-foreground">
-        {!count ? "Choose at least one meal." : sizeName && price ? `${sizeName}: ${count} ${count === 1 ? "meal" : "meals"}, ${servingsText(servings)}, AED ${price} a day` : "Choose a portion size and a price."}
-      </p>
+          ) : null}
+          {(open && tier ? shown : []).map((i) => {
+            const label = options.categories.find((c) => c.key === i.category)?.label ?? i.category;
+            const repeated = shown.filter((r) => r.category === i.category).length > 1;
+            const per = perGu(i.category);
+            return (
+              <div key={i.key} role="group" aria-label={label} className={LINE}>
+                <div className="grid gap-1">
+                  <span className="flex items-center gap-1 text-sm">
+                    {label}
+                    {repeated ? (
+                      <ActionButton type="button" tip="Remove item" aria-label={`Remove this ${label}`} onClick={() => setItems((rows) => rows.filter((r) => r.key !== i.key))}>
+                        <Trash2Icon />
+                      </ActionButton>
+                    ) : null}
+                  </span>
+                  {per ? <span className="text-xs text-muted-foreground">{conversionText(per)}</span> : null}
+                </div>
+                <div className="grid gap-1">
+                  <Stepper id={`ms-gu-${i.key}`} label={`${label} GU`} unit="GU" value={guOf(i)} step={0.25} max={100} onChange={(gu) => set(i.key, { gu })} />
+                  {per && Number(guOf(i)) > 0 ? <span className="text-center text-xs text-success">{`Customer gets ${servingsText(round2(Number(guOf(i)) * per))}`}</span> : null}
+                  {Number(guOf(i)) > 0 ? (
+                    <span className="text-center text-xs text-muted-foreground">
+                      {kcalPerServing(i.category) ? `about ${kcalRangeText(calorieRange([{ servings: servingsOfItem(i), kcal: kcalPerServing(i.category)! }]))}` : "no recipe yet"}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+          {tier && shown.length ? (
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {`Calories a day: ${dayKcal[1] ? kcalRangeText(dayKcal) : "no recipe yet"}`}
+              {dayKcal[1] && noRecipe.length ? ` (no recipe yet for ${noRecipe.join(", ")})` : ""}
+            </p>
+          ) : null}
+          {size ? (
+            <Field id="ms-key" label="Key">
+              <Input id="ms-key" value={size.key} disabled />
+            </Field>
+          ) : null}
+          <Field id="ms-name" label="Name">
+            <Input id="ms-name" required maxLength={128} value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field id="ms-description" label="Description">
+            <Textarea id="ms-description" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </Field>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
+            Active
+          </label>
+          <p className="border-t pt-3 text-xs text-muted-foreground">
+            {!count ? "Choose at least one meal." : sizeName && price ? `${sizeName}: ${count} ${count === 1 ? "meal" : "meals"}, ${servingsText(servings)}, AED ${price} a day` : "Choose a portion size and a price."}
+          </p>
+        </div>
+      </div>
     </FormDialog>
   );
 }

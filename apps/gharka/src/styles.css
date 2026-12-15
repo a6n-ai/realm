@@ -433,6 +433,12 @@ body:not(.admin-ui) [data-slot="input-group"] [data-slot="input"] {
 :is(form, [role="dialog"]) [data-slot="select-trigger"] {
   width: 100%;
 }
+/* A form that marks itself data-wide-form gets a wider dialog on a desktop screen; the shared dialog has one fixed width. */
+@media (min-width: 1024px) {
+  [role="dialog"]:has([data-wide-form]) {
+    max-width: min(56rem, calc(100% - 2rem));
+  }
+}
 :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active="false"]:not(:hover, :focus-visible, [data-open]) {
   background-color: transparent;
   color: var(--sidebar-foreground);
