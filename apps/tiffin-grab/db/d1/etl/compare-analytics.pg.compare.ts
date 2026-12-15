@@ -2,13 +2,14 @@
 import { writeFileSync } from "node:fs";
 import { it } from "vitest";
 import { buildAnalyticsScope } from "@/lib/analytics/metrics/scope";
-import { CALLS, NOW, TZ, WINDOWS } from "./compare-analytics-spec";
+import { CALLS, NOW, TZ, WINDOWS, modulesToRun } from "./compare-analytics-spec";
 
 it("writes the Postgres analytics reports", async () => {
   const out = process.env.COMPARE_OUT;
   if (!out) throw new Error("COMPARE_OUT is not set");
   const results: Record<string, unknown> = {};
-  for (const [mod, fns] of Object.entries(CALLS)) {
+  for (const mod of modulesToRun()) {
+    const fns = CALLS[mod]!;
     const m = await import(/* @vite-ignore */ `@/lib/analytics/${mod}.service`);
     for (const [wname, sp] of Object.entries(WINDOWS)) {
       const scope = buildAnalyticsScope(sp, "all", TZ, NOW);
@@ -23,4 +24,4 @@ it("writes the Postgres analytics reports", async () => {
     }
   }
   writeFileSync(out, JSON.stringify(results, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 1));
-}, 280_000);
+}, 1_500_000);

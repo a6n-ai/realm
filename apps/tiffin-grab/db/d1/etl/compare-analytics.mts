@@ -9,13 +9,14 @@ if (!out || (mode !== "pg" && mode !== "d1") || (mode === "d1" && !dir)) {
   console.error("usage: compare-analytics.mts pg|d1 <out.json> [exportDir]");
   process.exit(2);
 }
-import { CALLS, NOW, TZ, WINDOWS } from "./compare-analytics-spec";
+import { CALLS, NOW, TZ, WINDOWS, modulesToRun } from "./compare-analytics-spec";
 
 const replay = mode === "d1" ? await (await import("./replay")).replayExport(dir!) : null;
 if (replay?.failures.length) throw new Error(`replay failed: ${replay.failures[0]}`);
 const { buildAnalyticsScope } = await import(mode === "d1" ? "../../../lib/analytics/metrics/scope.d1" : "../../../lib/analytics/metrics/scope");
 const results: Record<string, unknown> = {};
-for (const [mod, fns] of Object.entries(CALLS)) {
+for (const mod of modulesToRun()) {
+  const fns = CALLS[mod]!;
   const m = await import(`../../../lib/analytics/${mod}.service${mode === "d1" ? ".d1" : ""}`);
   for (const [wname, sp] of Object.entries(WINDOWS)) {
     const scope = buildAnalyticsScope(sp, "all", TZ, NOW);

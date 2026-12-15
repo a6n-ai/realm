@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AnyCol, TableDef } from "@foundry/database/factory";
 import { openD1 } from "../spike/harness";
 import { tableDefs } from "../schema/index";
-import { buildPlan, compareTotals, rewriteJsonIds, d1Totals, decimalToInt, exportAll, sourceTotals, type PgColumn, type Source } from "./core";
+import { buildPlan, compareTotals, convertValue, rewriteJsonIds, d1Totals, decimalToInt, exportAll, sourceTotals, type PgColumn, type Source } from "./core";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -117,5 +117,15 @@ describe("postgres to D1 import", () => {
     const out = rewriteJsonIds(JSON.stringify({ planId: "436130181959122957", awardedUserIds: ["460488966227886123", "999999999999999999"], at: 1792442753024, note: "436130181959122957 stays in prose" }), ids, () => (hits += 1));
     expect(JSON.parse(out)).toEqual({ planId: "pln_abc", awardedUserIds: ["usr_x", "999999999999999999"], at: 1792442753024, note: "436130181959122957 stays in prose" });
     expect(hits).toBe(2);
+  });
+
+  it("refuses a Date in a text column and keeps date text as is", async () => {
+    const defs = tableDefs as Record<string, TableDef>;
+    const plan = await buildPlan(fakePg(Object.values(defs)).source, defs);
+    const cp = plan.tables.find((t) => t.name === "deliveries")!.cols.find((c) => c.col.spec.name === "delivery_date")!;
+    const report = { rows: {}, orphans: {}, problems: [] as string[] };
+    convertValue(cp, new Date("2026-09-29T00:00:00Z"), "date", new Map(), report, "deliveries.delivery_date");
+    expect(report.problems).toEqual([expect.stringContaining("a Date reached")]);
+    expect(convertValue(cp, "2026-09-29", "text", new Map(), { rows: {}, orphans: {}, problems: [] }, "x")).toBe("2026-09-29");
   });
 });

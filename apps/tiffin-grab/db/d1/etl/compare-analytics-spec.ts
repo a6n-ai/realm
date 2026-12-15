@@ -10,5 +10,9 @@ export const CALLS: Record<string, string[]> = {
   operations: ["getOperationsStats"],
   profitability: ["getProfitabilityReport"],
   employees: ["getEmployeeRollup"],
+  "order-weeks": ["getOrderCostReport", "getOrderCostsByDay"],
 };
+
+/** COMPARE_ONLY=a,b limits a run to those modules. */
+export const modulesToRun = () => Object.keys(CALLS).filter((m) => !process.env.COMPARE_ONLY || process.env.COMPARE_ONLY.split(",").includes(m));
 
