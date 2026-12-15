@@ -594,33 +594,6 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
 [data-public] [data-step="done"] > span:first-child > svg { animation: step-pop 450ms var(--ease-soft) both; }
 @media (prefers-reduced-motion: reduce) { [data-public] [data-step] > span:first-child > svg { animation: none; } }
 
-/* The meals card (meal-picker.tsx). The day rises in once, left to right; after that a picked meal's sun or moon comes
-   up over the hill. Everything that repeats stops inside 5 s, so no pause control is owed. */
-[data-public] [data-meal-sky] { animation: meal-fade 700ms ease-out both; }
-[data-public] [data-meal-ground] { animation: meal-ground 600ms var(--ease-soft) both; }
-[data-public] [data-meal-cloud] { animation: meal-drift 3.6s var(--ease-soft) both; }
-[data-public] [data-meal-slot] { translate: -50% 0; animation: meal-rise 900ms var(--ease-soft) calc(var(--i) * 140ms + 200ms) backwards; }
-[data-public] [data-meal-orb] { transition: translate 800ms var(--ease-soft), opacity 500ms ease-out; }
-[data-public] [aria-pressed="false"] [data-meal-orb] { translate: 0 7rem; opacity: 0; }
-[data-public] [aria-pressed="true"] [data-meal-orb] { animation: meal-glow 1.8s ease-in-out 700ms 2; }
-[data-public] [data-meal-stars] { animation: meal-twinkle 1.2s ease-in-out 3; }
-[data-public] [data-meal-chip] { animation: meal-chip 500ms var(--ease-spring) calc(var(--i) * 90ms + 150ms) backwards; transition: scale 450ms var(--ease-spring), background-color 300ms, color 300ms, border-color 300ms; }
-[data-public] [data-meal-chip] > svg { transition: rotate 600ms var(--ease-spring); }
-[data-public] [aria-pressed="false"] [data-meal-chip] > svg { rotate: -40deg; }
-[data-public] [data-meal-tick] { animation: meal-pop 400ms var(--ease-spring) 100ms backwards; }
-[data-public] [data-meal-label] { animation: meal-fade 500ms ease-out calc(var(--i) * 90ms + 300ms) backwards; }
-@keyframes meal-fade { from { opacity: 0; } }
-@keyframes meal-ground { from { translate: 0 3rem; } }
-@keyframes meal-drift { from { translate: -2.5rem 0; opacity: 0; } }
-@keyframes meal-rise { from { translate: -50% 7rem; opacity: 0; } }
-@keyframes meal-glow { 50% { scale: 1.14; } }
-@keyframes meal-twinkle { 50% { opacity: 0.35; } }
-@keyframes meal-chip { from { scale: 0.4; opacity: 0; translate: 0 0.75rem; } }
-@keyframes meal-pop { from { scale: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  [data-public] [data-meals] * { animation: none !important; transition: none !important; }
-}
-
 /* The browser's number arrows sit off centre in our fields; typing and the arrow keys still work. */
 .admin-ui input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .admin-ui input[type="number"]::-webkit-inner-spin-button,

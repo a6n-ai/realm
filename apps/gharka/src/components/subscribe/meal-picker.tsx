@@ -1,87 +1,95 @@
 import { cn } from "@foundry/ui/cn";
 import { Photo } from "../photo";
-import { Check, Cookie, Moon, Sun, Sunrise, Utensils } from "lucide-react";
-import { type CSSProperties, useId, useRef } from "react";
+import { Check } from "lucide-react";
+import { useId, useRef } from "react";
 import { isValidPick, type MealTime, pickHint, pickKey } from "../../lib/orders/meal-pick";
 import { plateWidth } from "../../lib/portion-sizes/pick";
 import { type Sky, skyOf } from "../../lib/subscribe/sky";
 
-const ICONS: Record<string, typeof Sun> = { sunrise: Sunrise, cookie: Cookie, sun: Sun, moon: Moon };
-
-// Painted skies, so each part of the card reads as its time of day. They are pictures, not theme colours.
-const SKIES: Record<Sky, { top: string; bottom: string; at: string; orb: string }> = {
-  dawn: { top: "#ee9a9c", bottom: "#fde9c2", at: "top-16", orb: "size-6 bg-[#ff9d5c] shadow-[0_0_18px_8px_#ffd29a]" },
-  morning: { top: "#8ac5ea", bottom: "#eaf6e8", at: "top-7", orb: "size-6 bg-[#ffd84f] shadow-[0_0_16px_7px_#fff1b3]" },
-  noon: { top: "#3f97d8", bottom: "#cfeafa", at: "top-3", orb: "size-8 bg-[#ffcb1f] shadow-[0_0_22px_11px_#fff0a0]" },
-  dusk: { top: "#62549c", bottom: "#f9b473", at: "top-16", orb: "size-6 bg-[#ffb347] shadow-[0_0_18px_8px_#ff9466]" },
-  night: { top: "#0d1530", bottom: "#41528a", at: "top-4", orb: "size-7 shadow-[inset_-7px_5px_0_0_#f6f0d4]" },
+// Painted skies, so each meal time reads as its part of the day. They are pictures, not theme colours.
+const SKIES: Record<Sky, { top: string; bottom: string; orb: string; word: string }> = {
+  dawn: { top: "#ee9a9c", bottom: "#fde9c2", orb: "#ff9d5c", word: "Early morning" },
+  morning: { top: "#8ac5ea", bottom: "#eaf6e8", orb: "#ffd84f", word: "Morning" },
+  noon: { top: "#3f97d8", bottom: "#cfeafa", orb: "#ffcb1f", word: "Midday" },
+  dusk: { top: "#62549c", bottom: "#f9b473", orb: "#ffb347", word: "Evening" },
+  night: { top: "#0d1530", bottom: "#41528a", orb: "#f6f0d4", word: "Night" },
 };
-const STARS = "bg-[radial-gradient(circle_at_18%_12%,#fff_1px,transparent_1.6px),radial-gradient(circle_at_70%_8%,#fff_0.8px,transparent_1.4px),radial-gradient(circle_at_84%_30%,#fff_1px,transparent_1.6px),radial-gradient(circle_at_30%_34%,#fff_0.8px,transparent_1.4px),radial-gradient(circle_at_56%_44%,#fff_1px,transparent_1.6px)]";
 
-/** One card for the whole day: the sky behind is built from the meal times, and a picked one brings out its sun or moon. */
-// A meal that cannot come off says so: the chip turns red and shakes, the rule under the card turns red, the phone buzzes.
-function refuse(chip: Element | null, hint: Element | null) {
-  navigator.vibrate?.([40, 60, 40]); // iOS Safari has no vibrate
-  const red = { backgroundColor: "var(--destructive)", borderColor: "var(--destructive)", color: "var(--destructive-foreground)" };
-  chip?.animate([{ ...red, offset: 0.15 }, { ...red, offset: 0.7 }], 700);
-  hint?.animate([{ color: "var(--destructive)", offset: 0.15 }, { color: "var(--destructive)", offset: 0.7 }], 1200);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  chip?.animate({ translate: ["0", "-6px", "6px", "-4px", "4px", "0"] }, 400);
+/** A small painted sky with the meal's sun, or a crescent moon at night. */
+function SkyTile({ sky, on }: { sky: Sky; on: boolean }) {
+  const { top, bottom, orb } = SKIES[sky];
+  return (
+    <span aria-hidden data-meal-sky className={cn("relative size-9 shrink-0 overflow-hidden rounded-lg transition-[filter] duration-200 motion-reduce:transition-none sm:size-13 sm:rounded-xl", on ? "" : "saturate-50")} style={{ backgroundImage: `linear-gradient(${top}, ${bottom})` }}>
+      <i
+        className="absolute right-1.5 top-1.5 block rounded-full sm:right-2 sm:top-2"
+        style={sky === "night" ? { width: "55%", height: "55%", boxShadow: `inset -6px 4px 0 0 ${orb}` } : { width: "45%", height: "45%", background: orb, boxShadow: `0 0 10px 3px ${orb}88` }}
+      />
+    </span>
+  );
 }
 
+// A meal that cannot come off says so: the row turns red and shakes, the rule under the list turns red, the phone buzzes.
+function refuse(row: Element | null, hint: Element | null) {
+  navigator.vibrate?.([40, 60, 40]); // iOS Safari has no vibrate
+  const red = { borderColor: "var(--destructive)", color: "var(--destructive)" };
+  row?.animate([{ ...red, offset: 0.15 }, { ...red, offset: 0.7 }], 700);
+  hint?.animate([{ color: "var(--destructive)", offset: 0.15 }, { color: "var(--destructive)", offset: 0.7 }], 1200);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  row?.animate({ translate: ["0", "-6px", "6px", "-4px", "4px", "0"] }, 400);
+}
+
+/** One row per meal time, in order. The whole row is the tap target. */
 export function MealToggles({ times, value, onChange }: { times: MealTime[]; value: string; onChange: (meals: string) => void }) {
   const hint = useId();
   const hintRef = useRef<HTMLParagraphElement>(null);
   const picked = value.split(",");
   const skies = times.map((_, i) => skyOf(times, i));
-  const across = (edge: "top" | "bottom") => `linear-gradient(to right, ${skies.map((sky, i) => `${SKIES[sky][edge]} ${((i + 0.5) / skies.length) * 100}%`).join(", ")})`;
+  const dayLine = `linear-gradient(to right, ${skies.map((sky, i) => `${SKIES[sky].top} ${((i + 0.5) / skies.length) * 100}%`).join(", ")})`;
   return (
-    <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-3xl">
-        <div role="group" aria-label="Meals" data-meals className="relative isolate flex min-w-fit overflow-hidden rounded-3xl">
-          <span aria-hidden data-meal-sky className="absolute inset-0 -z-30" style={{ backgroundImage: across("top") }} />
-          <span aria-hidden data-meal-sky className="absolute inset-0 -z-30 [mask-image:linear-gradient(to_bottom,transparent,black_65%)]" style={{ backgroundImage: across("bottom") }} />
-          <span aria-hidden data-meal-cloud className="absolute left-[24%] top-6 -z-20 h-2.5 w-12 rounded-full bg-white/65 blur-[2px]" />
-          <span aria-hidden data-meal-cloud className="absolute left-[60%] top-14 -z-20 h-2 w-9 rounded-full bg-white/50 blur-[2px]" />
-          {/* One stretch of ground under the whole day. */}
-          <span aria-hidden data-meal-ground className="absolute -inset-x-10 top-28 -z-10 h-44 rounded-[50%] bg-linear-to-r from-veg to-ink" />
-          {times.map((t, i) => {
-            const on = picked.includes(t.key);
-            const next = on ? picked.filter((key) => key !== t.key) : [...picked, t.key];
-            const locked = !isValidPick(times, next);
-            const Icon = ICONS[t.icon ?? ""] ?? Utensils;
-            const sky = skies[i]!;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                aria-pressed={on}
-                aria-disabled={locked || undefined}
-                aria-describedby={locked ? hint : undefined}
-                onClick={(e) => (locked ? refuse(e.currentTarget.querySelector("[data-meal-chip]"), hintRef.current) : onChange(pickKey(times, next)))}
-                style={{ "--i": i } as CSSProperties}
-                className="group relative flex h-48 min-w-14 flex-1 flex-col items-center gap-1.5 px-0.5 pt-24 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-cream aria-disabled:cursor-not-allowed"
-              >
-                {sky === "night" && <span aria-hidden data-meal-stars className={cn("absolute inset-x-0 top-0 h-24", STARS)} />}
-                {/* Behind the ground, so it comes up over the hill. */}
-                <span aria-hidden data-meal-slot className={cn("absolute left-1/2 -z-20", SKIES[sky].at)}>
-                  <span data-meal-orb className={cn("block rounded-full", SKIES[sky].orb)} />
-                </span>
-                <span data-meal-chip className={cn("relative grid size-11 place-items-center rounded-full border-2", on ? "border-card bg-card text-ink" : "scale-90 border-dashed border-cream bg-ink/45 text-cream")}>
-                  <Icon aria-hidden className="size-5" />
-                  {on && (
-                    <span aria-hidden data-meal-tick className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-ink text-cream">
-                      <Check className="size-2.5" />
-                    </span>
-                  )}
-                </span>
-                <span data-meal-label className={cn("type-caption text-center leading-tight text-cream", on ? "font-semibold" : "opacity-75")}>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+    <div className="flex flex-col gap-2 sm:gap-3">
+      <div role="group" aria-label="Meals" data-meals className="grid gap-1.5 sm:gap-2">
+        {times.map((t, i) => {
+          const on = picked.includes(t.key);
+          const next = on ? picked.filter((key) => key !== t.key) : [...picked, t.key];
+          const locked = !isValidPick(times, next);
+          const sky = skies[i]!;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={on}
+              aria-disabled={locked || undefined}
+              aria-describedby={locked ? hint : undefined}
+              onClick={(e) => (locked ? refuse(e.currentTarget, hintRef.current) : onChange(pickKey(times, next)))}
+              className={cn(
+                "flex min-h-12 w-full items-center gap-3 rounded-2xl border bg-card py-1.5 pr-3 pl-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none aria-disabled:cursor-not-allowed sm:gap-4 sm:py-2 sm:pr-4 sm:pl-2",
+                on ? "border-brand bg-brand/10 ring-1 ring-brand" : "border-border hover:border-ink/40",
+              )}
+            >
+              <SkyTile sky={sky} on={on} />
+              <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 sm:flex-col sm:gap-0">
+                <span className="type-label font-semibold sm:type-title">{t.label}</span>
+                <span className="type-caption text-muted-foreground">{SKIES[sky].word}</span>
+              </span>
+              <span aria-hidden data-meal-check className={cn("grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors motion-reduce:transition-none sm:size-7", on ? "border-brand bg-brand text-brand-foreground" : "border-ink/25 text-transparent")}>
+                <Check className="size-3.5 sm:size-4" strokeWidth={3} />
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <p id={hint} ref={hintRef} className="text-center type-body-s text-muted-foreground">
+      {times.length > 1 && (
+        <div aria-hidden data-meal-day className="mt-3 flex flex-col gap-1.5 max-sm:hidden">
+          <div className="relative h-2.5 rounded-full" style={{ backgroundImage: dayLine }}>
+            {times.map((t, i) => picked.includes(t.key) && <span key={t.key} className="absolute -top-0.75 size-4 rounded-full border-[3px] border-brand bg-card" style={{ left: `calc(${((i + 0.5) / times.length) * 100}% - 0.5rem)` }} />)}
+          </div>
+          <div className="flex justify-between type-caption text-muted-foreground">
+            <span>Dawn</span>
+            <span>Night</span>
+          </div>
+        </div>
+      )}
+      <p id={hint} ref={hintRef} className="type-body-s text-muted-foreground sm:text-center">
         {pickHint(times)}
       </p>
     </div>
@@ -93,7 +101,7 @@ type PortionOption = { id: string; label: string; kcal: string; scale: number };
 /** Plates that grow with the portion: the chosen one settles, the others step back. */
 export function PortionPlates({ value, options, tile, onChange }: { value: string; options: PortionOption[]; tile?: string; onChange: (id: string) => void }) {
   return (
-    <div role="radiogroup" aria-label="Portion" className="flex flex-wrap justify-center gap-2 sm:gap-3">
+    <div role="radiogroup" aria-label="Portion" className="grid gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => {
         const on = o.id === value;
         const width = plateWidth(o.scale);
@@ -106,18 +114,21 @@ export function PortionPlates({ value, options, tile, onChange }: { value: strin
             data-portion
             onClick={() => onChange(o.id)}
             className={cn(
-              "flex min-h-11 min-w-24 flex-col items-center justify-end gap-1.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "flex min-h-11 flex-col items-center justify-end gap-0.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-24 sm:gap-1.5",
+              // Phones: three equal buttons, no plate picture.
+              "max-sm:justify-center max-sm:border max-sm:py-1.5",
+              on ? "max-sm:border-ink max-sm:bg-ink max-sm:text-cream" : "max-sm:border-border max-sm:bg-card",
             )}
           >
-            <span className="grid h-28 place-items-end">
+            <span className="grid h-28 place-items-end max-sm:hidden">
               {tile ? (
                 <Photo src={tile} alt="" width={width} height={width} style={{ width }} className={cn("aspect-square transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
               ) : (
                 <span aria-hidden style={{ width }} className="aspect-square rounded-full bg-cream" />
               )}
             </span>
-            <span className={cn("rounded-full px-3 py-1 type-label font-medium transition-colors", on ? "bg-ink text-cream" : "text-foreground")}>{o.label}</span>
-            {o.kcal && <span className="type-caption text-muted-foreground">{o.kcal} kcal</span>}
+            <span className={cn("rounded-full type-label font-medium transition-colors sm:px-3 sm:py-1", on ? "sm:bg-ink sm:text-cream" : "text-foreground")}>{o.label}</span>
+            {o.kcal && <span className={cn("type-caption", on ? "text-muted-foreground max-sm:text-cream/80" : "text-muted-foreground")}>{o.kcal} kcal</span>}
           </button>
         );
       })}
