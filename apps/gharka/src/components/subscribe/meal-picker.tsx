@@ -101,7 +101,7 @@ type PortionOption = { id: string; label: string; kcal: string; scale: number };
 /** Plates that grow with the portion: the chosen one settles, the others step back. */
 export function PortionPlates({ value, options, tile, onChange }: { value: string; options: PortionOption[]; tile?: string; onChange: (id: string) => void }) {
   return (
-    <div role="radiogroup" aria-label="Portion" className="grid gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="radiogroup" aria-label="Portion" className="flex flex-wrap justify-center gap-2 sm:gap-3">
       {options.map((o) => {
         const on = o.id === value;
         const width = plateWidth(o.scale);
@@ -114,21 +114,18 @@ export function PortionPlates({ value, options, tile, onChange }: { value: strin
             data-portion
             onClick={() => onChange(o.id)}
             className={cn(
-              "flex min-h-11 flex-col items-center justify-end gap-0.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-24 sm:gap-1.5",
-              // Phones: three equal buttons, no plate picture.
-              "max-sm:justify-center max-sm:border max-sm:py-1.5",
-              on ? "max-sm:border-ink max-sm:bg-ink max-sm:text-cream" : "max-sm:border-border max-sm:bg-card",
+              "flex min-h-11 min-w-24 flex-col items-center justify-end gap-1.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             )}
           >
-            <span className="grid h-28 place-items-end max-sm:hidden">
+            <span className="grid h-28 place-items-end">
               {tile ? (
                 <Photo src={tile} alt="" width={width} height={width} style={{ width }} className={cn("aspect-square transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
               ) : (
                 <span aria-hidden style={{ width }} className="aspect-square rounded-full bg-cream" />
               )}
             </span>
-            <span className={cn("rounded-full type-label font-medium transition-colors sm:px-3 sm:py-1", on ? "sm:bg-ink sm:text-cream" : "text-foreground")}>{o.label}</span>
-            {o.kcal && <span className={cn("type-caption", on ? "text-muted-foreground max-sm:text-cream/80" : "text-muted-foreground")}>{o.kcal} kcal</span>}
+            <span className={cn("rounded-full px-3 py-1 type-label font-medium transition-colors", on ? "bg-ink text-cream" : "text-foreground")}>{o.label}</span>
+            {o.kcal && <span className="type-caption text-muted-foreground">{o.kcal} kcal</span>}
           </button>
         );
       })}

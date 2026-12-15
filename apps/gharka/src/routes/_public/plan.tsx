@@ -234,7 +234,7 @@ function PlanStepper() {
 
           {step === 2 && (
             <>
-              <Section title="How big should each meal be?" tight>
+              <Section title="How big should each meal be?">
                 <PortionPlates
                   value={c.portion!}
                   tile={written?.tile ?? pictureOf(offer, c.plan!)}
