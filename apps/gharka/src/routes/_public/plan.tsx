@@ -10,9 +10,10 @@ import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/fi
 import { StartDate } from "../../components/subscribe/date-picker";
 import { PeriodPicker, Section } from "../../components/subscribe/period-picker";
 import { MealToggles, PortionPlates } from "../../components/subscribe/meal-picker";
+import { PlanBar } from "../../components/subscribe/plan-bar";
 import { StepProgress } from "../../components/subscribe/step-progress";
 import { useUsableCoins } from "../../components/coins/use-coins";
-import { AnimatedTotal, PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
+import { PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
 import { myUsableCoinsFn } from "../../lib/coins/coins.fns";
 import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
@@ -28,7 +29,7 @@ import { allMeals, changedPicks, type ChoiceSearch, isCustom, kcalText, type Off
 import { saveDraftFn } from "../../lib/subscribe/me.fns";
 import type { PeriodPrice } from "../../lib/subscribe/public";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
-import { vatText } from "../../lib/vat";
+import { barLines } from "../../lib/subscribe/bar";
 import { STEP_NAMES } from "../../lib/subscribe/steps";
 
 const layout = getRouteApi("/_public");
@@ -143,7 +144,8 @@ function PlanStepper() {
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
   const written = PLANS.find((p) => p.id === c.plan);
   const art = pictureOf(offer, c.plan ?? "") ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
-  const mealNames = pickLabel(new Map(size.times.map((t) => [t.key, t.label])), c.meals!);
+  const labels = new Map(size.times.map((t) => [t.key, t.label]));
+  const mealNames = pickLabel(labels, c.meals!);
   const line = `${mealNames}, ${size.sizeName} portion`;
   const changeDate = step === 3 ? `Tap the calendar to change your ${custom ? "dates" : "start date"}` : (
     <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go(3)}>
@@ -165,14 +167,28 @@ function PlanStepper() {
     </Button>
   );
 
+  const bar = barLines({
+    step,
+    fromAed: Math.min(...offer.sizes.flatMap((x) => Object.values(x.prices))),
+    planName: size.planName,
+    sizeName: size.sizeName,
+    mealNames: c.meals!.split(",").map((k) => labels.get(k) ?? k),
+    dayAed: sold || !custom ? size.priceAed : (cardPrices[picked.id]?.perDayAed ?? size.priceAed),
+    sold: Boolean(sold),
+    days,
+    length: hint ?? `${days} delivery days, ${deliveryDaysLabel(rules)}`,
+    first: start ? formatDay(start) : null,
+    quote: priced,
+  });
+
   return (
     <main
       data-page="public-plan"
-      className={cn("mx-auto grid w-full max-w-[90rem] gap-6 px-5 pt-3 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", "pb-32")}
+      className={cn("mx-auto grid w-full max-w-[90rem] gap-3 px-5 pt-1 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", "pb-16 sm:pb-32")}
     >
-      <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
+      <div className="flex min-w-0 flex-col gap-2 sm:gap-7">
         <div className="flex flex-col gap-2.5">
-          <SplitTitle as="h1" inline lead="Build" rest="your plan" />
+          <SplitTitle as="h1" inline lead="Build" rest="your plan" className="type-h3 sm:type-h1" />
           <p className="type-body text-muted-foreground max-sm:hidden">{DESCRIPTION}</p>
         </div>
         {(swapped || stale) && (
@@ -182,7 +198,7 @@ function PlanStepper() {
         )}
         <StepProgress step={step} names={STEP_NAMES} />
 
-        <div key={step} className={cn(CARD, "flex flex-col gap-5 p-4 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
+        <div key={step} className={cn(CARD, "flex flex-col gap-3 p-3 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
           <h2 ref={heading} tabIndex={-1} className={cn("type-h2 font-bold outline-none max-sm:type-h3", choosing && "max-sm:sr-only")}>
             {choosing ? TITLES[step - 1] : account.me ? FINISH_TITLES[step as 4 | 5 | 6] : "One moment"}
           </h2>
@@ -218,16 +234,16 @@ function PlanStepper() {
 
           {step === 2 && (
             <>
-              <Section title="How big should each meal be?">
+              <Section title="How big should each meal be?" tight>
                 <PortionPlates
                   value={c.portion!}
                   tile={written?.tile ?? pictureOf(offer, c.plan!)}
                   options={planSizes.map((s) => ({ id: s.tier, label: s.sizeName, scale: s.scale, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: s.tier })) ?? "" }))}
                   onChange={(portion) => pick({ portion })}
                 />
-                {size.description && <p className="type-caption text-muted-foreground text-center">{size.description}</p>}
+                {size.description && <p className="type-caption text-muted-foreground text-center max-sm:hidden">{size.description}</p>}
               </Section>
-              <Section title="Which meals do you want each day?">
+              <Section title="Which meals do you want each day?" tight>
                 <MealToggles times={size.times} value={c.meals!} onChange={(meals) => pick({ meals })} />
               </Section>
             </>
@@ -283,25 +299,7 @@ function PlanStepper() {
         }
       />
 
-      {/* Phones and tablets, where the summary card is far below: what you chose, the price and the way on stay in view. */}
-      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
-        <p className="truncate type-caption text-muted-foreground">
-          <span className="font-semibold text-foreground">{size.planName}</span>, {size.sizeName}, {c.meals!.split(",").length} meals a day, {sold ? `${days} days, starts ${formatDay(start!)}` : "dates not picked"}
-        </p>
-        <div className="flex items-center justify-between gap-3">
-          <span className="type-h3 font-semibold">
-            {step === 3 && quote ? <span className="block type-caption font-normal text-muted-foreground">{formatAed(Math.round((quote.totalAed / days) * 100) / 100)} a day</span> : null}
-            {sold ? <AnimatedTotal quote={priced} /> : "—"}
-            {priced?.vatBps ? <span className="block type-caption font-normal text-muted-foreground">{vatText(priced.totalAed, priced.vatBps)}</span> : null}
-          </span>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost" size="lg" className="h-12 rounded-full px-4" onClick={back}>
-              Back
-            </Button>
-            {choosing && next("px-6")}
-          </div>
-        </div>
-      </div>
+      <PlanBar key={step} lines={bar} quote={priced} onBack={back} next={choosing ? next("px-6") : undefined} />
     </main>
   );
 }

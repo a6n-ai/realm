@@ -19,10 +19,10 @@ const countQuestion = (p: OrderPeriod) => {
   return p.unit === "weeks" && p.days === 4 ? "How many months?" : "How many?";
 };
 
-export function Section({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
+export function Section({ title, aside, tight, children }: { title: string; aside?: string; /** Closer spacing on a phone, where the step has to fit one screen. */ tight?: boolean; children: ReactNode }) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-4">
-      <legend className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+    <fieldset className={cn("flex min-w-0 flex-col gap-4", tight && "max-sm:gap-2")}>
+      <legend className={cn("mb-4 flex flex-wrap items-center gap-x-3 gap-y-1", tight && "max-sm:mb-2")}>
         <span className="type-title font-semibold">{title}</span>
         {aside && <span className="type-body-s text-muted-foreground">{aside}</span>}
       </legend>
