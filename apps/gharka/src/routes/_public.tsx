@@ -5,6 +5,7 @@ import { SiteHeader } from "../components/site/site-header";
 import wordmark from "../assets/icons/wordmark.svg";
 import wordmarkFooter from "../assets/icons/wordmark-footer.svg";
 import { referralOfferFn } from "../lib/coins/coins.fns";
+import { getViewer } from "../lib/auth/shell.fns";
 import { getSiteUrls } from "../lib/site.fns";
 import { publicPromosFn } from "../lib/promotions/promotions.fns";
 import { PROMOS_NONE } from "../lib/promotions/public";
@@ -46,7 +47,7 @@ function SectionLinks({ refer }: { refer: boolean }) {
 }
 
 function PublicLayout() {
-  const { appUrl, offer, promos } = Route.useLoaderData();
+  const { appUrl, offer, promos, viewer } = Route.useLoaderData();
   const onPlan = useLocation().pathname === "/plan";
   // Plain anchor: log-in lives on the app host.
   const login = new URL("/login", appUrl).href;
@@ -59,6 +60,7 @@ function PublicLayout() {
       <SiteHeader
         login={login}
         quiet={onPlan}
+        viewer={viewer}
         refer={Boolean(offer)}
         link={({ to, hash, className, children, onClick, ...rest }) => (
           <Link to={to} hash={hash} activeOptions={{ includeHash: true, exact: to === "/refer" }} className={className} onClick={onClick} {...rest}>
@@ -94,10 +96,15 @@ function PublicLayout() {
 
 export const Route = createFileRoute("/_public")({
   // The referral entry shows only while the program is on; promotions change from the staff page.
-  // Failing to read either must not take the site down.
+  // Failing to read any of them must not take the site down; a failed viewer lookup shows Log in.
   loader: async () => {
-    const [urls, promos, offer] = await Promise.all([getSiteUrls(), publicPromosFn().catch(() => PROMOS_NONE), referralOfferFn({ data: {} }).catch(() => null)]);
-    return { ...urls, promos, offer };
+    const [urls, promos, offer, viewer] = await Promise.all([
+      getSiteUrls(),
+      publicPromosFn().catch(() => PROMOS_NONE),
+      referralOfferFn({ data: {} }).catch(() => null),
+      getViewer().catch(() => null),
+    ]);
+    return { ...urls, promos, offer, viewer };
   },
   staleTime: 60_000,
   component: PublicLayout,

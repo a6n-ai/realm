@@ -7,6 +7,7 @@ import { validate } from "../schemas";
 import { setPasswordSchema } from "./schemas";
 import { type SetPasswordResult, setPasswordCore } from "./set-password";
 import { loadShell, type Shell } from "./shell";
+import { loadViewer, type Viewer } from "./viewer";
 
 // Null means signed out (or removed): the layout turns that into a redirect to /app/login.
 export const getShell = createServerFn({ method: "GET" }).handler(async (): Promise<Shell | null> => {
@@ -16,6 +17,9 @@ export const getShell = createServerFn({ method: "GET" }).handler(async (): Prom
     return fail(err);
   }
 });
+
+// The public header's "signed in" chip. Never throws: a failed lookup reads as signed out.
+export const getViewer = createServerFn({ method: "GET" }).handler((): Promise<Viewer | null> => loadViewer(env, getRequestHeaders()));
 
 // Who last signed in on this device, for "Welcome back". From a cookie with no token in it.
 export const getLastUser = createServerFn({ method: "GET" }).handler(() => {
