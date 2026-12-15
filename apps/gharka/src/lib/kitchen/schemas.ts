@@ -37,7 +37,11 @@ export const labelsSearch = kitchenSearch.extend({
   sort: z.enum(LABEL_SORTS).optional().catch(undefined),
 });
 
-// `from` is set by the Dishes list, `date` by the week screen, so the dish page can lead back.
-export const dishSearch = kitchenSearch.extend({ tier: sizeKeySchema.optional().catch(undefined), from: z.literal("dishes").optional().catch(undefined) });
+// `from` is set by the Dishes list, `date` by the week screen, so the dish page can lead back. `plan` is the plan tab.
+export const dishSearch = kitchenSearch.extend({
+  tier: sizeKeySchema.optional().catch(undefined),
+  from: z.literal("dishes").optional().catch(undefined),
+  plan: z.string().max(64).optional().catch(undefined),
+});
 
 export const publicMenuSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });

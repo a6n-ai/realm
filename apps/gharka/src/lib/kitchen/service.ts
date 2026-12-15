@@ -6,6 +6,7 @@ import { vegCheck, type VegReason } from "../catalog/veg";
 import { createOrderService } from "../orders/service";
 import { defaultSize } from "../portion-sizes/pick";
 import { createPortionSizeService, type PortionSize } from "../portion-sizes/service";
+import { lineShares, macroSplit, median, MIN_PEERS, planWarnings, type Warning } from "./dish-insight";
 import { costPer100gServed, type Line, portionGrams, round, servingsOf, totals, type Totals } from "./nutrition";
 import type { IngredientInput } from "./schemas";
 
@@ -59,14 +60,20 @@ export type IngredientRow = {
   active: boolean;
 };
 export type DishRow = { id: string; code: string; option: string; name: string; veg: boolean; region: string | null; description: string | null; byPlan: Record<string, Totals> };
+/** One plan's recipe at the chosen size: totals, the protein/carb/fat calorie split, the median kcal of the other dishes of the same meal on this plan, and what looks wrong. */
+export type PlanBreakdown = { totals: Totals; split: { protein: number; carbs: number; fat: number }; peerMedian: number | null; warnings: Warning[] };
 export type DishDetail = DishRow & {
+  /** The portion size every number on the page is at. */
+  size: string;
   cycleDay: number;
   slot: string;
   category: string | null;
   image: string | null;
   active: boolean;
   planKeys: string[];
-  lines: { planKey: string; role: string; ingredientId: string; ingredient: string; base: number; grams: Record<string, number> }[];
+  /** kcal and share (whole percent of the plan's calories) are at `size`. */
+  lines: { planKey: string; role: string; ingredientId: string; ingredient: string; base: number; grams: Record<string, number>; kcal: number; share: number }[];
+  breakdown: Record<string, PlanBreakdown>;
 };
 export type KitchenResult = { ok: true } | { ok: false; code: "invalid" | "not_found" | VegReason };
 
@@ -211,16 +218,54 @@ export function createKitchenService(db: CrmDb, org: string) {
       }));
     },
 
-    async dish(code: string, size?: string): Promise<DishDetail | null> {
+    async dish(code: string, asked?: string): Promise<DishDetail | null> {
       const [d] = await db.all<{ id: string; code: string; cycle_day: number; slot: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null; image: string | null; active: number }>(
         sql`SELECT * FROM dishes WHERE organization_id = ${org} AND code = ${code}`,
       );
       if (!d) return null;
-      const [lines, p, links] = await Promise.all([linesFor(sql`r.dish_id = ${d.id}`), portions(), planLinks(sql`l.dish_id = ${d.id}`)]);
+      // Peers: the other dishes in use for the same meal, org scoped; one more lines query, no per-dish reads.
+      const peerIds = d.category ? sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND category = ${d.category} AND active = 1 AND id <> ${d.id})` : null;
+      const [lines, p, links, plans, categories, peerLines, peerLinks] = await Promise.all([
+        linesFor(sql`r.dish_id = ${d.id}`),
+        portions(),
+        planLinks(sql`l.dish_id = ${d.id}`),
+        db.all<{ key: string; name: string }>(sql`SELECT key, name FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`),
+        categoryOptions(db, org),
+        peerIds ? linesFor(sql`r.dish_id ${peerIds}`) : Promise.resolve([] as LineRow[]),
+        peerIds ? planLinks(sql`l.dish_id ${peerIds}`) : Promise.resolve(new Map<string, string[]>()),
+      ]);
       const planKeys = links.get(d.id) ?? [];
+      const size = resolveSize(p.active, asked);
+      const mealLabel = categories.find((c) => c.key === d.category)?.label ?? "same-meal";
+
+      const detailLines = lines.map((l) => {
+        const base = l.grams_m / 10;
+        const grams = Object.fromEntries(p.active.map((s) => [s.key, p.grams(base, s.key, l.plan_key, d.category)]));
+        return { planKey: l.plan_key, role: l.role, ingredientId: l.ingredient_id, ingredient: l.ing_name, base, grams, kcal: totals([asLine(l)], p.servings(size, l.plan_key, d.category)).kcal, share: 0 };
+      });
+      const breakdown: Record<string, PlanBreakdown> = {};
+      for (const plan of plans) {
+        const own = detailLines.filter((l) => l.planKey === plan.key);
+        const shares = lineShares(own.map((l) => l.kcal));
+        own.forEach((l, i) => (l.share = shares[i]));
+        const t = totals(lines.filter((l) => l.plan_key === plan.key).map(asLine), p.servings(size, plan.key, d.category));
+        const peerKcals = [...peerLinks]
+          .filter(([, keys]) => keys.includes(plan.key))
+          .map(([id]) => peerLines.filter((l) => l.dish_id === id && l.plan_key === plan.key))
+          .filter((rows) => rows.length)
+          .map((rows) => totals(rows.map(asLine), p.servings(size, plan.key, d.category)).kcal);
+        const peerMedian = peerKcals.length >= MIN_PEERS ? median(peerKcals) : null;
+        breakdown[plan.key] = {
+          totals: t,
+          split: macroSplit(t),
+          peerMedian,
+          warnings: planWarnings({ planName: plan.name, mealLabel, offered: planKeys.includes(plan.key), lines: own, kcal: t.kcal, peerMedian }),
+        };
+      }
       return {
         id: d.id,
         code: d.code,
+        size,
         cycleDay: d.cycle_day,
         slot: SLOTS.find((s) => s.key === d.category)?.code ?? d.slot,
         category: d.category,
@@ -232,12 +277,9 @@ export function createKitchenService(db: CrmDb, org: string) {
         veg: Boolean(d.veg),
         region: d.region,
         description: d.description,
-        byPlan: byPlan(lines, p, d, resolveSize(p.active, size), planKeys),
-        lines: lines.map((l) => {
-          const base = l.grams_m / 10;
-          const grams = Object.fromEntries(p.active.map((s) => [s.key, p.grams(base, s.key, l.plan_key, d.category)]));
-          return { planKey: l.plan_key, role: l.role, ingredientId: l.ingredient_id, ingredient: l.ing_name, base, grams };
-        }),
+        byPlan: byPlan(lines, p, d, size, planKeys),
+        lines: detailLines,
+        breakdown,
       };
     },
 

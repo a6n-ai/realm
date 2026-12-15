@@ -120,3 +120,50 @@ test("a renamed category shows its new label on the day and in the pickers, and 
 test("a kitchen with no category rows still offers the five meals", async () => {
   expect((await categoryOptions(getDb(env), "org_other")).map((c) => c.label)).toEqual(["Breakfast", "Mid-morning", "Lunch", "Evening snack", "Dinner"]);
 });
+
+test("a dish page's lines carry kcal and share at the chosen size, and each plan a breakdown", async () => {
+  const d = (await svc().dish("D01-BF-V1", "small"))!;
+  expect(d.size).toBe("small");
+  const balanced = d.lines.filter((l) => l.planKey === "balanced");
+  expect(balanced.reduce((t, l) => t + l.kcal, 0)).toBeCloseTo(d.byPlan.balanced.kcal, 5);
+  expect(balanced.reduce((t, l) => t + l.share, 0)).toBe(100);
+  expect(d.breakdown.balanced.totals).toEqual(d.byPlan.balanced);
+  const { protein, carbs, fat } = d.breakdown.balanced.split;
+  expect(protein + carbs + fat).toBe(100);
+});
+
+// Copies D01-BF-V1 (row, plan links, recipe lines) `n` times as other breakfasts, so a meal has enough peers for a median.
+async function addBreakfastPeers(n: number) {
+  const cols = async (table: string) => ((await env.DB.prepare(`pragma table_info(${table})`).all<{ name: string }>()).results ?? []).map((c) => c.name);
+  const [dishCols, linkCols, lineCols] = await Promise.all([cols("dishes"), cols("dish_plans"), cols("recipe_lines")]);
+  const pick = (all: string[], swap: Record<string, string>) => ({ into: all.map((c) => `"${c}"`).join(","), from: all.map((c) => swap[c] ?? `"${c}"`).join(",") });
+  const orig = (await first<{ id: string }>("select id from dishes where code = 'D01-BF-V1'"))!.id;
+  for (let i = 1; i <= n; i += 1) {
+    const id = `dsh_peer${i}`;
+    const d = pick(dishCols, { id: `'${id}'`, code: `'D09-BF-P${i}'`, option: `'P${i}'` });
+    await run(`insert into dishes (${d.into}) select ${d.from} from dishes where id = '${orig}'`);
+    const l = pick(linkCols, { id: `'dpl_peer${i}_' || plan_id`, dish_id: `'${id}'` });
+    await run(`insert into dish_plans (${l.into}) select ${l.from} from dish_plans where dish_id = '${orig}'`);
+    const r = pick(lineCols, { id: `'rcl_peer${i}_' || id`, dish_id: `'${id}'` });
+    await run(`insert into recipe_lines (${r.into}) select ${r.from} from recipe_lines where dish_id = '${orig}'`);
+  }
+}
+
+test("the peer median is the other active dishes of the same meal on that plan, and flags a dish far from it", async () => {
+  await addBreakfastPeers(3);
+  const before = (await svc().dish("D01-BF-V1"))!;
+  expect(before.breakdown.balanced.peerMedian).toBeGreaterThan(0);
+  expect(before.breakdown.balanced.warnings.find((w) => w.kind === "outlier")).toBeUndefined();
+
+  await run("update recipe_lines set grams_m = grams_m * 8 where plan_key = 'balanced' and dish_id = (select id from dishes where code = 'D01-BF-V1')");
+  const after = (await svc().dish("D01-BF-V1"))!;
+  expect(after.breakdown.balanced.warnings.map((w) => w.kind)).toContain("outlier");
+  expect(after.breakdown.balanced.peerMedian).toBe(before.breakdown.balanced.peerMedian);
+});
+
+test("a plan with no recipe lines warns when the dish is on it, and no peers means no median", async () => {
+  await run("delete from recipe_lines where plan_key = 'balanced' and dish_id = (select id from dishes where code = 'D01-BF-V1')");
+  const d = (await svc().dish("D01-BF-V1"))!;
+  expect(d.breakdown.balanced.warnings).toEqual([{ kind: "no_recipe", text: expect.stringContaining("No recipe for") }]);
+  expect((await svc().dish("D01-BF-V1"))!.breakdown.vegetarian.peerMedian).toBeNull();
+});
