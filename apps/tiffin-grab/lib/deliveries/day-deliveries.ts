@@ -5,7 +5,9 @@ import type { PlanType } from "@/db/schema/enums";
 import { fulfillmentReadyOrder } from "@/lib/orders/fulfillment";
 import { effectiveAddress } from "@/lib/deliveries/row-state";
 import { dropOffTexts } from "@/lib/deliveries/address-drop-off.service";
-import { labelDeliveryStatus, type LabelDeliveryStatus } from "@/lib/deliveries/label-status";
+import { STATUS_DAY_STATUSES, driverNote, toStatusRows, type DayDeliveryStatusRow } from "./day-deliveries.pure";
+
+export { STATUS_DAY_STATUSES, driverNote, toStatusRows, type DayDeliveryStatusRow } from "./day-deliveries.pure";
 
 export type DayDeliveryRow = {
   delivery: typeof deliveries.$inferSelect;
@@ -22,10 +24,6 @@ export type DayDeliveryRow = {
   driverNote: string | null;
 };
 
-export function driverNote(dropOff: string | null, instructions: string | null | undefined): string | null {
-  return [dropOff, instructions?.trim()].filter(Boolean).join(" · ") || null;
-}
-
 /**
  * Every scheduled delivery for one date, with who and where — the transpose of the
  * per-order reads the rest of the app does.
@@ -35,19 +33,6 @@ export function driverNote(dropOff: string | null, instructions: string | null |
  * not published the week yet.
  */
 const SCHEDULED_ONLY = ["scheduled"] as const;
-/** The status section keeps a past day visible. The packing sheet stays scheduled-only. */
-/** Every status shown on Daily labels and the Dispatch Day table — one list so the two pages cannot drift. */
-export const STATUS_DAY_STATUSES = ["scheduled", "paused", "skipped", "cancelled"] as const;
-
-export type DayDeliveryStatusRow = {
-  deliveryPublicId: string;
-  customerName: string;
-  orderId: string;
-  planName: string;
-  mealSizeName: string;
-  tiffinUnits: number;
-  status: LabelDeliveryStatus;
-};
 
 export async function loadDayDeliveries(
   dateIso: string,
@@ -89,16 +74,4 @@ export async function listDayDeliveryStatuses(dateIso: string, foodCategory?: st
   return toStatusRows(foodCategory ? rows.filter((r) => r.foodCategory === foodCategory) : rows, Date.now());
 }
 
-export function toStatusRows(rows: DayDeliveryRow[], now: number): DayDeliveryStatusRow[] {
-  return rows
-    .map((row) => ({
-      deliveryPublicId: row.delivery.publicId,
-      customerName: effectiveAddress(row.delivery, row.order).fullName,
-      orderId: row.order.deploymentId,
-      planName: row.planName,
-      mealSizeName: row.mealSizeName,
-      tiffinUnits: row.delivery.tiffinUnits,
-      status: labelDeliveryStatus(row.delivery, now),
-    }))
-    .sort((a, b) => a.customerName.localeCompare(b.customerName) || a.orderId.localeCompare(b.orderId));
-}
+

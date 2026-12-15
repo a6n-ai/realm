@@ -6,21 +6,10 @@ import { app, durationPackages, orders, subscriptionPauses } from "@/db/schema";
 import type { Reader } from "./pause-state";
 import { settingsCache } from "@/lib/settings";
 import { pausePkgCache } from "./pause-package-cache";
-import { chargedDays, spanDays } from "./pause-charge";
+import { spanDays } from "./pause-charge";
+import { combineLimits, summarizePauseUsage, type PauseDefaults, type PausePackage } from "./pause-limits.pure";
 
 export { spanDays };
-
-type PausePackage = { maxPauses: number | null; maxPauseDaysTotal: number | null; maxPauseStretchDays: number | null };
-type PauseDefaults = { defaultMaxPauses: number | null; defaultMaxPauseDaysTotal: number | null; defaultMaxPauseStretchDays: number | null };
-
-function combineLimits(pkg: Partial<PausePackage> | undefined, defs: Partial<PauseDefaults> | undefined) {
-  const pick = (p?: number | null, d?: number | null) => (p ?? d ?? null);
-  return {
-    maxPauses: pick(pkg?.maxPauses, defs?.defaultMaxPauses),
-    maxPauseDaysTotal: pick(pkg?.maxPauseDaysTotal, defs?.defaultMaxPauseDaysTotal),
-    maxPauseStretchDays: pick(pkg?.maxPauseStretchDays, defs?.defaultMaxPauseStretchDays),
-  };
-}
 
 async function orderWeeks(orderId: bigint, exec: Reader): Promise<number> {
   const [order] = await exec.select({ weeks: orders.durationWeeks }).from(orders).where(eq(orders.id, orderId)).limit(1);
@@ -87,8 +76,7 @@ export async function getPauseUsage(orderId: bigint, exec: Reader = db) {
     deliveryDates: subscriptionPauses.deliveryDates,
     releasedDates: subscriptionPauses.releasedDates,
   }).from(subscriptionPauses).where(eq(subscriptionPauses.orderId, orderId));
-  const daysUsed = rows.reduce((sum, r) => sum + chargedDays(r), 0);
-  return { count: rows.length, daysUsed, hasOpenPause: rows.some((r) => r.resumedAt == null) };
+  return summarizePauseUsage(rows);
 }
 
 /** Day-set pause. Does not use the one-open-pause guard: those rows are closed audit logs. */

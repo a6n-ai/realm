@@ -7,10 +7,12 @@ import { db, type Tx } from "@/db/client";
 import { deliveries, orderActivities, orders, subscriptionPauses } from "@/db/schema";
 
 
+import { HOLIDAY_DISMISSED_NOTE, isCustomerPaused } from "./pause-state.pure";
+
+export { HOLIDAY_DISMISSED_NOTE, isCustomerPaused, isLapsedPause } from "./pause-state.pure";
+
 export type Reader = Pick<typeof db, "select">;
 
-/** Activity note that marks a holiday-closed day staff wrote off instead of placing. */
-export const HOLIDAY_DISMISSED_NOTE = "Holiday day dismissed:";
 // ponytail: the activity row is the marker, so no migration; a column if dismissals ever need reporting or undo.
 export const HOLIDAY_DISMISSED = sql`exists (select 1 from order_activities da where da.delivery_id = ${deliveries.id} and da.type = 'note' and da.note like ${HOLIDAY_DISMISSED_NOTE + "%"})`;
 
@@ -21,7 +23,6 @@ export const HOLIDAY_DISMISSED = sql`exists (select 1 from order_activities da w
  * function for a loaded row.
  */
 export const CUSTOMER_PAUSED = sql`(${deliveries.status} = 'paused' and ${deliveries.holidayId} is null)`;
-export const isCustomerPaused = (row: { status: string; holidayId: bigint | null }): boolean => row.status === "paused" && row.holidayId == null;
 
 /**
  * The row flip a customer pause and a holiday share: scheduled -> paused, status-filtered so a
@@ -107,10 +108,7 @@ export async function lapsedPauseDates(exec: Reader, orderIds: bigint[]): Promis
   return out;
 }
 
-/** Lapsed from a pause AND no route stop: a day staff re-opened and routed, then held, still waits for the truck. */
-export function isLapsedPause(row: { status: string; deliveryDate: string; routeSyncedAt: number | null }, lapsed: ReadonlySet<string> | undefined): boolean {
-  return row.status === "skipped" && row.routeSyncedAt == null && !!lapsed?.has(row.deliveryDate);
-}
+
 
 /**
  * Computed on read, never stored: the plan has paused days still ahead and nothing left that is
