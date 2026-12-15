@@ -18,11 +18,13 @@ const GATED_WHEN_LIST_IDS = /\blistIds\?\.length\b[^]*?\bassertCampaignOldEngine
 
 // These call Relay over the RELAY binding, not the old engine; they share verbs with it by name only.
 const RELAY_SIDE = /lib[\\/]relay[\\/]client\.ts$|src[\\/]lib[\\/]relay-embed\.fns\.ts$/;
+// The D1 copy of the old engine is library code like the @relay/engine package (never walked); its callers must still call the gate.
+const ENGINE_LIBRARY = /lib[\\/]notifications[\\/]engine[\\/]/;
 
 describe("old engine callers", () => {
   const callers = ["app", "lib", "src"]
     .flatMap(walk)
-    .filter((path) => !RELAY_SIDE.test(path))
+    .filter((path) => !RELAY_SIDE.test(path) && !ENGINE_LIBRARY.test(path))
     .map((path) => ({ path, text: readFileSync(path, "utf8") }))
     .filter((f) => CREATES_OR_SENDS.test(f.text));
 
