@@ -14,6 +14,7 @@ import { aed } from "../../../../../components/kitchen/format";
 import { addInOrder, conversionText, round2, servingsText, stepBy } from "../../../../../components/kitchen/meal-size-form";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
+import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon, TicketPercentIcon, Trash2Icon } from "lucide-react";
@@ -60,6 +61,14 @@ function MealSizesPage() {
 
   return (
     <div className="grid gap-2 pb-8">
+      <HowItWorks>
+        <ul>
+          <li>A meal size is what a customer starts with: one portion size of one plan. A plan has one meal size for each portion size it offers.</li>
+          <li>It lists the meals of a day and how many GU of each category go in each meal. How many servings a GU is comes from the category.</li>
+          <li>Price per day is the price when the customer takes every meal. A customer who picks fewer meals pays for the meals they pick.</li>
+          <li>Calories a day are the servings times the lightest to the heaviest dish of that plan for each meal. The dish calories come from the recipes under Dishes &amp; Categories.</li>
+        </ul>
+      </HowItWorks>
       <ListToolbar
         placeholder="Search meal sizes"
         facets={[
@@ -74,9 +83,6 @@ function MealSizesPage() {
           </Button>
         ) : null}
       </ListToolbar>
-      <p className="px-4 text-xs text-muted-foreground">
-        Calories are worked out from the recipes of the dishes on the menu: the lightest to the heaviest dish for each meal. Edit recipes under Dishes &amp; Categories.
-      </p>
       <Panel>
         <ResourceTable
           label="Meal sizes"

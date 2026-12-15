@@ -17,6 +17,7 @@ import { PlusIcon, TicketPercentIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { Panel } from "@foundry/ui/admin/panel";
+import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
@@ -120,9 +121,14 @@ function DiscountsPage() {
     <>
       <PageHeader title="Discounts" crumbs={CRUMBS} actions={addButton} />
       <div className="grid gap-4 pb-8">
-        <p className="px-4 text-sm text-muted-foreground">
-          The best discount of each type applies and the types add up, up to the cap. Changing one does not reprice existing orders.
-        </p>
+        <HowItWorks>
+          <ul>
+            <li>A discount takes a percent, or an amount a day, off an order. It is either for an order period, such as 10% off Monthly, or for a meal size. It can apply to every period or meal size, or to one.</li>
+            <li>A discount can run always, or between two dates.</li>
+            <li>An order gets the best discount of each type. The two types add up, up to the cap below.</li>
+            <li>Customers see the discount name and the lower total when they build an order. Changing a discount does not reprice orders already made.</li>
+          </ul>
+        </HowItWorks>
         <CapCard cap={data.cap} canUpdate={data.canUpdate} />
         <div>
           <DiscountsHead />

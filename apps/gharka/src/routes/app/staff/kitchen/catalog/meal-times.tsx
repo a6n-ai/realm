@@ -11,6 +11,7 @@ import { PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Choice, Field } from "../../../../../components/customers/forms";
 import { FormDialog } from "../../../../../components/page/form-dialog";
+import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { ActionButton, StatusBadge } from "../../../../../components/page/row-actions";
@@ -62,6 +63,14 @@ function MealTimesPage() {
 
   return (
     <div className="grid gap-2 pb-8">
+      <HowItWorks>
+        <ul>
+          <li>A meal time is one of the meals in a day. Meal sizes list what goes in each one.</li>
+          <li>A customer picks at least 2 meals, and at least one must be a main meal.</li>
+          <li>The price multiplier changes the price of a meal: 1.2 charges 120% of that meal's share of the food price.</li>
+          <li>Order sets where the meal sits in the list. A new meal time shows to customers once a meal size has an item for it.</li>
+        </ul>
+      </HowItWorks>
       <ListToolbar
         placeholder="Search meal times"
         facets={[

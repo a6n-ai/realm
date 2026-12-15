@@ -18,6 +18,7 @@ import { PlanBadge } from "../../../../../components/catalog/plan-badge";
 import { LINK } from "../../../../../components/link-class";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
+import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
@@ -54,13 +55,19 @@ function PlansPage() {
 
   return (
     <div className="grid gap-2 pb-8">
-      <p className="px-4 text-sm text-muted-foreground">
-        Each plan's categories and portion sizes. Calories come from the recipes. Prices are set on{" "}
-        <ConsoleLink to="/app/staff/kitchen/catalog/meal-sizes" className={LINK}>
-          Meal sizes
-        </ConsoleLink>
-        .
-      </p>
+      <HowItWorks>
+        <ul>
+          <li>A plan is a diet a customer can choose. Each plan picks the dish categories it uses and the portion sizes it offers.</li>
+          <li>
+            Prices are not set here. Each portion size a plan offers gets a price on{" "}
+            <ConsoleLink to="/app/staff/kitchen/catalog/meal-sizes" className={LINK}>
+              Meal sizes
+            </ConsoleLink>
+            .
+          </li>
+          <li>The badge text and colour show on the plan card in the plan builder. Calories come from the recipes.</li>
+        </ul>
+      </HowItWorks>
       <ListToolbar placeholder="Search plans" facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]}>
         {data.canEdit ? (
           <Button prefix={<PlusIcon />} onClick={() => setEditing("new")}>

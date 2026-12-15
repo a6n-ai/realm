@@ -18,6 +18,7 @@ import { DishDialog } from "../../../../../components/kitchen/dish-dialog";
 import { VegMark } from "../../../../../components/kitchen/format";
 import { EmptyState } from "../../../../../components/page/empty-state";
 import { FormDialog } from "../../../../../components/page/form-dialog";
+import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
@@ -25,7 +26,9 @@ import { ActionButton, RowActions, StatusBadge } from "../../../../../components
 import { catalogDishesFn, catalogPlansFn, setActiveFn, updateCategoryFn } from "../../../../../lib/catalog/catalog.fns";
 import type { CatalogDishRow, CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
+import { nextCycleDate } from "../../../../../lib/kitchen/cycle";
 import { kcalRangeText } from "../../../../../lib/kitchen/nutrition";
+import { fromIso } from "../../../../../lib/plan-builder";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/dishes")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -59,6 +62,20 @@ function sortByKcal(rows: CatalogDishRow[], sort: string | undefined) {
     const [x, y] = [kcalKey(a), kcalKey(b)];
     return x === null || y === null ? Number(x === null) - Number(y === null) : (x - y) * dir;
   });
+}
+
+const nextDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const startDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+function CycleDayCell({ dish, cycle }: { dish: CatalogDishRow; cycle: Data["cycle"] }) {
+  const next = nextCycleDate(dish.cycleDay, cycle.today, cycle.start, cycle.days);
+  if (!next) return <>—</>;
+  return (
+    <span className="grid">
+      Day {dish.cycleDay}
+      <span className="text-xs font-normal text-muted-foreground">{nextDay.format(fromIso(next))}</span>
+    </span>
+  );
 }
 
 const needsAttention = (d: CatalogDishRow) => d.missing.length > 0 || d.short.length > 0;
@@ -173,6 +190,16 @@ function DishList({ data }: { data: Data }) {
 
   return (
     <>
+      <HowItWorks>
+        <ul>
+          <li>
+            Each dish has a cycle day, from 1 to {data.cycle.days}. The menu repeats every {data.cycle.days} days, counted from {startDay.format(fromIso(data.cycle.start))}, so a dish is on the menu on every date with its cycle day. Change the start date or length in Settings &gt; Kitchen. The Cycle day column shows the next date each dish comes up.
+          </li>
+          <li>Fill week in Weekly menus builds a draft week from these dishes, for the days you deliver. You can change it before you release it.</li>
+          <li>A dish added here has no cycle day, so Fill week skips it. Add it to a week by hand.</li>
+          <li>Each plan has its own recipe for a dish. Its calories come from the ingredients in that recipe.</li>
+        </ul>
+      </HowItWorks>
       <ListToolbar
         placeholder="Search dishes"
         facets={[
@@ -205,7 +232,7 @@ function DishList({ data }: { data: Data }) {
             ) },
             { header: "Code", kind: "mono", secondary: true, cell: (d) => d.code },
             { header: "Category", secondary: true, cell: (d) => data.options.find((c) => c.key === d.category)?.label ?? "—" },
-            { header: "Cycle day", numeric: true, secondary: true, cell: (d) => d.cycleDay || "—" },
+            { header: "Cycle day", numeric: true, secondary: true, cell: (d) => <CycleDayCell dish={d} cycle={data.cycle} /> },
             { header: "Offered to", cell: (d) => <OfferedCell dish={d} name={name} /> },
             { header: "Calories", numeric: true, cell: (d) => <KcalCell dish={d} name={name} /> },
             { header: "Recipes", cell: (d) => <RecipesCell dish={d} name={name} /> },
@@ -241,7 +268,10 @@ function CategoryList({ data }: { data: Data }) {
   );
   return (
     <>
-      <p className="text-xs text-muted-foreground">Set what 1 GU means for each category. Every meal size uses it.</p>
+      <HowItWorks>
+        <p>Meal sizes are counted in GU. For each category, set how many servings 1 GU is.</p>
+        <p>Every meal size uses it, so changing a conversion changes the cooked grams and calories of each meal size that uses that category. A plan picks which categories it uses.</p>
+      </HowItWorks>
       <ListToolbar
         placeholder="Search categories"
         facets={[

@@ -3,8 +3,11 @@ import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { categoryOptions } from "../kitchen/service";
+import { menuCycle } from "../kitchen/settings";
+import { startWindow, toIso } from "../plan-builder";
 import { createPortionSizeService } from "../portion-sizes/service";
 import { validate } from "../schemas";
+import { createSettingsService } from "../settings/service";
 import {
   createDishSchema,
   createMealSizeSchema,
@@ -32,7 +35,10 @@ export const mealSizesFn = createServerFn({ method: "GET" }).handler(() =>
 export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>
   read("kitchen:read", async (actor) => {
     const s = svc(actor.organizationId);
+    const { db } = depsFor(env);
+    const [{ cycleStart, menuCycleDays }, rules] = await Promise.all([menuCycle(db, actor.organizationId), createSettingsService(db, actor.organizationId).rules()]);
     return {
+      cycle: { start: cycleStart, days: menuCycleDays, today: toIso(startWindow(new Date(), rules).today) },
       dishes: await s.dishes(),
       categories: await s.categories(),
       options: await categoryOptions(depsFor(env).db, actor.organizationId),
