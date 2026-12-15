@@ -49,16 +49,16 @@ describe("reassign.d1", () => {
       { organizationId: other!.id, userId: otherStaff.id, role: "member" },
     ] as never);
 
-    expect(await resolveAssignableOwner(h.db, defStaff.id, [def!.id])).toEqual({ id: defStaff.id, name: "Def Staff" });
-    expect(await resolveAssignableOwner(h.db, defStaff.id, "all")).toEqual({ id: defStaff.id, name: "Def Staff" });
-    expect(await resolveAssignableOwner(h.db, otherStaff.id, [other!.id])).toEqual({ id: otherStaff.id, name: "Staff" });
+    expect(await resolveAssignableOwner(h.db, defStaff.id, [def!.id], null)).toEqual({ id: defStaff.id, name: "Def Staff" });
+    expect(await resolveAssignableOwner(h.db, defStaff.id, "all", null)).toEqual({ id: defStaff.id, name: "Def Staff" });
+    expect(await resolveAssignableOwner(h.db, otherStaff.id, [other!.id], other!.id)).toEqual({ id: otherStaff.id, name: "Staff" });
 
-    await expect(resolveAssignableOwner(h.db, otherStaff.id, [def!.id])).rejects.toThrow(ValidationError);
-    await expect(resolveAssignableOwner(h.db, defStaff.id, [other!.id])).rejects.toThrow("Unknown or ineligible owner");
-    await expect(resolveAssignableOwner(h.db, defStaff.id, [])).rejects.toThrow("Unknown or ineligible owner");
-    await expect(resolveAssignableOwner(h.db, customer.id, "all")).rejects.toThrow("Unknown or ineligible owner");
-    await expect(resolveAssignableOwner(h.db, sys.id, "all")).rejects.toThrow("Unknown or ineligible owner");
-    await expect(resolveAssignableOwner(h.db, inactive.id, "all")).rejects.toThrow("Unknown or ineligible owner");
-    await expect(resolveAssignableOwner(h.db, "usr_missing", "all")).rejects.toThrow("Unknown or ineligible owner");
+    await expect(resolveAssignableOwner(h.db, otherStaff.id, [def!.id], null)).rejects.toThrow(ValidationError);
+    await expect(resolveAssignableOwner(h.db, defStaff.id, [other!.id], null)).rejects.toThrow("Unknown or ineligible owner");
+    await expect(resolveAssignableOwner(h.db, defStaff.id, [], null)).rejects.toThrow("Unknown or ineligible owner");
+    await expect(resolveAssignableOwner(h.db, customer.id, "all", null)).rejects.toThrow("Unknown or ineligible owner");
+    await expect(resolveAssignableOwner(h.db, sys.id, "all", null)).rejects.toThrow("Unknown or ineligible owner");
+    await expect(resolveAssignableOwner(h.db, inactive.id, "all", null)).rejects.toThrow("Unknown or ineligible owner");
+    await expect(resolveAssignableOwner(h.db, "usr_missing", "all", null)).rejects.toThrow("Unknown or ineligible owner");
   });
 });

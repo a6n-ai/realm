@@ -17,19 +17,20 @@ export function assertReassignAllowed(canUpdateMember: boolean): void {
 
 /**
  * Resolves a new-owner candidate by id, restricted to active non-system staff
- * visible in `visible` — a bare lookup would let a caller assign a customer,
+ * of the record's client (`ownClient`, null for the default client), who must be in `visible` — a bare lookup would let a caller assign a customer,
  * system account, or another client's staff as owner.
  */
 export async function resolveAssignableOwner(
   db: Db,
   ownerPublicId: string,
   visible: Visible,
+  ownClient: string | null,
 ): Promise<{ id: string; name: string }> {
   if (noVisibleOrgs(visible)) throw new ValidationError("Unknown or ineligible owner");
   const [owner] = await db
     .select({ id: s.users.id, name: s.users.name })
     .from(s.users)
-    .where(and(eq(s.users.id, ownerPublicId), await assignableStaffWhere(db, visible)))
+    .where(and(eq(s.users.id, ownerPublicId), await assignableStaffWhere(db, visible, ownClient)))
     .limit(1);
   if (!owner) throw new ValidationError("Unknown or ineligible owner");
   return { id: owner.id, name: owner.name ?? "Staff" };

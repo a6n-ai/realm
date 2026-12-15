@@ -55,7 +55,6 @@ import { inStatuses, PAID, UNPAID } from "@/lib/payments/status";
 import type { ClaimPaymentContext } from "@/lib/payments/verification";
 import type { OrderPricingSnapshot } from "@/lib/pricing/types";
 import { findUnpaidRenewal } from "@/lib/renewals/quick-renew.service.d1";
-import { appOrigin } from "@/lib/runtime/env";
 import { createAddressServiceD1 } from "@/lib/services/addresses.d1";
 import { getAppSettingsD1, type AppSettingsD1 } from "@/lib/settings/settings.d1";
 import { listAssignableStaff } from "@/lib/staff/assignable-staff.d1";
@@ -86,8 +85,10 @@ export type OrderDetailOpts = {
   week?: string;
   free?: string;
   now?: number;
-  proofView?: ProofView;
-  payOrigin?: string;
+  /** Required: without it every payment reads as having no proof, so `pendingPay.hasProof` would be false. */
+  proofView: ProofView;
+  /** Required: the site origin the customer pay link is built on. */
+  payOrigin: string;
 };
 
 type LoadedOrder = Awaited<ReturnType<typeof readOrder>>;
@@ -257,7 +258,7 @@ async function paymentsData(
     checkoutMethodLabel: string | null;
     hasStripeCustomer: boolean;
     now: number;
-    payOrigin?: string;
+    payOrigin: string;
   },
 ) {
   const claimContexts: Record<string, ClaimPaymentContext> = {};
@@ -270,7 +271,7 @@ async function paymentsData(
       }),
   );
 
-  const origin = payOrigin ?? appOrigin();
+  const origin = payOrigin.replace(/\/+$/, "");
   const payUrlFor = (paymentPublicId: string) => `${origin}/me/pay/${paymentPublicId}`;
   const payMessages: Record<string, string> = {};
   for (const p of order.payments) {
@@ -364,7 +365,7 @@ export async function orderDetailData(
   id: string,
   visible: Visible,
   perms: OrderDetailPerms,
-  opts: OrderDetailOpts = {},
+  opts: OrderDetailOpts,
 ) {
   const now = opts.now ?? Date.now();
   const settingsP = getAppSettingsD1(db, now);
@@ -412,7 +413,7 @@ export async function orderDetailData(
     listDeliveries(db, order.id, visible),
     order.zoneId != null
       ? db.select({ name: s.deliveryZones.name }).from(s.deliveryZones).where(eq(s.deliveryZones.id, order.zoneId)).limit(1).then((r) => r[0] ?? null)
-      : Promise.resolve(null),
+      : Promise.resolve<{ name: string } | null>(null),
     order.lookOutBy != null
       ? db.select({ name: s.users.name }).from(s.users).where(eq(s.users.id, order.lookOutBy)).limit(1).then((r) => r[0]?.name ?? null)
       : Promise.resolve(null),
@@ -590,7 +591,7 @@ export async function orderDetailData(
       : null,
     Promise.resolve(canReassign(perms.memberUpdate)),
   ]);
-  const staffOptions = mayReassign ? await listAssignableStaff(db, visible) : [];
+  const staffOptions = mayReassign ? await listAssignableStaff(db, visible, order.organizationId) : [];
 
   let complimentary = null;
   if (canGiveFree) {

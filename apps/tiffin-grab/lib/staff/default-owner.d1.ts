@@ -1,5 +1,5 @@
 import { ValidationError } from "@foundry/commons";
-import { and, asc, desc, eq, inArray, isNull, ne, notExists, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, notExists, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { STAFF_ROLES } from "@/lib/roles";
@@ -32,11 +32,11 @@ export async function defaultOrgIdD1(db: Db): Promise<string | null> {
 }
 
 /** Staff of the default client: its members, and anyone no other client has added or invited. */
-async function inDefaultClient(db: Db): Promise<SQL | undefined> {
+export async function inDefaultClient(db: Db): Promise<SQL | undefined> {
   const main = await defaultOrgIdD1(db);
   if (!main) return undefined;
   const membersHere = db.select({ id: s.member.userId }).from(s.member).where(eq(s.member.organizationId, main));
-  const membersElsewhere = db.select({ id: s.member.userId }).from(s.member).where(ne(s.member.organizationId, main));
+  const membersElsewhere = db.select({ id: s.member.userId }).from(s.member).where(and(ne(s.member.organizationId, main), isNotNull(s.member.userId)));
   const invitedElsewhere = db.select({ id: s.invitation.id }).from(s.invitation)
     .where(and(eq(s.invitation.email, s.users.email), ne(s.invitation.organizationId, main), eq(s.invitation.status, "pending")));
   return or(inArray(s.users.id, membersHere), and(notInArray(s.users.id, membersElsewhere), notExists(invitedElsewhere)));

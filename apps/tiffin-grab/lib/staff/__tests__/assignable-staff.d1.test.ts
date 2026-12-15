@@ -58,19 +58,24 @@ describe("listAssignableStaff", () => {
       expiresAt: new Date(Date.now() + 86_400_000),
     } as never);
 
-    expect(await listAssignableStaff(h.db, [])).toEqual([]);
+    expect(await listAssignableStaff(h.db, [], null)).toEqual([]);
 
-    const defList = await listAssignableStaff(h.db, [def.id]);
+    const defList = await listAssignableStaff(h.db, [def.id], null);
     expect(defList).toEqual([
       { publicId: untied.id, name: "Alice" },
       { publicId: inDef.id, name: "Bob" },
     ]);
 
-    const allList = await listAssignableStaff(h.db, "all");
+    const allList = await listAssignableStaff(h.db, "all", null);
     expect(allList).toEqual(defList);
 
-    const otherList = await listAssignableStaff(h.db, [other.id]);
+    const otherList = await listAssignableStaff(h.db, [other.id], other.id);
     expect(otherList.map((r) => r.publicId).sort()).toEqual([inOther.id, noName.id].sort());
     expect(otherList.find((r) => r.publicId === noName.id)?.name).toBe("Staff");
+
+    // A super admin sees both clients: the list follows the record's client, so an owner can always open it.
+    expect((await listAssignableStaff(h.db, [def.id, other.id], other.id)).map((r) => r.publicId).sort()).toEqual([inOther.id, noName.id].sort());
+    expect(await listAssignableStaff(h.db, [def.id, other.id], def.id)).toEqual(defList);
+    expect(await listAssignableStaff(h.db, [def.id], other.id)).toEqual([]);
   });
 });

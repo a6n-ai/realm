@@ -12,6 +12,7 @@ let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); bindDbForTests(h.db); });
 afterAll(async () => { bindDbForTests(null); await h.close(); });
 
+const OPTS = { proofView: async () => null, payOrigin: "https://app.test" };
 const NOW = Date.UTC(2026, 11, 22, 16, 0, 0); // 2026-12-22 11:00 EST
 const ALL_PERMS: OrderDetailPerms = {
   orderManage: true,
@@ -38,9 +39,9 @@ describe("order-detail.page-data.d1", () => {
     const a = await seedOrder(h.db, "active");
     const b = await seedOrder(h.db, "active");
 
-    expect(await orderDetailData(h.db, "ord_missing", "all", ALL_PERMS, { now: NOW })).toBeNull();
-    expect(await orderDetailData(h.db, a.order.id, [], ALL_PERMS, { now: NOW })).toBeNull();
-    expect(await orderDetailData(h.db, a.order.id, [b.org.id], ALL_PERMS, { now: NOW })).toBeNull();
+    expect(await orderDetailData(h.db, "ord_missing", "all", ALL_PERMS, { now: NOW, ...OPTS })).toBeNull();
+    expect(await orderDetailData(h.db, a.order.id, [], ALL_PERMS, { now: NOW, ...OPTS })).toBeNull();
+    expect(await orderDetailData(h.db, a.order.id, [b.org.id], ALL_PERMS, { now: NOW, ...OPTS })).toBeNull();
   });
 
   it("loads visible order details, scopes sibling orders & renewals to visible, and enforces perms", async () => {
@@ -121,7 +122,7 @@ describe("order-detail.page-data.d1", () => {
       deploymentId: `REN-V-${tag()}`, fullName: "Test", addressLine: "1 Main", city: "Calgary", postalCode: "T2T2T2",
     } as never).returning();
 
-    const full = await orderDetailData(h.db, a.order.id, [a.org.id], ALL_PERMS, { now: NOW, payOrigin: "https://app.test" });
+    const full = await orderDetailData(h.db, a.order.id, [a.org.id], ALL_PERMS, { now: NOW, proofView: async () => null, payOrigin: "https://app.test/" });
     expect(full).not.toBeNull();
     expect(full!.orderId).toBe(a.order.id);
     expect(full!.page.owner).toEqual({ publicId: staff!.id, name: "Owner One" });
@@ -151,7 +152,7 @@ describe("order-detail.page-data.d1", () => {
     expect(full!.page.deliveries.data.week).not.toBeNull();
 
     // Without permissions: finance, manage, write, memberUpdate are all stripped
-    const restricted = await orderDetailData(h.db, a.order.id, [a.org.id], NO_PERMS, { now: NOW });
+    const restricted = await orderDetailData(h.db, a.order.id, [a.org.id], NO_PERMS, { now: NOW, ...OPTS });
     expect(restricted).not.toBeNull();
     expect(restricted!.page.payments).toBeNull();
     expect(restricted!.page.pendingPay).toBeNull();
