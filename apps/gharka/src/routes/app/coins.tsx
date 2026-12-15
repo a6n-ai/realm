@@ -22,6 +22,8 @@ export const Route = createFileRoute("/app/coins")({
     const coins = me.state === "ok" ? await myCoinsFn() : null;
     return { me, coins, ...urls, siteKey: config.siteKey };
   },
+  // Opens from the cache; a save or a refresh reloads it.
+  staleTime: 60_000,
   head: () => ({ meta: [{ title: "Refer a friend - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: CoinsPage,
 });

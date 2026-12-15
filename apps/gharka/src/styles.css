@@ -490,6 +490,11 @@ body:has(.admin-ui) {
 [data-public] [data-garnish] { animation: settle 700ms var(--ease-soft) both; }
 /* Three passes, under 5 s in all, so no pause control is owed. */
 [data-public] [data-steam] { animation: steam 1.5s ease-in-out 3; }
+@keyframes top-progress {
+  0% { transform: translateX(-100%) scaleX(0.3); }
+  50% { transform: translateX(15%) scaleX(0.6); }
+  100% { transform: translateX(100%) scaleX(0.2); }
+}
 @keyframes settle { from { opacity: 0; translate: 0 -10px; } }
 @keyframes steam {
   0%, 100% { opacity: 1; translate: 0 0; }

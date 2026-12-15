@@ -12,6 +12,7 @@ import { APP_THEME_KEY, applyAppTheme, isThemePref, type ThemePref } from "../..
 import { PAGE } from "../home/parts";
 import { useRefreshOn } from "../tickets/live";
 import { IconTile, type Tint } from "./icon-tile";
+import { rememberShell, TopProgress } from "./loading";
 import { useSupportUnread } from "./support/unread";
 import { customerTabs, type Tab } from "./tabs";
 import { useSheetSide } from "./use-sheet";
@@ -76,6 +77,7 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
   const tabs = customerTabs(me);
   const unread = useSupportUnread(me.state === "ok" ? me.supportReplies : EMPTY_REPLIES);
   useRefreshOn(me.state === "ok" ? `notify:${me.userId}` : null);
+  useEffect(() => rememberShell(me, publicUrl), [me, publicUrl]);
   // The plan to offer again: the running one, else the newest.
   const renew = me.state === "ok" ? (me.plans.find((p) => p.status === "active") ?? me.plans[0])?.renew : undefined;
   const site = (path: string) => new URL(path, publicUrl).href;
@@ -102,6 +104,7 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
   const barHeight = compact ? "h-10" : "h-14";
   const linkProps = (key: Tab) => ({
     to: TABS[key].to,
+    preload: "intent" as const,
     search: key === "support" ? { order: undefined } : undefined,
     onClick: () => setTapped(key),
     "aria-current": lit === key ? ("page" as const) : undefined,
@@ -110,6 +113,7 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
 
   return (
     <>
+      <TopProgress />
       <header className={cn("sticky top-0 z-30 border-b transition-[background-color,border-color] duration-200", scrolled ? "c-glass border-border" : "border-transparent")}>
         <div className={cn(PAGE, "flex h-16 items-center justify-between gap-3 md:h-20")}>
           <a href={site("/")} className={cn(FOCUS, "inline-flex min-h-11 items-center rounded-sm")}>

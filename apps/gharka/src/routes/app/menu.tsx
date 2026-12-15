@@ -20,6 +20,8 @@ export const Route = createFileRoute("/app/menu")({
     const [me, urls, week] = await Promise.all([meFn(), getSiteUrls(), myWeekMenuFn()]);
     return { me, ...urls, week: week && "days" in week ? week : null };
   },
+  // Opens from the cache; a save or a refresh reloads it.
+  staleTime: 300_000,
   head: () => ({ meta: [{ title: "This week\u2019s menu - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: AppMenuPage,
 });

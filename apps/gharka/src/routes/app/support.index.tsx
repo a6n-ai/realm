@@ -13,6 +13,7 @@ import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myTicketsFn, supportCategoriesFn } from "../../lib/subscribe/me.fns";
 import type { MyTicket } from "../../lib/tickets/customer";
 import { useSheetSide } from "../../components/subscribe/use-sheet";
+import { SupportPending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/support/")({
   validateSearch: (s: Record<string, unknown>): { order: string | undefined; ticket?: "new"; category?: string } => ({
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/app/support/")({
     return { me, tickets, hours, categories, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: SupportPending,
   component: SupportPage,
 });
 

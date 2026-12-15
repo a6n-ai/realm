@@ -12,6 +12,7 @@ import { formatAed } from "../../lib/plan-builder";
 import { getSiteUrls } from "../../lib/site.fns";
 import { myFinancesFn } from "../../lib/subscribe/finances/finances.fns";
 import { meFn } from "../../lib/subscribe/me.fns";
+import { FinancesPending } from "../../components/subscribe/pending";
 
 const TABS = [
   { id: "coins", label: "Coins" },
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/app/finances")({
     return { me, finances, coins, ...urls };
   },
   head: () => ({ meta: [{ title: "Finances - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: FinancesPending,
   component: FinancesPage,
 });
 

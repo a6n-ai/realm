@@ -9,6 +9,7 @@ import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myDeliveriesFn } from "../../lib/subscribe/me.fns";
+import { HomePending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/home")({
   beforeLoad: async () => {
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/app/home")({
     return { me, current, detail, ...urls, siteKey: config.siteKey };
   },
   head: () => ({ meta: [{ title: "My plan - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: HomePending,
   component: HomePage,
 });
 

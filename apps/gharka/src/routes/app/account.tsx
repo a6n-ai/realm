@@ -22,6 +22,8 @@ export const Route = createFileRoute("/app/account")({
     const [addresses, marketing, urls] = await Promise.all([myAddressesFn(), myMarketingFn(), getSiteUrls()]);
     return { me, addresses, marketing, passwordSet: context.passwordSet, ...urls };
   },
+  // Opens from the cache; a save or a refresh reloads it.
+  staleTime: 300_000,
   head: () => ({ meta: [{ title: "Account - Gharka" }, { name: "robots", content: "noindex" }] }),
   component: AccountPage,
 });
