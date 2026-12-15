@@ -22,6 +22,8 @@ import {
   verifications,
 } from "../../db/schema";
 import type { Env } from "../../env";
+import { codeEvent, renderAccountMail } from "../mail/account";
+import { sendAccountEvent } from "./account-mails";
 import { mailerFor } from "../mail/mailer";
 import { trustedIpHeaders } from "../runtime/platform";
 import { readSecret } from "../secrets";
@@ -62,7 +64,8 @@ export const authSchemaMap = {
   organizationRole: organizationRoles,
 };
 
-function authStore(db: CrmDb): WorkerAuthStore {
+function authStore(db: CrmDb, env: Env): WorkerAuthStore {
+  const isStaff = async (userId: string) => (await db.select({ id: members.id }).from(members).where(eq(members.userId, userId)).limit(1)).length > 0;
   return {
     statusByEmail: async (email) => (await db.select({ status: users.status }).from(users).where(eq(users.email, email)))[0]?.status ?? null,
     statusById: async (id) => (await db.select({ status: users.status }).from(users).where(eq(users.id, id)))[0]?.status ?? null,
@@ -76,10 +79,15 @@ function authStore(db: CrmDb): WorkerAuthStore {
           .limit(1)
       )[0]?.organizationId ?? null,
     markPasswordSet: async (userId) => {
+      const [was] = await db.select({ id: users.id, email: users.email, name: users.name, passwordSet: users.passwordSet }).from(users).where(eq(users.id, userId));
       await db.update(users).set({ passwordSet: true }).where(eq(users.id, userId));
+      // The first password of an invited account is not a change.
+      if (was?.passwordSet) waitUntil(sendAccountEvent(env, db, "password_changed", was));
     },
     touchSignIn: async (userId) => {
+      const [was] = await db.select({ id: users.id, email: users.email, name: users.name, lastSignInAt: users.lastSignInAt }).from(users).where(eq(users.id, userId));
       await db.update(users).set({ lastSignInAt: new Date() }).where(eq(users.id, userId));
+      if (was && was.lastSignInAt === null && !(await isStaff(userId))) waitUntil(sendAccountEvent(env, db, "welcome", was));
     },
   };
 }
@@ -92,12 +100,15 @@ export function authOptions(env: Env, secret: string | undefined) {
     secret,
     baseURL: env.BETTER_AUTH_URL,
     database: drizzleAdapter(db, { provider: "sqlite", schema: authSchemaMap }),
-    store: authStore(db),
+    store: authStore(db, env),
     generateId: (model) => newId(prefixFor(model)),
     ipAddressHeaders: trustedIpHeaders(),
     waitUntil: (promise) => waitUntil(promise),
     // Resolved at send time so a missing Relay binding never breaks password sign-in.
-    sendCode: (email, otp, type) => mailerFor(env).sendSignInCode(email, otp, type),
+    sendCode: async (email, otp, type) => {
+      const rendered = await renderAccountMail(db, codeEvent(type), { email, vars: { code: otp }, action: { code: otp } });
+      await mailerFor(env).sendSignInCode(email, otp, type, rendered);
+    },
     organization: {
       ac: orgAc,
       roles: orgRoles,

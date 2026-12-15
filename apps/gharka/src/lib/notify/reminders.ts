@@ -12,6 +12,13 @@ const DAY = 86_400_000;
 const FIRST_HOUR = 9;
 const LAST_HOUR = 20;
 
+/** The kitchen's date as ISO when it is daytime there, else null: mail does not go out at night. */
+export function daytimeToday(at: number, rules: Parameters<typeof startWindow>[1] & { timeZone: string }): string | null {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: rules.timeZone, hour: "2-digit", hourCycle: "h23" }).format(at));
+  if (hour < FIRST_HOUR || hour >= LAST_HOUR) return null;
+  return toIso(startWindow(new Date(at), rules).today);
+}
+
 export type Reminders = RemindersInput;
 
 export function createReminderService(db: CrmDb, org: string, now: () => number = Date.now) {
@@ -44,10 +51,8 @@ export async function queueReminders(db: CrmDb, at: number): Promise<number> {
   );
   let queued = 0;
   for (const k of kitchens) {
-    const rules = await createSettingsService(db, k.org, () => at).rules();
-    const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: rules.timeZone, hour: "2-digit", hourCycle: "h23" }).format(at));
-    if (hour < FIRST_HOUR || hour >= LAST_HOUR) continue;
-    const today = toIso(startWindow(new Date(at), rules).today);
+    const today = daytimeToday(at, await createSettingsService(db, k.org, () => at).rules());
+    if (!today) continue;
 
     if (k.pay !== null) {
       const due = await db.all<{ id: string; customer_id: string; total: number; plan_name: string }>(
