@@ -112,7 +112,7 @@ function PicksCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
     async () => {
       const rule = { minMeals: Number(minMeals), minMain: Number(minMain) };
       const refuse = (message: string) => ({ ok: false as const, code: "invalid", message });
-      if (!Number.isInteger(rule.minMeals) || !Number.isInteger(rule.minMain) || rule.minMeals < 1 || rule.minMain < 1) return refuse("Use whole numbers, 1 or more.");
+      if (!Number.isInteger(rule.minMeals) || !Number.isInteger(rule.minMain) || rule.minMeals < 1 || rule.minMain < 0) return refuse("Use whole numbers: meals 1 or more, main meals 0 or more.");
       if (rule.minMain > rule.minMeals) return refuse("The main meals cannot be more than the meals to pick.");
       if (rule.minMeals > activeTimes) return refuse(`Only ${activeTimes} meal ${activeTimes === 1 ? "time is" : "times are"} active, so customers cannot be asked to pick ${rule.minMeals}.`);
       if (rule.minMain > activeMain) return refuse(`Only ${activeMain} active meal ${activeMain === 1 ? "time is a main meal" : "times are main meals"}, so customers cannot be asked to pick ${rule.minMain}.`);
@@ -134,7 +134,7 @@ function PicksCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
             <Input id="min-meals" type="number" inputMode="numeric" step={1} min={1} max={activeTimes || undefined} required disabled={!canEdit} value={minMeals} onChange={(e) => setMinMeals(e.target.value)} />
           </Field>
           <Field id="min-main" label="Fewest main meals among them">
-            <Input id="min-main" type="number" inputMode="numeric" step={1} min={1} max={activeMain || undefined} required disabled={!canEdit} value={minMain} onChange={(e) => setMinMain(e.target.value)} />
+            <Input id="min-main" type="number" inputMode="numeric" step={1} min={0} max={activeMain || undefined} required disabled={!canEdit} value={minMain} onChange={(e) => setMinMain(e.target.value)} />
           </Field>
         </div>
       </SettingsCard>

@@ -110,15 +110,18 @@ test("the meal-pick minimums default to 2 meals and 1 main, and save next to the
   expect(await audits("kitchen.pick_rule")).toBe(1);
 });
 
-test("a stored minimum that is not a whole number from 1 reads as the default", async () => {
+test("a stored minimum that is not a whole number reads as the default, and 0 main meals is allowed", async () => {
   await seedSettings({ minMeals: 0, minMain: 1.5 });
   expect(await svc().pickRule()).toEqual({ minMeals: 2, minMain: 1 });
+  await env.DB.prepare("update kitchen_settings set data = ?").bind(JSON.stringify({ minMeals: 1, minMain: 0 })).run();
+  expect(await svc().pickRule()).toEqual({ minMeals: 1, minMain: 0 });
+  expect(await svc().savePickRule({ minMeals: 2, minMain: 0 }, owner)).toEqual({ ok: true });
+  expect(await svc().pickRule()).toEqual({ minMeals: 2, minMain: 0 });
 });
 
 test("an impossible meal-pick rule is refused and nothing is saved", async () => {
   const bad = [
     { minMeals: 0, minMain: 1 },
-    { minMeals: 2, minMain: 0 },
     { minMeals: 2.5, minMain: 1 },
     { minMeals: 2, minMain: 3 }, // more main meals than meals
     { minMeals: 6, minMain: 1 }, // 5 active meal times

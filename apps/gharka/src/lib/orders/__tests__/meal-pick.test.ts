@@ -21,6 +21,7 @@ describe("meal pick", () => {
     expect(pickHint(labelled("Lunch"), DEFAULT_PICK_RULE)).toBe("Pick at least 2 meals, with at least 1 main meal (lunch)");
     expect(pickHint(labelled("Breakfast", "Lunch", "Dinner"), { minMeals: 3, minMain: 2 })).toBe("Pick at least 3 meals, with at least 2 main meals (breakfast, lunch or dinner)");
     expect(pickHint(labelled("Lunch", "Dinner"), { minMeals: 2, minMain: 2 })).toBe("Pick at least 2 meals, with at least 2 main meals (lunch and dinner)");
+    expect(pickHint(labelled("Lunch", "Dinner"), { minMeals: 2, minMain: 0 })).toBe("Pick at least 2 meals");
     expect(pickHint(labelled("Lunch", "Dinner"), { minMeals: 1, minMain: 1 })).toBe("Pick at least 1 meal, with at least 1 main meal (lunch or dinner)");
     expect(saleHint(labelled("Lunch", "Dinner"), { minMeals: 3, minMain: 1 })).toBe("A size on sale needs at least 3 meals, with at least 1 main meal (lunch or dinner)");
   });
@@ -35,6 +36,7 @@ describe("meal pick", () => {
     const rule = (minMeals: number, minMain: number) => ({ minMeals, minMain });
     expect(isValidPick(times, ["lunch"], rule(1, 1))).toBe(true);
     expect(isValidPick(times, ["breakfast"], rule(1, 1))).toBe(false);
+    expect(isValidPick(times, ["breakfast"], rule(1, 0))).toBe(true);
     expect(isValidPick(times, ["lunch", "lunch"], rule(1, 1))).toBe(false);
     expect(isValidPick(times, ["lunch", "brunch"], rule(1, 1))).toBe(false);
     expect(isValidPick(times, ["lunch"], rule(2, 1))).toBe(false);

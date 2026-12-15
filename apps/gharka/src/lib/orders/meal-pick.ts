@@ -18,6 +18,7 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const need = (times: readonly MealTime[], rule: PickRule) => {
   const main = times.filter((t) => t.main).map((t) => t.label.toLowerCase());
   const names = (rule.minMain >= main.length ? both : either).format(main);
+  if (!rule.minMain) return `at least ${count(rule.minMeals, "meal")}`;
   return `at least ${count(rule.minMeals, "meal")}, with at least ${count(rule.minMain, "main meal")} (${names})`;
 };
 

@@ -18,9 +18,9 @@ export async function menuCycle(db: CrmDb, org: string): Promise<{ cycleStart: s
   };
 }
 
-/** The saved meal-pick minimums; anything missing or not a whole number from 1 up reads as the default. */
+/** The saved meal-pick minimums; a missing or non-whole value reads as the default. Meals start at 1, main meals at 0. */
 export async function pickRule(db: CrmDb, org: string): Promise<PickRule> {
   const data = await kitchenData(db, org);
-  const whole = (v: unknown, fallback: number) => (Number.isInteger(v) && (v as number) >= 1 ? (v as number) : fallback);
-  return { minMeals: whole(data.minMeals, DEFAULT_PICK_RULE.minMeals), minMain: whole(data.minMain, DEFAULT_PICK_RULE.minMain) };
+  const whole = (v: unknown, floor: number, fallback: number) => (Number.isInteger(v) && (v as number) >= floor ? (v as number) : fallback);
+  return { minMeals: whole(data.minMeals, 1, DEFAULT_PICK_RULE.minMeals), minMain: whole(data.minMain, 0, DEFAULT_PICK_RULE.minMain) };
 }

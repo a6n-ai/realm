@@ -23,5 +23,7 @@ export const saveMenuCycleSchema = z.object({ cycleStart: z.iso.date(), menuCycl
 export type SaveMenuCycleInput = z.infer<typeof saveMenuCycleSchema>;
 
 const fewest = z.number().int().min(1).max(8);
-export const savePickRuleSchema = z.object({ minMeals: fewest, minMain: fewest }).refine((r) => r.minMain <= r.minMeals);
+// 0 main meals: a pick may be snacks only.
+const fewestMain = z.number().int().min(0).max(8);
+export const savePickRuleSchema = z.object({ minMeals: fewest, minMain: fewestMain }).refine((r) => r.minMain <= r.minMeals);
 export type SavePickRuleInput = z.infer<typeof savePickRuleSchema>;
