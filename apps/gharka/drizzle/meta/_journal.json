@@ -176,6 +176,13 @@
       "when": 1797327192589,
       "tag": "0024_neat_layla_miller",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797327549839,
+      "tag": "0025_third_madripoor",
+      "breakpoints": true
     }
   ]
 }

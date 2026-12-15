@@ -279,8 +279,7 @@ const dishes = defineTable(
     category: c.string("category", 32),
     // TiffinGrab's one plan per dish. Empty here: dish_plans says who gets a dish.
     planId: c.ref("plan_id").references(() => plans.columns.id),
-    // Per 100 g: whole kcal; protein, carbs, fat and fibre in grams x10.
-    kcalPer100g: c.int("kcal_per_100g"),
+    // Per 100 g: protein, carbs, fat and fibre in grams x10.
     proteinG: c.int("protein_g"),
     carbsG: c.int("carbs_g"),
     fatG: c.int("fat_g"),
@@ -392,9 +391,6 @@ const mealSizes = defineTable(
     // A portion_sizes key.
     tier: c.string("tier", 32).notNull(),
     components: c.json<string[]>("components").notNull().default([]),
-    proteinG: c.int("protein_g"),
-    carbsG: c.int("carbs_g"),
-    fatG: c.int("fat_g"),
     basePrice: c.int("base_price").notNull(),
     costPrice: c.int("cost_price"),
     trial: c.bool("trial").notNull().default(false),
