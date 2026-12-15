@@ -94,8 +94,23 @@ describe("overview.service.d1", () => {
     });
   });
 
-  it("throws not ported on getDailyScorecard until List B services are ported", async () => {
-    const scope = buildAnalyticsScope({ from: "2026-03-01", to: "2026-03-05" }, "all", TZ);
-    await expect(getDailyScorecard(h.db, scope)).rejects.toThrow(/not ported/);
+  it("builds the daily scorecard from each tab's per-day query, newest first, and refuses long ranges", async () => {
+    const NOW = at("2026-03-06T16:00:00Z");
+    const m = await seedOrder(h.db, "active");
+    await h.db.update(s.orders).set({ createdAt: at("2026-03-03T16:00:00Z") }).where(eq(s.orders.id, m.order.id));
+    const scope = buildAnalyticsScope({ from: "2026-03-01", to: "2026-03-05" }, "all", TZ, NOW);
+
+    const rows = (await getDailyScorecard(h.db, scope, { now: NOW }))!;
+    expect(rows.map((r) => r.date)).toEqual(["2026-03-05", "2026-03-04", "2026-03-03", "2026-03-02", "2026-03-01"]);
+    expect(rows.find((r) => r.date === "2026-03-03")!.orders).toBeGreaterThanOrEqual(1);
+    expect(rows.find((r) => r.date === "2026-03-02")!.orders).toBe(0);
+    expect(rows.every((r) => typeof r.profit === "number")).toBe(true);
+
+    const none = buildAnalyticsScope({ from: "2026-03-01", to: "2026-03-05" }, [], TZ, NOW);
+    const hidden = (await getDailyScorecard(h.db, none, { now: NOW }))!;
+    expect(hidden.every((r) => r.orders === 0 && r.profit === null)).toBe(true);
+
+    const long = buildAnalyticsScope({ from: "2025-01-01", to: "2026-03-05" }, "all", TZ, NOW);
+    expect(await getDailyScorecard(h.db, long, { now: NOW })).toBeNull();
   });
 });
