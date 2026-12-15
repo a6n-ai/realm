@@ -1,4 +1,3 @@
-import { publicDay, publicSubscription } from "@/lib/deliveries/view/public-day";
 import { NotFoundError, zonedDateIso } from "@foundry/commons";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { enabledMethods, findMethod } from "@foundry/payments";
@@ -22,7 +21,7 @@ import { getPauseLimitsForDisplay, getPauseUsage } from "@/lib/deliveries/pause-
 import { isOrderFullyPaused } from "@/lib/deliveries/pause-state";
 import { dayAllowed, orderDeliveryDays, planDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { humanDate } from "@/lib/deliveries/view";
-import { loadOrderWeek, type OrderWeek } from "@/lib/deliveries/view/order-week.service";
+import { loadOrderWeek } from "@/lib/deliveries/view/order-week.service";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { loadSubscriptionAddons } from "@/lib/menu/order-addon-items";
 import { addonWhatsAppMessage } from "@/lib/orders/addon-link-message";
@@ -39,7 +38,8 @@ import { getPaymentConfig } from "@/lib/payments/payment-config";
 import { inStatuses, PAID, UNPAID } from "@/lib/payments/status";
 import { payLink } from "@/lib/payments/stripe";
 import { getClaimPaymentContext, type ClaimPaymentContext } from "@/lib/payments/verification";
-import type { OrderPricingSnapshot, PricingResult } from "@/lib/pricing/types";
+import type { OrderPricingSnapshot } from "@/lib/pricing/types";
+import { deliveryStateLabel, overviewOrder, withoutInternalIds, type OrderDeliveries, type OverviewOrder } from "./order-detail.page-data.pure";
 import { findUnpaidRenewal } from "@/lib/renewals/quick-renew.service";
 import { getAppSettings } from "@/lib/settings";
 import { listAssignableStaff } from "@/lib/staff/assignable-staff";
@@ -52,39 +52,7 @@ import { planFoodCategory } from "@/lib/orders/order-window";
 // owed money need finance:read, complimentary tiffins and delivery status changes order:manage. Each app queues
 // the on-view payment sweeps itself with what this returns beside the page.
 
-/** The order fields the overview cards read. Everything else on the row (internal ids, raw jsonb) stays here. */
-export type OverviewOrder = Pick<
-  OrderDetail,
-  | "publicId" | "deploymentId" | "planName" | "mealSizeName" | "frequencyKey" | "frequencyName" | "frequencyWeekdays"
-  | "addons" | "categoryCounts" | "eatingDays" | "includeSaturday" | "includeSunday" | "trialLength" | "trialWeekdays"
-  | "persons" | "mealSlots" | "startDate" | "durationWeeks" | "tiffinCount" | "pooledTiffinCount" | "fullName"
-  | "addressLine" | "addressUnit" | "city" | "postalCode" | "deliveryInstructions" | "createdAt" | "updatedAt"
-  | "total" | "perTiffinPrice" | "ordering" | "unitsPerDelivery"
-> & { pricing: PricingResult | null };
-
-export type OrderDeliveries = { status: string; paymentReview: boolean; week: OrderWeek | null; readOnly: boolean; canEditDeliveryStatus: boolean; canEditMeals: boolean };
-
-function isPricingSnapshot(value: unknown): value is OrderPricingSnapshot {
-  if (typeof value !== "object" || value == null) return false;
-  return "subtotal" in value && "total" in value && Array.isArray((value as OrderPricingSnapshot).lineItems);
-}
-
-/** The quote only: the stored snapshot also holds coupon redemptions, price overrides and who made them. */
-function quoteOf(value: unknown): PricingResult | null {
-  if (!isPricingSnapshot(value)) return null;
-  const { lineItems, adjustments, taxLines, taxTotal, tiffinCount, deliveryCount, perTiffinPrice, subtotal, total, deliveryCharge } = value;
-  return { lineItems, adjustments, taxLines, taxTotal, tiffinCount, deliveryCount, perTiffinPrice, subtotal, total, deliveryCharge };
-}
-
-function overviewOrder(o: OrderDetail): OverviewOrder {
-  const { publicId, deploymentId, planName, mealSizeName, frequencyKey, frequencyName, frequencyWeekdays, addons, categoryCounts, eatingDays, includeSaturday, includeSunday, trialLength, trialWeekdays, persons, mealSlots, startDate, durationWeeks, tiffinCount, pooledTiffinCount, fullName, addressLine, addressUnit, city, postalCode, deliveryInstructions, createdAt, updatedAt, total, perTiffinPrice, ordering, unitsPerDelivery } = o;
-  return { publicId, deploymentId, planName, mealSizeName, frequencyKey, frequencyName, frequencyWeekdays, addons, categoryCounts, eatingDays, includeSaturday, includeSunday, trialLength, trialWeekdays, persons, mealSlots, startDate, durationWeeks, tiffinCount, pooledTiffinCount, fullName, addressLine, addressUnit, city, postalCode, deliveryInstructions, createdAt, updatedAt, total, perTiffinPrice, ordering, unitsPerDelivery, pricing: quoteOf(o.pricingSnapshot) };
-}
-
-/** The internal zone, meal size and dish ids stay on the server. */
-function withoutInternalIds(week: OrderWeek): OrderWeek {
-  return { ...week, plan: { ...week.plan, sub: publicSubscription(week.plan.sub), days: week.plan.days.map(publicDay) } };
-}
+export type { OrderDeliveries, OverviewOrder };
 
 /** What staff can change on one subscription: the delivery calendar with the customer's own actions. */
 async function loadDeliveries(order: OrderDetail, weekParam: string | undefined): Promise<OrderDeliveries> {
@@ -429,16 +397,10 @@ export async function orderDetailData(id: string, { week, free }: { week?: strin
   if (canGiveFree) {
     // Past deliveries a free tiffin can make up for, newest first, minus ones that already have one.
     // Any status but cancelled: a driver can mark a stop delivered that the customer never got.
-    const deliveryState = (r: (typeof deliveryRows)[number]) =>
-      r.holidayId != null && r.status !== "scheduled" ? "closed for a holiday"
-      : r.status === "paused" ? "paused"
-      : r.status === "skipped" ? (r.optimoCompletionStatus === "failed" ? "not delivered" : "on hold")
-      : r.optimoCompletionStatus === "success" ? "marked delivered"
-      : "not confirmed";
     const missedOptions = deliveryRows
       .filter((r) => r.deliveryDate <= settingsToday && r.status !== "cancelled" && r.mergedIntoDeliveryId == null && !compensated.has(String(r.id)))
       .sort((a, b) => b.deliveryDate.localeCompare(a.deliveryDate))
-      .map((r) => ({ publicId: r.publicId, label: `${humanDate(r.deliveryDate)} · ${deliveryState(r)}` }));
+      .map((r) => ({ publicId: r.publicId, label: `${humanDate(r.deliveryDate)} · ${deliveryStateLabel(r)}` }));
     complimentary = {
       orderId: order.publicId,
       ended: order.status === "completed",

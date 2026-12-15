@@ -87,7 +87,7 @@ describe("decideAddonD1", () => {
 const methods = [
   { id: "cash", kind: "manual", enabled: true, label: "Cash", taxes: [], requireProof: false },
   { id: "etransfer", kind: "manual", enabled: true, label: "e-Transfer", taxes: [], requireProof: true },
-  { id: "stripe", kind: "stripe", enabled: true, label: "Card", taxes: [] },
+  { id: "stripe", kind: "online", enabled: true, label: "Card", taxes: [] },
 ];
 const admin = (over: Partial<AddonAdminEnv> = {}): AddonAdminEnv => ({
   loadSnapshot: env.loadSnapshot, now: () => NOW, paymentConfig: async () => ({ methods }) as never,
