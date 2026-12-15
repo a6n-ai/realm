@@ -7,8 +7,6 @@ export const updateMealTimeSchema = z.object({
   sortOrder: z.number().int().min(0).max(1000),
   active: z.boolean(),
   main: z.boolean(),
-  // A ratio: 1.2 is 120% of the meal's price. Stored x100.
-  multiplier: z.number().min(0.1).max(5),
 });
 export type UpdateMealTimeInput = z.infer<typeof updateMealTimeSchema>;
 

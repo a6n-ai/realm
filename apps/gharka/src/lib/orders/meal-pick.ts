@@ -1,6 +1,6 @@
 // The browser imports this file too: no database imports.
 export type MealTime = { key: string; label: string; icon: string | null; main: boolean };
-export type PickItem = { time: string; tuAmount: number; multiplier: number }; // multiplier x100
+export type PickItem = { time: string; tuAmount: number };
 
 /** What staff set in Settings > Kitchen: the fewest meals in a pick, and the fewest main meals among them. */
 export type PickRule = { minMeals: number; minMain: number };
@@ -36,17 +36,16 @@ export function validPicks(times: readonly MealTime[], rule: PickRule): string[]
     .map((set) => set.join(","));
 }
 
-/** The base price times the picked share of the size's meals (amount x multiplier), to the whole dirham. Fewer meals never cost more than the base. Money in fils. */
+/** The base price times the picked share of the size's meals (by amount), to the whole dirham. Money in fils. */
 export function pickPrice(baseFils: number, items: readonly PickItem[], picked: readonly string[]): number {
   let all = 0;
-  let chosen = 0; // x100, so it stays an integer
+  let chosen = 0;
   for (const item of items) {
     all += item.tuAmount;
-    if (picked.includes(item.time)) chosen += item.tuAmount * item.multiplier;
+    if (picked.includes(item.time)) chosen += item.tuAmount;
   }
-  if (chosen === all * 100) return baseFils;
-  const price = Math.round((baseFils * chosen) / (all * 100) / 100) * 100;
-  return chosen < all * 100 ? Math.min(baseFils, price) : price;
+  if (chosen >= all) return baseFils;
+  return Math.round((baseFils * chosen) / all / 100) * 100;
 }
 
 export function pickLabel(labels: ReadonlyMap<string, string>, key: string): string {

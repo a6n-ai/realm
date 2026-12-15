@@ -434,8 +434,6 @@ const mealTimes = defineTable(
     sortOrder: c.int("sort_order").notNull().default(0),
     active: c.bool("active").notNull().default(true),
     main: c.bool("main").notNull().default(false),
-    // Percent of the meal's price.
-    priceMultiplier: c.int("price_multiplier").notNull().default(100),
   },
   (t) => [unique("meal_times_org_key_uq").on(t.organizationId, t.key)],
 );

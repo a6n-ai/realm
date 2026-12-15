@@ -162,16 +162,12 @@ test("a meal size save refuses an unlinked category, an unknown meal time and an
   expect(await audits("meal_size.update")).toBe(0);
 });
 
-test("the full-day price adds the meal time multipliers to the price", async () => {
+test("the full-day price is the base price while every meal time is on", async () => {
   expect((await sizeNamed("balanced-medium-full")).fullDayAed).toBe(90);
-  await env.DB.prepare("update meal_times set price_multiplier = 200").run();
-  await env.DB.prepare("delete from kitchen_settings").run();
-  expect((await sizeNamed("balanced-medium-full")).fullDayAed).toBe(180);
 });
 
 test("the full-day price is the one an order of every active meal time pays", async () => {
   await env.DB.prepare("update meal_times set active = 0 where key = 'evening_snack'").run();
-  await env.DB.prepare("update meal_times set price_multiplier = 120 where key = 'lunch'").run();
   const size = await sizeNamed("balanced-medium-full");
   const sold = (await createOrderService(getDb(env), TEST_ORG).mealSizes()).find((m) => m.id === size.id)!;
   expect(size.fullDayAed).toBe(sold.priceAed);

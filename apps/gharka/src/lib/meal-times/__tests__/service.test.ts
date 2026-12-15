@@ -8,7 +8,7 @@ import { createMealTimeService } from "../service";
 const svc = (org = TEST_ORG) => createMealTimeService(getDb(env), org);
 const owner = actorOf("usr_o", "Olive", "owner");
 const row = async (key: string) => (await svc().list()).find((t) => t.key === key)!;
-const edit = async (key: string, change: object = {}) => ({ ...(await row(key)), multiplier: 1, ...change });
+const edit = async (key: string, change: object = {}) => ({ ...(await row(key)), ...change });
 const audits = async (action: string) => (await env.DB.prepare("select count(*) as n from audit_log where action = ?").bind(action).first<{ n: number }>())!.n;
 const stored = async () => JSON.parse((await env.DB.prepare("select data from kitchen_settings").first<{ data: string }>())!.data) as Record<string, unknown>;
 const seedSettings = (data: object) =>
@@ -24,15 +24,15 @@ beforeEach(async () => {
 });
 
 test("lists the kitchen's meal times in order, switched-off ones too", async () => {
-  await env.DB.prepare("update meal_times set active = 0, price_multiplier = 120 where key = 'lunch'").run();
+  await env.DB.prepare("update meal_times set active = 0 where key = 'lunch'").run();
   const times = await svc().list();
   expect(times.map((t) => t.key)).toEqual(["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"]);
-  expect(times[2]).toEqual({ id: "mtm_lunch", key: "lunch", label: "Lunch", icon: null, main: true, sortOrder: 2, active: false, multiplier: 120 });
+  expect(times[2]).toEqual({ id: "mtm_lunch", key: "lunch", label: "Lunch", icon: null, main: true, sortOrder: 2, active: false });
 });
 
-test("a meal time save stores the multiplier x100 and audits it", async () => {
-  expect(await svc().update(await edit("lunch", { label: "Midday", icon: "sun", sortOrder: 7, multiplier: 1.2 }), owner)).toEqual({ ok: true });
-  expect(await row("lunch")).toEqual({ id: "mtm_lunch", key: "lunch", label: "Midday", icon: "sun", main: true, sortOrder: 7, active: true, multiplier: 120 });
+test("a meal time save stores the new values and audits it", async () => {
+  expect(await svc().update(await edit("lunch", { label: "Midday", icon: "sun", sortOrder: 7 }), owner)).toEqual({ ok: true });
+  expect(await row("lunch")).toEqual({ id: "mtm_lunch", key: "lunch", label: "Midday", icon: "sun", main: true, sortOrder: 7, active: true });
   expect(await audits("meal_time.update")).toBe(1);
 });
 
@@ -44,17 +44,15 @@ test("one active main meal time always remains", async () => {
   expect(await audits("meal_time.update")).toBe(1);
 });
 
-test("a meal time save refuses a bad multiplier and another kitchen's row", async () => {
-  expect(await svc().update(await edit("lunch", { multiplier: 0.09 }), owner)).toEqual({ ok: false, code: "invalid" });
-  expect(await svc().update(await edit("lunch", { multiplier: 5.01 }), owner)).toEqual({ ok: false, code: "invalid" });
+test("a meal time save refuses another kitchen's row", async () => {
   expect(await svc("org_other").update(await edit("lunch"), owner)).toEqual({ ok: false, code: "not_found" });
   expect(await audits("meal_time.update")).toBe(0);
 });
 
 test("a new meal time gets its own key from the name, and eight is the most", async () => {
-  const input = { label: "Late night", icon: null, sortOrder: 5, active: true, main: false, multiplier: 1.5 };
+  const input = { label: "Late night", icon: null, sortOrder: 5, active: true, main: false };
   expect(await svc().create(input, owner)).toEqual({ ok: true });
-  expect(await row("late_night")).toMatchObject({ label: "Late night", multiplier: 150, sortOrder: 5, main: false });
+  expect(await row("late_night")).toMatchObject({ label: "Late night", sortOrder: 5, main: false });
   expect(await svc().create(input, owner)).toEqual({ ok: true });
   expect(await row("late_night_2")).toMatchObject({ label: "Late night" });
   expect(await svc().create(input, owner)).toEqual({ ok: true });

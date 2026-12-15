@@ -38,7 +38,7 @@ export type MealSizeRow = {
   meals: string;
   name: string;
   priceAed: number;
-  /** What a day with every meal time costs, multipliers included. */
+  /** What a day with every active meal time costs. */
   fullDayAed: number;
   active: boolean;
   kcalMin: number;
@@ -505,9 +505,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
             WHERE m.organization_id = ${org} AND m.custom = 0
             ORDER BY p.sort_order, z.sort_order, m.rowid`,
         ),
-        db.all<{ id: string; meal_size_id: string; category: string; name: string; label: string | null; tu_amount: number; tu_unit_size: number; time: string; time_id: string; time_on: number; multiplier: number }>(
+        db.all<{ id: string; meal_size_id: string; category: string; name: string; label: string | null; tu_amount: number; tu_unit_size: number; time: string; time_id: string; time_on: number }>(
           sql`SELECT i.id, i.meal_size_id, i.category, i.name, i.label, i.tu_amount, c.tu_unit_size, coalesce(t.key, '') AS time,
-              coalesce(t.id, '') AS time_id, coalesce(t.active, 0) AS time_on, coalesce(t.price_multiplier, 100) AS multiplier FROM meal_size_items i
+              coalesce(t.id, '') AS time_id, coalesce(t.active, 0) AS time_on FROM meal_size_items i
             JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
             LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
             WHERE i.organization_id = ${org} ORDER BY i.sort_order`,
@@ -531,7 +531,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
           name: s.name,
           priceAed: s.base_price / 100,
           // The same sum an order of every active meal time is priced by.
-          fullDayAed: pickPrice(s.base_price, own.map((i) => ({ time: i.time, tuAmount: i.tu_amount, multiplier: i.multiplier })), own.filter((i) => i.time_on).map((i) => i.time)) / 100,
+          fullDayAed: pickPrice(s.base_price, own.map((i) => ({ time: i.time, tuAmount: i.tu_amount })), own.filter((i) => i.time_on).map((i) => i.time)) / 100,
           active: Boolean(s.active),
           kcalMin,
           kcalMax,

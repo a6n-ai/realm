@@ -3,7 +3,7 @@ import { DEFAULT_PICK_RULE, isValidPick, pickHint, pickKey, pickLabel, pickPrice
 
 const A = ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"];
 const times: MealTime[] = A.map((key) => ({ key, label: key, icon: null, main: key === "lunch" || key === "dinner" }));
-const items: PickItem[] = A.map((time) => ({ time, tuAmount: time === "mid_morning" || time === "evening_snack" ? 100 : 200, multiplier: 100 }));
+const items: PickItem[] = A.map((time) => ({ time, tuAmount: time === "mid_morning" || time === "evening_snack" ? 100 : 200 }));
 
 describe("meal pick", () => {
   it("prices a pick by its share of the food", () => {
@@ -11,7 +11,6 @@ describe("meal pick", () => {
     expect(pickPrice(9000, items, ["breakfast", "lunch", "dinner"])).toBe(6800); // 75% = 67.50, to the dirham
     expect(pickPrice(9000, items, ["lunch", "dinner"])).toBe(4500);
     expect(pickPrice(9000, items, ["lunch"])).toBe(2300); // 25% = 22.50
-    expect(pickPrice(9000, items.map((i) => (i.time === "lunch" ? { ...i, multiplier: 120 } : i)), A)).toBe(9500);
     expect(pickPrice(1550, items, ["lunch", "dinner"])).toBe(800);
   });
 

@@ -139,7 +139,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           ORDER BY p.sort_order, z.sort_order, m.rowid`,
       ),
       // An item with no time, or a switched-off one, still counts towards the size's whole share.
-      db.all<PickItem & { mealSizeId: string }>(sql`SELECT i.meal_size_id AS mealSizeId, coalesce(t.key, '') AS time, i.tu_amount AS tuAmount, coalesce(t.price_multiplier, 100) AS multiplier
+      db.all<PickItem & { mealSizeId: string }>(sql`SELECT i.meal_size_id AS mealSizeId, coalesce(t.key, '') AS time, i.tu_amount AS tuAmount
         FROM meal_size_items i LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
         WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT m.id ${from})`),
       mealTimes.list(),

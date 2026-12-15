@@ -218,7 +218,7 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
       title={size ? `Edit ${size.name}` : "New meal size"}
       description={
         size
-          ? `As saved, a day with every meal time costs ${aed(size.fullDayAed)} after each time's price multiplier. Changing the items also changes the portions and calories shown, including on the public menu.`
+          ? `As saved, a day with every meal time costs ${aed(size.fullDayAed)}. Changing the items also changes the portions and calories shown, including on the public menu.`
           : "What one customer gets each day on a plan, and what it costs."
       }
       label={size ? "Save" : "Add meal size"}

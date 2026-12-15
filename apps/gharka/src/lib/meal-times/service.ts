@@ -17,7 +17,7 @@ import {
   updateMealTimeSchema,
 } from "./schemas";
 
-export type MealTimeRow = MealTime & { id: string; sortOrder: number; active: boolean; multiplier: number }; // multiplier x100
+export type MealTimeRow = MealTime & { id: string; sortOrder: number; active: boolean };
 export type KitchenSettings = SaveCostsInput & SaveMenuCycleInput & SavePickRuleInput & { maxCycleDays: number; activeTimes: number; activeMain: number };
 export type MealTimeResult = { ok: true } | { ok: false; code: "invalid" | "not_found" };
 
@@ -57,7 +57,7 @@ export function createMealTimeService(db: CrmDb, org: string) {
 
   return {
     async list(): Promise<MealTimeRow[]> {
-      const rows = await db.all<MealTimeRow>(sql`SELECT id, key, label, icon, main, sort_order AS sortOrder, active, price_multiplier AS multiplier
+      const rows = await db.all<MealTimeRow>(sql`SELECT id, key, label, icon, main, sort_order AS sortOrder, active
         FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order, rowid`);
       return rows.map((r) => ({ ...r, main: Boolean(r.main), active: Boolean(r.active) }));
     },
@@ -65,7 +65,7 @@ export function createMealTimeService(db: CrmDb, org: string) {
     async create(input: CreateMealTimeInput, actor: Actor): Promise<MealTimeResult> {
       const parsed = createMealTimeSchema.safeParse(input);
       if (!parsed.success) return invalid;
-      const { label, icon, sortOrder, active, main, multiplier } = parsed.data;
+      const { label, icon, sortOrder, active, main } = parsed.data;
       const taken = new Set((await db.all<{ key: string }>(sql`SELECT key FROM meal_times WHERE organization_id = ${org}`)).map((t) => t.key));
       if (taken.size >= MAX_TIMES) return invalid;
       // Picks are stored as keys joined by commas, so a key is letters, digits and underscores.
@@ -75,8 +75,8 @@ export function createMealTimeService(db: CrmDb, org: string) {
       const id = newId("mtm");
       const at = Date.now();
       await atomic(db, () => [
-        sql`INSERT INTO meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, key, label, icon, sort_order, active, main, price_multiplier)
-          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${label}, ${icon || null}, ${sortOrder}, ${active ? 1 : 0}, ${main ? 1 : 0}, ${Math.round(multiplier * 100)})`,
+        sql`INSERT INTO meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, key, label, icon, sort_order, active, main)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${label}, ${icon || null}, ${sortOrder}, ${active ? 1 : 0}, ${main ? 1 : 0})`,
         audit(actor, "meal_time.create", id, { key, ...parsed.data }),
       ]);
       return { ok: true };
@@ -85,13 +85,13 @@ export function createMealTimeService(db: CrmDb, org: string) {
     async update(input: UpdateMealTimeInput, actor: Actor): Promise<MealTimeResult> {
       const parsed = updateMealTimeSchema.safeParse(input);
       if (!parsed.success) return invalid;
-      const { id, label, icon, sortOrder, active, main, multiplier } = parsed.data;
+      const { id, label, icon, sortOrder, active, main } = parsed.data;
       const { minMeals, minMain } = await pickRule(db, org);
       const others = (extra: SQL) => sql`(SELECT count(*) FROM meal_times WHERE organization_id = ${org} AND id <> ${id} AND active = 1 ${extra})`;
       const [upd] = await atomic(db, () => [
         // The guard is in the write, so two saves cannot switch off the last meal times the minimums need between them.
         sql`UPDATE meal_times SET label = ${label}, icon = ${icon || null}, sort_order = ${sortOrder}, active = ${active ? 1 : 0}, main = ${main ? 1 : 0},
-            price_multiplier = ${Math.round(multiplier * 100)}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
+            updated_at = ${Date.now()}, updated_by = ${actor.userId}
           WHERE id = ${id} AND organization_id = ${org}
             AND ${others(sql``)} + ${active ? 1 : 0} >= ${minMeals}
             AND ${others(sql`AND main = 1`)} + ${active && main ? 1 : 0} >= ${minMain}`,

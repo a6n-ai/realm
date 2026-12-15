@@ -69,7 +69,6 @@ function MealTimesPage() {
         <ul>
           <li>A meal time is one of the meals in a day. Meal sizes list what goes in each one.</li>
           <li>{`A customer picks at least ${data.rule.minMeals} ${data.rule.minMeals === 1 ? "meal" : "meals"}, and at least ${data.rule.minMain} must be a main meal.`} Change this in Settings &gt; Kitchen.</li>
-          <li>The price multiplier changes the price of a meal: 1.2 charges 120% of that meal's share of the food price.</li>
           <li>Order sets where the meal sits in the list. A new meal time shows to customers once a meal size has an item for it.</li>
         </ul>
       </HowItWorks>
@@ -99,7 +98,6 @@ function MealTimesPage() {
           columns={[
             { header: "Meal time", kind: "name", cell: (t) => t.label },
             { header: "Main meal", cell: (t) => (t.main ? "Yes" : "No") },
-            { header: "Price multiplier", numeric: true, cell: (t) => `× ${t.multiplier / 100}` },
             { header: "Order", numeric: true, secondary: true, cell: (t) => t.sortOrder },
             { header: "Status", cell: (t) => <StatusBadge active={t.active} /> },
             ...(data.canEdit
@@ -126,11 +124,10 @@ function MealTimeDialog({ time, rule, nextOrder, onClose }: { time: MealTimeRow 
   const [label, setLabel] = useState(time?.label ?? "");
   const [icon, setIcon] = useState(time?.icon || "plate");
   const [sortOrder, setSortOrder] = useState(String(nextOrder));
-  const [multiplier, setMultiplier] = useState(String((time?.multiplier ?? 100) / 100));
   const [main, setMain] = useState(time?.main ?? false);
   const [active, setActive] = useState(time?.active ?? true);
   const save = async () => {
-    const data = { label, icon: icon === "plate" ? null : icon, sortOrder: Number(sortOrder), active, main, multiplier: Number(multiplier) };
+    const data = { label, icon: icon === "plate" ? null : icon, sortOrder: Number(sortOrder), active, main };
     const res = time ? await updateMealTimeFn({ data: { id: time.id, ...data } }) : await createMealTimeFn({ data });
     if (res.ok || res.code !== "invalid") return res;
     return { ...res, message: time ? `That would leave too few meal times. Settings > Kitchen asks customers to pick at least ${rule.minMeals} ${rule.minMeals === 1 ? "meal" : "meals"}, ${rule.minMain} of them main. Lower the minimums there first.` : "Eight meal times is the most there can be." };
@@ -138,7 +135,7 @@ function MealTimeDialog({ time, rule, nextOrder, onClose }: { time: MealTimeRow 
   return (
     <FormDialog
       title={time ? `Edit ${time.label}` : "New meal time"}
-      description={`A multiplier of 1.2 charges 120% of this meal's share of the price.${time ? "" : " Customers see a new meal time once a meal size has an item for it."}`}
+      description={time ? undefined : "Customers see a new meal time once a meal size has an item for it."}
       run={save}
       success={time ? "Meal time saved" : "Meal time added"}
       onClose={onClose}
@@ -146,12 +143,9 @@ function MealTimeDialog({ time, rule, nextOrder, onClose }: { time: MealTimeRow 
       <Field id="mt-label" label="Name">
         <Input id="mt-label" required maxLength={64} value={label} onChange={(e) => setLabel(e.target.value)} />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field id="mt-icon" label="Icon">
           <Choice id="mt-icon" value={icon} options={ICONS} onChange={setIcon} placeholder="Icon" />
-        </Field>
-        <Field id="mt-multiplier" label="Price multiplier">
-          <Input id="mt-multiplier" type="number" inputMode="decimal" step="0.01" min={0.1} max={5} required value={multiplier} onChange={(e) => setMultiplier(e.target.value)} />
         </Field>
         <Field id="mt-order" label="Order">
           <Input id="mt-order" type="number" inputMode="numeric" step={1} min={0} max={1000} required value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
