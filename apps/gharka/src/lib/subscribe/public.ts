@@ -57,7 +57,8 @@ export async function publicQuote(db: CrmDb, org: string, input: QuoteInput, now
   // The order service resolves the pick as `create` does, so a price is never shown for what cannot be ordered.
   const price = await createOrderService(db, org, now).quote(mealSizeId, pick, meals);
   if (!price) return null;
-  return { pricePerDayAed: price.pricePerDay / 100, discountAed: price.discount / 100, discountLabel: price.discountLabel, discountPct: price.discountPct, totalAed: price.total / 100, vatBps: await createSettingsService(db, org, now).vatBps(), ...earnFields(await createCoinService(db, org, now).earnOn(price.total)) };
+  const vatBps = await createSettingsService(db, org, now).vatBps();
+  return { pricePerDayAed: price.pricePerDay / 100, discountAed: price.discount / 100, discountLabel: price.discountLabel, discountPct: price.discountPct, totalAed: price.total / 100, vatBps, ...earnFields(await createCoinService(db, org, now).earnOn(price.total, vatBps)) };
 }
 
 export type PeriodPrice = { perDayAed: number; savePct: number };

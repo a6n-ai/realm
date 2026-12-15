@@ -54,6 +54,10 @@ test("a quote says the coins its total earns once paid, rounded down, and 0 whil
   // The total after discounts, not the price before them.
   await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_w', ?, ?, ?, 'Week', 'delivery', 'dur_day', 0, 1000)").bind(NOW, NOW, TEST_ORG).run();
   expect((await quote())?.earnCoins).toBe(97);
+  // 48600 fils holds 2314 of 5% VAT; 2% of the 46286 left is 92 coins.
+  await env.DB.prepare("update app_settings set vat_bps = 500").run();
+  expect(await quote()).toMatchObject({ vatBps: 500, earnCoins: 92 });
+  await env.DB.prepare("update app_settings set vat_bps = 0").run();
   await env.DB.prepare("update app_settings set coin_earn_bps = 1").run();
   expect((await quote())?.earnCoins).toBe(0);
   await env.DB.prepare("update app_settings set coin_earn_bps = 0").run();

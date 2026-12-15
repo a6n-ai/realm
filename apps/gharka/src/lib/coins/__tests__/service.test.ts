@@ -344,6 +344,16 @@ test("the earn helper rounds down and says 0 for off, tiny or negative totals", 
   expect(coinsEarnedOn(32000, 200, 0)).toBe(0);
 });
 
+test("the helper earns on the total before VAT", () => {
+  // 54000 holds 2571 of 5% VAT, leaving 51429: 2% at 10 fils a coin is 102.
+  expect(coinsEarnedOn(54000, 200, 10, 500)).toBe(102);
+  expect(coinsEarnedOn(54000, 200, 10, 0)).toBe(108);
+  expect(coinsEarnedOn(54000, 200, 10)).toBe(108);
+  // 525 holds 25 of VAT, leaving 500: 2% is 10 fils, one coin.
+  expect(coinsEarnedOn(525, 200, 10, 500)).toBe(1);
+  expect(coinsEarnedOn(524, 200, 10, 500)).toBe(0);
+});
+
 test("the helper and coinSync's SQL give the same coins for several totals", async () => {
   const db = getDb(env);
   await settings({ coinEarnPct: 2, coinValueFils: 10 });
@@ -358,6 +368,40 @@ test("the helper and coinSync's SQL give the same coins for several totals", asy
     const [row] = await rows<{ coins: number }>("select coalesce(sum(coins), 0) as coins from coin_entries where kind = 'earn'");
     expect(row!.coins, `${total} fils at ${bps} bps, ${value} fils a coin`).toBe(coinsEarnedOn(total, bps, value));
   }
+});
+
+test("the helper and coinSync's SQL agree before VAT over many totals and rates", async () => {
+  const db = getDb(env);
+  await settings({ coinEarnPct: 2, coinValueFils: 10 });
+  const id = await create("cus_a", 0);
+  const totals = [1, 2, 20, 21, 100, 499, 524, 525, 526, 1050, 4999, 5250, 9999, 10000, 33333, 53999, 54000, 54001, 99999, 123457, 500000];
+  for (const vat of [0, 500, 1, 333, 1500]) {
+    for (const [bps, value] of [[200, 10], [250, 10], [333, 7], [10000, 100]] as const) {
+      for (const total of totals) {
+        await env.DB.batch([
+          env.DB.prepare("delete from coin_entries"),
+          env.DB.prepare("update orders set total = ?, vat_bps = ?, payment_status = 'paid' where id = ?").bind(total, vat, id),
+          env.DB.prepare("update app_settings set coin_earn_bps = ?, coin_value_fils = ?").bind(bps, value),
+        ]);
+        for (const q of coinSync(TEST_ORG, id, NOW)) await db.run(q);
+        const [row] = await rows<{ coins: number }>("select coalesce(sum(coins), 0) as coins from coin_entries where kind = 'earn'");
+        expect(row!.coins, `${total} fils, ${vat} vat bps, ${bps} earn bps, ${value} fils a coin`).toBe(coinsEarnedOn(total, bps, value, vat));
+      }
+    }
+  }
+});
+
+test("a paid order earns on the amount before VAT, using the VAT rate it was sold at", async () => {
+  await settings({ coinEarnPct: 2 });
+  await env.DB.prepare("update app_settings set vat_bps = 500").run();
+  const id = await create();
+  expect(await coins().pending("cus_a")).toEqual([expect.objectContaining({ orderId: id, coins: 102 })]);
+  expect(await coins().forSubtotal("cus_b", 540)).toMatchObject({ earnCoins: 102 });
+  expect((await orders().get(id))?.earnCoins).toBe(102);
+  // A later rate change does not touch an order already sold.
+  await env.DB.prepare("update app_settings set vat_bps = 0").run();
+  await pay(id);
+  expect(await rows("select kind, coins from coin_entries")).toEqual([{ kind: "earn", coins: 102 }]);
 });
 
 test("pending coins list a customer's own unpaid orders only, never cancelled or paid ones", async () => {
@@ -389,10 +433,12 @@ test("pending coins are empty while earning is off, for a tiny order, and for an
 });
 
 test("earnOn reads today's settings, and forSubtotal earns on the total after the coins it spends", async () => {
-  expect(await coins().earnOn(54000)).toEqual({ coins: 0, aed: 0 });
+  expect(await coins().earnOn(54000, 0)).toEqual({ coins: 0, aed: 0 });
   await settings({ coinEarnPct: 2 });
-  expect(await coins().earnOn(54000)).toEqual({ coins: 108, aed: 10.8 });
-  expect(await coins().earnOn(499)).toEqual({ coins: 0, aed: 0 });
+  expect(await coins().earnOn(54000, 0)).toEqual({ coins: 108, aed: 10.8 });
+  expect(await coins().earnOn(499, 0)).toEqual({ coins: 0, aed: 0 });
+  // 54000 with 5% VAT inside is 51429 before it: 102 coins.
+  expect(await coins().earnOn(54000, 500)).toEqual({ coins: 102, aed: 10.2 });
   await give("cus_a", 1000);
   // AED 100 of coins off AED 540 leaves 44000 fils: 88 coins.
   expect(await coins().forSubtotal("cus_a", 540)).toMatchObject({ discountAed: 100, earnCoins: 88, earnAed: 8.8 });

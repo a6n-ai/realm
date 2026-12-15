@@ -38,6 +38,9 @@ export type GiveCoinsResult = { ok: true; id: string } | { ok: false; code: "not
 
 const balanceOf = (org: string, customerId: string) => sql`(SELECT coalesce(sum(coins), 0) FROM coin_entries WHERE customer_id = ${customerId} AND organization_id = ${org})`;
 
+/** The order's total less the VAT inside it, rounded as `vatInside` does (half up); `coinsEarnedOn` is its TS twin. */
+const beforeVat = sql`(o.total - (2 * o.total * o.vat_bps + 10000 + o.vat_bps) / (2 * (10000 + o.vat_bps)))`;
+
 /**
  * Awards and reverses whatever one order now calls for. Append it to the batch that changes the
  * order's payment_status or cancels it: every statement is conditional, so it is safe to run again.
@@ -51,11 +54,11 @@ export function coinSync(org: string, orderId: string, at: number): SQL[] {
     WHERE order_id = ${orderId} AND organization_id = ${org} AND status = 'rewarded' AND ${sql.raw(`${who}_coins`)} > 0
     ON CONFLICT DO NOTHING`;
   return [
-    // Both sides are integers, so the division rounds down.
+    // Coins come off the total before VAT. Both sides are integers, so the division rounds down.
     sql`${into}
-      SELECT ${newId("coi")}, ${at}, o.organization_id, o.customer_id, o.total * s.coin_earn_bps / (10000 * s.coin_value_fils), 'earn', o.id
+      SELECT ${newId("coi")}, ${at}, o.organization_id, o.customer_id, ${beforeVat} * s.coin_earn_bps / (10000 * s.coin_value_fils), 'earn', o.id
       FROM orders o JOIN app_settings s ON s.organization_id = o.organization_id
-      WHERE ${due} AND o.total * s.coin_earn_bps >= 10000 * s.coin_value_fils
+      WHERE ${due} AND ${beforeVat} * s.coin_earn_bps >= 10000 * s.coin_value_fils
       ON CONFLICT DO NOTHING`,
     // The row is settled first and the entries copy it. The limit counts only referrals that paid the referrer.
     sql`UPDATE referrals SET status = 'rewarded', order_id = ${orderId},
@@ -124,10 +127,10 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
       : OFF;
   }
 
-  /** What a paid order of this total earns today, in coins and AED; 0 while earning is off. */
-  async function earnOn(totalFils: number): Promise<{ coins: number; aed: number }> {
+  /** What a paid order of this total (VAT included, at `vatBps`) earns today, in coins and AED; 0 while earning is off. */
+  async function earnOn(totalFils: number, vatBps: number): Promise<{ coins: number; aed: number }> {
     const s = await settings();
-    const coins = coinsEarnedOn(totalFils, Math.round(s.coinEarnPct * 100), s.coinValueFils);
+    const coins = coinsEarnedOn(totalFils, Math.round(s.coinEarnPct * 100), s.coinValueFils, vatBps);
     return { coins, aed: (coins * s.coinValueFils) / 100 };
   }
 
@@ -135,13 +138,13 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
   async function pending(customerId: string): Promise<PendingCoins[]> {
     const [s, rows] = await Promise.all([
       settings(),
-      db.all<{ orderId: string; planName: string; startDate: string; total: number }>(sql`SELECT o.id AS orderId, coalesce(p.name, o.plan_key) AS planName, o.start_date AS startDate, o.total
+      db.all<{ orderId: string; planName: string; startDate: string; total: number; vatBps: number }>(sql`SELECT o.id AS orderId, coalesce(p.name, o.plan_key) AS planName, o.start_date AS startDate, o.total, o.vat_bps AS vatBps
         FROM orders o LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
         WHERE o.customer_id = ${customerId} AND o.organization_id = ${org} AND o.payment_status IN ('unpaid', 'partial') AND o.status <> 'cancelled'
         ORDER BY o.created_at DESC, o.id`),
     ]);
     const bps = Math.round(s.coinEarnPct * 100);
-    return rows.map(({ total, ...o }) => ({ ...o, coins: coinsEarnedOn(total, bps, s.coinValueFils) })).filter((o) => o.coins > 0);
+    return rows.map(({ total, vatBps, ...o }) => ({ ...o, coins: coinsEarnedOn(total, bps, s.coinValueFils, vatBps) })).filter((o) => o.coins > 0);
   }
 
   async function balance(customerId: string): Promise<number> {
@@ -172,7 +175,8 @@ export function createCoinService(db: CrmDb, org: string, now: () => number = Da
     async forSubtotal(customerId: string, subtotalAed: number): Promise<UsableCoins> {
       const fils = Math.round(subtotalAed * 100);
       const u = await usable(customerId, fils);
-      const earn = await earnOn(fils - u.discount);
+      const [v] = await db.all<{ vat_bps: number }>(sql`SELECT vat_bps FROM app_settings WHERE organization_id = ${org}`);
+      const earn = await earnOn(fils - u.discount, v?.vat_bps ?? 0);
       return { balance: u.balance, usable: u.coins, discountAed: u.discount / 100, earnCoins: earn.coins, earnAed: earn.aed };
     },
 

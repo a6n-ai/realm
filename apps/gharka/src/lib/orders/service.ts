@@ -244,7 +244,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const waiting = row.status !== "cancelled" && (row.paymentStatus === "unpaid" || row.paymentStatus === "partial");
       return {
         ...row,
-        earnCoins: waiting ? (await createCoinService(db, org, now).earnOn(r.total as number)).coins : 0,
+        earnCoins: waiting ? (await createCoinService(db, org, now).earnOn(r.total as number, r.vat_bps as number)).coins : 0,
         pricePerDayAed: (r.price_per_day as number) / 100,
         discountAed: (r.discount as number) / 100,
         discountPct: r.discount_pct as number,
