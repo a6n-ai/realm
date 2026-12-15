@@ -375,7 +375,7 @@ test("the helper and coinSync's SQL agree before VAT over many totals and rates"
   await settings({ coinEarnPct: 2, coinValueFils: 10 });
   const id = await create("cus_a", 0);
   const totals = [1, 2, 20, 21, 100, 499, 524, 525, 526, 1050, 4999, 5250, 9999, 10000, 33333, 53999, 54000, 54001, 99999, 123457, 500000];
-  for (const vat of [0, 500, 1, 333, 1500]) {
+  for (const vat of [0, 500, 1, 333, 1500, 2000]) {
     for (const [bps, value] of [[200, 10], [250, 10], [333, 7], [10000, 100]] as const) {
       for (const total of totals) {
         await env.DB.batch([
