@@ -5,6 +5,7 @@ import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { calorieRange, type Line, servingsOf, totals } from "../kitchen/nutrition";
 import { categoryOptions, SLOTS } from "../kitchen/service";
+import { type DishRecipes, recipeSummary } from "./dish-recipes";
 import { createMealTimeService } from "../meal-times/service";
 import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
 import { activeMealSizesUsing, createPortionSizeService } from "../portion-sizes/service";
@@ -67,7 +68,12 @@ export type CatalogDishRow = {
   active: boolean;
   planKeys: string[];
   /** Per plan key, one Medium serving: calories (as the public menu counts them) and the lines that make them. A plan with no lines is absent. No grams or costs. */
-  recipes: Record<string, { kcal: number; lines: number }>;
+  recipes: DishRecipes;
+  /** Across the plans the dish is offered to that have a recipe; null when none has. */
+  kcalRange: [number, number] | null;
+  /** Offered plan keys with no recipe, and with fewer lines than a recipe needs. */
+  missing: string[];
+  short: string[];
 };
 export type StaffPlanRow = {
   categories: string[];
@@ -574,7 +580,11 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       for (const l of links) keys.set(l.dish_id, [...(keys.get(l.dish_id) ?? []), l.key]);
       const made = new Map<string, CatalogDishRow["recipes"]>();
       for (const r of recipes) made.set(r.dish_id, { ...made.get(r.dish_id), [r.plan_key]: { kcal: Math.round(r.kcal), lines: r.lines } });
-      return rows.map(({ cycle_day, ...r }) => ({ ...r, veg: Boolean(r.veg), cycleDay: cycle_day, active: Boolean(r.active), planKeys: keys.get(r.id) ?? [], recipes: made.get(r.id) ?? {} }));
+      return rows.map(({ cycle_day, ...r }) => {
+        const planKeys = keys.get(r.id) ?? [];
+        const own = made.get(r.id) ?? {};
+        return { ...r, veg: Boolean(r.veg), cycleDay: cycle_day, active: Boolean(r.active), planKeys, recipes: own, ...recipeSummary(planKeys, own) };
+      });
     },
 
     /** A dish made in the app: outside the 14-day cycle, and on no plan until it has a recipe. */

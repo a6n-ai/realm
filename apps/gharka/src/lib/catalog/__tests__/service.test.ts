@@ -296,6 +296,25 @@ test("a plan with no recipe lines for the dish, or only empty ones, is left out 
   expect((await svc().dishes()).find((d) => d.id === id)!.recipes).toEqual({});
 });
 
+test("a dish says its calorie range over its offered plans, and which of them lack a recipe or have a short one", async () => {
+  const id = await idliDish();
+  const row = async () => (await svc().dishes()).find((d) => d.id === id)!;
+  const before = await row();
+  expect(before.planKeys.length).toBeGreaterThan(1);
+  const kcals = before.planKeys.map((k) => before.recipes[k]?.kcal).filter((k) => k !== undefined);
+  expect(before.kcalRange).toEqual([Math.min(...kcals), Math.max(...kcals)]);
+  const [gone, thin] = before.planKeys.filter((k) => before.recipes[k]);
+  await env.DB.prepare("delete from recipe_lines where dish_id = ? and plan_key = ?").bind(id, gone).run();
+  const lines = (await all(`select id from recipe_lines where dish_id = '${id}' and plan_key = '${thin}' and grams_m > 0`)).map((l) => l.id as string);
+  for (const line of lines.slice(2)) await env.DB.prepare("delete from recipe_lines where id = ?").bind(line).run();
+  const after = await row();
+  expect(after.missing).toEqual(expect.arrayContaining([gone]));
+  expect(after.short).toContain(thin);
+  expect(after.kcalRange).not.toBeNull();
+  await env.DB.prepare("delete from recipe_lines where dish_id = ?").bind(id).run();
+  expect(await row()).toMatchObject({ kcalRange: null, missing: before.planKeys, short: [] });
+});
+
 test("a dish made in the app has no recipe on any plan, and another kitchen's recipes never show", async () => {
   const res = await svc().createDish(dish, owner);
   const code = res.ok ? res.code : "";

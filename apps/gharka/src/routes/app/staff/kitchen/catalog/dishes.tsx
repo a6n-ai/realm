@@ -3,7 +3,9 @@ import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
+import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
+import { Tooltip } from "@foundry/ui/admin/tooltip";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { Input } from "@foundry/ui/admin/input";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -23,10 +25,11 @@ import { ActionButton, RowActions, StatusBadge } from "../../../../../components
 import { catalogDishesFn, catalogPlansFn, setActiveFn, updateCategoryFn } from "../../../../../lib/catalog/catalog.fns";
 import type { CatalogDishRow, CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
+import { kcalRangeText } from "../../../../../lib/kitchen/nutrition";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/dishes")({
   validateSearch: (s: Record<string, unknown>) => ({
-    ...listSearch(s, "category", "plan", "veg", "day", "status", "cal", "sort"),
+    ...listSearch(s, "category", "plan", "veg", "day", "status", "recipes", "sort"),
     tab: s.tab === "categories" ? ("categories" as const) : undefined,
   }),
   loader: async () => {
@@ -46,22 +49,61 @@ const DAY_OPTIONS = [{ value: "0", label: "Added in app" }, ...Array.from({ leng
 
 const SORT_OPTIONS = [{ value: "kcal", label: "Calories, low to high" }, { value: "kcal-desc", label: "Calories, high to low" }];
 
-/** Not offered on the plan sorts last either way; an offered dish with no recipe counts as lowest, so a broken one comes first. */
-const kcalKey = (d: CatalogDishRow, plan: string) => (d.planKeys.includes(plan) ? (d.recipes[plan]?.kcal ?? -1) : null);
+/** Sorted by the middle of the calorie range. A dish on no plan sorts last either way; an offered dish with no recipe counts as lowest, so a broken one comes first. */
+const kcalKey = (d: CatalogDishRow) => (d.kcalRange ? (d.kcalRange[0] + d.kcalRange[1]) / 2 : d.planKeys.length ? -1 : null);
 
-function sortByKcal(rows: CatalogDishRow[], plan: string, sort: string | undefined) {
+function sortByKcal(rows: CatalogDishRow[], sort: string | undefined) {
   if (sort !== "kcal" && sort !== "kcal-desc") return rows;
   const dir = sort === "kcal" ? 1 : -1;
   return [...rows].sort((a, b) => {
-    const [x, y] = [kcalKey(a, plan), kcalKey(b, plan)];
+    const [x, y] = [kcalKey(a), kcalKey(b)];
     return x === null || y === null ? Number(x === null) - Number(y === null) : (x - y) * dir;
   });
 }
 
-function KcalCell({ dish, plan }: { dish: CatalogDishRow; plan: string }) {
-  if (!dish.planKeys.includes(plan)) return <span className="text-muted-foreground">-</span>;
-  const r = dish.recipes[plan];
-  return r ? <>{r.kcal} kcal</> : <span className="font-medium text-warning">No recipe</span>;
+const needsAttention = (d: CatalogDishRow) => d.missing.length > 0 || d.short.length > 0;
+
+const MAX_BADGES = 3;
+
+function OfferedCell({ dish, name }: { dish: CatalogDishRow; name: (key: string) => string }) {
+  if (!dish.planKeys.length) return <span className="text-muted-foreground">None</span>;
+  const rest = dish.planKeys.length - MAX_BADGES;
+  return (
+    <span className="flex min-w-32 flex-wrap items-center gap-1 whitespace-normal">
+      {dish.planKeys.slice(0, MAX_BADGES).map((k) => (
+        <Badge key={k} variant="gray" contrast="low">
+          {name(k)}
+        </Badge>
+      ))}
+      {rest > 0 ? <span className="text-xs text-muted-foreground">+{rest}</span> : null}
+    </span>
+  );
+}
+
+function KcalCell({ dish, name }: { dish: CatalogDishRow; name: (key: string) => string }) {
+  if (!dish.planKeys.length) return <span className="text-muted-foreground">-</span>;
+  if (!dish.kcalRange) return <span className="font-medium text-warning">No recipe</span>;
+  const perPlan = dish.planKeys.map((k) => `${name(k)}: ${dish.recipes[k] ? `${dish.recipes[k].kcal} kcal` : "no recipe"}`).join(", ");
+  return (
+    <Tooltip text={perPlan}>
+      <span tabIndex={0} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {kcalRangeText(dish.kcalRange)}
+        <span className="sr-only"> ({perPlan})</span>
+      </span>
+    </Tooltip>
+  );
+}
+
+function RecipesCell({ dish, name }: { dish: CatalogDishRow; name: (key: string) => string }) {
+  if (!dish.planKeys.length) return <span className="text-muted-foreground">-</span>;
+  if (!needsAttention(dish)) return <span className="text-xs text-ok">{dish.planKeys.length === 1 ? "Ready" : `All ${dish.planKeys.length} ready`}</span>;
+  const some = (keys: string[]) => keys.slice(0, 2).map(name).join(", ") + (keys.length > 2 ? ` +${keys.length - 2}` : "");
+  return (
+    <span className="grid min-w-32 gap-0.5 whitespace-normal font-medium text-warning">
+      {dish.missing.length ? <span>Missing: {some(dish.missing)}</span> : null}
+      {dish.short.length ? <span>Short: {some(dish.short)}</span> : null}
+    </span>
+  );
 }
 
 // Named from the fns: reading it off Route would make the route type refer to itself.
@@ -72,7 +114,7 @@ function DishesTabs() {
   return (
     <SearchTabs
       param="tab"
-      reset={["page", "q", "category", "plan", "veg", "day", "status", "cal", "sort"]}
+      reset={["page", "q", "category", "plan", "veg", "day", "status", "recipes", "sort"]}
       tabs={[
         { value: "dishes", label: "Dishes" },
         { value: "categories", label: "Categories" },
@@ -109,7 +151,7 @@ function DishList({ data }: { data: Data }) {
   const goTo = useNavigate();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CatalogDishRow | null>(null);
-  const calPlan = data.plans.find((p) => p.key === search.cal) ?? data.plans.find((p) => p.active) ?? data.plans[0];
+  const name = (key: string) => data.plans.find((p) => p.key === key)?.name ?? key;
   const paged = usePaged(
     sortByKcal(
       filterRows(data.dishes, search, (d) => [`${d.name} ${d.code}`], {
@@ -118,8 +160,8 @@ function DishList({ data }: { data: Data }) {
         veg: (d, v) => d.veg === (v === "veg"),
         day: (d, v) => String(d.cycleDay) === v,
         status: (d, v) => d.active === (v === "active"),
+        recipes: (d, v) => (v === "ready" ? d.planKeys.length > 0 && !needsAttention(d) : needsAttention(d)),
       }),
-      calPlan?.key ?? "",
       search.sort,
     ),
   );
@@ -139,7 +181,7 @@ function DishList({ data }: { data: Data }) {
           { key: "veg", label: "Diet", options: [{ value: "veg", label: "Vegetarian" }, { value: "nonveg", label: "Non-vegetarian" }] },
           { key: "day", label: "Cycle day", options: DAY_OPTIONS },
           { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
-          { key: "cal", label: "Calories for plan", options: data.plans.map((p) => ({ value: p.key, label: p.name })) },
+          { key: "recipes", label: "Recipes", options: [{ value: "ready", label: "All ready" }, { value: "attention", label: "Needs attention" }] },
           { key: "sort", label: "Sort", options: SORT_OPTIONS },
         ]}
       >
@@ -164,12 +206,9 @@ function DishList({ data }: { data: Data }) {
             { header: "Code", kind: "mono", secondary: true, cell: (d) => d.code },
             { header: "Category", secondary: true, cell: (d) => data.options.find((c) => c.key === d.category)?.label ?? "—" },
             { header: "Cycle day", numeric: true, secondary: true, cell: (d) => d.cycleDay || "—" },
-            ...(calPlan
-              ? [
-                  { header: `Calories per serving, ${calPlan.name}`, numeric: true, cell: (d: CatalogDishRow) => <KcalCell dish={d} plan={calPlan.key} /> },
-                  { header: "Ingredients", numeric: true, secondary: true, cell: (d: CatalogDishRow) => <span className="text-muted-foreground">{d.planKeys.includes(calPlan.key) ? (d.recipes[calPlan.key]?.lines ?? 0) : "-"}</span> },
-                ]
-              : []),
+            { header: "Offered to", cell: (d) => <OfferedCell dish={d} name={name} /> },
+            { header: "Calories", numeric: true, cell: (d) => <KcalCell dish={d} name={name} /> },
+            { header: "Recipes", cell: (d) => <RecipesCell dish={d} name={name} /> },
             { header: "Status", cell: (d) => <StatusBadge active={d.active} /> },
             ...(data.canEdit
               ? [{ header: "Actions", numeric: true, cell: (d: CatalogDishRow) => (
