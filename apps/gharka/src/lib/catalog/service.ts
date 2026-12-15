@@ -167,12 +167,13 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
   /** What a save and a new size share: the plan's own categories, known meal times and a pick to be sold by. */
   const checkItems = async (planId: string, items: CreateMealSizeInput["items"], active: boolean): Promise<Refusal | { ok: true; labels: Map<string, string> }> => {
-    const [linked, times] = await Promise.all([
+    const [linked, times, rule] = await Promise.all([
       db.all<{ key: string; label: string }>(
         sql`SELECT c.key, c.label FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
           WHERE l.organization_id = ${org} AND l.plan_id = ${planId}`,
       ),
       mealTimes.list(),
+      mealTimes.pickRule(),
     ]);
     const labels = new Map(linked.map((c) => [c.key, c.label]));
     const categories = items.map((i) => i.category);
@@ -181,7 +182,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     // The same rule New order and the public page sell by: a size with no valid pick is not shown at all.
     const onSale = times.filter((t) => t.active);
     const offered = onSale.filter((t) => items.some((i) => i.mealTimeId === t.id));
-    if (active && !validPicks(offered).length) return { ok: false, code: "no_pick", message: saleHint(onSale) };
+    if (active && !validPicks(offered, rule).length) return { ok: false, code: "no_pick", message: saleHint(onSale, rule) };
     return { ok: true, labels };
   };
 
@@ -399,16 +400,17 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     async setActive({ kind, id, active }: SetActiveInput, actor: Actor): Promise<CatalogResult> {
       // A restore puts a size back on sale, so it passes the same check as a save.
       if (kind === "meal_size" && active) {
-        const [own, times] = await Promise.all([
+        const [own, times, rule] = await Promise.all([
           db.all<{ time: string | null; plan_id: string; tier: string }>(
             sql`SELECT i.meal_time_id AS time, m.plan_id, m.tier FROM meal_sizes m LEFT JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
               WHERE m.id = ${id} AND m.organization_id = ${org}`,
           ),
           mealTimes.list(),
+          mealTimes.pickRule(),
         ]);
         if (!own.length) return notFound;
         const onSale = times.filter((t) => t.active);
-        if (!validPicks(onSale.filter((t) => own.some((i) => i.time === t.id))).length) return { ok: false, code: "no_pick", message: saleHint(onSale) };
+        if (!validPicks(onSale.filter((t) => own.some((i) => i.time === t.id)), rule).length) return { ok: false, code: "no_pick", message: saleHint(onSale, rule) };
         if (!(await sizeOffered(own[0].plan_id, own[0].tier, true))) return notOffered;
         if (await slotTaken(own[0].plan_id, own[0].tier, id)) return { ok: false, code: "slot_taken" };
       }

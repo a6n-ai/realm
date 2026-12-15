@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { DEFAULT_PICK_RULE } from "../../orders/meal-pick";
 import type { OrderPeriod } from "../../order-periods/period";
 import { DEFAULT_RULES, type WeekdayCode } from "../../rules";
 import { changedPicks, daysOf, missingStep, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../choices";
@@ -17,7 +18,7 @@ const period = (id: string, over: Partial<OrderPeriod> = {}): OrderPeriod => ({
 const offer: Offer = {
   sizes: [
     {
-      id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "medium", sizeName: "Medium", scale: 100, meals: "full", name: "Balanced Medium", description: null, priceAed: 90, times,
+      id: "msz_full", planKey: "balanced", planName: "Balanced", tier: "medium", sizeName: "Medium", scale: 100, meals: "full", name: "Balanced Medium", description: null, priceAed: 90, times, rule: DEFAULT_PICK_RULE,
       prices: { [ALL]: 90, "lunch,dinner": 45 },
       kcal: { [ALL]: [2100, 2100], "lunch,dinner": [900, 1000] },
     },
@@ -70,6 +71,12 @@ describe("subscribe choices", () => {
   test("a valid pick is kept in day order, anything else becomes all the size's times", () => {
     expect(withDefaults({ meals: "dinner,lunch" }, offer).meals).toBe("lunch,dinner");
     for (const meals of ["lunch,brunch", "lunch,dinner,brunch", "lunch", "lunch,lunch", undefined]) expect(withDefaults({ meals }, offer).meals).toBe(ALL);
+  });
+
+  test("the size's own rule decides what a valid pick is", () => {
+    const bySize = (minMeals: number) => ({ ...offer, sizes: [{ ...offer.sizes[0], rule: { minMeals, minMain: 1 } }] });
+    expect(withDefaults({ meals: "lunch" }, bySize(1)).meals).toBe("lunch");
+    expect(withDefaults({ meals: "lunch,dinner" }, bySize(3)).meals).toBe(ALL);
   });
 
   test("the day count comes from the period, the set and the count", () => {

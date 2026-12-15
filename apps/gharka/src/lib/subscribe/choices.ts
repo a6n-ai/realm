@@ -102,7 +102,7 @@ export function withDefaults(c: ChoiceSearch, offer: Offer): ChoiceSearch {
     out.portion = size.tier;
     // Checked before pickKey, which would silently drop a key this size does not have.
     const picked = c.meals?.split(",") ?? [];
-    out.meals = isValidPick(size.times, picked) ? pickKey(size.times, picked) : allMeals(size);
+    out.meals = isValidPick(size.times, picked, size.rule) ? pickKey(size.times, picked) : allMeals(size);
   }
 
   let start = parseIso(c.start);

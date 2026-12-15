@@ -69,7 +69,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
   // Kept apart from `choice`: a half typed date must not look like one that has passed and change the period.
   const [dates, setDates] = useState({ start: initial.start ?? "", end: initial.end ?? "" });
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
-  const times = planSizes.find((s) => s.tier === c.portion)!.times;
+  const { times, rule } = planSizes.find((s) => s.tier === c.portion)!;
   // The ticks are kept as they are: withDefaults would tick everything again on a pick that is not sold.
   const picked = (choice.meals ?? c.meals!).split(",");
   const meals = pickKey(times, picked);
@@ -156,7 +156,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
             ))}
           </div>
           <p id="est-meals-hint" className="text-xs text-muted-foreground">
-            {pickHint(times)}
+            {pickHint(times, rule)}
           </p>
         </fieldset>
         <div className="min-w-0 sm:col-span-2">

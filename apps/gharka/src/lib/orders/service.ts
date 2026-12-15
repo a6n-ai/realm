@@ -15,7 +15,7 @@ import { createOwnerService } from "../owners/service";
 import { type BusinessRules, orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
 import { overPauseLimit, splitsOverLimit } from "./pause-limits";
-import { isValidPick, type MealTime, type PickItem, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
+import { isValidPick, type MealTime, type PickItem, type PickRule, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import { pageAt } from "../paging";
 import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
@@ -49,7 +49,7 @@ export type OrderRow = {
   paymentStatus: string;
   createdAt: number;
 };
-export type SellableMealSize = { id: string; planKey: string; planName: string; tier: string; sizeName: string; scale: number; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; prices: Record<string, number> };
+export type SellableMealSize = { id: string; planKey: string; planName: string; tier: string; sizeName: string; scale: number; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; rule: PickRule; prices: Record<string, number> };
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
@@ -127,7 +127,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       JOIN plan_sizes s ON s.plan_id = m.plan_id AND s.size_key = m.tier
       JOIN portion_sizes z ON z.organization_id = m.organization_id AND z.key = m.tier AND z.active = 1
       WHERE m.organization_id = ${org} AND m.active = 1 AND p.active = 1 AND m.composition_key IS NOT NULL AND ${where}`;
-    const [sizes, items, times, fixed] = await Promise.all([
+    const [sizes, items, times, fixed, rule] = await Promise.all([
       db.all<{ id: string; plan_key: string; plan_name: string; tier: string; size_name: string; scale: number; meals: string; name: string; description: string | null; base_price: number }>(
         sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, z.name AS size_name, z.scale, m.composition_key AS meals, m.name, m.description, m.base_price ${from}
           ORDER BY p.sort_order, z.sort_order, m.rowid`,
@@ -138,12 +138,13 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT m.id ${from})`),
       mealTimes.list(),
       mealTimes.fixedFils(),
+      mealTimes.pickRule(),
     ]);
     return sizes.flatMap((m) => {
       const own = items.filter((i) => i.mealSizeId === m.id);
       const offered: MealTime[] = times.filter((t) => t.active && own.some((i) => i.time === t.key)).map(({ key, label, icon, main }) => ({ key, label, icon, main }));
-      const prices: Record<string, number> = Object.fromEntries(validPicks(offered).map((key) => [key, pickPrice(m.base_price, fixed, own, key.split(","))]));
-      return Object.keys(prices).length ? [{ ...m, times: offered, prices }] : [];
+      const prices: Record<string, number> = Object.fromEntries(validPicks(offered, rule).map((key) => [key, pickPrice(m.base_price, fixed, own, key.split(","))]));
+      return Object.keys(prices).length ? [{ ...m, times: offered, rule, prices }] : [];
     });
   };
 
@@ -158,7 +159,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
   const priceFor = async (mealSizeId: string, sold: NonNullable<ReturnType<typeof resolvePick>>, meals: string[]) => {
     const discounts = createDiscountService(db, org);
     const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(await today()), discounts.cap()]);
-    if (!m || !isValidPick(m.times, meals)) return null;
+    if (!m || !isValidPick(m.times, meals, m.rule)) return null;
     const key = pickKey(m.times, meals);
     const pricePerDay = m.prices[key];
     return { planKey: m.plan_key, planName: m.plan_name, tier: m.tier, meals: key, pricePerDay, ...priceOrder(pricePerDay, sold.days, rules, { periodId: sold.period.id, mealSizeId, maxPct }) };
@@ -265,6 +266,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         name: m.name,
         description: m.description,
         times: m.times,
+        rule: m.rule,
         priceAed: m.prices[pickKey(m.times, allTimes(m.times))] / 100,
         prices: Object.fromEntries(Object.entries(m.prices).map(([key, fils]) => [key, fils / 100])),
       }));
@@ -285,7 +287,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         const m = sizes.find((s) => s.plan_key === p.plan && s.tier === p.portion);
         const meals = p.meals.split(",");
         const sold = resolvePick(onSale, { period: p.period ?? undefined, set: p.set ?? undefined, count: p.count ?? undefined, start: p.start ?? undefined, end: p.end ?? undefined }, kitchen);
-        if (!m || !sold || passed(sold, p.start ?? undefined, kitchen) || !isValidPick(m.times, meals)) return null;
+        if (!m || !sold || passed(sold, p.start ?? undefined, kitchen) || !isValidPick(m.times, meals, m.rule)) return null;
         const price = priceOrder(m.prices[pickKey(m.times, meals)], sold.days, rules, { periodId: sold.period.id, mealSizeId: m.id, maxPct });
         return { totalAed: price.total / 100, savePct: price.discountPct };
       });

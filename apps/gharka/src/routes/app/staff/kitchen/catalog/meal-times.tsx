@@ -3,6 +3,7 @@ import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { Input } from "@foundry/ui/admin/input";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { ConsoleLink } from "@foundry/ui/admin/router";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -17,6 +18,7 @@ import { filterRows, listSearch, usePaged } from "../../../../../components/page
 import { ActionButton, StatusBadge } from "../../../../../components/page/row-actions";
 import { errorText } from "../../../../../lib/error-copy";
 import { createMealTimeFn, mealTimesFn, updateMealTimeFn } from "../../../../../lib/meal-times/meal-times.fns";
+import type { PickRule } from "../../../../../lib/orders/meal-pick";
 import type { MealTimeRow } from "../../../../../lib/meal-times/service";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/meal-times")({
@@ -66,11 +68,14 @@ function MealTimesPage() {
       <HowItWorks>
         <ul>
           <li>A meal time is one of the meals in a day. Meal sizes list what goes in each one.</li>
-          <li>A customer picks at least 2 meals, and at least one must be a main meal.</li>
+          <li>{`A customer picks at least ${data.rule.minMeals} ${data.rule.minMeals === 1 ? "meal" : "meals"}, and at least ${data.rule.minMain} must be a main meal.`} Change this in Settings &gt; Kitchen.</li>
           <li>The price multiplier changes the price of a meal: 1.2 charges 120% of that meal's share of the food price.</li>
           <li>Order sets where the meal sits in the list. A new meal time shows to customers once a meal size has an item for it.</li>
         </ul>
       </HowItWorks>
+      <p className="text-sm text-muted-foreground">
+        Minimums are set in <ConsoleLink to="/app/staff/settings/kitchen" className="text-(--link) underline-offset-4 hover:underline">Settings &gt; Kitchen</ConsoleLink>
+      </p>
       <ListToolbar
         placeholder="Search meal times"
         facets={[
@@ -110,14 +115,14 @@ function MealTimesPage() {
         />
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
-      {creating ? <MealTimeDialog time={null} nextOrder={Math.max(-1, ...data.mealTimes.map((t) => t.sortOrder)) + 1} onClose={() => setCreating(false)} /> : null}
-      {editing ? <MealTimeDialog key={editing.id} time={editing} nextOrder={editing.sortOrder} onClose={() => setEditing(null)} /> : null}
+      {creating ? <MealTimeDialog time={null} rule={data.rule} nextOrder={Math.max(-1, ...data.mealTimes.map((t) => t.sortOrder)) + 1} onClose={() => setCreating(false)} /> : null}
+      {editing ? <MealTimeDialog key={editing.id} time={editing} rule={data.rule} nextOrder={editing.sortOrder} onClose={() => setEditing(null)} /> : null}
     </div>
   );
 }
 
 /** `time` null makes a new one, placed at `nextOrder`. */
-function MealTimeDialog({ time, nextOrder, onClose }: { time: MealTimeRow | null; nextOrder: number; onClose: () => void }) {
+function MealTimeDialog({ time, rule, nextOrder, onClose }: { time: MealTimeRow | null; rule: PickRule; nextOrder: number; onClose: () => void }) {
   const [label, setLabel] = useState(time?.label ?? "");
   const [icon, setIcon] = useState(time?.icon || "plate");
   const [sortOrder, setSortOrder] = useState(String(nextOrder));
@@ -128,7 +133,7 @@ function MealTimeDialog({ time, nextOrder, onClose }: { time: MealTimeRow | null
     const data = { label, icon: icon === "plate" ? null : icon, sortOrder: Number(sortOrder), active, main, multiplier: Number(multiplier) };
     const res = time ? await updateMealTimeFn({ data: { id: time.id, ...data } }) : await createMealTimeFn({ data });
     if (res.ok || res.code !== "invalid") return res;
-    return { ...res, message: time ? "At least one active meal time must stay a main meal." : "Eight meal times is the most there can be." };
+    return { ...res, message: time ? `That would leave too few meal times. Settings > Kitchen asks customers to pick at least ${rule.minMeals} ${rule.minMeals === 1 ? "meal" : "meals"}, ${rule.minMain} of them main. Lower the minimums there first.` : "Eight meal times is the most there can be." };
   };
   return (
     <FormDialog
@@ -154,7 +159,7 @@ function MealTimeDialog({ time, nextOrder, onClose }: { time: MealTimeRow | null
       </div>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={main} onCheckedChange={(v) => setMain(v === true)} />
-        Main meal (every order needs at least one)
+        Main meal (counts towards the fewest main meals in Settings &gt; Kitchen)
       </label>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />

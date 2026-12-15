@@ -196,7 +196,7 @@ function OrderForm({
             ))}
           </div>
           <p id="ord-meals-hint" className="text-xs text-muted-foreground">
-            {pickHint(size.times)}
+            {pickHint(size.times, size.rule)}
           </p>
         </fieldset>
         <div className="grid min-w-0 gap-6 sm:col-span-2">

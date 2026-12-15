@@ -247,7 +247,7 @@ function PlanStepper() {
                 {size.description && <p className="type-caption text-muted-foreground text-center max-sm:hidden">{size.description}</p>}
               </Section>
               <Section title="Which meals do you want each day?" tight>
-                <MealToggles times={size.times} value={c.meals!} onChange={(meals) => pick({ meals })} />
+                <MealToggles times={size.times} rule={size.rule} value={c.meals!} onChange={(meals) => pick({ meals })} />
               </Section>
             </>
           )}

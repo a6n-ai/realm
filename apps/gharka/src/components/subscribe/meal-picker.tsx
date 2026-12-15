@@ -2,7 +2,7 @@ import { cn } from "@foundry/ui/cn";
 import { Photo } from "../photo";
 import { Check } from "lucide-react";
 import { useId, useRef } from "react";
-import { isValidPick, type MealTime, pickHint, pickKey } from "../../lib/orders/meal-pick";
+import { isValidPick, type MealTime, type PickRule, pickHint, pickKey } from "../../lib/orders/meal-pick";
 import { plateWidth } from "../../lib/portion-sizes/pick";
 import { type Sky, skyOf } from "../../lib/subscribe/sky";
 
@@ -54,7 +54,7 @@ function refuse(row: Element | null, hint: Element | null) {
 }
 
 /** One sky card per meal time, in order. The whole card is the tap target. */
-export function MealToggles({ times, value, onChange }: { times: MealTime[]; value: string; onChange: (meals: string) => void }) {
+export function MealToggles({ times, rule, value, onChange }: { times: MealTime[]; rule: PickRule; value: string; onChange: (meals: string) => void }) {
   const hint = useId();
   const hintRef = useRef<HTMLParagraphElement>(null);
   const picked = value.split(",");
@@ -66,7 +66,7 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
         {times.map((t, i) => {
           const on = picked.includes(t.key);
           const next = on ? picked.filter((key) => key !== t.key) : [...picked, t.key];
-          const locked = !isValidPick(times, next);
+          const locked = !isValidPick(times, next, rule);
           const sky = skies[i]!;
           const { top, bottom, word } = SKIES[sky];
           return (
@@ -109,7 +109,7 @@ export function MealToggles({ times, value, onChange }: { times: MealTime[]; val
         </div>
       )}
       <p id={hint} ref={hintRef} className="type-body-s text-muted-foreground sm:text-center">
-        {pickHint(times)}
+        {pickHint(times, rule)}
       </p>
     </div>
   );
