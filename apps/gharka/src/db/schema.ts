@@ -33,7 +33,6 @@ export const {
   menuItems,
   mealSelections,
   addons,
-  deliveryFrequencies,
   durationPackages,
   categorySwapPairs,
   customMealPricing,

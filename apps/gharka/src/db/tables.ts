@@ -552,21 +552,6 @@ const addons = defineTable(
   (t) => [unique("addons_org_key_uq").on(t.organizationId, t.key)],
 );
 
-const deliveryFrequencies = defineTable(
-  "delivery_frequencies",
-  {
-    ...c.updatable("frq"),
-    organizationId: orgRef().notNull(),
-    key: c.string("key", 32).notNull(),
-    name: c.string("name", 64).notNull(),
-    daysPerWeek: c.int("days_per_week").notNull(),
-    weekdays: c.json<string[]>("weekdays"),
-    foodCategory: c.string("food_category", 32).notNull().default("tiffin"),
-    active: c.bool("active").notNull().default(true),
-  },
-  (t) => [unique("delivery_frequencies_org_key_uq").on(t.organizationId, t.key)],
-);
-
 const durationPackages = defineTable(
   "duration_packages",
   {
@@ -1311,7 +1296,6 @@ export const tables = {
   menuItems,
   mealSelections,
   addons,
-  deliveryFrequencies,
   durationPackages,
   categorySwapPairs,
   customMealPricing,
