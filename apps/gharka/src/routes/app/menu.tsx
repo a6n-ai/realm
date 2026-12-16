@@ -12,13 +12,10 @@ import { meFn, myWeekMenuFn } from "../../lib/subscribe/me.fns";
 import { MenuPending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/menu")({
-  beforeLoad: async () => {
-    const shell = await getShell();
+  loader: async () => {
+    const [shell, me, urls, week] = await Promise.all([getShell(), meFn(), getSiteUrls(), myWeekMenuFn()]);
     if (!shell) throw redirect({ to: "/app/login", search: { redirect: "/app/menu" } });
     if (shell.organization) throw redirect({ to: "/app/staff" });
-  },
-  loader: async () => {
-    const [me, urls, week] = await Promise.all([meFn(), getSiteUrls(), myWeekMenuFn()]);
     return { me, ...urls, week: week && "days" in week ? week : null };
   },
   // Opens from the cache; a save or a refresh reloads it.

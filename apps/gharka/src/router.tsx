@@ -21,6 +21,9 @@ export function getRouter() {
     routeTree,
     rewrite: { input: ({ url }) => toInternal(url), output: ({ url }) => toPublic(url) },
     scrollRestoration: true,
+    // A link starts its loader on hover or touch; the data is reused for 30 s when the click follows.
+    defaultPreload: "intent",
+    defaultPreloadStaleTime: 30_000,
     defaultViewTransition: pageTransition(typeof window === "undefined" ? undefined : window.location.hostname),
     defaultErrorComponent: RouteError,
     defaultPendingMs: 300,

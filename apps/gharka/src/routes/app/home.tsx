@@ -8,22 +8,18 @@ import { SignIn } from "../../components/subscribe/sign-in";
 import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { getSiteUrls } from "../../lib/site.fns";
-import { meFn, myDeliveriesFn } from "../../lib/subscribe/me.fns";
+import { homeFn } from "../../lib/subscribe/me.fns";
 import { HomePending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/home")({
-  beforeLoad: async () => {
-    const shell = await getShell();
-    if (shell?.organization) throw redirect({ to: "/app/staff" });
-  },
   loader: async () => {
-    const [me, urls, config] = await Promise.all([meFn(), getSiteUrls(), getSignUpConfigFn()]);
-    if (me.state === "staff") throw redirect({ to: "/app/staff" });
+    const [shell, { me, detail }, urls, config] = await Promise.all([getShell(), homeFn(), getSiteUrls(), getSignUpConfigFn()]);
+    if (shell?.organization || me.state === "staff") throw redirect({ to: "/app/staff" });
     // The running plan opens first, else the newest one.
     const current = me.state === "ok" ? (me.plans.find((p) => p.status === "active") ?? me.plans[0]) : undefined;
-    const detail = current ? await myDeliveriesFn({ data: { orderId: current.id } }) : null;
     return { me, current, detail, ...urls, siteKey: config.siteKey };
   },
+  staleTime: 30_000,
   head: () => ({ meta: [{ title: "My plan - Gharka" }, { name: "robots", content: "noindex" }] }),
   pendingComponent: HomePending,
   component: HomePage,

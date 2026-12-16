@@ -9,6 +9,8 @@
   // Logs and traces for every request while traffic is small; lower head_sampling_rate after launch
   // (logs + traces share the Observability allowance).
   "observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 1 } },
+  // Pages read D1 several times per request: run the Worker next to the database, not next to the visitor.
+  "placement": { "mode": "smart" },
   // The Vite plugin supplies the directory (dist/client).
   "assets": { "binding": "ASSETS" },
   "workers_dev": false,

@@ -39,25 +39,38 @@ export type Me =
 
 const current = () => currentCustomer(env, getRequestHeaders());
 
+type Seen = { me: Me; db?: CrmDb; org?: string; customerId?: string };
+
+async function loadMe(): Promise<Seen> {
+  checkCustomerOrigin(env, getRequestHeaders());
+  const me = await current();
+  if (!me || (!me.link.ok && me.link.code === "unverified")) return { me: { state: "signed_out" } };
+  if (!me.link.ok) return { me: { state: me.link.code === "staff" ? "staff" : "conflict" } };
+  const { db, org, user } = me;
+  const customerId = me.link.customerId;
+  const coinSvc = createCoinService(db, org);
+  const [profile, plans, cod, coins, s, slots, supportReplies] = await Promise.all([
+    profileOf(db, org, customerId),
+    myPlans(db, org, customerId),
+    codEnabled(db, org),
+    coinSvc.balance(customerId),
+    coinSvc.settings(),
+    createSettingsService(db, org).deliverySlots(),
+    myReplyTimes(db, org, customerId),
+  ]);
+  return { me: { state: "ok", userId: user.id, email: user.email, profile, plans, cod, coins, slots, referrals: s.referrerCoins > 0 || s.friendCoins > 0, supportReplies }, db, org, customerId };
+}
+
 // POST because the first visit links the account to its record.
-export const meFn = createServerFn({ method: "POST" }).handler(() =>
-  open(async (): Promise<Me> => {
-    checkCustomerOrigin(env, getRequestHeaders());
-    const me = await current();
-    if (!me || (!me.link.ok && me.link.code === "unverified")) return { state: "signed_out" };
-    if (!me.link.ok) return { state: me.link.code === "staff" ? "staff" : "conflict" };
-    const { db, org, user } = me;
-    const coinSvc = createCoinService(db, org);
-    const [profile, plans, cod, coins, s, slots, supportReplies] = await Promise.all([
-      profileOf(db, org, me.link.customerId),
-      myPlans(db, org, me.link.customerId),
-      codEnabled(db, org),
-      coinSvc.balance(me.link.customerId),
-      coinSvc.settings(),
-      createSettingsService(db, org).deliverySlots(),
-      myReplyTimes(db, org, me.link.customerId),
-    ]);
-    return { state: "ok", userId: user.id, email: user.email, profile, plans, cod, coins, slots, referrals: s.referrerCoins > 0 || s.friendCoins > 0, supportReplies };
+export const meFn = createServerFn({ method: "POST" }).handler(() => open(async (): Promise<Me> => (await loadMe()).me));
+
+// The home page in one request: the customer and the plan that opens first (the running one, else the newest) with its deliveries.
+export const homeFn = createServerFn({ method: "POST" }).handler(() =>
+  open(async () => {
+    const { me, db, org, customerId } = await loadMe();
+    const plan = me.state === "ok" ? (me.plans.find((p) => p.status === "active") ?? me.plans[0]) : undefined;
+    const detail = plan && db && org && customerId ? await myDeliveries(db, org, customerId, plan.id) : null;
+    return { me, detail };
   }),
 );
 

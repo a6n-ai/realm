@@ -23,13 +23,10 @@ type TabId = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/app/finances")({
   validateSearch: (s: Record<string, unknown>): { tab?: TabId } => ({ tab: TABS.find((t) => t.id === s.tab)?.id }),
-  beforeLoad: async () => {
-    const shell = await getShell();
-    if (shell?.organization) throw redirect({ to: "/app/staff" });
-  },
   loader: async () => {
-    // First, and alone: the first visit is what links the account to its record.
-    const me = await meFn();
+    // The first visit is what links the account to its record, so the reads below wait for meFn; the shell check does not.
+    const [shell, me] = await Promise.all([getShell(), meFn()]);
+    if (shell?.organization) throw redirect({ to: "/app/staff" });
     if (me.state !== "ok") throw redirect({ to: "/app/home" });
     const [finances, coins, urls] = await Promise.all([myFinancesFn(), myCoinsFn(), getSiteUrls()]);
     if (!finances || !coins) throw redirect({ to: "/app/home" });

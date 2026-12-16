@@ -13,6 +13,7 @@ export const Route = createFileRoute("/app/deliveries/$orderId")({
     if (me.state !== "ok") throw redirect({ to: "/app/home" });
     return { me, detail, ...urls };
   },
+  staleTime: 30_000,
   head: () => ({ meta: [{ title: "My deliveries - Gharka" }, { name: "robots", content: "noindex" }] }),
   pendingComponent: HomePending,
   component: DeliveriesPage,
