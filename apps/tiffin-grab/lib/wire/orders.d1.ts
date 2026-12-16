@@ -2,7 +2,6 @@
 // Everything the D1 twin takes as an argument is bound here once: the global db, the signed-in staff member and their visible clients,
 // the calendar, start and award seams.
 import { AuthError } from "@foundry/commons";
-import { createLogger } from "@foundry/commons/logger";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
@@ -10,15 +9,13 @@ import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { can } from "@/lib/auth/guards.d1";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
-import type { SyncedStop } from "@/lib/deliveries/calendar/deps";
+import { removeStopsBestEffort } from "@/lib/optimoroute/stops.d1";
 import * as orders from "@/lib/orders/orders.service.d1";
 import { startDepsD1 } from "@/lib/orders/start-deps.d1";
 import { awardOrderCoins } from "@/lib/wallet/wallet.d1";
 import { awardReferral } from "@/lib/referrals/referrals.d1";
 import { getAppSettingsD1, loadAwardConfigsD1 } from "@/lib/settings/settings.d1";
 import { assertReassignAllowed, resolveAssignableOwner } from "@/lib/staff/reassign.d1";
-
-const log = createLogger("orders-wire");
 
 /** The signed-in staff member and the clients they may see: an order outside them reads as missing. */
 async function actor(): Promise<orders.StaffActor> {
@@ -45,12 +42,6 @@ function outside(): orders.OrdersOutside {
   };
 }
 
-// shortcut: OptimoRoute is not on D1 yet, so a cancelled order's stops stay on the route. Remove them here when that integration moves.
-function leaveStops(stops: SyncedStop[]): void {
-  const synced = stops.filter((st) => st.routeSyncedAt != null);
-  if (synced.length) log.warn(`cancelled order left route stops in OptimoRoute: ${synced.map((st) => st.publicId).join(", ")}`);
-}
-
 export const ordersService = {
   activate: async (orderId: string) => orders.activateOrder(db, outside(), await actor(), orderId),
   startMigrated: async (orderId: string, startDate: string) => orders.startMigrated(db, outside(), await actor(), orderId, startDate),
@@ -66,7 +57,8 @@ export const ordersService = {
   },
 
   async cancel(orderId: string): Promise<void> {
-    leaveStops(await orders.cancelOrder(db, await actor(), orderId));
+    // External call, after the batch committed: a synced stop must not survive a cancelled order.
+    await removeStopsBestEffort(db, await orders.cancelOrder(db, await actor(), orderId));
   },
 
   async reassign(orderId: string, ownerId: string): Promise<void> {
