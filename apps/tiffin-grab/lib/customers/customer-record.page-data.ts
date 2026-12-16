@@ -1,10 +1,10 @@
 import { and, eq, max } from "drizzle-orm";
-import { formatMoney, formatPhone, NotFoundError } from "@foundry/commons";
+import { NotFoundError } from "@foundry/commons";
 import { overviewSections } from "@/app/(dashboard)/dashboard/customers/[id]/overview-sections";
 import { db } from "@/db/client";
 import { deliveries, orders } from "@/db/schema";
 import { can } from "@/lib/auth/guards";
-import { formatDateOnly, formatEpoch } from "@/lib/format/datetime";
+import { overviewAddress, shapeCustomerHeader } from "./customer-record.shape";
 import { addressScopeFor, addressService } from "@/lib/services/addresses.service";
 import { getCustomerInquiries, getCustomerOrders, getCustomerPayments, getCustomerProfile, getCustomerSpend } from "@/lib/services/customers.service";
 import { getAppSettings } from "@/lib/settings";
@@ -31,7 +31,6 @@ export async function customerHiddenTabs(): Promise<string[]> {
   return [...(wallet ? [] : ["/wallet"]), ...(order ? [] : ["/orders", "/renewals"])];
 }
 
-type Card = { key: "orders" | "active" | "spend" | "coins" | "last"; label: string; value: string | number; hint?: string; href?: string };
 
 export async function customerHeaderData(profile: CustomerProfile) {
   const id = profile.publicId;
@@ -58,34 +57,16 @@ export async function customerHeaderData(profile: CustomerProfile) {
     canOrder ? getCustomerOrders(profile.id, { withPayments: false }) : null,
     canFinance ? getCustomerSpend(profile.id) : null,
   ]);
-  const usd = (v: number) => formatMoney(v, currency);
-  const day = (ms: number) => formatEpoch(ms, { mode: "date", timeZone: timezone });
-  const cards: Card[] = [];
-  const active = orderRows?.filter((o) => o.status === "active").length ?? 0;
-  if (orderRows) {
-    cards.push(
-      { key: "orders", label: "Orders", value: orderRows.length, hint: `${active} active`, href: `/dashboard/customers/${id}/orders` },
-      { key: "active", label: "Active", value: active, hint: active && plan?.planEnd ? `ends ${formatDateOnly(plan.planEnd)}` : "No active plan", href: `/dashboard/customers/${id}/orders?status=active` },
-    );
-  }
-  if (spend) cards.push({ key: "spend", label: "Lifetime spend", value: usd(spend.lifetimeSpend), hint: spend.firstOrderAt ? `since ${day(spend.firstOrderAt)}` : "no orders yet" });
-  if (canWallet) cards.push({ key: "coins", label: "Wallet coins", value: coinBalance, hint: rate == null ? undefined : `≈ ${usd(coinBalance * rate)}` });
-  if (orderRows) {
-    // Orders arrive newest first.
-    const last = orderRows[0];
-    cards.push({ key: "last", label: "Last order", value: last ? day(last.createdAt) : "—", hint: last ? last.status : "no orders yet" });
-  }
-  return {
-    publicId: id,
-    title: profile.name || profile.email || "Customer",
-    contact: [profile.phone ? formatPhone(profile.phone) : null, profile.email].filter(Boolean).join(" · "),
-    email: profile.email,
-    // Mirrors resendCustomerInvite: customer:write plus the notification write it sends with.
-    canInvite: canWrite && canNotify,
-    // Coins are money: gated by the wallet verbs.
-    give: canGive ? { balance: coinBalance, who: profile.name || profile.email || "this customer" } : null,
-    cards,
-  };
+  return shapeCustomerHeader({
+    profile,
+    can: { give: canGive, wallet: canWallet, invite: canWrite && canNotify },
+    settings: { timezone, currency },
+    coinBalance,
+    rate,
+    planEnd: plan?.planEnd ?? null,
+    orderRows,
+    spend,
+  });
 }
 
 export async function customerAddresses(publicId: string) {
@@ -98,16 +79,7 @@ export async function customerOverviewData(profile: CustomerProfile) {
     shown.includes("payment") ? getCustomerPayments(profile.id).then((r) => r.payment) : null,
     shown.includes("inquiries") ? getCustomerInquiries(profile.id) : null,
   ]);
-  // The default saved address is the account's address now; the users.address columns are
-  // only a fallback until every customer's book is backfilled.
-  const def = saved.find((a) => a.isDefault);
-  const address = (
-    def
-      ? [def.addressUnit ? `${def.addressUnit} – ${def.addressLine}` : def.addressLine, def.city, def.postalCode]
-      : [profile.addressLine, profile.city, profile.province, profile.postalCode]
-  )
-    .filter(Boolean)
-    .join(", ");
+  const address = overviewAddress(saved, profile);
   return {
     publicId: profile.publicId,
     createdAt: profile.createdAt,
