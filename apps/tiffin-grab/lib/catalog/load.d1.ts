@@ -8,7 +8,6 @@ import { buildDealTable } from "@/lib/pricing/deals";
 import { ofCategory } from "@/lib/pricing/discounts";
 import { mealSizeDiscountFor } from "@/lib/pricing/meal-size-discount";
 import { formatTuHuman } from "@/lib/menu/format-tu";
-import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
 import { TEMPLATES } from "./templates";
 import { WAIVER_KINDS, type CatalogAddon, type CatalogSnapshot, type WaiverKind } from "./types";
 
@@ -191,5 +190,6 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
 
 /** The D1 loaders read fresh (no snapshot cache), so after a catalog write only the public site needs refreshing. */
 export async function invalidateCatalogSnapshot(): Promise<void> {
-  revalidatePublicSite();
+  // shortcut: revalidate-site still reads Postgres (settings, coupon/promotion boundaries), so it loads only when called. Port it before the cutover.
+  (await import("@/lib/landing/revalidate-site")).revalidatePublicSite();
 }

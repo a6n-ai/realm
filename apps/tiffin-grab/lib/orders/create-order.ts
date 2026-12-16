@@ -1,3 +1,4 @@
+import { assertOnePerson } from "./one-person";
 import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { DeliveryOptionCategoryError } from "@/lib/errors";
 import { parseCustomerContact } from "@/lib/services/contact";
@@ -203,14 +204,7 @@ export interface CreateOrderOptions {
   metaPurchaseEligible?: boolean;
 }
 
-/**
- * New plans are for one person: one phone, one running plan, one eater. Checkout and the staff
- * order path call this before createOrder; createOrder itself still builds the few multi-person
- * plans migrated from WordPress (and their tests).
- */
-export function assertOnePerson(input: Pick<CreateOrderInput, "selections">): void {
-  if (input.selections.persons !== 1) throw new ValidationError("A plan is for one person. Each person needs their own account.");
-}
+export { assertOnePerson };
 
 // The single order-creation path: prices server-side and writes order + payment in one tx.
 // The client speaks public_ids; the return is the order's public_id, never a bigint.
