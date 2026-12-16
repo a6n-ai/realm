@@ -32,7 +32,7 @@ const SCHEDULED_ONLY = ["scheduled"] as const;
 const paidList = sql.join(PAID.map((st) => sql`${st}`), sql`, `);
 const pendingList = sql.join(PENDING.map((st) => sql`${st}`), sql`, `);
 
-function fulfillmentReadyOrder() {
+export function fulfillmentReadyOrder() {
   return and(
     inArray(s.orders.status, ["active", "completed"]),
     or(

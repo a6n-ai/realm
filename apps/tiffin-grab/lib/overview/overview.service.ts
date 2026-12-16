@@ -1,5 +1,4 @@
 import { orgScope, type Visible, noVisibleOrgs } from "@/lib/tenant/org-scope";
-import { ratePct } from "@/lib/money";
 import "server-only";
 import { cache } from "@/lib/runtime/request-cache";
 import { and, eq, gt, gte, isNotNull, isNull, lte, sql } from "drizzle-orm";
@@ -12,22 +11,14 @@ import { getDailyScorecard } from "../analytics/overview.service";
 import { getDeliveriesDaily } from "../analytics/operations.service";
 import { countOrders } from "../analytics/metrics/orders";
 import { buildAnalyticsScope } from "../analytics/metrics/scope";
+import { shapeOverviewSeries, type OverviewSeries } from "./overview-series.shape";
 import { getOrdersOverview } from "../orders/orders-stats.service";
 import { getAppSettings } from "@/lib/settings";
 import { dayStartMs } from "../today/today.service";
 import { addDaysIso, DAY_MS } from "@foundry/commons/util/dates";
 
 
-export type OverviewDay = { date: string; revenue: number; orders: number; tiffins: number };
-export type OverviewSeries = {
-  /** Oldest first, 14 days ending today. */
-  days: OverviewDay[];
-  mtdRevenue: number;
-  activePlans: number;
-  renewal: { rate: number | null; prevRate: number | null; renewed: number; ended: number };
-};
-
-const rate = (r: { ended: number; renewed: number }) => (r.ended > 0 ? ratePct(r.renewed, r.ended) : null);
+export { type OverviewDay, type OverviewSeries } from "./overview-series.shape";
 
 /**
  * Sourced from the Analytics daily scorecard, `countOrders` (date range opened up) and the Orders page's
@@ -39,29 +30,15 @@ export const getOverviewSeries = cache(async (visible: Visible, today: string, n
   const monthStart = `${today.slice(0, 8)}01`;
   const from = monthStart < from14 ? monthStart : from14;
   const scope = { ...buildAnalyticsScope({}, visible, tz, now), fromMs: dayStartMs(from, tz), toMs: now };
-  const [rows, deliveryDays, activePlans, ren, prevRen] = await Promise.all([
+  const [scorecard, deliveryDays, activePlans, ren, prevRen] = await Promise.all([
     getDailyScorecard(scope, { now }),
     getDeliveriesDaily(scope),
     countOrders({ ...scope, fromMs: 0 }, { status: ["active"] }),
     getOrdersOverview({ from: now - 30 * DAY_MS, to: now }, visible),
     getOrdersOverview({ from: now - 60 * DAY_MS, to: now - 30 * DAY_MS - 1 }, visible),
   ]);
-  const byDate = new Map((rows ?? []).map((r) => [r.date, r]));
-  const sched = new Map(deliveryDays.map((d) => [d.iso, d.scheduled]));
-  const days = Array.from({ length: 14 }, (_, i) => {
-    const date = addDaysIso(today, i - 13);
-    const r = byDate.get(date);
-    return { date, revenue: r?.revenue ?? 0, orders: r?.orders ?? 0, tiffins: sched.get(date) ?? 0 };
-  });
-  const mtdRevenue = (rows ?? []).filter((r) => r.date >= monthStart).reduce((s, r) => s + r.revenue, 0);
-  return {
-    days,
-    mtdRevenue,
-    activePlans,
-    renewal: { rate: rate(ren.renewals), prevRate: rate(prevRen.renewals), ...ren.renewals },
-  };
+  return shapeOverviewSeries({ today, scorecard, deliveryDays, activePlans, renewals: ren.renewals, prevRenewals: prevRen.renewals });
 });
-
 export type DriverLane = { driver: string; stops: number; done: number };
 
 /** Stops per OptimoRoute driver on a day, and how many have a success completion. Unscoped: callers gate on coversAllOrgs. */

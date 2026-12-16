@@ -1,50 +1,13 @@
-import { z } from "zod";
 import { ValidationError } from "@foundry/commons";
 import { integrationSlice } from "@foundry/commons/plugin-kit";
 import { integrationsConfigReadStore, integrationsConfigStore, isInstalled } from "@/lib/payments/integrations-config";
+import { optimoRouteConfigSchema, type OptimoRouteDuration } from "./config.schema";
 
 // Rides in integrations_config, which is z.loose() so this app-local key survives another plugin's save.
 const OPTIMOROUTE_KEY = "optimoroute" as const;
 
-/**
- * Stop minutes. Operational knowledge: downtown parking and stairs cost time, and a route planned without them runs
- * late.
- */
-const optimoRouteDurationSchema = z.object({
-  base: z.number().int().min(1).max(120).default(1),
-  /** Cities that are slow to park in, lowercased. */
-  slowCities: z.array(z.string()).default(["toronto"]),
-  slowCity: z.number().int().min(1).max(120).default(2),
-  upstairs: z.number().int().min(1).max(120).default(5),
-  slowCityUpstairs: z.number().int().min(1).max(120).default(7),
-  /** Minutes added per tiffin beyond one per person: a trip carrying several days is more to hand over. */
-  perExtraTiffin: z.number().int().min(0).max(30).default(1),
-});
-export type OptimoRouteDuration = z.infer<typeof optimoRouteDurationSchema>;
+export type { OptimoRouteDuration };
 
-const DEFAULT_DURATION: OptimoRouteDuration = optimoRouteDurationSchema.parse({});
-
-const optimoRouteConfigSchema = z.object({
-  installed: z.boolean().default(false),
-  /**
-   * Send the tiffin count as load1. OFF until the owner confirms the (shared) OptimoRoute
-   * account has load/capacity enabled — an unexpected load field could change routing.
-   */
-  sendLoad: z.boolean().default(false),
-  duration: optimoRouteDurationSchema.default(DEFAULT_DURATION),
-  /**
-   * Optional display code per driverSerial; labels fall back to driverName. Not derived from the name: it is hand-typed
-   * and can be renamed.
-   */
-  driverCodes: z.record(z.string(), z.string()).default({}),
-  /**
-   * Local (app timezone) hours the get_events poller runs. Outside them nothing is polled,
-   * so the DB and OptimoRoute stay quiet overnight. "HH:MM", start < end.
-   */
-  eventsWindow: z
-    .object({ start: z.string().regex(/^\d{2}:\d{2}$/), end: z.string().regex(/^\d{2}:\d{2}$/) })
-    .default({ start: "07:00", end: "23:00" }),
-});
 export const optimoRouteSlice = integrationSlice(OPTIMOROUTE_KEY, optimoRouteConfigSchema, {
   store: integrationsConfigStore,
   readStore: integrationsConfigReadStore,
