@@ -16,7 +16,7 @@ import {
   recipeSchema,
   recipeSourceSchema,
   setActiveSchema,
-  updateCategorySchema,
+  createCategorySchema, updateCategorySchema,
   updateDishSchema,
   updateMealSizeSchema,
   updatePlanSchema,
@@ -46,6 +46,7 @@ export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>
       dishes: await s.dishes(),
       categories: await s.categories(),
       options: await categoryOptions(depsFor(env).db, actor.organizationId),
+      mealTimes: (await createMealTimeService(depsFor(env).db, actor.organizationId).list()).map(({ id, label, active }) => ({ id, label, active })),
       canEdit: actor.permissions.includes("kitchen:update"),
     };
   }),
@@ -75,6 +76,10 @@ export const updatePlanFn = createServerFn({ method: "POST" })
 export const createPlanFn = createServerFn({ method: "POST" })
   .validator(validate(createPlanSchema))
   .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).createPlan(data, actor)));
+
+export const createCategoryFn = createServerFn({ method: "POST" })
+  .validator(validate(createCategorySchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).createCategory(data, actor)));
 
 export const updateCategoryFn = createServerFn({ method: "POST" })
   .validator(validate(updateCategorySchema))

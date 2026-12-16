@@ -450,6 +450,18 @@ const planMealTimes = defineTable(
   (t) => [unique("plan_meal_times_plan_time_uq").on(t.planId, t.mealTimeId), index("plan_meal_times_plan_idx").on(t.planId)],
 );
 
+// Gharka only: the meal times a category's food may be delivered at. A category with no rows may be delivered at any.
+const categoryMealTimes = defineTable(
+  "category_meal_times",
+  {
+    ...c.updatable("cmt"),
+    organizationId: orgRef().notNull(),
+    categoryId: c.ref("category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "cascade" }),
+    mealTimeId: c.ref("meal_time_id").notNull().references(() => mealTimes.columns.id, { onDelete: "cascade" }),
+  },
+  (t) => [unique("category_meal_times_category_time_uq").on(t.categoryId, t.mealTimeId), index("category_meal_times_time_idx").on(t.mealTimeId)],
+);
+
 // One row is one dish the customer receives.
 const mealSizeItems = defineTable(
   "meal_size_items",
@@ -1193,6 +1205,7 @@ export const tables = {
   mealSizes,
   mealTimes,
   planMealTimes,
+  categoryMealTimes,
   portionSizes,
   planSizes,
   mealSizeItems,

@@ -65,8 +65,12 @@ export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 export const createPlanSchema = updatePlanSchema.omit({ id: true }).extend({ vegOnly: z.boolean(), copyFromPlanId: id.optional() });
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
 
-export const updateCategorySchema = z.object({ id, label: z.string().trim().min(1).max(64), sortOrder: z.number().int().min(0).max(1000), servingsPerGu: z.number().min(0.01).max(100).optional() });
+// No meal times ticked: the category's food may be delivered at any.
+const categoryTimes = z.array(id).max(20);
+export const updateCategorySchema = z.object({ id, label: z.string().trim().min(1).max(64), sortOrder: z.number().int().min(0).max(1000), servingsPerGu: z.number().min(0.01).max(100).optional(), mealTimeIds: categoryTimes.optional(), planIds: z.array(id).max(50).optional() });
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
+export const createCategorySchema = z.object({ label: z.string().trim().min(1).max(64), servingsPerGu: z.number().min(0.01).max(100), mealTimeIds: categoryTimes, planIds: z.array(id).max(50) });
+export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 
 export const dishPlansSchema = z.object({ dishId: id, planKeys: z.array(planKey).max(20) });
 export type DishPlansInput = z.infer<typeof dishPlansSchema>;

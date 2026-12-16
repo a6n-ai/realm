@@ -12,7 +12,7 @@ type Dish = { id: string; name: string; category: string | null; slot: string; v
 
 /** New dish, or edit one when `dish` is given. */
 export function DishDialog({ dish, categories, onClose, onCreated }: { dish?: Dish; categories: CategoryOption[]; onClose: () => void; onCreated?: (code: string) => void }) {
-  const current = dish?.category ?? categories.find((c) => c.code === dish?.slot)?.key;
+  const current = dish?.category ?? undefined;
   // A retired meal is not offered, except to the dish already in it.
   const offered = categories.filter((c) => c.active || c.key === current);
   const [form, setForm] = useState({

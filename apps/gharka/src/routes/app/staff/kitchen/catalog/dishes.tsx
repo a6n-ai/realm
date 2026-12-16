@@ -8,6 +8,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { Tooltip } from "@foundry/ui/admin/tooltip";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { Input } from "@foundry/ui/admin/input";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { ExternalLinkIcon, PlusIcon, UtensilsIcon } from "lucide-react";
 import { ConsoleLink } from "@foundry/ui/admin/router";
@@ -23,7 +24,8 @@ import { Panel } from "@foundry/ui/admin/panel";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { ActionButton, RowActions, StatusBadge } from "../../../../../components/page/row-actions";
-import { catalogDishesFn, catalogPlansFn, setActiveFn, updateCategoryFn } from "../../../../../lib/catalog/catalog.fns";
+import { catalogDishesFn, catalogPlansFn, createCategoryFn, setActiveFn, updateCategoryFn } from "../../../../../lib/catalog/catalog.fns";
+import { createMealTimeFn } from "../../../../../lib/meal-times/meal-times.fns";
 import type { CatalogDishRow, CategoryRow, StaffPlanRow } from "../../../../../lib/catalog/service";
 import { errorText } from "../../../../../lib/error-copy";
 import { nextCycleDate } from "../../../../../lib/kitchen/cycle";
@@ -259,7 +261,8 @@ function DishList({ data }: { data: Data }) {
 
 function CategoryList({ data }: { data: Data }) {
   const search = Route.useSearch();
-  const [editing, setEditing] = useState<CategoryRow | null>(null);
+  const [editing, setEditing] = useState<CategoryRow | "new" | null>(null);
+  const times = (c: CategoryRow) => data.mealTimes.filter((t) => c.mealTimeIds.includes(t.id)).map((t) => t.label).join(", ") || "Any time";
   const paged = usePaged(
     filterRows(data.categories, search, (c) => [`${c.label} ${c.key}`], {
       plan: (c, v) => c.plans.includes(v),
@@ -278,18 +281,25 @@ function CategoryList({ data }: { data: Data }) {
           { key: "plan", label: "Plan", options: data.plans.map((p) => ({ value: p.name, label: p.name })) },
           { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
         ]}
-      />
+      >
+        {data.canEdit ? (
+          <Button onClick={() => setEditing("new")} prefix={<PlusIcon />}>
+            New category
+          </Button>
+        ) : null}
+      </ListToolbar>
       <Panel>
         <ResourceTable
           label="Categories"
           rows={paged.rows}
           offset={paged.offset}
           rowKey={(c) => c.id}
-          empty={data.categories.length ? "No category matches that search." : "No categories yet. Import the workbook to add them."}
+          empty={data.categories.length ? "No category matches that search." : "No categories yet."}
           columns={[
             { header: "Category", kind: "name", cell: (c) => <span className="whitespace-normal">{c.label}</span> },
             { header: "Key", kind: "mono", secondary: true, cell: (c) => c.key },
             { header: "Plans", secondary: true, cell: (c) => <span className="block min-w-48 whitespace-normal">{c.plans.join(", ") || "—"}</span> },
+            { header: "Delivered at", secondary: true, cell: (c) => <span className="block min-w-32 whitespace-normal">{times(c)}</span> },
             { header: "Dishes", numeric: true, secondary: true, cell: (c) => c.dishes },
             { header: "Conversion", cell: (c) => (data.canEdit ? <Conversion key={`${c.id}-${c.servingsPerGu}`} category={c} /> : `1 GU = ${servingsText(c.servingsPerGu)}`) },
             { header: "So 2 GU is", secondary: true, cell: (c) => servingsText(round2(2 * c.servingsPerGu)) },
@@ -301,7 +311,7 @@ function CategoryList({ data }: { data: Data }) {
         />
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
-      {editing ? <CategoryDialog key={editing.id} category={editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? <CategoryDialog key={editing === "new" ? "new" : editing.id} category={editing === "new" ? null : editing} data={data} onClose={() => setEditing(null)} /> : null}
     </>
   );
 }
@@ -344,17 +354,96 @@ function Conversion({ category }: { category: CategoryRow }) {
   );
 }
 
-function CategoryDialog({ category, onClose }: { category: CategoryRow; onClose: () => void }) {
-  const [label, setLabel] = useState(category.label);
-  const [sortOrder, setSortOrder] = useState(String(category.sortOrder));
+function Ticks({ id, label, options, value, onChange }: { id: string; label: string; options: { id: string; label: string }[]; value: string[]; onChange: (ids: string[]) => void }) {
   return (
-    <FormDialog title={`Edit ${category.label}`} run={() => updateCategoryFn({ data: { id: category.id, label, sortOrder: Number(sortOrder) } })} success="Category saved" onClose={onClose}>
+    <div role="group" aria-labelledby={id} className="grid gap-2">
+      <span id={id} className="text-sm font-medium">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => {
+          const on = value.includes(o.id);
+          return (
+            <Button key={o.id} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => onChange(on ? value.filter((v) => v !== o.id) : [...value, o.id])}>
+              {`${on ? "✓" : "+"} ${o.label}`}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** `category` null makes a new one. */
+function CategoryDialog({ category, data, onClose }: { category: CategoryRow | null; data: Data; onClose: () => void }) {
+  const router = useRouter();
+  const [label, setLabel] = useState(category?.label ?? "");
+  const [sortOrder, setSortOrder] = useState(String(category?.sortOrder ?? 0));
+  const [servings, setServings] = useState("1");
+  const [mealTimeIds, setMealTimeIds] = useState(category?.mealTimeIds ?? []);
+  const [planIds, setPlanIds] = useState(category?.planIds ?? []);
+  const [newTime, setNewTime] = useState("");
+  const [main, setMain] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const [timeError, setTimeError] = useState("");
+  const times = data.mealTimes.filter((t) => t.active || mealTimeIds.includes(t.id));
+  const addTime = async () => {
+    const name = newTime.trim();
+    if (!name || adding) return;
+    setAdding(true);
+    setTimeError("");
+    try {
+      const res = await createMealTimeFn({ data: { label: name, icon: null, sortOrder: data.mealTimes.length, active: true, main } });
+      if (!res.ok) return setTimeError("Could not add that meal time. A kitchen can have 8 at most.");
+      await router.invalidate();
+      setMealTimeIds((ids) => [...ids, res.id]);
+      setNewTime("");
+    } catch (e) {
+      setTimeError(errorText(e as Error));
+    } finally {
+      setAdding(false);
+    }
+  };
+  return (
+    <FormDialog
+      title={category ? `Edit ${category.label}` : "New category"}
+      label={category ? "Save" : "Add category"}
+      run={() =>
+        category
+          ? updateCategoryFn({ data: { id: category.id, label, sortOrder: Number(sortOrder), mealTimeIds, planIds } })
+          : createCategoryFn({ data: { label, servingsPerGu: Number(servings), mealTimeIds, planIds } })
+      }
+      success={category ? "Category saved" : "Category added"}
+      onClose={onClose}
+    >
       <Field id="cat-label" label="Name">
         <Input id="cat-label" required maxLength={64} value={label} onChange={(e) => setLabel(e.target.value)} />
       </Field>
-      <Field id="cat-sort" label="Sort order">
-        <Input id="cat-sort" type="number" inputMode="numeric" min={0} max={1000} step={1} required value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
+      <Ticks id="cat-times" label="Can be delivered at" options={times} value={mealTimeIds} onChange={setMealTimeIds} />
+      <p className="-mt-2 text-xs text-muted-foreground">Tick none to allow any meal time.</p>
+      <Field id="cat-new-time" label="New meal time">
+        <div className="flex gap-2">
+          <Input id="cat-new-time" maxLength={64} placeholder="e.g. Iftar" value={newTime} onChange={(e) => setNewTime(e.target.value)} onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            void addTime();
+          }} />
+          <Button type="button" variant="outline" disabled={!newTime.trim() || adding} onClick={() => void addTime()} prefix={<PlusIcon />}>Add time</Button>
+        </div>
       </Field>
+      <label className="-mt-2 flex items-center gap-2 text-sm">
+        <Checkbox checked={main} onCheckedChange={(v) => setMain(v === true)} />
+        The new time is a main meal (like lunch or dinner, not a snack)
+      </label>
+      {timeError ? <p role="alert" className="text-xs text-destructive">{timeError}</p> : null}
+      <Ticks id="cat-plans" label="Plans that use it" options={data.plans.filter((p) => p.active || planIds.includes(p.id)).map((p) => ({ id: p.id, label: p.name }))} value={planIds} onChange={setPlanIds} />
+      {category ? (
+        <Field id="cat-sort" label="Sort order">
+          <Input id="cat-sort" type="number" inputMode="numeric" min={0} max={1000} step={1} required value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
+        </Field>
+      ) : (
+        <Field id="cat-servings" label="Servings in 1 GU">
+          <Input id="cat-servings" type="number" inputMode="decimal" min={0.01} max={100} step={0.01} required value={servings} onChange={(e) => setServings(e.target.value)} />
+        </Field>
+      )}
     </FormDialog>
   );
 }

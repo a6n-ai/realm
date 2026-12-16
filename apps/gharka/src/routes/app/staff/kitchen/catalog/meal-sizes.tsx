@@ -167,12 +167,15 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   // Items another plan cannot hold stay in state, so switching back restores them. The saved plan keeps all of its own.
   const shown = items.filter((i) => planId === size?.planId || linked.some((c) => c.key === i.category));
   const meals = options.categories.filter((c) => linked.includes(c) || shown.some((i) => i.category === c.key));
-  // The plan's own meal times; a time the saved size already has stays, so opening it never loses its pick.
+  // The times both the plan and the category allow. A time the saved size already has on the plan's side stays, so opening it never loses its pick.
   const timesFor = (category: string) => {
     const saved = planId === size?.planId ? size?.items.find((i) => i.category === category)?.mealTimeId : undefined;
-    return options.mealTimes.filter((t) => plan?.mealTimeIds.includes(t.id) || t.id === saved);
+    const allowed = options.categories.find((c) => c.key === category)?.mealTimeIds ?? [];
+    return options.mealTimes.filter((t) => (plan?.mealTimeIds.includes(t.id) || t.id === saved) && (!allowed.length || allowed.includes(t.id)));
   };
-  const timeOf = (category: string) => timesFor(category).find((t) => t.key === category)?.id ?? "";
+  const timeOf = (category: string) => (timesFor(category).find((t) => t.key === category) ?? timesFor(category)[0])?.id ?? "";
+  // A pick the plan or category no longer allows falls back to the default.
+  const timeFor = (i: (typeof items)[number]) => (timesFor(i.category).some((t) => t.id === i.mealTimeId) ? i.mealTimeId : timeOf(i.category));
   const set = (key: number, patch: Partial<(typeof items)[number]>) => setItems((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const toggle = (category: string) =>
     setItems((rows) =>
@@ -208,8 +211,8 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   const servings = round2(shown.reduce((sum, i) => sum + Number(guOf(i)) * perGu(i.category), 0));
   const save = async () => {
     const refused = { ok: false as const, code: "invalid", message: "Pick a plan and portion, and give every item its own category from that plan and a meal time." };
-    if (!planId || !tier || !shown.length || shown.some((i) => !i.mealTimeId)) return refused;
-    const data = { name, description, planId, tier, priceAed: Number(price), active, items: shown.map((i) => ({ category: i.category, mealTimeId: i.mealTimeId, gu: Number(guOf(i)) })) };
+    if (!planId || !tier || !shown.length || shown.some((i) => !timeFor(i))) return refused;
+    const data = { name, description, planId, tier, priceAed: Number(price), active, items: shown.map((i) => ({ category: i.category, mealTimeId: timeFor(i), gu: Number(guOf(i)) })) };
     const res = size ? await updateMealSizeFn({ data: { id: size.id, ...data } }) : await createMealSizeFn({ data });
     return !res.ok && res.code === "invalid" ? refused : res;
   };
@@ -252,7 +255,13 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
               {shown.map((i) => (
                 <div key={i.key} className="grid items-center gap-2 text-sm sm:grid-cols-[1fr_13rem]">
                   <span>{`${labelOf(i.category)} is delivered at`}</span>
-                  <Choice id={`ms-time-${i.key}`} value={i.mealTimeId} placeholder="Meal time" onChange={(mealTimeId) => set(i.key, { mealTimeId })} options={timesFor(i.category).map((t) => ({ value: t.id, label: t.label }))} />
+                  {timesFor(i.category).length > 1 ? (
+                    <Choice id={`ms-time-${i.key}`} value={timeFor(i)} placeholder="Meal time" onChange={(mealTimeId) => set(i.key, { mealTimeId })} options={timesFor(i.category).map((t) => ({ value: t.id, label: t.label }))} />
+                  ) : timesFor(i.category).length ? (
+                    <span className="font-medium">{timesFor(i.category)[0].label}</span>
+                  ) : (
+                    <span className="text-xs text-warning">{`No time fits. Tick one on the plan that ${labelOf(i.category)} can be delivered at.`}</span>
+                  )}
                 </div>
               ))}
             </div>
@@ -320,11 +329,6 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
               {`Calories a day: ${dayKcal[1] ? kcalRangeText(dayKcal) : "no recipe yet"}`}
               {dayKcal[1] && noRecipe.length ? ` (no recipe yet for ${noRecipe.join(", ")})` : ""}
             </p>
-          ) : null}
-          {size ? (
-            <Field id="ms-key" label="Key">
-              <Input id="ms-key" value={size.key} disabled />
-            </Field>
           ) : null}
           <Field id="ms-name" label="Name">
             <Input id="ms-name" required maxLength={128} value={name} onChange={(e) => setName(e.target.value)} />

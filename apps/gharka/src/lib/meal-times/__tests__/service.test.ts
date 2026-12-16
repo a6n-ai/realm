@@ -51,11 +51,11 @@ test("a meal time save refuses another kitchen's row", async () => {
 
 test("a new meal time gets its own key from the name, and eight is the most", async () => {
   const input = { label: "Late night", icon: null, sortOrder: 5, active: true, main: false };
-  expect(await svc().create(input, owner)).toEqual({ ok: true });
+  expect(await svc().create(input, owner)).toEqual({ ok: true, id: expect.any(String) });
   expect(await row("late_night")).toMatchObject({ label: "Late night", sortOrder: 5, main: false });
-  expect(await svc().create(input, owner)).toEqual({ ok: true });
+  expect(await svc().create(input, owner)).toEqual({ ok: true, id: expect.any(String) });
   expect(await row("late_night_2")).toMatchObject({ label: "Late night" });
-  expect(await svc().create(input, owner)).toEqual({ ok: true });
+  expect(await svc().create(input, owner)).toEqual({ ok: true, id: expect.any(String) });
   expect(await svc().create(input, owner)).toEqual({ ok: false, code: "invalid" });
   expect(await svc().list()).toHaveLength(8);
   expect(await audits("meal_time.create")).toBe(3);

@@ -115,7 +115,7 @@ function DishPage() {
   const dietName = dish.veg ? "Vegetarian" : "Non-vegetarian";
   const facts: [string, ReactNode][] = [
     ["Code", <span key="c" className="font-mono text-sm">{dish.code}</span>],
-    ["Meal", data.categories.find((c) => c.code === dish.slot)?.label ?? "—"],
+    ["Meal", data.categories.find((c) => c.key === dish.category)?.label ?? "—"],
     ["Cycle day", dish.cycleDay ? `Day ${dish.cycleDay}` : "Added in app"],
     ["Region", dish.region ?? "—"],
     [

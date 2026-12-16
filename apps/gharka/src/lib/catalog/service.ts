@@ -6,7 +6,7 @@ import { customAlphabet } from "nanoid";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { calorieRange, type Line, servingsOf, totals } from "../kitchen/nutrition";
-import { categoryOptions, SLOTS } from "../kitchen/service";
+import { categoryOptions } from "../kitchen/service";
 import { type DishRecipes, recipeSummary } from "./dish-recipes";
 import { createMealTimeService } from "../meal-times/service";
 import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
@@ -19,7 +19,7 @@ import type {
   RecipeInput,
   RecipeSourceInput,
   SetActiveInput,
-  UpdateCategoryInput,
+  CreateCategoryInput, UpdateCategoryInput,
   UpdateDishInput,
   UpdateMealSizeInput,
   UpdatePlanInput,
@@ -52,7 +52,7 @@ export type MealSizeRow = {
 };
 export type MealSizeOptions = {
   /** `kcal` is the [lightest, heaviest] dish for one serving, by plan key; a plan with no dish that has a recipe is left out. */
-  categories: { key: string; label: string; servingsPerGu: number; planKeys: string[]; kcal: Record<string, [number, number]> }[];
+  categories: { key: string; label: string; servingsPerGu: number; planKeys: string[]; mealTimeIds: string[]; kcal: Record<string, [number, number]> }[];
   mealTimes: { id: string; key: string; label: string }[];
   /** `sizes` are the ones the plan ticks that are switched on. */
   plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string; scale: number }[]; mealTimeIds: string[] }[];
@@ -97,7 +97,8 @@ export type StaffPlanRow = {
 };
 export type RecipeSourceLine = { ingredientId: string; name: string; role: string; gramsM: number; retired: boolean };
 export type RecipeDish = { id: string; code: string; name: string; planKeys: string[] };
-export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[] };
+/** `mealTimeIds` are the times its food may be delivered at; none means any. */
+export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[]; planIds: string[]; mealTimeIds: string[] };
 type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | "size_in_use" | "size_not_offered" | "category_in_use" | "plan_in_use" | "meal_time_in_use" | "meal_time_not_offered" | VegReason; message?: string };
 export type CatalogResult = { ok: true } | Refusal;
 
@@ -186,11 +187,28 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     const rows = await timeRows(planId);
     return rows.length ? rows.map((r) => r.id) : (await mealTimes.list()).map((t) => t.id);
   };
+  // By category key. A category with no rows is not in the map: its food may be delivered at any time.
+  const categoryTimes = async () => {
+    const rows = await db.all<{ key: string; id: string }>(sql`SELECT c.key, l.meal_time_id AS id FROM category_meal_times l
+      JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id WHERE l.organization_id = ${org}`);
+    const out = new Map<string, string[]>();
+    for (const r of rows) out.set(r.key, [...(out.get(r.key) ?? []), r.id]);
+    return out;
+  };
+  // A plan that ticks its own meal times, and ticks none of this category's, gets the category's: otherwise no size on it could deliver the category.
+  const reachableTimes = (categoryId: string, actor: Actor) =>
+    sql`INSERT OR IGNORE INTO plan_meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, meal_time_id)
+      SELECT 'pmt_' || lower(hex(randomblob(10))), ${Date.now()}, ${actor.userId}, ${Date.now()}, ${actor.userId}, ${org}, p.plan_id, t.meal_time_id
+      FROM category_plans p JOIN category_meal_times t ON t.category_id = p.category_id
+      WHERE p.category_id = ${categoryId} AND p.organization_id = ${org}
+        AND EXISTS (SELECT 1 FROM plan_meal_times x WHERE x.plan_id = p.plan_id)
+        AND NOT EXISTS (SELECT 1 FROM plan_meal_times x JOIN category_meal_times y ON y.meal_time_id = x.meal_time_id AND y.category_id = p.category_id WHERE x.plan_id = p.plan_id)`;
+  const wrongTime = (label: string) => ({ ok: false, code: "meal_time_not_offered", message: `${label} is not delivered at that time. Tick the time on the category first.` }) as const;
   const timesNotOffered = { ok: false, code: "meal_time_not_offered", message: "That plan does not offer one of those meal times. Tick it on the plan first." } as const;
 
   /** What a save and a new size share: the plan's own categories, known meal times and a pick to be sold by. `keep` are times the saved size already has, which stay allowed. */
   const checkItems = async (planId: string, items: CreateMealSizeInput["items"], active: boolean, keep: string[] = []): Promise<Refusal | { ok: true; labels: Map<string, string> }> => {
-    const [linked, times, rule, allowed] = await Promise.all([
+    const [linked, times, rule, allowed, ofCategory] = await Promise.all([
       db.all<{ key: string; label: string }>(
         sql`SELECT c.key, c.label FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
           WHERE l.organization_id = ${org} AND l.plan_id = ${planId}`,
@@ -198,12 +216,15 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       mealTimes.list(),
       mealTimes.pickRule(),
       allowedTimes(planId),
+      categoryTimes(),
     ]);
     const labels = new Map(linked.map((c) => [c.key, c.label]));
     const categories = items.map((i) => i.category);
     if (!categories.length || new Set(categories).size !== categories.length) return invalid;
     if (items.some((i) => !labels.has(i.category) || !times.some((t) => t.id === i.mealTimeId))) return invalid;
     if (items.some((i) => !allowed.includes(i.mealTimeId) && !keep.includes(i.mealTimeId))) return timesNotOffered;
+    const off = items.find((i) => ofCategory.get(i.category)?.includes(i.mealTimeId) === false);
+    if (off) return wrongTime(labels.get(off.category)!);
     // The same rule New order and the public page sell by: a size with no valid pick is not shown at all.
     const onSale = times.filter((t) => t.active);
     const offered = onSale.filter((t) => items.some((i) => i.mealTimeId === t.id));
@@ -502,15 +523,16 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     },
 
     async categories(): Promise<CategoryRow[]> {
-      const [rows, links] = await Promise.all([
+      const [rows, links, times] = await Promise.all([
         db.all<{ id: string; key: string; label: string; enabled: number; sort_order: number; tu_unit_size: number; dishes: number }>(
           sql`SELECT c.id, c.key, c.label, c.enabled, c.sort_order, c.tu_unit_size,
               (SELECT count(*) FROM dishes d WHERE d.organization_id = c.organization_id AND d.category = c.key) AS dishes
             FROM dish_categories c WHERE c.organization_id = ${org} ORDER BY c.sort_order, c.rowid`,
         ),
-        db.all<{ category_id: string; name: string }>(
-          sql`SELECT l.category_id, p.name FROM category_plans l JOIN plans p ON p.id = l.plan_id WHERE l.organization_id = ${org} ORDER BY p.sort_order`,
+        db.all<{ category_id: string; id: string; name: string }>(
+          sql`SELECT l.category_id, p.id, p.name FROM category_plans l JOIN plans p ON p.id = l.plan_id WHERE l.organization_id = ${org} ORDER BY p.sort_order`,
         ),
+        categoryTimes(),
       ]);
       return rows.map((r) => ({
         id: r.id,
@@ -521,15 +543,78 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         active: Boolean(r.enabled),
         dishes: r.dishes,
         plans: links.filter((l) => l.category_id === r.id).map((l) => l.name),
+        planIds: links.filter((l) => l.category_id === r.id).map((l) => l.id),
+        mealTimeIds: times.get(r.key) ?? [],
       }));
+    },
+
+    async createCategory(input: CreateCategoryInput, actor: Actor): Promise<CatalogResult> {
+      const [taken, times, known] = await Promise.all([categoryKeys(), mealTimes.list(), plans()]);
+      if (input.mealTimeIds.some((t) => !times.some((x) => x.id === t)) || input.planIds.some((p) => !known.some((x) => x.id === p))) return invalid;
+      // The key is fixed from here on: dishes and meal size items point at it.
+      const key = input.label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32);
+      if (!key) return invalid;
+      if (taken.has(key)) return { ok: false, code: "name_taken" };
+      const id = newId("slt");
+      const at = Date.now();
+      await atomic(db, () => [
+        sql`INSERT INTO dish_categories (id, created_at, created_by, updated_at, updated_by, organization_id, key, label, enabled, sort_order, tu_unit_size)
+          SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${input.label}, 1, coalesce(max(sort_order) + 1, 0), ${Math.round(input.servingsPerGu * 100)}
+          FROM dish_categories WHERE organization_id = ${org}`,
+        audit(actor, "category.create", id, { key, ...input }),
+        ...[...new Set(input.mealTimeIds)].map((t) => sql`INSERT INTO category_meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, meal_time_id)
+          VALUES (${newId("cmt")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${t})`),
+        ...[...new Set(input.planIds)].map((p) => sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
+          VALUES (${newId("cpl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${p})`),
+        reachableTimes(id, actor),
+      ]);
+      return { ok: true };
     },
 
     async updateCategory(input: UpdateCategoryInput, actor: Actor): Promise<CatalogResult> {
       const unit = input.servingsPerGu === undefined ? null : Math.round(input.servingsPerGu * 100);
+      const picked = input.mealTimeIds && [...new Set(input.mealTimeIds)];
+      if (picked?.length) {
+        const times = await mealTimes.list();
+        if (picked.some((t) => !times.some((x) => x.id === t))) return invalid;
+        // A time a size on sale already delivers this food at cannot be unticked from under it.
+        const [used] = await db.all<{ size: string; time: string }>(sql`SELECT m.name AS size, t.label AS time FROM meal_size_items i
+          JOIN meal_sizes m ON m.id = i.meal_size_id AND m.organization_id = i.organization_id AND m.active = 1
+          JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+          JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
+          WHERE c.id = ${input.id} AND c.organization_id = ${org} AND i.meal_time_id NOT IN ${list(picked)} LIMIT 1`);
+        if (used) return { ok: false, code: "meal_time_in_use", message: `${used.size} delivers this at ${used.time}. Keep ${used.time} ticked, or change that meal size first.` };
+      }
+      const onPlans = input.planIds && [...new Set(input.planIds)];
+      if (onPlans) {
+        const known = await plans();
+        if (onPlans.some((x) => !known.some((p) => p.id === x))) return invalid;
+        const [used] = await db.all<{ size: string }>(sql`SELECT m.name AS size FROM meal_size_items i
+          JOIN meal_sizes m ON m.id = i.meal_size_id AND m.organization_id = i.organization_id AND m.active = 1
+          JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+          WHERE c.id = ${input.id} AND c.organization_id = ${org} ${onPlans.length ? sql`AND m.plan_id NOT IN ${list(onPlans)}` : sql``} LIMIT 1`);
+        if (used) return { ok: false, code: "category_in_use", message: `${used.size} has this category. Keep its plan ticked, or change that meal size first.` };
+      }
+      const at = Date.now();
       const [upd] = await atomic(db, () => [
         sql`UPDATE dish_categories SET label = ${input.label}, sort_order = ${input.sortOrder}, tu_unit_size = coalesce(${unit}, tu_unit_size), updated_at = ${Date.now()}, updated_by = ${actor.userId}
           WHERE id = ${input.id} AND organization_id = ${org}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "category.update", input.id, input) },
+        ...(picked
+          ? [
+              sql`DELETE FROM category_meal_times WHERE category_id = ${input.id} AND organization_id = ${org}`,
+              ...picked.map((t) => sql`INSERT INTO category_meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, meal_time_id)
+                SELECT ${newId("cmt")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, id, ${t} FROM dish_categories WHERE id = ${input.id} AND organization_id = ${org}`),
+            ]
+          : []),
+        ...(onPlans
+          ? [
+              sql`DELETE FROM category_plans WHERE category_id = ${input.id} AND organization_id = ${org}`,
+              ...onPlans.map((x) => sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
+                SELECT ${newId("cpl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, id, ${x} FROM dish_categories WHERE id = ${input.id} AND organization_id = ${org}`),
+            ]
+          : []),
+        ...(picked || onPlans ? [reachableTimes(input.id, actor)] : []),
       ]);
       return changed(upd) ? { ok: true } : notFound;
     },
@@ -539,8 +624,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       // A restore puts a size back on sale, so it passes the same check as a save.
       if (kind === "meal_size" && active) {
         const [own, times, rule] = await Promise.all([
-          db.all<{ time: string | null; plan_id: string; tier: string }>(
-            sql`SELECT i.meal_time_id AS time, m.plan_id, m.tier FROM meal_sizes m LEFT JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
+          db.all<{ time: string | null; category: string | null; label: string | null; plan_id: string; tier: string }>(
+            sql`SELECT i.meal_time_id AS time, i.category, i.label, m.plan_id, m.tier FROM meal_sizes m LEFT JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
               WHERE m.id = ${id} AND m.organization_id = ${org}`,
           ),
           mealTimes.list(),
@@ -551,6 +636,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         if (!validPicks(onSale.filter((t) => own.some((i) => i.time === t.id)), rule).length) return { ok: false, code: "no_pick", message: saleHint(onSale, rule) };
         const allowed = await allowedTimes(own[0].plan_id);
         if (own.some((i) => i.time && !allowed.includes(i.time))) return timesNotOffered;
+        const ofCategory = await categoryTimes();
+        const off = own.find((i) => i.time && i.category && ofCategory.get(i.category)?.includes(i.time) === false);
+        if (off) return wrongTime(off.label ?? off.category!);
         if (!(await sizeOffered(own[0].plan_id, own[0].tier, true))) return notOffered;
         if (await slotTaken(own[0].plan_id, own[0].tier, id)) return { ok: false, code: "slot_taken" };
       }
@@ -610,7 +698,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     /** What a meal size item can be: any category with the plans it is offered to, and the meal times. */
     async mealSizeOptions(): Promise<MealSizeOptions> {
-      const [rows, times, planRows, offered, kcal, stored] = await Promise.all([
+      const [rows, times, planRows, offered, kcal, stored, ofCategory] = await Promise.all([
         db.all<{ key: string; label: string; tu_unit_size: number; plan_key: string | null }>(
           sql`SELECT c.key, c.label, c.tu_unit_size, p.key AS plan_key FROM dish_categories c
             LEFT JOIN category_plans l ON l.category_id = c.id AND l.organization_id = c.organization_id
@@ -625,10 +713,11 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         ),
         dishKcal(),
         timeRows(),
+        categoryTimes(),
       ]);
       const categories = new Map<string, MealSizeOptions["categories"][number]>();
       for (const r of rows) {
-        const category = categories.get(r.key) ?? { key: r.key, label: r.label, servingsPerGu: r.tu_unit_size / 100, planKeys: [], kcal: {} };
+        const category = categories.get(r.key) ?? { key: r.key, label: r.label, servingsPerGu: r.tu_unit_size / 100, planKeys: [], mealTimeIds: ofCategory.get(r.key) ?? [], kcal: {} };
         if (r.plan_key) category.planKeys.push(r.plan_key);
         categories.set(r.key, category);
       }
@@ -733,15 +822,14 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     /** A dish made in the app: outside the 14-day cycle, and on no plan until it has a recipe. */
     async createDish(input: CreateDishInput, actor: Actor): Promise<{ ok: true; id: string; code: string } | Refusal> {
-      const slot = SLOTS.find((s) => s.key === input.category)?.code;
-      if (!slot || (await retiredCategory(input.category))) return invalid;
+      if (!(await categoryKeys()).has(input.category) || (await retiredCategory(input.category))) return invalid;
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const id = newId("dsh");
         const code = newCode();
         const at = Date.now();
         const [inserted] = await atomic(db, () => [
           sql`INSERT INTO dishes (id, created_at, created_by, updated_at, updated_by, organization_id, code, cycle_day, slot, category, option, name, veg, region, description, image)
-            VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${code}, 0, ${slot}, ${input.category}, '', ${input.name}, ${input.veg ? 1 : 0},
+            VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${code}, 0, '', ${input.category}, '', ${input.name}, ${input.veg ? 1 : 0},
               ${input.region || null}, ${input.description || null}, ${input.image ?? null})
             ON CONFLICT(organization_id, code) DO NOTHING`,
           { onlyIfPreviousChanged: 1 as const, query: audit(actor, "dish.create", id, { ...input, code }) },
@@ -754,9 +842,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     async updateDish(input: UpdateDishInput, actor: Actor): Promise<CatalogResult> {
       const dish = await dishOf(input.id);
       if (!dish) return notFound;
-      const slot = SLOTS.find((s) => s.key === input.category)?.code;
-      // A dish already in a retired meal keeps it; none moves into one.
-      if (!slot || (input.category !== dish.category && (await retiredCategory(input.category)))) return invalid;
+      // A dish already in a retired category keeps it; none moves into one.
+      if (!(await categoryKeys()).has(input.category) || (input.category !== dish.category && (await retiredCategory(input.category)))) return invalid;
       const [used, vegPlans] = await Promise.all([
         db.all<{ veg: number }>(sql`SELECT DISTINCT i.veg FROM recipe_lines r JOIN ingredients i ON i.id = r.ingredient_id
           WHERE r.dish_id = ${input.id} AND r.organization_id = ${org}`),
@@ -766,7 +853,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const check = vegCheck(vegPlans.length > 0, input.veg, used.map((i) => ({ veg: Boolean(i.veg) })));
       if (!check.ok) return { ok: false, code: check.reason };
       const [upd] = await atomic(db, () => [
-        sql`UPDATE dishes SET name = ${input.name}, category = ${input.category}, slot = ${slot}, veg = ${input.veg ? 1 : 0}, region = ${input.region || null},
+        sql`UPDATE dishes SET name = ${input.name}, category = ${input.category}, veg = ${input.veg ? 1 : 0}, region = ${input.region || null},
             description = ${input.description || null}, image = ${input.image ?? null}, active = ${input.active ? 1 : 0}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
           WHERE id = ${input.id} AND organization_id = ${org}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "dish.update", input.id, input) },

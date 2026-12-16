@@ -10,7 +10,7 @@ const svc = (org = TEST_ORG) => createKitchenService(getDb(env), org);
 const run = (query: string) => env.DB.prepare(query).run();
 const first = <T>(query: string) => env.DB.prepare(query).first<T>();
 const ingredientId = async (key: string) => (await first<{ id: string }>(`select id from ingredients where key = '${key}'`))!.id;
-const breakfast = async () => (await svc().day(1)).find((s) => s.code === "BF")!.dishes;
+const breakfast = async () => (await svc().day(1)).find((s) => s.key === "breakfast")!.dishes;
 
 const paneer = {
   name: "Paneer, fresh",
@@ -38,7 +38,7 @@ test("a dish's plans come from dish_plans and its meal from category, not the ol
   expect((await breakfast()).map((d) => Object.keys(d.byPlan))).toEqual([["balanced", "vegetarian"]]);
   await run("delete from dish_plans where plan_id = (select id from plans where key = 'vegetarian')");
   expect((await breakfast()).map((d) => Object.keys(d.byPlan))).toEqual([["balanced"]]);
-  expect(await svc().dish("D01-BF-V1")).toMatchObject({ slot: "BF", category: "breakfast", planKeys: ["balanced"], active: true });
+  expect(await svc().dish("D01-BF-V1")).toMatchObject({ category: "breakfast", planKeys: ["balanced"], active: true });
 });
 
 test("a switched-off dish leaves the day but can still be opened", async () => {
@@ -112,14 +112,14 @@ test("a vegetarian ingredient cannot turn non-vegetarian while a vegetarian dish
   expect(await svc().editIngredient({ ...paneer, id: unused, veg: false }, owner)).toEqual({ ok: true });
 });
 
-test("a renamed category shows its new label on the day and in the pickers, and keeps its slot code", async () => {
+test("a renamed category shows its new label on the day and in the pickers, and keeps its key", async () => {
   await run("update dish_categories set label = 'Nashta' where key = 'breakfast'");
-  expect((await svc().day(1)).find((s) => s.code === "BF")).toMatchObject({ key: "breakfast", label: "Nashta" });
-  expect((await categoryOptions(getDb(env), TEST_ORG)).find((c) => c.key === "breakfast")).toEqual({ key: "breakfast", code: "BF", label: "Nashta", active: true });
+  expect((await svc().day(1)).find((s) => s.key === "breakfast")).toMatchObject({ key: "breakfast", label: "Nashta" });
+  expect((await categoryOptions(getDb(env), TEST_ORG)).find((c) => c.key === "breakfast")).toEqual({ key: "breakfast", label: "Nashta", active: true });
 });
 
-test("a kitchen with no category rows still offers the five meals", async () => {
-  expect((await categoryOptions(getDb(env), "org_other")).map((c) => c.label)).toEqual(["Breakfast", "Mid-morning", "Lunch", "Evening snack", "Dinner"]);
+test("a kitchen offers only the categories in its database", async () => {
+  expect(await categoryOptions(getDb(env), "org_other")).toEqual([]);
 });
 
 test("a dish page's lines carry kcal and share at the chosen size, and each plan a breakdown", async () => {

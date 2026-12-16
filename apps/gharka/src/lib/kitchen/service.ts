@@ -10,27 +10,14 @@ import { lineShares, macroSplit, median, MIN_PEERS, planWarnings, type Warning }
 import { costPer100gServed, type Line, portionGrams, round, servingsOf, totals, type Totals } from "./nutrition";
 import type { IngredientInput } from "./schemas";
 
-export const SLOTS = [
-  { code: "BF", key: "breakfast", label: "Breakfast" },
-  { code: "S1", key: "mid_morning", label: "Mid-morning" },
-  { code: "LN", key: "lunch", label: "Lunch" },
-  { code: "S2", key: "evening_snack", label: "Evening snack" },
-  { code: "DN", key: "dinner", label: "Dinner" },
-] as const;
+export type CategoryOption = { key: string; label: string; active: boolean };
 
-export type CategoryOption = { key: string; code: string; label: string; active: boolean };
-
-/** The five meals under their dish_categories label, in the kitchen's order. A meal with no row yet keeps the SLOTS label. */
+/** The kitchen's categories, in its order. */
 export async function categoryOptions(db: CrmDb, org: string): Promise<CategoryOption[]> {
-  const rows = await db.all<{ key: string; label: string; enabled: number; sort_order: number }>(
-    sql`SELECT key, label, enabled, sort_order FROM dish_categories WHERE organization_id = ${org}`,
+  const rows = await db.all<{ key: string; label: string; enabled: number }>(
+    sql`SELECT key, label, enabled FROM dish_categories WHERE organization_id = ${org} ORDER BY sort_order, rowid`,
   );
-  return SLOTS.map((s, i) => {
-    const row = rows.find((r) => r.key === s.key);
-    return { at: row?.sort_order ?? i, option: { key: s.key, code: s.code, label: row?.label ?? s.label, active: row ? Boolean(row.enabled) : true } };
-  })
-    .sort((a, b) => a.at - b.at)
-    .map((c) => c.option);
+  return rows.map((r) => ({ key: r.key, label: r.label, active: Boolean(r.enabled) }));
 }
 
 /** What a recipe line may use: ingredients in use, and retired ones the recipe already has. */
@@ -209,11 +196,11 @@ export function createKitchenService(db: CrmDb, org: string) {
       const ofDay = sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay})`;
       const [lines, p, links, categories] = await Promise.all([linesFor(sql`r.dish_id ${ofDay}`), portions(), planLinks(sql`l.dish_id ${ofDay}`), categoryOptions(db, org)]);
       const key = resolveSize(p.active, size);
-      return SLOTS.map((s) => ({
-        ...s,
-        label: categories.find((c) => c.key === s.key)?.label ?? s.label,
+      return categories.map(({ key: category, label }) => ({
+        key: category,
+        label,
         dishes: dishes
-          .filter((d) => d.category === s.key)
+          .filter((d) => d.category === category)
           .map((d): DishRow => ({ id: d.id, code: d.code, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, p, d, key, links.get(d.id) ?? []) })),
       }));
     },
@@ -267,7 +254,7 @@ export function createKitchenService(db: CrmDb, org: string) {
         code: d.code,
         size,
         cycleDay: d.cycle_day,
-        slot: SLOTS.find((s) => s.key === d.category)?.code ?? d.slot,
+        slot: d.slot,
         category: d.category,
         image: d.image,
         active: Boolean(d.active),

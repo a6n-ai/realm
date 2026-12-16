@@ -20,6 +20,7 @@ import {
 export type MealTimeRow = MealTime & { id: string; sortOrder: number; active: boolean };
 export type KitchenSettings = SaveCostsInput & SaveMenuCycleInput & SavePickRuleInput & { maxCycleDays: number; activeTimes: number; activeMain: number };
 export type MealTimeResult = { ok: true } | { ok: false; code: "invalid" | "not_found" };
+type CreateMealTimeResult = { ok: true; id: string } | { ok: false; code: "invalid" };
 
 const DAILY_COSTS = ["packagingPerDay", "deliveryPerDay", "labourPerDay"] as const;
 const invalid = { ok: false, code: "invalid" } as const;
@@ -62,7 +63,7 @@ export function createMealTimeService(db: CrmDb, org: string) {
       return rows.map((r) => ({ ...r, main: Boolean(r.main), active: Boolean(r.active) }));
     },
 
-    async create(input: CreateMealTimeInput, actor: Actor): Promise<MealTimeResult> {
+    async create(input: CreateMealTimeInput, actor: Actor): Promise<CreateMealTimeResult> {
       const parsed = createMealTimeSchema.safeParse(input);
       if (!parsed.success) return invalid;
       const { label, icon, sortOrder, active, main } = parsed.data;
@@ -79,7 +80,7 @@ export function createMealTimeService(db: CrmDb, org: string) {
           VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${label}, ${icon || null}, ${sortOrder}, ${active ? 1 : 0}, ${main ? 1 : 0})`,
         audit(actor, "meal_time.create", id, { key, ...parsed.data }),
       ]);
-      return { ok: true };
+      return { ok: true, id };
     },
 
     async update(input: UpdateMealTimeInput, actor: Actor): Promise<MealTimeResult> {
