@@ -52,7 +52,7 @@ function linkedCondition(values: string[], column: AnyColumn): SQL | undefined {
   return parts.length === 1 ? parts[0] : or(...parts);
 }
 
-function complaintWhere(f: ComplaintFilters, opts: { complaintsOnly?: boolean } = {}): SQL | undefined {
+export function complaintWhere(f: ComplaintFilters, opts: { complaintsOnly?: boolean } = {}): SQL | undefined {
   const parts: (SQL | undefined)[] = [];
   if (f.from != null) parts.push(gte(s.tickets.createdAt, f.from));
   if (f.to != null) parts.push(lte(s.tickets.createdAt, f.to));
