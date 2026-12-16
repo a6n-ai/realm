@@ -1,3 +1,4 @@
+import type { Dishless } from "./plan-sale";
 import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
@@ -259,6 +260,30 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         sizes: sizes.filter((s) => s.plan_id === r.id).map(({ plan_id, active, ...s }) => ({ ...s, active: Boolean(active) })),
         categories: cats.filter((c) => c.plan_id === r.id).map((c) => c.key),
       }));
+    },
+
+    /** By plan id: the categories its meal sizes on sale use and it has no dish for, by the rule the order service sells by. */
+    async dishless(): Promise<Map<string, Dishless[]>> {
+      const rows = await db.all<{ plan_id: string; category: string; size: string; veg_only: number }>(
+        sql`SELECT DISTINCT m.plan_id, coalesce(c.label, i.category) AS category, z.name AS size, p.veg_only FROM meal_size_items i
+          JOIN meal_sizes m ON m.id = i.meal_size_id AND m.organization_id = i.organization_id AND m.active = 1
+          JOIN plans p ON p.id = m.plan_id
+          JOIN plan_sizes s ON s.plan_id = m.plan_id AND s.size_key = m.tier
+          JOIN portion_sizes z ON z.organization_id = m.organization_id AND z.key = m.tier AND z.active = 1
+          LEFT JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+          WHERE i.organization_id = ${org} AND NOT EXISTS (SELECT 1 FROM dish_plans l JOIN dishes d ON d.id = l.dish_id AND d.organization_id = l.organization_id
+            WHERE l.organization_id = i.organization_id AND l.plan_id = m.plan_id AND d.active = 1 AND d.category = i.category AND (p.veg_only = 0 OR d.veg = 1))
+          ORDER BY c.sort_order, z.sort_order`,
+      );
+      const out = new Map<string, Dishless[]>();
+      for (const r of rows) {
+        const list = out.get(r.plan_id) ?? [];
+        const known = list.find((d) => d.category === r.category);
+        if (known) known.sizes.push(r.size);
+        else list.push({ category: r.category, sizes: [r.size], vegOnly: Boolean(r.veg_only) });
+        out.set(r.plan_id, list);
+      }
+      return out;
     },
 
     async updatePlan(input: UpdatePlanInput, actor: Actor): Promise<CatalogResult> {

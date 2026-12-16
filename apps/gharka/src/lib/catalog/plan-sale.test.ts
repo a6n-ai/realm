@@ -12,6 +12,12 @@ describe("planSale", () => {
     expect(state).toBe("not_on_sale");
     expect(needs.map((n) => n.to)).toEqual(["plans", "meal-sizes", "plans", "dishes"]);
   });
+  it("asks for a dish per category with none, and stays on sale while something else sells", () => {
+    const lunch = [{ category: "Lunch", sizes: ["Small", "Large"], vegOnly: false }];
+    expect(planSale(ready, 2, lunch)).toEqual({ state: "on_sale", needs: [{ text: "Offer a Lunch dish to this plan. Lunch is not sold on Small, Large until then", to: "dishes" }] });
+    expect(planSale(ready, 0, lunch).state).toBe("not_on_sale");
+    expect(planSale(ready, 0, lunch).needs).toHaveLength(1);
+  });
   it("needs a meal size and a dish separately", () => {
     expect(planSale(ready, 0).needs.map((n) => n.to)).toEqual(["meal-sizes"]);
     expect(planSale({ ...ready, dishes: 0 }, 2).needs.map((n) => n.to)).toEqual(["dishes"]);

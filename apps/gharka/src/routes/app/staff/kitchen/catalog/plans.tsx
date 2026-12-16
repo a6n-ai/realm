@@ -120,7 +120,7 @@ function PlansPage() {
       <Pager page={paged.page} pages={paged.pages} />
       {editing ? <PlanDialog key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} plans={data.plans} sizes={data.sizes} categories={data.categories} mealTimes={data.mealTimes} onClose={() => setEditing(null)} /> : null}
       {needs ? (
-        <ResponsiveDialog open onOpenChange={(open) => !open && setNeeds(null)} title={`${needs.name}: needed for sale`} description="Finish each step and the plan goes on sale.">
+        <ResponsiveDialog open onOpenChange={(open) => !open && setNeeds(null)} title={`${needs.name}: ${needs.sale.state === "on_sale" ? "action required" : "needed for sale"}`} description={needs.sale.state === "on_sale" ? "The plan is on sale, without the meals below. Each one goes on sale once its step is done." : "Finish each step and the plan goes on sale."}>
           <ol className="grid gap-2 text-sm">
             {needs.sale.needs.map((n, i) => (
               <li key={n.text} className="flex gap-2.5 rounded-md border px-3 py-2">

@@ -826,3 +826,12 @@ test("a new plan copies the meal times of the plan it starts from, else takes ev
   await svc().createPlan({ ...newPlan, name: "Plain" }, owner);
   expect(await timesOf("plain")).toEqual(allKeys.filter((k) => k !== "evening_snack"));
 });
+
+test("dishless lists the categories a plan sells and has no dish for, with the sizes that sell them", async () => {
+  await stockDishes(TEST_ORG);
+  expect(await svc().dishless()).toEqual(new Map());
+  await env.DB.prepare("update dishes set active = 0 where category = 'lunch'").run();
+  const all = [...(await svc().dishless()).values()];
+  expect(all.length).toBeGreaterThan(0);
+  for (const list of all) expect(list).toEqual([{ category: expect.stringMatching(/lunch/i), sizes: expect.arrayContaining([expect.any(String)]), vegOnly: expect.any(Boolean) }]);
+});
