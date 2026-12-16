@@ -835,3 +835,25 @@ test("dishless lists the categories a plan sells and has no dish for, with the s
   expect(all.length).toBeGreaterThan(0);
   for (const list of all) expect(list).toEqual([{ category: expect.stringMatching(/lunch/i), sizes: expect.arrayContaining([expect.any(String)]), vegOnly: expect.any(Boolean) }]);
 });
+
+test("sale warnings: an empty size, a size nobody can order, food with no time, dishes with no recipe, no picture", async () => {
+  await stockDishes(TEST_ORG);
+  const plan = (await svc().staffPlans()).find((p) => p.key === "balanced")!;
+  const texts = async () => {
+    const sold = await createOrderService(getDb(env), TEST_ORG).mealSizes();
+    return ((await svc().saleWarnings(new Set(sold.map((m) => m.id)))).get(plan.id) ?? []).map((n) => n.text).join("\n");
+  };
+  expect(await texts()).toMatch(/recipes for \d+ dishes|recipe for 1 dish/);
+  expect(await texts()).not.toMatch(/cannot be ordered|is delivered|picture|Add a meal size/);
+
+  const medium = await sizeNamed("balanced-medium-full");
+  await env.DB.prepare("update meal_size_items set meal_time_id = null where meal_size_id = ?").bind(medium.id).run();
+  expect(await texts()).toMatch(/Medium cannot be ordered/);
+  expect(await texts()).toMatch(/Choose when .+ is delivered on Medium/);
+
+  await env.DB.prepare("update meal_sizes set active = 0 where plan_id = ? and tier = 'medium'").bind(plan.id).run();
+  expect(await texts()).toMatch(/Add a meal size for Medium/);
+
+  await env.DB.prepare("update plans set key = 'test_plan', image = null where id = ?").bind(plan.id).run();
+  expect(await texts()).toMatch(/Add a picture/);
+});

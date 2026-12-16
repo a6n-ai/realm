@@ -18,6 +18,12 @@ describe("planSale", () => {
     expect(planSale(ready, 0, lunch).state).toBe("not_on_sale");
     expect(planSale(ready, 0, lunch).needs).toHaveLength(1);
   });
+  it("adds warnings as steps without taking the plan off sale", () => {
+    const picture = { text: "Add a picture", to: "plans" as const };
+    expect(planSale(ready, 2, [], [picture])).toEqual({ state: "on_sale", needs: [picture] });
+    const size = { text: "Small cannot be ordered", to: "meal-sizes" as const };
+    expect(planSale(ready, 0, [], [size])).toEqual({ state: "not_on_sale", needs: [size] });
+  });
   it("needs a meal size and a dish separately", () => {
     expect(planSale(ready, 0).needs.map((n) => n.to)).toEqual(["meal-sizes"]);
     expect(planSale({ ...ready, dishes: 0 }, 2).needs.map((n) => n.to)).toEqual(["dishes"]);

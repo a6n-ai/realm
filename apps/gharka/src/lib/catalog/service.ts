@@ -1,4 +1,5 @@
-import type { Dishless } from "./plan-sale";
+import { PLANS as BUILT_IN_PLANS } from "../../components/home/content";
+import type { Dishless, SaleNeed } from "./plan-sale";
 import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
@@ -283,6 +284,47 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         else list.push({ category: r.category, sizes: [r.size], vegOnly: Boolean(r.veg_only) });
         out.set(r.plan_id, list);
       }
+      return out;
+    },
+
+    /** By plan id: what saves without an error here and then goes wrong for a customer. `sellable` is the meal sizes that can be ordered. */
+    async saleWarnings(sellable: ReadonlySet<string>): Promise<Map<string, SaleNeed[]>> {
+      const [empty, sizes, untimed, uncooked, plans] = await Promise.all([
+        db.all<{ plan_id: string; size: string }>(
+          sql`SELECT s.plan_id, z.name AS size FROM plan_sizes s
+            JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
+            WHERE s.organization_id = ${org} AND NOT EXISTS (SELECT 1 FROM meal_sizes m WHERE m.organization_id = s.organization_id AND m.plan_id = s.plan_id AND m.tier = s.size_key AND m.active = 1)
+            ORDER BY z.sort_order`,
+        ),
+        db.all<{ id: string; plan_id: string; size: string }>(
+          sql`SELECT m.id, m.plan_id, z.name AS size FROM meal_sizes m
+            JOIN plan_sizes s ON s.plan_id = m.plan_id AND s.size_key = m.tier
+            JOIN portion_sizes z ON z.organization_id = m.organization_id AND z.key = m.tier AND z.active = 1
+            WHERE m.organization_id = ${org} AND m.active = 1 ORDER BY z.sort_order`,
+        ),
+        db.all<{ plan_id: string; size: string; category: string }>(
+          sql`SELECT DISTINCT m.plan_id, z.name AS size, coalesce(c.label, i.category) AS category FROM meal_size_items i
+            JOIN meal_sizes m ON m.id = i.meal_size_id AND m.organization_id = i.organization_id AND m.active = 1
+            JOIN plan_sizes s ON s.plan_id = m.plan_id AND s.size_key = m.tier
+            JOIN portion_sizes z ON z.organization_id = m.organization_id AND z.key = m.tier AND z.active = 1
+            LEFT JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+            LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id AND t.active = 1
+            WHERE i.organization_id = ${org} AND t.id IS NULL ORDER BY z.sort_order`,
+        ),
+        db.all<{ plan_id: string; n: number }>(
+          sql`SELECT l.plan_id, count(*) AS n FROM dish_plans l JOIN dishes d ON d.id = l.dish_id AND d.active = 1
+            JOIN plans p ON p.id = l.plan_id
+            WHERE l.organization_id = ${org} AND NOT EXISTS (SELECT 1 FROM recipe_lines r WHERE r.dish_id = d.id AND r.plan_key = p.key) GROUP BY l.plan_id`,
+        ),
+        db.all<{ id: string; key: string; image: string | null }>(sql`SELECT id, key, image FROM plans WHERE organization_id = ${org}`),
+      ]);
+      const out = new Map<string, SaleNeed[]>();
+      const add = (plan: string, text: string, to: SaleNeed["to"]) => out.set(plan, [...(out.get(plan) ?? []), { text, to }]);
+      for (const r of empty) add(r.plan_id, `Add a meal size for ${r.size}. It is ticked on this plan and has none, so customers do not see it`, "meal-sizes");
+      for (const r of sizes) if (!sellable.has(r.id)) add(r.plan_id, `${r.size} cannot be ordered. Too few of its meals have a dish and a delivery time, or none of them is a main meal`, "meal-sizes");
+      for (const r of untimed) add(r.plan_id, `Choose when ${r.category} is delivered on ${r.size}. It has no delivery time, or that time is switched off`, "meal-sizes");
+      for (const r of uncooked) add(r.plan_id, r.n === 1 ? "Add the recipe for 1 dish on this plan. Its calories are missing on the website" : `Add the recipes for ${r.n} dishes on this plan. Their calories are missing on the website`, "dishes");
+      for (const p of plans) if (!p.image && !BUILT_IN_PLANS.some((b) => b.id === p.key)) add(p.id, "Add a picture. Customers see an empty plate for this plan", "plans");
       return out;
     },
 
