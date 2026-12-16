@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, mealSizeStmts, TEST_ORG, days, dayPick, dayPeriodStmt } from "../../../../test/helpers";
+import { actorOf, clearCatalogueStmts, importCatalogue, stockDishes, insertOrg, mealSizeStmts, TEST_ORG, days, dayPick, dayPeriodStmt } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createCatalogService } from "../../catalog/service";
@@ -148,6 +148,7 @@ test("fewer meals cost less, and every pick adds up its own recipes", async () =
 test("a part day's calories are those of the picked meals only", async () => {
   const org = await insertOrg();
   await importCatalogue(org);
+  await stockDishes(org);
   const [size] = (await publicOffer(db(), org, clock)).sizes;
   const { items } = (await createCatalogService(db(), org).mealSizes()).find((m) => m.id === size.id)!;
   const sum = (times: string[], end: 0 | 1) => items.filter((i) => times.includes(i.time)).reduce((t, i) => t + i.kcal[end], 0);
@@ -189,6 +190,7 @@ test("a switched-off size is not sold even while a plan ticks it", async () => {
 test("a fourth size sells end to end", async () => {
   const org = await insertOrg();
   await importCatalogue(org);
+  await stockDishes(org);
   const catalog = createCatalogService(db(), org);
   expect(await createPortionSizeService(db(), org).create({ name: "XL", scale: 1.3, sortOrder: 3, active: true }, owner)).toEqual({ ok: true });
   const plan = (await catalog.staffPlans()).find((p) => p.key === "balanced")!;

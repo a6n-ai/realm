@@ -130,7 +130,7 @@ export const dayPeriodStmt = () =>
  * seeds the plan "balanced" with an active full-day and a switched-off meal size, both Medium.
  */
 export function mealSizeStmts(at: number): D1PreparedStatement[] {
-  const clear = ["ticket_messages", "tickets", "inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "meal_times", "plan_sizes", "portion_sizes", "plans"];
+  const clear = ["ticket_messages", "tickets", "inquiry_activity", "inquiries", "wallet_entries", "payments", "meal_selections", "deliveries", "order_activity", "orders", "meal_size_items", "meal_sizes", "meal_times", "plan_sizes", "portion_sizes", "menu_items", "recipe_lines", "dish_plans", "dishes", "plans"];
   const size = (id: string, meals: string, name: string, fils: number, active: number) =>
     env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, base_price, composition_key, active)
       values (?, ?, ?, ?, ?, ?, 'pln_b', 'medium', ?, ?, ?)`).bind(id, at, at, TEST_ORG, `balanced-medium-${id}`, name, fils, meals, active);
@@ -155,6 +155,11 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
     ...times.map(([key, label, , main], i) =>
       env.DB.prepare(`insert into meal_times (id, created_at, updated_at, organization_id, key, label, sort_order, main) values (?, ?, ?, ?, ?, ?, ?, ?)`)
         .bind(`mtm_${key}`, at, at, TEST_ORG, key, label, i, main)),
+    // A meal is only on sale while its plan has a dish for it.
+    ...times.flatMap(([key], i) => [
+      env.DB.prepare("insert into dishes (id, created_at, updated_at, organization_id, code, cycle_day, slot, option, name, veg, category) values (?, 0, 0, ?, ?, 99, ?, 'V1', ?, 1, ?)").bind(`dsh_sale_${key}`, TEST_ORG, `SALE-${key}`, `s${i}`, `On sale ${key}`, key),
+      env.DB.prepare("insert into dish_plans (id, created_at, updated_at, organization_id, dish_id, plan_id) values (?, 0, 0, ?, ?, 'pln_b')").bind(`dpl_sale_${key}`, TEST_ORG, `dsh_sale_${key}`),
+    ]),
     ...items("msz_full", times.map(([key]) => key)),
     ...items("msz_off", ["breakfast", "lunch", "dinner"]),
   ];
@@ -164,6 +169,18 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
 export async function importCatalogue(organizationId: string, at = Date.now()): Promise<void> {
   const { statements } = kitchenSql(sheets, organizationId, at);
   await env.DB.batch(statements.map((s) => env.DB.prepare(s)));
+}
+
+/** A meal is only on sale while its plan has a dish for it, and the workbook slice has two dishes. One vegetarian dish with no recipe for every category, on every plan. */
+export async function stockDishes(organizationId: string): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare(`insert into dishes (id, created_at, updated_at, organization_id, code, cycle_day, slot, option, name, veg, category)
+      select 'dsh_stock_' || category, 0, 0, organization_id, 'STOCK-' || category, 99, 'z' || row_number() over (order by category), 'Z9', 'Stock ' || category, 1, category
+      from (select distinct organization_id, category from meal_size_items where organization_id = ?)`).bind(organizationId),
+    env.DB.prepare(`insert into dish_plans (id, created_at, updated_at, organization_id, dish_id, plan_id)
+      select 'dpl_stock_' || d.category || '_' || p.id, 0, 0, p.organization_id, d.id, p.id from dishes d JOIN plans p ON p.organization_id = d.organization_id
+      where d.organization_id = ? and d.code like 'STOCK-%'`).bind(organizationId),
+  ]);
 }
 
 /** Empties what importCatalogue wrote, and the audit log, children first. */

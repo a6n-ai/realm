@@ -63,7 +63,7 @@ function Plan() {
           <PlanBadge plan={plan} className="mb-3" />
           <h1 className="type-h2 font-bold text-balance sm:type-h1">{plan.name} meal plan</h1>
           {plan.description && <p className="mt-4 type-body">{plan.description}</p>}
-          {meals.length > 0 && <p className="mt-4 type-body text-muted-foreground">Pick your meals: {meals.join(", ").toLowerCase()}.</p>}
+          {meals.length > 0 && <p className="mt-4 type-body text-muted-foreground">Meals on this plan, depending on the size: {meals.join(", ").toLowerCase()}.</p>}
           <Link data-cta to="/plan" search={{ plan: plan.key }} className={cn(buttonVariants({ size: "lg" }), "mt-6 h-12 rounded-full px-6.5")}>
             Build your plan
           </Link>

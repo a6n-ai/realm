@@ -3,7 +3,7 @@ import { beforeAll, expect, test } from "vitest";
 import { getDb } from "../src/db/client";
 import { publicDish, publicDishes } from "../src/lib/catalog/public";
 import { siteOrgId } from "../src/lib/site-org";
-import { importCatalogue } from "./helpers";
+import { importCatalogue, stockDishes } from "./helpers";
 import { applyMigrations } from "./migrate";
 
 // /plan and /menu read the kitchen tables.
@@ -50,6 +50,7 @@ test("the plan page shows prices and the menu shows dishes, before and after the
   expect(await get("http://localhost/menu")).toContain("menu is not out yet");
 
   await importCatalogue("org_site");
+  await stockDishes("org_site");
   // A price the written-in list does not have, so the page can only have read it from the meal sizes.
   await env.DB.prepare("update meal_sizes set base_price = 9300 where tier = 'medium' and composition_key = 'full' and plan_id = (select id from plans where key = 'balanced')").run();
   const monthly = await env.DB.prepare("select id from duration_packages where label = 'Monthly'").first<{ id: string }>();

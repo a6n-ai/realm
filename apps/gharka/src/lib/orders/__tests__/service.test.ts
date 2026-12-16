@@ -407,3 +407,21 @@ test("the price shown for custom dates counts holidays out of the discounted tot
   expect(await svc().quote("msz_full", pick, ALL_MEALS)).toMatchObject({ discount: 5400, total: 48600 });
   expect(await svc().quote("msz_full", { ...pick, start: "2026-12-01" }, ALL_MEALS)).toBeNull();
 });
+
+test("a meal the plan has no dish for is not on sale", async () => {
+  const offered = async () => (await svc().mealSizes()).find((m) => m.id === "msz_full")?.times.map((t) => t.key);
+  expect(await offered()).toContain("dinner");
+  await env.DB.prepare("update dishes set active = 0 where category = 'dinner'").run();
+  expect(await offered()).not.toContain("dinner");
+  expect(await offered()).toContain("lunch");
+  // No main meal left, and the pick rule asks for one.
+  await env.DB.prepare("update dishes set active = 0 where category = 'lunch'").run();
+  expect(await offered()).toBeUndefined();
+});
+test("a vegetarian-only plan sells a meal only while it has a vegetarian dish for it", async () => {
+  const offered = async () => (await svc().mealSizes()).find((m) => m.id === "msz_full")?.times.map((t) => t.key);
+  await env.DB.prepare("update dishes set veg = 0 where category = 'dinner'").run();
+  expect(await offered()).toContain("dinner");
+  await env.DB.prepare("update plans set veg_only = 1 where id = 'pln_b'").run();
+  expect(await offered()).not.toContain("dinner");
+});

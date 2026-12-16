@@ -139,7 +139,11 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           ORDER BY p.sort_order, z.sort_order, m.rowid`,
       ),
       // An item with no time, or a switched-off one, still counts towards the size's whole share.
-      db.all<PickItem & { mealSizeId: string }>(sql`SELECT i.meal_size_id AS mealSizeId, coalesce(t.key, '') AS time, i.tu_amount AS tuAmount
+      // `dish`: this plan has something to cook for the item, by the rule `allowedDishes` serves it by. A released menu is not asked for.
+      db.all<PickItem & { mealSizeId: string; dish: number }>(sql`SELECT i.meal_size_id AS mealSizeId, coalesce(t.key, '') AS time, i.tu_amount AS tuAmount,
+          EXISTS (SELECT 1 FROM dish_plans l JOIN dishes d ON d.id = l.dish_id AND d.organization_id = l.organization_id
+            JOIN meal_sizes im ON im.id = i.meal_size_id JOIN plans ip ON ip.id = im.plan_id
+            WHERE l.organization_id = i.organization_id AND l.plan_id = im.plan_id AND d.active = 1 AND d.category = i.category AND (ip.veg_only = 0 OR d.veg = 1)) AS dish
         FROM meal_size_items i LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
         WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT m.id ${from})`),
       mealTimes.list(),
@@ -147,7 +151,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     ]);
     return sizes.flatMap((m) => {
       const own = items.filter((i) => i.mealSizeId === m.id);
-      const offered: MealTime[] = times.filter((t) => t.active && own.some((i) => i.time === t.key)).map(({ key, label, icon, main }) => ({ key, label, icon, main }));
+      const offered: MealTime[] = times.filter((t) => t.active && own.some((i) => i.time === t.key && i.dish)).map(({ key, label, icon, main }) => ({ key, label, icon, main }));
       const prices: Record<string, number> = Object.fromEntries(validPicks(offered, rule).map((key) => [key, pickPrice(m.base_price, own, key.split(","))]));
       return Object.keys(prices).length ? [{ ...m, times: offered, rule, prices }] : [];
     });

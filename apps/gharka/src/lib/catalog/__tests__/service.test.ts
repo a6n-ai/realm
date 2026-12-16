@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, orgStmt, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, clearCatalogueStmts, importCatalogue, stockDishes, insertOrg, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { calorieRange } from "../../kitchen/nutrition";
@@ -167,6 +167,7 @@ test("the full-day price is the base price while every meal time is on", async (
 });
 
 test("the full-day price is the one an order of every active meal time pays", async () => {
+  await stockDishes(TEST_ORG);
   await env.DB.prepare("update meal_times set active = 0 where key = 'evening_snack'").run();
   const size = await sizeNamed("balanced-medium-full");
   const sold = (await createOrderService(getDb(env), TEST_ORG).mealSizes()).find((m) => m.id === size.id)!;

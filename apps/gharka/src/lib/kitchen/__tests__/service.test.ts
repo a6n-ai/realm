@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { actorOf, clearCatalogueStmts, importCatalogue, orgStmt, TEST_ORG } from "../../../../test/helpers";
+import { actorOf, clearCatalogueStmts, importCatalogue, stockDishes, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { categoryOptions, createKitchenService } from "../service";
@@ -61,6 +61,7 @@ test("each size's grams follow its full-day meal size, else its scale", async ()
 });
 
 test("a plan with no full-day meal size for a size shows no price", async () => {
+  await stockDishes(TEST_ORG);
   const large = async () => (await svc().plans()).find((p) => p.key === "balanced")!.sizes.find((s) => s.key === "large")!;
   expect((await large()).priceAed).toBe(100);
   await run("update meal_sizes set active = 0 where key = 'balanced-large-full'");
