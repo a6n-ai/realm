@@ -425,3 +425,11 @@ test("a vegetarian-only plan sells a meal only while it has a vegetarian dish fo
   await env.DB.prepare("update plans set veg_only = 1 where id = 'pln_b'").run();
   expect(await offered()).not.toContain("dinner");
 });
+
+test("a time with two foods is not on sale while one of them has no dish", async () => {
+  const offered = async () => (await svc().mealSizes()).find((m) => m.id === "msz_full")?.times.map((t) => t.key);
+  await env.DB.prepare("update meal_size_items set meal_time_id = 'mtm_dinner' where id = 'msi_msz_full_evening_snack'").run();
+  expect(await offered()).toContain("dinner");
+  await env.DB.prepare("update dishes set active = 0 where category = 'evening_snack'").run();
+  expect(await offered()).not.toContain("dinner");
+});
