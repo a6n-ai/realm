@@ -12,6 +12,7 @@ import { resolveOwnerParam } from "@/lib/list/presets";
 import { appOrigin } from "@/lib/runtime/env";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { listAssignableStaff } from "@/lib/staff/assignable-staff.d1";
+import { customerRenewalEffectsD1 } from "./effects.d1";
 import { parseRenewalsFilter, resolveRange, type RenewalsFilter } from "./filters";
 import { renewalFacets } from "./renewals-facets";
 import { countRenewals, getCustomerRenewal, listRenewals, listRenewedCustomers } from "./renewals.service.d1";
@@ -78,7 +79,7 @@ export async function renewedCustomerListD1(db: Db, f: RenewalsFilter, page: num
 export async function renewalCustomerPageDataD1(db: Db, publicId: string) {
   const { visible, today, timezone } = await scope(db);
   const [{ wallet, finance }, canGive] = await Promise.all([money(), can({ wallet: ["give"] })]);
-  const found = await getCustomerRenewal(db, visible, publicId, { finance, wallet });
+  const found = await getCustomerRenewal(db, visible, publicId, { finance, wallet }, customerRenewalEffectsD1(db));
   if (!found) return null;
   const data = {
     ...found,

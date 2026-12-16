@@ -1,10 +1,8 @@
-import { cache } from "@/lib/runtime/request-cache";
 import type { Metadata } from "@/lib/web/metadata";
 import { BRAND_NAME, HEALTH_BRAND_NAME } from "@/lib/brand";
 import type { PlanType } from "@/db/schema/enums";
 import { formKind } from "@/lib/health-form/meal-form";
 import { parseMode } from "@/lib/mode/cookie";
-import { currentMode } from "@/lib/mode/current-mode";
 
 const WIZARD = {
   title: `Build your tiffin plan | ${BRAND_NAME}`,
@@ -42,9 +40,3 @@ export const renewMeta = (kind: "health" | "wizard"): Metadata => (kind === "hea
 /** Health first, so the Health form's step-1 switch reads Health | Indian; only templates with something to sell. */
 export const modeOptions = (open: readonly PlanType[]): { mode: PlanType; label: string }[] =>
   [{ mode: "healthy" as const, label: "Health" }, { mode: "tiffin" as const, label: "Indian" }].filter((o) => open.includes(o.mode));
-
-/** The mode /me/renew shows and which form it mounts: meal templates get the Health form, the rest the wizard. */
-export const renewForm = cache(async (userId: bigint): Promise<{ mode: PlanType; kind: "health" | "wizard" }> => {
-  const mode = await currentMode(userId);
-  return { mode, kind: formKind(mode) };
-});

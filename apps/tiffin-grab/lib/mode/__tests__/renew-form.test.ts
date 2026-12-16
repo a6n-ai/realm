@@ -10,7 +10,7 @@ vi.mock("@/lib/tenant/resolve-request-org", () => ({ resolveRequestOrg: async ()
 vi.mock("../customer-modes", () => ({ customerModes: async () => state.orders }));
 vi.mock("../open-modes", () => ({ openModes: async () => state.open }));
 
-import { renewForm } from "@/lib/health-form/page-meta";
+import { renewForm } from "@/lib/health-form/renew-form";
 
 describe("renewForm", () => {
   beforeEach(() => {
