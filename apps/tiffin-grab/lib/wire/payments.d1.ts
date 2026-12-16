@@ -12,6 +12,7 @@ import * as claims from "@/lib/payments/claim.d1";
 import { provideSettleDeps, provideSideEffects } from "@/lib/payments/d1-seams";
 import { getPaymentConfigD1 } from "@/lib/settings/settings.d1";
 import { stripePayLink } from "@/lib/payments/stripe.d1";
+import { uploadPaymentProofD1 } from "@/lib/payments/payment-proof.d1";
 import { findUnpaidPayment, settleWithStaffProof } from "@/lib/payments/payment-settle.d1";
 import { refundOrder as refundOrderD1 } from "@/lib/payments/reward-reversal.d1";
 import { addonDepsD1, refundEffectsD1, verifyDepsD1 } from "@/lib/payments/verify-deps.d1";
@@ -73,5 +74,12 @@ export async function updatePaymentReference(orderId: string, paymentId: string,
 export const findUnpaid = async (orderId: string) => findUnpaidPayment(db, (await staffPayer()).visible, orderId);
 export const settleWithProof = async (paymentId: string, input: Parameters<typeof settleWithStaffProof>[3]) =>
   settleWithStaffProof(db, await staffPayer(), paymentId, input, await getPaymentConfigD1(db), verifyDeps());
+
+/** Stores a proof screenshot for a payment the caller may claim: its customer, or staff of its client. */
+export async function uploadPaymentProof(paymentId: string, orig: FormDataEntryValue | null, thumb: FormDataEntryValue | null) {
+  const ctx = await getClaimPaymentContext(paymentId);
+  if (!ctx) throw new NotFoundError("Payment not found");
+  return uploadPaymentProofD1(db, paymentId, orig, thumb);
+}
 
 export { stripePayLink };

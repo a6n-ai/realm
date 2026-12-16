@@ -8,7 +8,7 @@ import * as s from "@/db/d1/schema";
 let current: unknown = null;
 vi.mock("@/lib/auth/session.d1", () => ({ getSession: async () => current }));
 
-import { getClaimPaymentContext, rejectPayment, updatePaymentReference, verifyPayment } from "./payments.d1";
+import { getClaimPaymentContext, rejectPayment, updatePaymentReference, uploadPaymentProof, verifyPayment } from "./payments.d1";
 
 process.env.EMAIL_VIA_RELAY = "1";
 process.env.BETTER_AUTH_URL ??= "https://example.test";
@@ -93,5 +93,14 @@ describe("payments facade on D1", () => {
     await expect(updatePaymentReference(other.order.id, m.pay.id, "REF-1")).rejects.toThrow(/not found/i);
     await updatePaymentReference(m.order.id, m.pay.id, "REF-1");
     expect((await h.db.select().from(s.payments).where(eq(s.payments.id, m.pay.id)))[0]!.reference).toBe("REF-1");
+  });
+
+  it("refuses a proof upload for a payment the caller cannot claim", async () => {
+    const m = await payingOrder();
+    const other = await seedOrder(h.db, "pending");
+    current = sessionFor(other.user.id, "user", other.org.id);
+    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])], "p.png", { type: "image/png" });
+    await expect(uploadPaymentProof(m.pay.id, png, png)).rejects.toThrow(/not found/i);
+    expect(await h.db.select().from(s.fileSystem)).toHaveLength(0);
   });
 });
