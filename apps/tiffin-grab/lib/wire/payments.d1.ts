@@ -1,7 +1,10 @@
 // The payments API as the app calls it. Registers the settle and refund seams the Stripe-side D1 code reads (d1-seams), and binds the global
 // db, the signed-in payer or staff member and the payment config for the verification and claim flows.
-import { AuthError } from "@foundry/commons";
+import { AuthError, NotFoundError } from "@foundry/commons";
+import { eq } from "drizzle-orm";
 import { db } from "@/db/d1/client";
+import * as s from "@/db/d1/schema";
+import { sees } from "@/lib/tenant/org-scope";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
@@ -22,25 +25,30 @@ provideSideEffects(refundEffectsD1);
 provideSettleDeps(() => ({ verify: verifyDeps(), addon: addonDepsD1() }));
 
 async function session() {
-  const s = await getSession();
-  if (!s?.user) throw new AuthError("Sign in to continue");
-  return s;
+  const ses = await getSession();
+  if (!ses?.user) throw new AuthError("Sign in to continue");
+  return ses;
 }
 
 /** A customer pays for their own orders; staff act inside the clients they can see. */
 async function payer(): Promise<claims.PayActor> {
-  const s = await session();
-  return isCustomerRole(s.user.role) ? { kind: "customer", userId: s.user.id } : { kind: "staff", userId: s.user.id, visible: await resolveSessionVisibleOrgIds(s) };
+  const ses = await session();
+  return isCustomerRole(ses.user.role) ? { kind: "customer", userId: ses.user.id } : { kind: "staff", userId: ses.user.id, visible: await resolveSessionVisibleOrgIds(ses) };
 }
 
 async function staffPayer(): Promise<Extract<claims.PayActor, { kind: "staff" }>> {
-  const s = await session();
-  if (isCustomerRole(s.user.role)) throw new AuthError("Staff only");
-  return { kind: "staff", userId: s.user.id, visible: await resolveSessionVisibleOrgIds(s) };
+  const ses = await session();
+  if (isCustomerRole(ses.user.role)) throw new AuthError("Staff only");
+  return { kind: "staff", userId: ses.user.id, visible: await resolveSessionVisibleOrgIds(ses) };
 }
 
-export const verifyPayment = (paymentId: string, opts: { actorId?: string | null; providerEventId?: string | null; fromProvider?: boolean } = {}) =>
-  verifyPaymentD1(db, paymentId, verifyDeps(), opts);
+/** Staff confirm a payment inside their own clients. The actor is the session; the provider path (webhook) goes through settleStripePayment, never here. */
+export async function verifyPayment(paymentId: string): Promise<{ captured: boolean; complete: boolean }> {
+  const who = await staffPayer();
+  const [p] = await db.select({ organizationId: s.payments.organizationId }).from(s.payments).where(eq(s.payments.id, paymentId)).limit(1);
+  if (!p || !p.organizationId || !sees(who.visible, p.organizationId)) throw new NotFoundError("Payment not found");
+  return verifyPaymentD1(db, paymentId, verifyDeps(), { actorId: who.userId, fromProvider: false });
+}
 
 export async function refundOrder(orderId: string, opts: { actorId?: string | null } = {}): Promise<void> {
   const who = await staffPayer();

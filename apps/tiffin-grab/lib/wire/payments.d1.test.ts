@@ -42,13 +42,25 @@ describe("payments facade on D1", () => {
     const m = await payingOrder();
     const staff = await staffIn(m.org.id);
     current = sessionFor(staff.id, "member", m.org.id);
-    const r = await verifyPayment(m.pay.id, { actorId: staff.id });
+    const r = await verifyPayment(m.pay.id);
     expect(r.captured).toBe(true);
     expect((await h.db.select().from(s.payments).where(eq(s.payments.id, m.pay.id)))[0]!.status).toBe("paid");
-    const again = await verifyPayment(m.pay.id, { actorId: staff.id });
+    const again = await verifyPayment(m.pay.id);
     expect(again.captured).toBe(false);
     const notices = await h.d1.prepare("SELECT count(*) AS n FROM relay_outbox WHERE event = 'payment_approved' AND recipient_id = ?").bind(m.user.id).first<{ n: number }>();
     expect(notices!.n).toBe(1);
+  });
+
+  it("refuses verify to a customer, a signed-out caller and staff of another client", async () => {
+    const m = await payingOrder();
+    current = null;
+    await expect(verifyPayment(m.pay.id)).rejects.toThrow();
+    current = sessionFor(m.user.id, "user", m.org.id);
+    await expect(verifyPayment(m.pay.id)).rejects.toThrow(/Staff only/);
+    const stranger = await staffIn((await seedOrder(h.db)).org.id);
+    current = sessionFor(stranger.id, "member", null);
+    await expect(verifyPayment(m.pay.id)).rejects.toThrow(/not found/i);
+    expect((await h.db.select().from(s.payments).where(eq(s.payments.id, m.pay.id)))[0]!.status).toBe("pending_verification");
   });
 
   it("shows the transfer screen to the order's customer and hides it from everyone else", async () => {
