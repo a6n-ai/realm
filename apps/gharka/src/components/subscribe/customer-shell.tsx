@@ -12,7 +12,7 @@ import { APP_THEME_KEY, applyAppTheme, isThemePref, type ThemePref } from "../..
 import { PAGE } from "../home/parts";
 import { useRefreshOn } from "../tickets/live";
 import { IconTile, type Tint } from "./icon-tile";
-import { rememberShell, TopProgress } from "./loading";
+import { forgetShell, rememberShell, TopProgress } from "./loading";
 import { useSupportUnread } from "./support/unread";
 import { customerTabs, type Tab } from "./tabs";
 import { useSheetSide } from "./use-sheet";
@@ -303,6 +303,7 @@ export function SignOutButton() {
         setError("Could not sign out. Try again.");
         return;
       }
+      forgetShell();
       await router.invalidate();
     } finally {
       setPending(false);
