@@ -190,6 +190,7 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
 
 /** The D1 loaders read fresh (no snapshot cache), so after a catalog write only the public site needs refreshing. */
 export async function invalidateCatalogSnapshot(): Promise<void> {
-  // shortcut: revalidate-site still reads Postgres (settings, coupon/promotion boundaries), so it loads only when called. Port it before the cutover.
-  (await import("@/lib/landing/revalidate-site")).revalidatePublicSite();
+  const { revalidatePublicSiteD1 } = await import("@/lib/landing/revalidate-site.d1");
+  const { db } = await import("@/db/d1/client");
+  revalidatePublicSiteD1(db);
 }
