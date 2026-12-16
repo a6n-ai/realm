@@ -138,8 +138,8 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
   const times = [["breakfast", "Breakfast", 200, 0], ["mid_morning", "Mid-morning", 100, 0], ["lunch", "Lunch", 200, 1], ["evening_snack", "Evening snack", 100, 0], ["dinner", "Dinner", 200, 1]] as const;
   const items = (sizeId: string, keys: string[]) =>
     times.filter(([key]) => keys.includes(key)).map(([key, label, tu], i) =>
-      env.DB.prepare(`insert into meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order, meal_time_id)
-        values (?, ?, ?, ?, ?, ?, ?, ?, 'pln_b', ?, ?, ?)`).bind(`msi_${sizeId}_${key}`, at, at, TEST_ORG, sizeId, label, label, key, tu, i, `mtm_${key}`));
+      env.DB.prepare(`insert into meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order)
+        values (?, ?, ?, ?, ?, ?, ?, ?, 'pln_b', ?, ?)`).bind(`msi_${sizeId}_${key}`, at, at, TEST_ORG, sizeId, label, label, key, tu, i));
   return [
     ...clear.map((t) => env.DB.prepare(`delete from ${t}`)),
     orgStmt(),

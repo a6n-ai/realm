@@ -42,7 +42,7 @@ function table(sheets: Sheets, sheet: string, firstHeader: string) {
 }
 
 /** What a failed or repeated import has to clear, in an order the foreign keys allow. */
-export const CATALOGUE_TABLES = ["meal_size_items", "meal_sizes", "dish_plans", "recipe_lines", "dishes", "category_plans", "category_meal_times", "dish_categories", "food_categories", "plan_meal_times", "meal_times"] as const;
+export const CATALOGUE_TABLES = ["meal_size_items", "meal_sizes", "dish_plans", "recipe_lines", "dishes", "category_plans", "category_meal_times", "dish_categories", "food_categories", "meal_times"] as const;
 
 // Keys follow the workbook's meal codes. unitSize is servings in one GU and gu a medium meal's size, both x100.
 const CATEGORIES = [
