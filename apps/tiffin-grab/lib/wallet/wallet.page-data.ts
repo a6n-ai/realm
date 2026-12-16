@@ -14,6 +14,7 @@ import { displayBalance } from "@/lib/wallet/display-balance";
 import { getCoinEarnPct } from "@/lib/wallet/wallet-settings";
 import { walletService } from "@/lib/wallet/wallet.service";
 
+import { shapeBills, shapeCoins } from "./wallet.shape";
 // Everything here is read by the given user id; the query values only filter and page it.
 type Search = Record<string, string | undefined>;
 
@@ -33,19 +34,8 @@ export async function coinsTabData(userId: bigint, search: Search) {
     getCoinEarnPct(),
   ]);
   const [money, coinWorth] = await Promise.all([walletService.moneyValue(balance, currency), walletService.moneyValue(1, currency)]);
-  return {
-    hero: { coins: balance, money, currency, earned, spent, earnPct, coinWorth },
-    ledger: {
-      // The source id is an internal order or user id, and the memo is staff wording: neither is drawn.
-      items: ledger.items.map(({ publicId, direction, coins, eventType, sourceType, createdAt }) => ({ publicId, direction, coins, eventType, sourceType, createdAt })),
-      page: ledger.page,
-      size: ledger.size,
-      total: ledger.total,
-      filtered: condition != null,
-    },
-  };
+  return shapeCoins({ balance, money, coinWorth, currency, earned, spent, earnPct, ledger, filtered: condition != null });
 }
-
 export async function couponsTabData(userId: bigint, search: Search) {
   const { currency } = await getAppSettings();
   const { page } = parseFilterState([], search);
@@ -58,19 +48,8 @@ export async function billsTabData(userId: bigint, search: Search) {
   const { currency } = await getAppSettings();
   const bills = await myBillsPage(userId, parseFilterState([], search).page);
   const payments = bills.items.flatMap((b) => b.payments);
-  return {
-    data: {
-      items: bills.items.map((b) => ({ ...b, payments: b.payments.map(({ providerRef: _ref, providerCheckedAt: _at, ...p }) => p) })),
-      page: bills.page,
-      size: bills.size,
-      total: bills.total,
-      currency,
-      cardAvailable: await stripeMethodAvailable(),
-    },
-    settle: () => settleStaleOnView(payments),
-  };
+  return { data: shapeBills(bills, currency, await stripeMethodAvailable()), settle: () => settleStaleOnView(payments) };
 }
-
 export async function transactionsTabData(userId: bigint, search: Search) {
   const { currency } = await getAppSettings();
   const { condition, page } = parseFilterState(MONEY_LEDGER_FACETS, await withExplicitDates(search));
