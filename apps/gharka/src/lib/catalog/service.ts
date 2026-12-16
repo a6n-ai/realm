@@ -12,6 +12,8 @@ import { type DishRecipes, recipeSummary } from "./dish-recipes";
 import { createMealTimeService } from "../meal-times/service";
 import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
 import { activeMealSizesUsing, createPortionSizeService } from "../portion-sizes/service";
+import { mondayOf, startWindow, toIso } from "../plan-builder";
+import { createSettingsService } from "../settings/service";
 import { KEPT_MS } from "../unfinished/service";
 import type {
   CreateDishInput,
@@ -117,7 +119,7 @@ const FLAGS = {
 const changed = (r: unknown) => (r as { meta?: { changes?: number } })?.meta?.changes === 1;
 
 // Dishes, recipes and meal sizes, bound to one organisation. Every write is audited in its own batch.
-export function createCatalogService(db: CrmDb, org: string, newCode: () => string = appCode) {
+export function createCatalogService(db: CrmDb, org: string, newCode: () => string = appCode, now: () => number = Date.now) {
   const mealTimes = createMealTimeService(db, org);
   const audit = (actor: Actor, action: string, target: string, data: object) => {
     const at = Date.now();
@@ -187,7 +189,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
   /**
    * Menu rows and customer choices carry '' under a category with one meal time and the time's id under one with several,
-   * so they move with the category's times. A new time starts with the dishes of one the category already had.
+   * so they move with the category's times, from this week on: past weeks stay as they were cooked.
+   * A new time starts with the dishes of the time it replaces, or of one the category keeps.
    */
   const moveMenuToTimes = async (categoryId: string, next: string[], actor: Actor, at: number): Promise<SQL[]> => {
     const linked = await db.all<{ id: string }>(sql`SELECT l.meal_time_id AS id FROM category_meal_times l JOIN meal_times t ON t.id = l.meal_time_id
@@ -195,26 +198,31 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     const had = linked.length > 1 ? linked.map((l) => l.id) : [""];
     const want = next.length > 1 ? next : [""];
     if (had.length === want.length && had.every((t) => want.includes(t))) return [];
-    const mine = sql`category_id = ${categoryId} AND organization_id = ${org}`;
+    const monday = mondayOf(toIso(startWindow(new Date(now()), await createSettingsService(db, org, now).rules()).today));
+    const mine = sql`category_id = ${categoryId} AND organization_id = ${org}
+      AND menu_week_id IN (SELECT id FROM menu_weeks WHERE organization_id = ${org} AND week_start >= ${monday})`;
+    // Fails the whole batch if someone else changed the times since they were read above: the moves below would delete the wrong rows.
+    const unchanged = sql`INSERT INTO dish_categories (id) SELECT NULL
+      WHERE (SELECT coalesce(group_concat(id), '') FROM (SELECT meal_time_id AS id FROM category_meal_times WHERE category_id = ${categoryId} AND organization_id = ${org} ORDER BY meal_time_id)) <> ${linked.map((l) => l.id).sort().join(",")}`;
     if (next.length === 1) {
       const keep = had.includes(next[0]) ? next[0] : had[0];
-      return ["menu_items", "meal_selections"].flatMap((name) => [
+      return [unchanged, ...["menu_items", "meal_selections"].flatMap((name) => [
         sql`DELETE FROM ${sql.identifier(name)} WHERE ${mine} AND meal_time_id <> ${keep}`,
         sql`UPDATE ${sql.identifier(name)} SET meal_time_id = '' WHERE ${mine}`,
-      ]);
+      ])];
     }
     const source = had.find((t) => want.includes(t)) ?? had[0];
-    const added = want.filter((t) => !had.includes(t));
+    const dropped = had.filter((t) => !want.includes(t));
+    const added = want.filter((t) => !had.includes(t)).map((t, n) => ({ t, from: dropped[n] ?? source }));
     return [
-      ...added.map((t) => sql`INSERT INTO menu_items (id, created_at, created_by, updated_at, updated_by, organization_id, menu_week_id, day_of_week, category_id, meal_time_id, dish_id, is_default, position)
+      unchanged,
+      ...added.map(({ t, from }) => sql`INSERT INTO menu_items (id, created_at, created_by, updated_at, updated_by, organization_id, menu_week_id, day_of_week, category_id, meal_time_id, dish_id, is_default, position)
         SELECT 'mni_' || lower(hex(randomblob(6))), ${at}, ${actor.userId}, ${at}, ${actor.userId}, organization_id, menu_week_id, day_of_week, category_id, ${t}, dish_id, is_default, position
-        FROM menu_items WHERE ${mine} AND meal_time_id = ${source}`),
-      // A choice made while there was one time holds for each of them.
-      ...(had[0] === ""
-        ? added.map((t) => sql`INSERT INTO meal_selections (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index, dish_id)
+        FROM menu_items WHERE ${mine} AND meal_time_id = ${from}`),
+      // A choice made at a time that goes away, including the single time before a split, holds at the time replacing it.
+      ...added.filter(({ from }) => dropped.includes(from) || had[0] === "").map(({ t, from }) => sql`INSERT INTO meal_selections (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index, dish_id)
           SELECT 'msl_' || lower(hex(randomblob(6))), created_at, created_by, ${at}, ${actor.userId}, organization_id, order_id, menu_week_id, day_of_week, category_id, ${t}, person_index, pick_index, dish_id
-          FROM meal_selections WHERE ${mine} AND meal_time_id = ''`)
-        : []),
+          FROM meal_selections WHERE ${mine} AND meal_time_id = ${from}`),
       sql`DELETE FROM menu_items WHERE ${mine} AND meal_time_id NOT IN ${list(want)}`,
       sql`DELETE FROM meal_selections WHERE ${mine} AND meal_time_id NOT IN ${list(want)}`,
     ];

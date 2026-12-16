@@ -125,7 +125,7 @@ test("a customer's meals are headed by the meal time, with the category only whe
 
 test("a category delivered at two times has its own dishes, default and choice at each, and folds back to one", async () => {
   await releasedForAsha();
-  const catalog = createCatalogService(getDb(env), TEST_ORG);
+  const catalog = createCatalogService(getDb(env), TEST_ORG, undefined, () => NOW);
   const timeId = (key: string) => idOf("meal_times", `key = '${key}' and organization_id = '${TEST_ORG}'`);
   const deliver = async (...keys: string[]) => {
     const c = (await catalog.categories()).find((x) => x.key === "lunch")!;
@@ -165,7 +165,7 @@ test("a category delivered at two times has its own dishes, default and choice a
 test("a week filled for a category with two times has the dishes at each", async () => {
   await deliverOn(2);
   await seedDayOne();
-  const catalog = createCatalogService(getDb(env), TEST_ORG);
+  const catalog = createCatalogService(getDb(env), TEST_ORG, undefined, () => NOW);
   const c = (await catalog.categories()).find((x) => x.key === "lunch")!;
   const ids = await Promise.all(["lunch", "dinner"].map((k) => idOf("meal_times", `key = '${k}' and organization_id = '${TEST_ORG}'`)));
   expect(await catalog.updateCategory({ id: c.id, label: c.label, sortOrder: c.sortOrder, mealTimeIds: ids }, owner)).toEqual({ ok: true });
@@ -175,6 +175,40 @@ test("a week filled for a category with two times has the dishes at each", async
   expect(at("lunch@lunch").length).toBeGreaterThan(1);
   expect(at("lunch@dinner")).toEqual(at("lunch@lunch"));
   expect(at("lunch")).toEqual([]);
+});
+
+async function deliverLunchAt(now: number, ...keys: string[]) {
+  const catalog = createCatalogService(getDb(env), TEST_ORG, undefined, () => now);
+  const c = (await catalog.categories()).find((x) => x.key === "lunch")!;
+  const ids = await Promise.all(keys.map((k) => idOf("meal_times", `key = '${k}' and organization_id = '${TEST_ORG}'`)));
+  expect(await catalog.updateCategory({ id: c.id, label: c.label, sortOrder: c.sortOrder, mealTimeIds: ids }, owner)).toEqual({ ok: true });
+}
+
+test("changing a category's times leaves past weeks as they were cooked", async () => {
+  await releasedForAsha();
+  const stored = () => env.DB.prepare("select id, meal_time_id, dish_id from menu_items order by id").all().then((r) => r.results);
+  const before = await stored();
+  const lunchDish = async () => (await svc().dayList(TUESDAY)).rows.filter((r) => r.category.startsWith("lunch")).map((r) => r.dishId);
+  const [cooked] = await lunchDish();
+  expect(cooked).toBeTruthy();
+
+  const twoWeeksOn = NOW + 14 * 86_400_000;
+  await deliverLunchAt(twoWeeksOn, "lunch", "dinner");
+  expect(await stored()).toEqual(before);
+  expect(await lunchDish()).toEqual([cooked, cooked]);
+  await deliverLunchAt(twoWeeksOn, "dinner");
+  expect(await stored()).toEqual(before);
+});
+
+test("swapping one of a category's times for another keeps the customer's choice", async () => {
+  await releasedForAsha();
+  const meal = (await svc().orderDay("ord_a", TUESDAY))!.find((m) => m.key === "lunch")!;
+  const other = meal.options.find((o) => o.dishId !== meal.dishId)!;
+  await deliverLunchAt(NOW, "lunch", "dinner");
+  expect(await svc().choose("ord_a", TUESDAY, "lunch@lunch", other.dishId, owner)).toEqual({ ok: true });
+  await deliverLunchAt(NOW, "breakfast", "dinner");
+  const moved = await first<{ dish_id: string }>(`select s.dish_id from meal_selections s join meal_times t on t.id = s.meal_time_id where t.key = 'breakfast'`);
+  expect(moved?.dish_id).toBe(other.dishId);
 });
 
 test("a choice is refused on a paused day and after the cut-off", async () => {
