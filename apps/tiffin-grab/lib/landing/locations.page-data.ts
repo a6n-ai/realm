@@ -1,16 +1,11 @@
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
-import { hourLabel } from "@/lib/landing/live-figures";
 import { publicPagesCache } from "@/lib/landing/public-cache";
 import { listClientLocations } from "@/lib/services/organizations.service";
+import { shapeLocations } from "./locations.shape";
 
 // Delivery zones are what customers need here; client kitchens stay below for the picker the front door sends
 // visitors to when no org resolves.
 export async function locationsPageData(orgId: string | null) {
-  const [{ zones, standingCutoffHour }, locations] = await Promise.all([loadCatalogSnapshot(orgId), publicPagesCache.getOrSet("locations", listClientLocations)]);
-  // Only what the timetable draws: no catalog ids.
-  const areas = zones
-    .filter((z) => z.active)
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map(({ name, active, radiusKm, postalPrefixes, slotWindow }) => ({ name, active, radiusKm, postalPrefixes, slotWindow }));
-  return { areas, cutoff: standingCutoffHour != null ? hourLabel(standingCutoffHour) : null, locations };
+  const [catalog, locations] = await Promise.all([loadCatalogSnapshot(orgId), publicPagesCache.getOrSet("locations", listClientLocations)]);
+  return shapeLocations(catalog, locations);
 }

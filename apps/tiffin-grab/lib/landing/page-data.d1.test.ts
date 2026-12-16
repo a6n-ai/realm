@@ -80,3 +80,39 @@ describe("merchant listing details on D1", () => {
     expect(await saveImageD1(h.db, "nope", "u")).toBe(false);
   });
 });
+
+import { aboutPageDataD1 } from "./about.page-data.d1";
+import { deliverySectionDataD1 } from "./delivery-section.page-data.d1";
+import { locationsPageDataD1 } from "./locations.page-data.d1";
+import { menuPageDataD1 } from "./menu-page.page-data.d1";
+import { friendPageDataD1, referPageDataD1 } from "./refer.page-data.d1";
+
+describe("menu, about, refer and delivery pages on D1", () => {
+  it("renders each from an empty database", async () => {
+    const menu = await menuPageDataD1(h.db, null);
+    expect(menu.weekStart).toBeNull();
+    expect(menu.days).toEqual([]);
+
+    const about = await aboutPageDataD1(h.db);
+    expect(about.steps).toHaveLength(4);
+    expect(about.origin).toBeTruthy();
+
+    const locations = await locationsPageDataD1(h.db, null);
+    expect(locations.areas).toEqual([]);
+    expect(Array.isArray(locations.locations)).toBe(true);
+
+    const section = await deliverySectionDataD1(h.db, null);
+    expect(section.origin).toBeNull();
+    expect(section.areas).toEqual([]);
+
+    const refer = await referPageDataD1(h.db, null);
+    expect(refer.offer.on).toBe(false);
+    expect(refer.extras.day).toBeNull();
+  });
+
+  it("sends an unknown referral code to the general page", async () => {
+    const page = await friendPageDataD1(h.db, "NOSUCHCODE");
+    expect(page.kind).toBe("general");
+    expect(page.share).toBeNull();
+  });
+});
