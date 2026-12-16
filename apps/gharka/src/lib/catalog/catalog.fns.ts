@@ -46,7 +46,7 @@ export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>
       dishes: await s.dishes(),
       categories: await s.categories(),
       options: await categoryOptions(depsFor(env).db, actor.organizationId),
-      mealTimes: (await createMealTimeService(depsFor(env).db, actor.organizationId).list()).map(({ id, label, active }) => ({ id, label, active })),
+      mealTimes: (await createMealTimeService(depsFor(env).db, actor.organizationId).list()).map(({ id, key, label, active }) => ({ id, key, label, active })),
       canEdit: actor.permissions.includes("kitchen:update"),
     };
   }),
@@ -55,9 +55,8 @@ export const catalogDishesFn = createServerFn({ method: "GET" }).handler(() =>
 export const catalogPlansFn = createServerFn({ method: "GET" }).handler(() =>
   read("kitchen:read", async (actor) => {
     const [plans, sellable, dishless] = await Promise.all([svc(actor.organizationId).staffPlans(), createOrderService(depsFor(env).db, actor.organizationId).mealSizes(), svc(actor.organizationId).dishless()]);
-    const times = await createMealTimeService(depsFor(env).db, actor.organizationId).list();
     const warnings = await svc(actor.organizationId).saleWarnings(new Set(sellable.map((m) => m.id)));
-    return { plans: plans.map((p) => ({ ...p, sale: planSale(p, sellable.filter((m) => m.planKey === p.key).length, dishless.get(p.id), warnings.get(p.id)) })), mealTimes: times.map(({ id, label, active }) => ({ id, label, active })), categories: await svc(actor.organizationId).categories(), sizes: await createPortionSizeService(depsFor(env).db, actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") };
+    return { plans: plans.map((p) => ({ ...p, sale: planSale(p, sellable.filter((m) => m.planKey === p.key).length, dishless.get(p.id), warnings.get(p.id)) })), categories: await svc(actor.organizationId).categories(), sizes: await createPortionSizeService(depsFor(env).db, actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") };
   }),
 );
 

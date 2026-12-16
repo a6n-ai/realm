@@ -262,7 +262,7 @@ function DishList({ data }: { data: Data }) {
 function CategoryList({ data }: { data: Data }) {
   const search = Route.useSearch();
   const [editing, setEditing] = useState<CategoryRow | "new" | null>(null);
-  const times = (c: CategoryRow) => data.mealTimes.filter((t) => c.mealTimeIds.includes(t.id)).map((t) => t.label).join(", ") || "Any time";
+  const times = (c: CategoryRow) => data.mealTimes.filter((t) => c.mealTimeIds.includes(t.id)).map((t) => t.label).join(", ") || (data.mealTimes.find((t) => t.key === c.key)?.label ?? "Any time");
   const paged = usePaged(
     filterRows(data.categories, search, (c) => [`${c.label} ${c.key}`], {
       plan: (c, v) => c.plans.includes(v),
@@ -302,7 +302,6 @@ function CategoryList({ data }: { data: Data }) {
             { header: "Delivered at", secondary: true, cell: (c) => <span className="block min-w-32 whitespace-normal">{times(c)}</span> },
             { header: "Dishes", numeric: true, secondary: true, cell: (c) => c.dishes },
             { header: "Conversion", cell: (c) => (data.canEdit ? <Conversion key={`${c.id}-${c.servingsPerGu}`} category={c} /> : `1 GU = ${servingsText(c.servingsPerGu)}`) },
-            { header: "So 2 GU is", secondary: true, cell: (c) => servingsText(round2(2 * c.servingsPerGu)) },
             { header: "Status", cell: (c) => <StatusBadge active={c.active} /> },
             ...(data.canEdit
               ? [{ header: "Actions", numeric: true, cell: (c: CategoryRow) => <RowActions noun="category" active={c.active} onEdit={() => setEditing(c)} setActive={(active) => setActiveFn({ data: { kind: "category", id: c.id, active } })} /> }]
@@ -418,7 +417,7 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
         <Input id="cat-label" required maxLength={64} value={label} onChange={(e) => setLabel(e.target.value)} />
       </Field>
       <Ticks id="cat-times" label="Can be delivered at" options={times} value={mealTimeIds} onChange={setMealTimeIds} />
-      <p className="-mt-2 text-xs text-muted-foreground">Tick none to allow any meal time.</p>
+      <p className="-mt-2 text-xs text-muted-foreground">Tick none to use the meal time with the same name. Tick more than one to choose the time in each meal size.</p>
       <Field id="cat-new-time" label="New meal time">
         <div className="flex gap-2">
           <Input id="cat-new-time" maxLength={64} placeholder="e.g. Iftar" value={newTime} onChange={(e) => setNewTime(e.target.value)} onKeyDown={(e) => {

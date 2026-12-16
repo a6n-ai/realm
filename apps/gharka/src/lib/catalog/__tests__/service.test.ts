@@ -740,93 +740,6 @@ test("an order, inquiry, or unfinished checkout keeps a plan", async () => {
 });
 
 const timeId = (key: string) => idOf("meal_times", `key = '${key}'`);
-const timesOf = (planKey: string) =>
-  all(`select t.key from plan_meal_times l join meal_times t on t.id = l.meal_time_id join plans p on p.id = l.plan_id where p.key = '${planKey}' order by t.sort_order`).then((r) => r.map((x) => x.key));
-const allKeys = ["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"];
-const idsOf = (keys: string[]) => Promise.all(keys.map(timeId));
-const staffTimes = async (key: string) => (await svc().staffPlans()).find((p) => p.key === key)!.mealTimes;
-
-test("a plan with no meal time rows allows every meal time until its first save", async () => {
-  const every = await idsOf(allKeys);
-  expect(await timesOf("balanced")).toEqual([]);
-  expect(await staffTimes("balanced")).toEqual(every);
-  expect((await svc().mealSizeOptions()).plans.find((p) => p.key === "balanced")!.mealTimeIds).toEqual(every);
-  const save = await detailsOf("balanced-medium-full");
-  expect(await svc().updateMealSize({ ...save, priceAed: 91 }, owner)).toEqual({ ok: true });
-  expect(await timesOf("balanced")).toEqual([]);
-});
-
-test("ticking and unticking meal times on a plan saves the rows, and the first save of an old plan writes every ticked time", async () => {
-  expect(await svc().createPlan({ ...newPlan, mealTimes: await idsOf(["breakfast", "lunch"]) }, owner)).toEqual({ ok: true });
-  expect(await timesOf("high_protein")).toEqual(["breakfast", "lunch"]);
-  expect(await staffTimes("high_protein")).toEqual(await idsOf(["breakfast", "lunch"]));
-  const edit = { ...newPlan, id: await planId("high_protein") };
-  expect(await svc().updatePlan({ ...edit, mealTimes: await idsOf(["lunch", "dinner"]) }, owner)).toEqual({ ok: true });
-  expect(await timesOf("high_protein")).toEqual(["lunch", "dinner"]);
-  expect(await svc().updatePlan(edit, owner)).toEqual({ ok: true });
-  expect(await timesOf("high_protein")).toEqual(["lunch", "dinner"]);
-  expect(await svc().updatePlan({ ...edit, mealTimes: ["mtm_nothing"] }, owner)).toEqual({ ok: false, code: "invalid" });
-  expect(await svc().createPlan({ ...newPlan, name: "Keto", mealTimes: ["mtm_nothing"] }, owner)).toEqual({ ok: false, code: "invalid" });
-
-  const old = await planEdit(["small", "medium", "large"]);
-  expect(await svc().updatePlan(old, owner)).toEqual({ ok: true });
-  expect(await timesOf("balanced")).toEqual([]);
-  expect(await svc().updatePlan({ ...old, mealTimes: await idsOf(allKeys) }, owner)).toEqual({ ok: true });
-  expect(await timesOf("balanced")).toEqual(allKeys);
-});
-
-test("a meal time leaves a plan only when no active meal size of that plan uses it", async () => {
-  const old = await planEdit(["small", "medium", "large"]);
-  const without = await idsOf(allKeys.filter((k) => k !== "lunch"));
-  const refused = await svc().updatePlan({ ...old, name: "Renamed", mealTimes: without }, owner);
-  expect(refused).toMatchObject({ ok: false, code: "meal_time_in_use", message: expect.stringMatching(/^Used by .*Balanced.*\. Switch those meal sizes off first\.$/) });
-  expect(await timesOf("balanced")).toEqual([]);
-  expect((await svc().staffPlans()).find((p) => p.key === "balanced")!.name).toBe("Balanced");
-  for (const m of (await svc().mealSizes()).filter((s) => s.planKey === "balanced")) await svc().setActive({ kind: "meal_size", id: m.id, active: false }, owner);
-  expect(await svc().updatePlan({ ...old, mealTimes: without }, owner)).toEqual({ ok: true });
-  expect(await timesOf("balanced")).toEqual(allKeys.filter((k) => k !== "lunch"));
-});
-
-test("a meal size is refused a meal time its plan does not allow, and a time it already has stays", async () => {
-  const planRow = await planIdOf("balanced");
-  const allowed = allKeys.filter((k) => k !== "dinner");
-  for (const key of allowed) {
-    await env.DB.prepare("insert into plan_meal_times (id, created_at, updated_at, organization_id, plan_id, meal_time_id) values (?, 1, 1, ?, ?, ?)")
-      .bind(`pmt_${key}`, TEST_ORG, planRow, await timeId(key)).run();
-  }
-  const medium = await detailsOf("balanced-medium-full");
-  const { id, ...fresh } = medium;
-  const dinner = await timeId("dinner");
-  const noDinner = fresh.items.filter((i) => i.mealTimeId !== dinner);
-  expect(noDinner.length).toBe(fresh.items.length - 1);
-  const refused = { ok: false, code: "meal_time_not_offered", message: expect.any(String) };
-  expect(await svc().createMealSize({ ...fresh, name: "Plain", active: false }, owner)).toMatchObject(refused);
-  expect(await svc().createMealSize({ ...fresh, name: "Plain", active: false, items: noDinner }, owner)).toEqual({ ok: true });
-  const plain = (await svc().mealSizes()).find((s) => s.name === "Plain")!;
-  const moved = plain.items.map((i, n) => ({ category: i.category, gu: i.gu, mealTimeId: n === 0 ? dinner : i.mealTimeId }));
-  expect(await svc().updateMealSize({ ...fresh, id: plain.id, active: false, items: moved }, owner)).toMatchObject(refused);
-  expect(await svc().updateMealSize({ ...fresh, id: plain.id, active: false, items: lines(plain) }, owner)).toEqual({ ok: true });
-  // The medium size already has dinner, so a save that leaves it alone still works; restoring it is checked.
-  expect(await svc().updateMealSize({ ...medium, priceAed: 95 }, owner)).toEqual({ ok: true });
-  await svc().setActive({ kind: "meal_size", id, active: false }, owner);
-  expect(await svc().setActive({ kind: "meal_size", id, active: true }, owner)).toMatchObject(refused);
-  // Saving it back on is the same restore.
-  expect(await svc().updateMealSize({ ...medium, active: true }, owner)).toMatchObject(refused);
-  const options = (await svc().mealSizeOptions()).plans.find((p) => p.id === planRow)!;
-  expect(options.mealTimeIds).toEqual(await idsOf(allowed));
-});
-
-test("a new plan copies the meal times of the plan it starts from, else takes every active one", async () => {
-  await svc().createPlan({ ...newPlan, mealTimes: await idsOf(["breakfast", "dinner"]) }, owner);
-  await svc().createPlan({ ...newPlan, name: "Keto", copyFromPlanId: await planId("high_protein") }, owner);
-  expect(await timesOf("keto")).toEqual(["breakfast", "dinner"]);
-  await env.DB.prepare("update meal_times set active = 0 where key = 'evening_snack'").run();
-  await svc().createPlan({ ...newPlan, name: "Lean", copyFromPlanId: await balancedPlan() }, owner);
-  expect(await timesOf("lean")).toEqual(allKeys.filter((k) => k !== "evening_snack"));
-  await svc().createPlan({ ...newPlan, name: "Plain" }, owner);
-  expect(await timesOf("plain")).toEqual(allKeys.filter((k) => k !== "evening_snack"));
-});
-
 test("dishless lists the categories a plan sells and has no dish for, with the sizes that sell them", async () => {
   await stockDishes(TEST_ORG);
   expect(await svc().dishless()).toEqual(new Map());
@@ -895,12 +808,3 @@ test("a category's plans are edited on it, and a plan with a size on sale using 
   expect((await svc().categories()).find((c) => c.key === "suhoor")).toMatchObject({ label: "Sehri", planIds: [balanced] });
 });
 
-test("a new category's own time reaches a plan that ticks its meal times, and not a plan that already ticks one of them", async () => {
-  const balanced = (await svc().staffPlans()).find((p) => p.key === "balanced")!.id;
-  const [lunchTime, dinner] = [await timeId("lunch"), await timeId("dinner")];
-  await env.DB.prepare(`insert into plan_meal_times (id, created_at, updated_at, organization_id, plan_id, meal_time_id) select 'pmt_t', 0, 0, organization_id, id, ? from plans where id = ?`).bind(lunchTime, balanced).run();
-  expect(await svc().createCategory({ label: "Iftar", servingsPerGu: 1, mealTimeIds: [dinner], planIds: [balanced] }, owner)).toEqual({ ok: true });
-  expect((await timesOf("balanced")).sort()).toEqual(["dinner", "lunch"]);
-  expect(await svc().createCategory({ label: "Suhoor", servingsPerGu: 1, mealTimeIds: [lunchTime, await timeId("breakfast")], planIds: [balanced] }, owner)).toEqual({ ok: true });
-  expect((await timesOf("balanced")).sort()).toEqual(["dinner", "lunch"]);
-});

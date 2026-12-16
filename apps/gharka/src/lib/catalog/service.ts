@@ -55,7 +55,7 @@ export type MealSizeOptions = {
   categories: { key: string; label: string; servingsPerGu: number; planKeys: string[]; mealTimeIds: string[]; kcal: Record<string, [number, number]> }[];
   mealTimes: { id: string; key: string; label: string }[];
   /** `sizes` are the ones the plan ticks that are switched on. */
-  plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string; scale: number }[]; mealTimeIds: string[] }[];
+  plans: { id: string; key: string; name: string; active: boolean; sizes: { key: string; name: string; scale: number }[] }[];
 };
 export type CatalogDishRow = {
   id: string;
@@ -90,7 +90,6 @@ export type StaffPlanRow = {
   /** The sizes the plan ticks, in list order. A switched-off one stays here so staff can untick it. */
   sizes: { key: string; name: string; active: boolean }[];
   /** Ids of the meal times the plan allows, retired ones too. */
-  mealTimes: string[];
   /** Active dishes in an enabled category offered to the plan, the ones the website shows. */
   dishes: number;
   active: boolean;
@@ -175,18 +174,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
   };
   const notOffered = { ok: false, code: "size_not_offered" } as const;
 
-  // A plan with no rows allows every meal time until its first save writes them (plans made before the table had none, and a backfill is not a migration).
-  const timeRows = (planId?: string) =>
-    db.all<{ plan_id: string; id: string }>(sql`SELECT plan_id, meal_time_id AS id FROM plan_meal_times WHERE organization_id = ${org} ${planId ? sql`AND plan_id = ${planId}` : sql``}`);
-  const timesOf = (planId: string, stored: { plan_id: string; id: string }[], times: { id: string }[]) => {
-    const own = stored.filter((r) => r.plan_id === planId).map((r) => r.id);
-    // In the meal times' own order: the table has no order, so the stored order is not stable.
-    return own.length ? times.map((t) => t.id).filter((id) => own.includes(id)) : times.map((t) => t.id);
-  };
-  const allowedTimes = async (planId: string) => {
-    const rows = await timeRows(planId);
-    return rows.length ? rows.map((r) => r.id) : (await mealTimes.list()).map((t) => t.id);
-  };
   // By category key. A category with no rows is not in the map: its food may be delivered at any time.
   const categoryTimes = async () => {
     const rows = await db.all<{ key: string; id: string }>(sql`SELECT c.key, l.meal_time_id AS id FROM category_meal_times l
@@ -195,34 +182,23 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     for (const r of rows) out.set(r.key, [...(out.get(r.key) ?? []), r.id]);
     return out;
   };
-  // A plan that ticks its own meal times, and ticks none of this category's, gets the category's: otherwise no size on it could deliver the category.
-  const reachableTimes = (categoryId: string, actor: Actor) =>
-    sql`INSERT OR IGNORE INTO plan_meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, meal_time_id)
-      SELECT 'pmt_' || lower(hex(randomblob(10))), ${Date.now()}, ${actor.userId}, ${Date.now()}, ${actor.userId}, ${org}, p.plan_id, t.meal_time_id
-      FROM category_plans p JOIN category_meal_times t ON t.category_id = p.category_id
-      WHERE p.category_id = ${categoryId} AND p.organization_id = ${org}
-        AND EXISTS (SELECT 1 FROM plan_meal_times x WHERE x.plan_id = p.plan_id)
-        AND NOT EXISTS (SELECT 1 FROM plan_meal_times x JOIN category_meal_times y ON y.meal_time_id = x.meal_time_id AND y.category_id = p.category_id WHERE x.plan_id = p.plan_id)`;
   const wrongTime = (label: string) => ({ ok: false, code: "meal_time_not_offered", message: `${label} is not delivered at that time. Tick the time on the category first.` }) as const;
-  const timesNotOffered = { ok: false, code: "meal_time_not_offered", message: "That plan does not offer one of those meal times. Tick it on the plan first." } as const;
 
-  /** What a save and a new size share: the plan's own categories, known meal times and a pick to be sold by. `keep` are times the saved size already has, which stay allowed. */
-  const checkItems = async (planId: string, items: CreateMealSizeInput["items"], active: boolean, keep: string[] = []): Promise<Refusal | { ok: true; labels: Map<string, string> }> => {
-    const [linked, times, rule, allowed, ofCategory] = await Promise.all([
+  /** What a save and a new size share: the plan's own categories, the times each category allows and a pick to be sold by. */
+  const checkItems = async (planId: string, items: CreateMealSizeInput["items"], active: boolean): Promise<Refusal | { ok: true; labels: Map<string, string> }> => {
+    const [linked, times, rule, ofCategory] = await Promise.all([
       db.all<{ key: string; label: string }>(
         sql`SELECT c.key, c.label FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
           WHERE l.organization_id = ${org} AND l.plan_id = ${planId}`,
       ),
       mealTimes.list(),
       mealTimes.pickRule(),
-      allowedTimes(planId),
       categoryTimes(),
     ]);
     const labels = new Map(linked.map((c) => [c.key, c.label]));
     const categories = items.map((i) => i.category);
     if (!categories.length || new Set(categories).size !== categories.length) return invalid;
     if (items.some((i) => !labels.has(i.category) || !times.some((t) => t.id === i.mealTimeId))) return invalid;
-    if (items.some((i) => !allowed.includes(i.mealTimeId) && !keep.includes(i.mealTimeId))) return timesNotOffered;
     const off = items.find((i) => ofCategory.get(i.category)?.includes(i.mealTimeId) === false);
     if (off) return wrongTime(labels.get(off.category)!);
     // The same rule New order and the public page sell by: a size with no valid pick is not shown at all.
@@ -253,7 +229,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
   return {
     /** Every plan, retired ones too, for staff. Customers see createKitchenService().plans(). */
     async staffPlans(): Promise<StaffPlanRow[]> {
-      const [rows, sizes, cats, dishCounts, stored, times] = await Promise.all([
+      const [rows, sizes, cats, dishCounts] = await Promise.all([
         db.all<{ id: string; key: string; name: string; description: string | null; image: string | null; tagLabel: string | null; tagColor: string | null; active: number }>(
           sql`SELECT id, key, name, description, image, tag_label AS tagLabel, tag_color AS tagColor, active FROM plans WHERE organization_id = ${org} ORDER BY sort_order`,
         ),
@@ -271,12 +247,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
             JOIN dish_categories c ON c.organization_id = d.organization_id AND c.key = d.category AND c.enabled = 1
             WHERE l.organization_id = ${org} GROUP BY l.plan_id`,
         ),
-        timeRows(),
-        mealTimes.list(),
       ]);
       return rows.map((r) => ({
         ...r,
-        mealTimes: timesOf(r.id, stored, times),
         dishes: dishCounts.find((d) => d.plan_id === r.id)?.n ?? 0,
         active: Boolean(r.active),
         sizes: sizes.filter((s) => s.plan_id === r.id).map(({ plan_id, active, ...s }) => ({ ...s, active: Boolean(active) })),
@@ -350,14 +323,12 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     },
 
     async updatePlan(input: UpdatePlanInput, actor: Actor): Promise<CatalogResult> {
-      const [[plan], ticked, linked, known, stored, times] = await Promise.all([
+      const [[plan], ticked, linked, known] = await Promise.all([
         db.all(sql`SELECT 1 AS x FROM plans WHERE id = ${input.id} AND organization_id = ${org}`),
         db.all<{ key: string }>(sql`SELECT size_key AS key FROM plan_sizes WHERE plan_id = ${input.id} AND organization_id = ${org}`),
         db.all<{ key: string }>(sql`SELECT c.key FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
           WHERE l.plan_id = ${input.id} AND l.organization_id = ${org}`),
         categoryKeys(),
-        timeRows(input.id),
-        mealTimes.list(),
       ]);
       if (!plan) return notFound;
       const before = new Set(ticked.map((s) => s.key));
@@ -371,15 +342,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const dropped = [...had].filter((k) => !want.has(k));
       const usesDropped = sql`FROM meal_size_items i JOIN meal_sizes m ON m.id = i.meal_size_id AND m.organization_id = i.organization_id
         WHERE m.organization_id = ${org} AND m.plan_id = ${input.id} AND m.active = 1 AND m.custom = 0 AND i.category IN ${list(dropped)}`;
-      const haveTimes = stored.map((r) => r.id);
-      const hadTimes = new Set(timesOf(input.id, stored, times));
-      const wantTimes = input.mealTimes ? new Set(input.mealTimes) : hadTimes;
-      if ([...wantTimes].some((t) => !times.some((m) => m.id === t))) return invalid;
-      const droppedTimes = [...hadTimes].filter((t) => !wantTimes.has(t));
-      // The first save of a plan with no rows writes every ticked time; a save that names none leaves the rows as they are.
-      const addedTimes = input.mealTimes ? [...wantTimes].filter((t) => !haveTimes.includes(t)) : [];
-      const usesDroppedTimes = sql`FROM meal_size_items i JOIN meal_sizes m ON m.id = i.meal_size_id AND m.organization_id = i.organization_id
-        WHERE m.organization_id = ${org} AND m.plan_id = ${input.id} AND m.active = 1 AND m.custom = 0 AND i.meal_time_id IN ${list(droppedTimes)}`;
       // The guards are in every write, so a meal size switched on since the page loaded still blocks the untick.
       const free = sql.join(
         [
@@ -387,7 +349,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
             ? sql`NOT EXISTS (SELECT 1 FROM meal_sizes m WHERE m.organization_id = ${org} AND m.plan_id = ${input.id} AND m.active = 1 AND m.custom = 0 AND m.tier IN ${list(removed)})`
             : sql`1`,
           dropped.length ? sql`NOT EXISTS (SELECT 1 ${usesDropped})` : sql`1`,
-          droppedTimes.length ? sql`NOT EXISTS (SELECT 1 ${usesDroppedTimes})` : sql`1`,
         ],
         sql` AND `,
       );
@@ -408,16 +369,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
               SELECT 'cpl_' || lower(hex(randomblob(10))), ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, id, ${input.id} FROM dish_categories
               WHERE organization_id = ${org} AND key IN ${list(added)} AND ${free}`]
           : []),
-        // Never deletes the plan down to no rows (no rows would mean every time is allowed), so two edits at once cannot empty it.
-        ...(droppedTimes.length
-          ? [sql`DELETE FROM plan_meal_times WHERE plan_id = ${input.id} AND organization_id = ${org} AND ${free} AND meal_time_id IN ${list(droppedTimes)}
-              AND (${addedTimes.length} > 0 OR EXISTS (SELECT 1 FROM plan_meal_times k WHERE k.plan_id = ${input.id} AND k.organization_id = ${org} AND k.meal_time_id NOT IN ${list(droppedTimes)}))`]
-          : []),
-        ...(addedTimes.length
-          ? [sql`INSERT OR IGNORE INTO plan_meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, meal_time_id)
-              SELECT 'pmt_' || lower(hex(randomblob(10))), ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.id}, id FROM meal_times
-              WHERE organization_id = ${org} AND id IN ${list(addedTimes)} AND ${free}`]
-          : []),
       ]);
       if (changed(upd)) return { ok: true };
       for (const key of removed) {
@@ -427,10 +378,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       if (dropped.length) {
         const names = (await db.all<{ name: string }>(sql`SELECT DISTINCT m.name ${usesDropped}`)).map((m) => m.name);
         if (names.length) return { ok: false, code: "category_in_use", message: `Used by ${names.join(", ")}. Switch those meal sizes off first.` };
-      }
-      if (droppedTimes.length) {
-        const names = (await db.all<{ name: string }>(sql`SELECT DISTINCT m.name ${usesDroppedTimes}`)).map((m) => m.name);
-        if (names.length) return { ok: false, code: "meal_time_in_use", message: `Used by ${names.join(", ")}. Switch those meal sizes off first.` };
       }
       return notFound;
     },
@@ -446,17 +393,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         if (input.categoryKeys.some((k) => !known.has(k))) return invalid;
       }
       const picked = input.categoryKeys && list(input.categoryKeys);
-      if (input.mealTimes) {
-        const known = new Set((await mealTimes.list()).map((t) => t.id));
-        if (input.mealTimes.some((t) => !known.has(t))) return invalid;
-      }
-      // Ticked times; else the copied plan's own, else every one on sale.
-      const timeFilter = input.mealTimes
-        ? sql`id IN ${list(input.mealTimes)}`
-        : source
-          ? sql`(id IN (SELECT meal_time_id FROM plan_meal_times WHERE organization_id = ${org} AND plan_id = ${source.id})
-              OR (active = 1 AND NOT EXISTS (SELECT 1 FROM plan_meal_times WHERE organization_id = ${org} AND plan_id = ${source.id})))`
-          : sql`active = 1`;
       // Recipes point at a plan by this key, so it is letters, digits and underscores, and fixed from here on.
       const base = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "plan";
       let key = base;
@@ -479,8 +415,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
               SELECT ${rowId("cpl_")}, ${stamp}, category_id, ${planId} FROM category_plans WHERE organization_id = ${org} AND plan_id = ${source.id}`
           : sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
               SELECT ${rowId("cpl_")}, ${stamp}, id, ${planId} FROM dish_categories WHERE organization_id = ${org} ${picked ? sql`AND key IN ${picked}` : sql``}`,
-        sql`INSERT INTO plan_meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, plan_id, meal_time_id)
-          SELECT ${rowId("pmt_")}, ${stamp}, ${planId}, id FROM meal_times WHERE organization_id = ${org} AND ${timeFilter}`,
         ...(source
           ? [
               sql`INSERT INTO dish_plans (id, created_at, created_by, updated_at, updated_by, organization_id, dish_id, plan_id)
@@ -566,7 +500,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
           VALUES (${newId("cmt")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${t})`),
         ...[...new Set(input.planIds)].map((p) => sql`INSERT INTO category_plans (id, created_at, created_by, updated_at, updated_by, organization_id, category_id, plan_id)
           VALUES (${newId("cpl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${p})`),
-        reachableTimes(id, actor),
       ]);
       return { ok: true };
     },
@@ -614,7 +547,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
                 SELECT ${newId("cpl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, id, ${x} FROM dish_categories WHERE id = ${input.id} AND organization_id = ${org}`),
             ]
           : []),
-        ...(picked || onPlans ? [reachableTimes(input.id, actor)] : []),
       ]);
       return changed(upd) ? { ok: true } : notFound;
     },
@@ -634,8 +566,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         if (!own.length) return notFound;
         const onSale = times.filter((t) => t.active);
         if (!validPicks(onSale.filter((t) => own.some((i) => i.time === t.id)), rule).length) return { ok: false, code: "no_pick", message: saleHint(onSale, rule) };
-        const allowed = await allowedTimes(own[0].plan_id);
-        if (own.some((i) => i.time && !allowed.includes(i.time))) return timesNotOffered;
         const ofCategory = await categoryTimes();
         const off = own.find((i) => i.time && i.category && ofCategory.get(i.category)?.includes(i.time) === false);
         if (off) return wrongTime(off.label ?? off.category!);
@@ -698,7 +628,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     /** What a meal size item can be: any category with the plans it is offered to, and the meal times. */
     async mealSizeOptions(): Promise<MealSizeOptions> {
-      const [rows, times, planRows, offered, kcal, stored, ofCategory] = await Promise.all([
+      const [rows, times, planRows, offered, kcal, ofCategory] = await Promise.all([
         db.all<{ key: string; label: string; tu_unit_size: number; plan_key: string | null }>(
           sql`SELECT c.key, c.label, c.tu_unit_size, p.key AS plan_key FROM dish_categories c
             LEFT JOIN category_plans l ON l.category_id = c.id AND l.organization_id = c.organization_id
@@ -712,7 +642,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
             WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`,
         ),
         dishKcal(),
-        timeRows(),
         categoryTimes(),
       ]);
       const categories = new Map<string, MealSizeOptions["categories"][number]>();
@@ -730,7 +659,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       return {
         categories: [...categories.values()],
         mealTimes: times.map(({ id, key, label }) => ({ id, key, label })),
-        plans: planRows.map((r) => ({ ...r, active: Boolean(r.active), mealTimeIds: timesOf(r.id, stored, times), sizes: offered.filter((s) => s.plan_id === r.id).map(({ key, name, scale }) => ({ key, name, scale: scale / 100 })) })),
+        plans: planRows.map((r) => ({ ...r, active: Boolean(r.active), sizes: offered.filter((s) => s.plan_id === r.id).map(({ key, name, scale }) => ({ key, name, scale: scale / 100 })) })),
       };
     },
 
@@ -742,9 +671,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const planId = input.planId ?? size.plan_id;
       const tier = input.tier ?? size.tier;
       const moved = planId !== size.plan_id || tier !== size.tier;
-      // A time the size already has stays allowed on its own plan, so a save never rewrites an item the owner did not touch. A switched-off size keeps nothing: switching it on again meets the plan's rule, as setActive does.
-      const own = planId !== size.plan_id || !size.active ? [] : (await db.all<{ id: string }>(sql`SELECT meal_time_id AS id FROM meal_size_items WHERE meal_size_id = ${input.id} AND organization_id = ${org}`)).map((r) => r.id);
-      const checked = await checkItems(planId, input.items, input.active, own);
+      const checked = await checkItems(planId, input.items, input.active);
       if (!checked.ok) return checked;
       if (!(await sizeOffered(planId, tier, input.active))) return notOffered;
       // An order cooks from its size's items, by the plan it was sold on.

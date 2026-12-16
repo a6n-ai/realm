@@ -57,7 +57,6 @@ export const updatePlanSchema = z.object({
   // Left out: a new plan takes every category, a saved one keeps its own.
   categoryKeys: z.array(z.string().min(1).max(32)).min(1).max(20).optional(),
   // Meal time ids. Left out: a new plan takes the copied plan's (else every active one), a saved one keeps its own.
-  mealTimes: z.array(id).min(1).max(20).optional(),
 });
 export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 
