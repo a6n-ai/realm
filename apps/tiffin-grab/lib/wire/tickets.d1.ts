@@ -6,6 +6,7 @@ import { db } from "@/db/d1/client";
 import { can } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
+import { assertCustomerVisible } from "@/lib/tenant/customer-scope.d1";
 import { recordAuditD1 } from "@/lib/identity/audit.d1";
 import { enqueueNotification, enqueueStaffNotification } from "@/lib/notifications/enqueue.d1";
 import { complaintWhere } from "@/lib/analytics/complaints.service.d1";
@@ -74,9 +75,10 @@ export const ticketsService = {
   setCategory: (id: string, category: Parameters<typeof t.setCategory>[3], subcategory: string) => run((a, e) => t.setCategory(db, a, id, category, subcategory, e)),
   /** A customer's own tickets, or staff's view of one customer's. */
   listForCustomer: async (userId: string) => {
-    const session = await getSession();
-    if (!session?.user) throw new AuthError("Sign in to continue");
-    if (session.user.id !== userId && !(await actor()).isStaff) return [];
+    const a = await actor();
+    if (a.id === userId) return t.listTicketsForCustomer(db, userId);
+    if (!a.isStaff) return [];
+    await assertCustomerVisible(db, userId, a.visible);
     return t.listTicketsForCustomer(db, userId);
   },
   listMessages: (id: string) => run((a, e) => t.listMessages(db, a, id, e)),

@@ -67,7 +67,9 @@ describe("tickets facade", () => {
     expect((await ticketsService.readForStaff(t.id)).currentOwner).toBe(staffA);
     await ticketsService.setPriority(t.id, "high");
     expect((await ticketsService.readForStaff(t.id)).priority).toBe("high");
+    expect(await ticketsService.listForCustomer(a.order.userId!)).toHaveLength(1);
     current = sessionFor(await staffIn(b.org.id), "member", b.org.id);
     await expect(ticketsService.readForStaff(t.id)).rejects.toThrow();
+    expect(await ticketsService.listForCustomer(a.order.userId!)).toEqual([]);
   });
 });
