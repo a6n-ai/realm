@@ -207,8 +207,9 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     if (next.length === 1) {
       const keep = had.includes(next[0]) ? next[0] : had[0];
       return [unchanged, ...["menu_items", "meal_selections"].flatMap((name) => [
-        sql`DELETE FROM ${sql.identifier(name)} WHERE ${mine} AND meal_time_id <> ${keep}`,
-        sql`UPDATE ${sql.identifier(name)} SET meal_time_id = '' WHERE ${mine}`,
+        // '' rows stay: a category linked to several times before times had their own dishes still has them.
+        sql`DELETE FROM ${sql.identifier(name)} WHERE ${mine} AND meal_time_id NOT IN ${list([keep, ""])}`,
+        sql`UPDATE OR REPLACE ${sql.identifier(name)} SET meal_time_id = '' WHERE ${mine}`,
       ])];
     }
     const source = had.find((t) => want.includes(t)) ?? had[0];

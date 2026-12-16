@@ -211,6 +211,14 @@ test("swapping one of a category's times for another keeps the customer's choice
   expect(moved?.dish_id).toBe(other.dishId);
 });
 
+test("a category left with two times by the old form keeps its menu when it is set back to one", async () => {
+  await releasedForAsha();
+  const before = (await dayOf(TUESDAY)).items;
+  await run("insert into category_meal_times (id, created_at, updated_at, organization_id, category_id, meal_time_id) select 'cmt_old_' || t.key, 0, 0, c.organization_id, c.id, t.id from dish_categories c join meal_times t on t.organization_id = c.organization_id and t.key in ('lunch', 'dinner') where c.key = 'lunch'");
+  await deliverLunchAt(NOW, "lunch");
+  expect((await dayOf(TUESDAY)).items).toEqual(before);
+});
+
 test("a choice is refused on a paused day and after the cut-off", async () => {
   await releasedForAsha();
   const meal = (await svc().orderDay("ord_a", TUESDAY))!.find((m) => m.options.length > 1)!;
