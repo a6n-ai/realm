@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import { DEFAULT_GRANT_REASON, fillWalletTokens as fill, walletCreditedDefaults } from "./wallet-credited-template";
+import { DEFAULT_GRANT_REASON, fillWalletTokens as fill, walletCreditedDefaults } from "./wallet-credited-template.pure";
 
 export { DEFAULT_GRANT_REASON, walletCreditedDefaults };
 

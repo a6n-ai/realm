@@ -7,7 +7,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { chunks, commit, type Stmt } from "@/lib/menu/batch.d1";
 import { noticeStatementsD1 } from "@/lib/notifications/enqueue.d1";
-import { DEFAULT_GRANT_REASON, walletCreditedDefaults } from "@/lib/notifications/wallet-credited-template";
+import { DEFAULT_GRANT_REASON, walletCreditedDefaults } from "@/lib/notifications/wallet-credited-template.pure";
 import { grantCreditStmts, grantedUserIds } from "@/lib/wallet/wallet.d1";
 import { appTodayIso } from "@/lib/dates/today";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
