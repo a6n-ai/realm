@@ -11,6 +11,7 @@
       "@foundry/wallet/columns": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/wallet/src/columns.ts"],
       "@foundry/storage/columns": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/storage/src/columns.ts"],
       "@foundry/google-reviews/columns": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/google-reviews/src/columns.ts"],
+      "@foundry/auth": ["/Users/lawbringr/IdeaProjects/a6n-ai/foundry/.claude/worktrees/d1-decimal/packages/auth/src/index.ts"],
       "drizzle-orm": ["./node_modules/drizzle-orm"],
       "drizzle-orm/*": ["./node_modules/drizzle-orm/*"],
       "server-only": ["./vitest.server-only-stub.ts"],
@@ -18,5 +19,5 @@
     }
   },
   "exclude": ["node_modules"],
-  "include": ["db/d1/**/*.ts", "lib/**/*.d1.ts", "lib/deliveries/calendar/**/*.ts", "lib/**/*.d1.test.ts", "lib/payments/d1-seams.ts", "lib/deliveries/__tests__/calendar-fixture.ts"]
+  "include": ["db/d1/**/*.ts", "lib/**/*.d1.ts", "lib/auth/disabled-paths.ts", "lib/deliveries/calendar/**/*.ts", "lib/**/*.d1.test.ts", "lib/payments/d1-seams.ts", "lib/deliveries/__tests__/calendar-fixture.ts"]
 }

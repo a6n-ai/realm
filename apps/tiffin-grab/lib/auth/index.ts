@@ -32,37 +32,9 @@ import { authBaseUrl, authSecret, cookieDomain, e2eBaseUrl, isProduction } from 
 
 const log = createLogger("auth");
 
-export const DISABLED_PATHS = [
-  "/sign-in/magic-link",
-  "/organization/create",
-  "/organization/update",
-  "/organization/delete",
-  "/organization/update-member-role",
-  // Reads that check only for a member row, not member:read; the app never calls them over HTTP.
-  "/organization/get-full-organization",
-  "/organization/list-members",
-  "/organization/remove-member",
-  "/organization/invite-member",
-  "/organization/cancel-invitation",
-  "/organization/leave",
-  "/organization/create-role",
-  "/organization/update-role",
-  "/organization/delete-role",
-  "/admin/ban-user",
-  "/admin/unban-user",
-  "/admin/create-user",
-  "/admin/get-user",
-  "/admin/impersonate-user",
-  "/admin/stop-impersonating",
-  "/admin/list-user-sessions",
-  "/admin/list-users",
-  "/admin/remove-user",
-  "/admin/revoke-user-session",
-  "/admin/revoke-user-sessions",
-  "/admin/set-role",
-  "/admin/set-user-password",
-  "/admin/update-user",
-];
+import { DISABLED_PATHS } from "./disabled-paths";
+
+export { DISABLED_PATHS };
 
 const SESSION_MAX_AGE_S = 30 * 24 * 60 * 60;
 

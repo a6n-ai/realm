@@ -10,6 +10,7 @@ export default defineConfig({
     alias: [
       { find: "@foundry/database/factory", replacement: `${FOUNDRY}/database/src/factory/index.ts` },
       { find: /^@foundry\/(address|delivery|wallet|storage|google-reviews)\/columns$/, replacement: `${FOUNDRY}/$1/src/columns.ts` },
+      { find: /^@foundry\/auth$/, replacement: `${FOUNDRY}/auth/src/index.ts` },
       { find: /^drizzle-orm(\/.*)?$/, replacement: `${APP}node_modules/drizzle-orm$1` },
       { find: "server-only", replacement: `${APP}vitest.server-only-stub.ts` },
       { find: /^@\//, replacement: APP },
