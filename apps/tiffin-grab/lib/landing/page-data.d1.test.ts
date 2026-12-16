@@ -116,3 +116,30 @@ describe("menu, about, refer and delivery pages on D1", () => {
     expect(page.share).toBeNull();
   });
 });
+
+import { healthHomePageDataD1 } from "./health-home.page-data.d1";
+import { healthMenuPageDataD1 } from "./health-menu.page-data.d1";
+import { healthPricingPageDataD1 } from "./health-pricing.page-data.d1";
+import { reviewsPageDataD1 } from "./reviews.page-data.d1";
+
+describe("health pages and reviews on D1", () => {
+  it("render from an empty database and the reviews page does not exist until connected", async () => {
+    const home = await healthHomePageDataD1(h.db, null);
+    expect(home.dishes).toEqual([]);
+    expect(home.perMeal).toBeNull();
+    const menu = await healthMenuPageDataD1(h.db, null);
+    expect(menu.weekStart).toBeNull();
+    expect(menu.meals).toBe(false);
+    const pricing = await healthPricingPageDataD1(h.db, null);
+    expect(pricing.plans).toEqual([]);
+    expect(await reviewsPageDataD1(h.db)).toBeNull();
+  });
+});
+
+import { sizePageDataD1 } from "./size.page-data.d1";
+
+describe("size page on D1", () => {
+  it("has no page for a size that does not exist", async () => {
+    expect(await sizePageDataD1(h.db, "nope")).toBeNull();
+  });
+});
