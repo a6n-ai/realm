@@ -1,7 +1,7 @@
 // The support tickets service as the app calls it: PG `ticketsService` method names and argument order, with the db, the signed-in user and
 // every effect (staff alerts, the order look-out flag, audit, default owner) bound here. The actor and the clients a staff member sees come
 // from the session: the PG `visible` argument is accepted and ignored. A customer reaches only their own tickets; the service enforces it.
-import { AuthError } from "@foundry/commons";
+import { AuthError, ForbiddenError } from "@foundry/commons";
 import { db } from "@/db/d1/client";
 import { can } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
@@ -11,7 +11,7 @@ import { enqueueNotification, enqueueStaffNotification } from "@/lib/notificatio
 import { complaintWhere } from "@/lib/analytics/complaints.service.d1";
 import { lookOutForTicket, clearTicketLookOut } from "@/lib/orders/look-out.d1";
 import { isStaffRole } from "@/lib/roles";
-import { assertReassignAllowed } from "@/lib/staff/reassign.d1";
+import { assertReassignAllowed, resolveAssignableOwner } from "@/lib/staff/reassign.d1";
 import { defaultOrgIdD1, defaultOwnerD1 } from "@/lib/staff/default-owner.d1";
 import * as t from "@/lib/support/tickets.service.d1";
 import type { ComplaintFilters } from "@/lib/support/complaint-filters.pure";
@@ -63,7 +63,13 @@ export const ticketsService = {
   reply: (id: string, body: string, attachments: Parameters<typeof t.replyToTicket>[4] = []) => run((a, e) => t.replyToTicket(db, a, id, body, attachments, e)),
   changeStatus: (id: string, to: t.TicketStatus) => run((a, e) => t.changeStatus(db, a, id, to, e)),
   rate: (id: string, stars: number, note?: string | null) => run((a, e) => t.rateTicket(db, a, id, stars, note, e)),
-  assign: (id: string, ownerId: string) => run(async (a, e) => t.assignTicket(db, a, id, ownerId, { ...e, assertReassign: async () => assertReassignAllowed(await can({ member: ["update"] })) })),
+  // The new owner must be active staff of the ticket's own client whom the caller may see: a bare id could name a customer or another client's staff.
+  assign: (id: string, ownerId: string) => run(async (a, e) => {
+    if (!a.isStaff) throw new ForbiddenError("Staff only");
+    const ticket = await t.readTicketForStaff(db, a, id, e);
+    const owner = await resolveAssignableOwner(db, ownerId, a.visible, ticket.organizationId);
+    return t.assignTicket(db, a, id, owner.id, { ...e, assertReassign: async () => assertReassignAllowed(await can({ member: ["update"] })) });
+  }),
   setPriority: (id: string, priority: t.TicketPriority) => run((a, e) => t.setPriority(db, a, id, priority, e)),
   setCategory: (id: string, category: Parameters<typeof t.setCategory>[3], subcategory: string) => run((a, e) => t.setCategory(db, a, id, category, subcategory, e)),
   /** A customer's own tickets, or staff's view of one customer's. */

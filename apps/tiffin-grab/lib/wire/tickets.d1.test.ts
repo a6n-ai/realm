@@ -61,6 +61,10 @@ describe("tickets facade", () => {
     current = sessionFor(staffA, "member", a.org.id);
     const q = await ticketsService.listQueuePage(undefined, undefined, page);
     expect(q.items.map((r) => r.publicId)).toContain(t.id);
+    await expect(ticketsService.assign(t.id, a.order.userId!)).rejects.toThrow();
+    await expect(ticketsService.assign(t.id, (await staffIn(b.org.id)))).rejects.toThrow();
+    await ticketsService.assign(t.id, staffA);
+    expect((await ticketsService.readForStaff(t.id)).currentOwner).toBe(staffA);
     await ticketsService.setPriority(t.id, "high");
     expect((await ticketsService.readForStaff(t.id)).priority).toBe("high");
     current = sessionFor(await staffIn(b.org.id), "member", b.org.id);
