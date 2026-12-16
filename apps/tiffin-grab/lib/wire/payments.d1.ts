@@ -11,6 +11,7 @@ import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import * as claims from "@/lib/payments/claim.d1";
 import { provideSettleDeps, provideSideEffects } from "@/lib/payments/d1-seams";
 import { getPaymentConfigD1 } from "@/lib/settings/settings.d1";
+import { stripePayLink } from "@/lib/payments/stripe.d1";
 import { findUnpaidPayment, settleWithStaffProof } from "@/lib/payments/payment-settle.d1";
 import { refundOrder as refundOrderD1 } from "@/lib/payments/reward-reversal.d1";
 import { addonDepsD1, refundEffectsD1, verifyDepsD1 } from "@/lib/payments/verify-deps.d1";
@@ -72,3 +73,5 @@ export async function updatePaymentReference(orderId: string, paymentId: string,
 export const findUnpaid = async (orderId: string) => findUnpaidPayment(db, (await staffPayer()).visible, orderId);
 export const settleWithProof = async (paymentId: string, input: Parameters<typeof settleWithStaffProof>[3]) =>
   settleWithStaffProof(db, await staffPayer(), paymentId, input, await getPaymentConfigD1(db), verifyDeps());
+
+export { stripePayLink };
