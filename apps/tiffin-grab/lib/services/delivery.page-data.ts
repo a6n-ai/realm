@@ -1,5 +1,6 @@
 import { deliveryService } from "@/lib/services/delivery.service";
 import { requireStaffOrg } from "@/lib/auth/org-access";
+import { shapeTypesPage, shapeZonesPage } from "./delivery.shape";
 
 /** The charges editor's data, for the Delivery page and the catalog's Delivery charges tab. The page guard stays in each app. */
 export async function deliveryChargesPageData() {
@@ -20,38 +21,10 @@ export async function deliveryZonesPageData() {
     deliveryService.listTypes({ includeInactive: true, orgId }),
     deliveryService.getStoreOrigin(orgId),
   ]);
-  return {
-    // Read on the server: the TanStack build inlines no NEXT_PUBLIC_* into the browser.
-    mapStyleUrl: "/api/map/style",
-    origin,
-    zones: zones.map((z) => ({
-      publicId: z.publicId!,
-      name: z.name,
-      radiusKm: z.radiusKm,
-      postalPrefixes: z.postalPrefixes,
-      slotWindow: z.slotWindow,
-      active: z.active,
-      typePublicIds: z.types.map((t) => t.publicId!),
-    })),
-    types: types.map((t) => ({ publicId: t.publicId!, key: t.key, label: t.label, active: t.active })),
-  };
+  return shapeZonesPage(zones, types, origin);
 }
 
 /** The Delivery types tab. */
 export async function deliveryTypesPageData() {
-  const types = await deliveryService.listTypes({ includeInactive: true, orgId: await requireStaffOrg() });
-  return {
-    types: types.map((t) => ({
-      publicId: t.publicId!,
-      key: t.key,
-      label: t.label,
-      description: t.description ?? null,
-      requiresAddress: t.requiresAddress,
-      requiresSchedule: t.requiresSchedule,
-      minSubtotal: t.minSubtotal,
-      discountPct: t.discountPct,
-      sortOrder: t.sortOrder,
-      active: t.active,
-    })),
-  };
+  return shapeTypesPage(await deliveryService.listTypes({ includeInactive: true, orgId: await requireStaffOrg() }));
 }
