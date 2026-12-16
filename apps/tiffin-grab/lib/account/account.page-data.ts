@@ -12,6 +12,7 @@ import { addressScopeFor, addressService } from "@/lib/services/addresses.servic
 import type { usersService } from "@/lib/services/users.service";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 
+import { shapeAccount } from "./account.shape";
 type User = Awaited<ReturnType<typeof usersService.read>>;
 
 export async function accountPageData(user: User, role: RoleValue, section: string | undefined) {
@@ -25,36 +26,6 @@ export async function accountPageData(user: User, role: RoleValue, section: stri
   const cards = active?.key === "payment-methods" ? await listSavedCards(user.publicId) : [];
   const google = active?.key === "security" && googleSignInEnabled() ? { connected: await hasGoogleLinked(user.publicId) } : null;
   const dropOff = catalog ? dropOffCatalog(toClientCatalog(catalog).deliveryCharges, catalog.waivers) : undefined;
-  return {
-    role,
-    // The section itself carries its icon component, which cannot cross to the browser.
-    activeKey: active?.key ?? null,
-    addresses,
-    cardsOn,
-    cards,
-    dropOff,
-    dropOffs,
-    user: {
-      name: user.name ?? null,
-      email: user.email ?? "",
-      phone: user.phone ?? null,
-      image: user.image ?? null,
-      username: user.displayUsername ?? user.username ?? null,
-      emailVerified: user.emailVerified ?? false,
-      phoneVerified: user.phoneVerified ?? false,
-      addressLine: user.addressLine ?? "",
-      addressUnit: user.addressUnit ?? "",
-      city: user.city ?? "",
-      postalCode: user.postalCode ?? "",
-      province: user.province ?? "",
-      dietaryNotes: user.dietaryNotes ?? "",
-      allergens: (user.allergens ?? "").split(",").map((s: string) => s.trim()).filter(Boolean),
-      notifyEmail: user.notifyEmail ?? true,
-      notifySms: user.notifySms ?? false,
-      hasPin: Boolean(user.pinHash),
-    },
-    google,
-  };
+  return shapeAccount({ role, activeKey: active?.key ?? null, addresses, cardsOn, cards, dropOff, dropOffs, user, hasPin: Boolean(user.pinHash), google });
 }
-
 export type AccountPageData = Awaited<ReturnType<typeof accountPageData>>;

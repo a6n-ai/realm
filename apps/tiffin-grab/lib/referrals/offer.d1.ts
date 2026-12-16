@@ -7,7 +7,7 @@ import { OFFER_OFF, offerFrom, type ReferralOffer } from "./offer.pure";
 
 export type { ReferralOffer };
 
-async function activeCoinRateD1(db: Db, currency: string): Promise<CoinRate> {
+export async function activeCoinRateD1(db: Db, currency: string): Promise<CoinRate> {
   const perCoin = await activeRate(db, currency).catch(() => null);
   return perCoin == null ? null : { perCoin, currency };
 }
