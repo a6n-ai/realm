@@ -182,6 +182,8 @@ describe("reads", () => {
     const a = await t.createTicket(h.db, cust(c), input, { now: 100 });
     const b = await t.createTicket(h.db, cust(c), { ...input, subject: "Second" }, { now: 200 });
     expect((await t.listTicketsForCustomer(h.db, c.id)).map((r) => r.id)).toEqual([b.id, a.id]);
+    expect(await t.listTicketsForCustomer(h.db, c.id, [])).toEqual([]);
+    expect(await t.listTicketsForCustomer(h.db, c.id, "all")).toHaveLength(2);
     expect((await t.customerChats(h.db, c.id, "all")).map((r) => r.publicId)).toHaveLength(2);
     expect(await t.customerChats(h.db, c.id, [])).toEqual([]);
 

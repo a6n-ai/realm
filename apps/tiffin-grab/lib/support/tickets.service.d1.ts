@@ -328,8 +328,9 @@ export async function customerOrder(db: Db, ticket: { raisedBy: string; orderId:
   return row;
 }
 
-export const listTicketsForCustomer = (db: Db, userId: string) =>
-  db.select().from(s.tickets).where(eq(s.tickets.raisedBy, userId)).orderBy(desc(s.tickets.createdAt), sql`rowid desc`);
+/** `visible` limits the rows to those clients (staff reading one customer's tickets); the customer's own call leaves it off. */
+export const listTicketsForCustomer = (db: Db, userId: string, visible?: Visible) =>
+  db.select().from(s.tickets).where(visible === undefined ? eq(s.tickets.raisedBy, userId) : and(eq(s.tickets.raisedBy, userId), orgScope(s.tickets.organizationId, visible))).orderBy(desc(s.tickets.createdAt), sql`rowid desc`);
 
 export async function listMessages(db: Db, actor: TicketActor, id: string, fx: TicketEffects = {}) {
   const ticket = await loadTicket(db, id);

@@ -79,7 +79,7 @@ export const ticketsService = {
     if (a.id === userId) return t.listTicketsForCustomer(db, userId);
     if (!a.isStaff) return [];
     await assertCustomerVisible(db, userId, a.visible);
-    return t.listTicketsForCustomer(db, userId);
+    return t.listTicketsForCustomer(db, userId, a.visible);
   },
   listMessages: (id: string) => run((a, e) => t.listMessages(db, a, id, e)),
   latestStaffReplies: async (userId: string, now = Date.now()) => {
