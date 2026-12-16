@@ -313,8 +313,8 @@ test("minimums the kitchen cannot meet leave nothing on sale", async () => {
   expect(await svc().create(base, owner)).toEqual({ ok: false, code: "invalid" });
 });
 
-test("a size whose items have no meal time is not sold", async () => {
-  await env.DB.prepare("update meal_size_items set meal_time_id = null").run();
+test("a size whose meal times are all switched off is not sold", async () => {
+  await env.DB.prepare("update meal_times set active = 0").run();
   expect(await svc().mealSizes()).toEqual([]);
 });
 
@@ -428,7 +428,10 @@ test("a vegetarian-only plan sells a meal only while it has a vegetarian dish fo
 
 test("a time with two foods is not on sale while one of them has no dish", async () => {
   const offered = async () => (await svc().mealSizes()).find((m) => m.id === "msz_full")?.times.map((t) => t.key);
-  await env.DB.prepare("update meal_size_items set meal_time_id = 'mtm_dinner' where id = 'msi_msz_full_evening_snack'").run();
+  await env.DB.prepare(`insert into dish_categories (id, created_at, updated_at, organization_id, key, label, enabled, sort_order, tu_unit_size)
+    select 'slt_snack', 0, 0, organization_id, 'evening_snack', 'Evening snack', 1, 0, 100 from meal_size_items where id = 'msi_msz_full_evening_snack'`).run();
+  await env.DB.prepare(`insert into category_meal_times (id, created_at, updated_at, organization_id, category_id, meal_time_id)
+    select 'cmt_snack', 0, 0, organization_id, id, 'mtm_dinner' from dish_categories where key = 'evening_snack' and organization_id = (select organization_id from meal_size_items where id = 'msi_msz_full_evening_snack')`).run();
   expect(await offered()).toContain("dinner");
   await env.DB.prepare("update dishes set active = 0 where category = 'evening_snack'").run();
   expect(await offered()).not.toContain("dinner");

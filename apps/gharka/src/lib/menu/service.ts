@@ -1,3 +1,4 @@
+import { itemTimeId } from "../catalog/item-time";
 import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
@@ -472,7 +473,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const [items, menu, images, choices] = await Promise.all([
         db.all<SizeItem>(sql`SELECT i.meal_size_id AS mealSizeId, i.category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time FROM meal_size_items i
           JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
-          JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
+          JOIN meal_times t ON t.id = ${itemTimeId} AND t.organization_id = i.organization_id
           WHERE i.organization_id = ${org} AND i.meal_size_id = ${order.mealSizeId} ORDER BY i.sort_order`),
         weekItems(week.id).then((all) => all.filter((i) => i.day === dayKey(date))),
         db.all<{ id: string; image: string | null }>(sql`SELECT d.id, d.image FROM dishes d WHERE d.organization_id = ${org}
@@ -535,7 +536,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         ),
         db.all<SizeItem>(sql`SELECT i.meal_size_id AS mealSizeId, i.category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time FROM meal_size_items i
           JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
-          JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
+          JOIN meal_times t ON t.id = ${itemTimeId} AND t.organization_id = i.organization_id
           WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT o.meal_size_id ${due}) ORDER BY i.sort_order`),
         db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org}`),
         released ? weekItems(week.id).then((all) => all.filter((i) => i.day === dayKey(day))) : [],

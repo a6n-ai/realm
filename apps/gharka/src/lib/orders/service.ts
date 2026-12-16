@@ -1,3 +1,4 @@
+import { itemTimeId } from "../catalog/item-time";
 import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
@@ -144,7 +145,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           EXISTS (SELECT 1 FROM dish_plans l JOIN dishes d ON d.id = l.dish_id AND d.organization_id = l.organization_id
             JOIN meal_sizes im ON im.id = i.meal_size_id JOIN plans ip ON ip.id = im.plan_id
             WHERE l.organization_id = i.organization_id AND l.plan_id = im.plan_id AND d.active = 1 AND d.category = i.category AND (ip.veg_only = 0 OR d.veg = 1)) AS dish
-        FROM meal_size_items i LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
+        FROM meal_size_items i LEFT JOIN meal_times t ON t.id = ${itemTimeId} AND t.organization_id = i.organization_id
         WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT m.id ${from})`),
       mealTimes.list(),
       mealTimes.pickRule(),

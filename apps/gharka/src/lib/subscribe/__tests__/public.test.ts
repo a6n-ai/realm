@@ -163,8 +163,8 @@ const onSale = (tier: string) =>
   env.DB.batch([
     env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, base_price, composition_key)
       values (?, 0, 0, ?, ?, ?, 'pln_b', ?, 8000, 'full')`).bind(`msz_${tier}`, TEST_ORG, `balanced-${tier}`, tier, tier),
-    env.DB.prepare(`insert into meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order, meal_time_id)
-      select id || ?, 0, 0, organization_id, ?, name, label, category, plan_id, tu_amount, sort_order, meal_time_id from meal_size_items where meal_size_id = 'msz_full'`).bind(tier, `msz_${tier}`),
+    env.DB.prepare(`insert into meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order)
+      select id || ?, 0, 0, organization_id, ?, name, label, category, plan_id, tu_amount, sort_order from meal_size_items where meal_size_id = 'msz_full'`).bind(tier, `msz_${tier}`),
   ]);
 const tiers = async () => (await publicOffer(db(), TEST_ORG, clock)).sizes.map((s) => s.tier);
 const run = (query: string) => env.DB.prepare(query).run();
@@ -197,7 +197,7 @@ test("a fourth size sells end to end", async () => {
   const sizes = [...plan.sizes.map(({ key }) => key), "xl"];
   expect(await catalog.updatePlan({ id: plan.id, name: plan.name, sizes }, owner)).toEqual({ ok: true });
   const medium = (await catalog.mealSizes()).find((m) => m.planKey === "balanced" && m.tier === "medium")!;
-  const items = medium.items.map(({ category, mealTimeId, gu }) => ({ category, mealTimeId, gu }));
+  const items = medium.items.map(({ category, gu }) => ({ category, gu }));
   expect(await catalog.createMealSize({ name: "Balanced XL", planId: plan.id, tier: "xl", priceAed: 120, active: true, items }, owner)).toEqual({ ok: true });
 
   const offer = await publicOffer(db(), org, clock);

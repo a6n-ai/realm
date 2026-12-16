@@ -29,7 +29,7 @@ export const { errorText, reasonText } = createErrorText({
   plan_in_use: "This plan is in use: meal sizes, orders, inquiries, checkouts or dishes. Retire it instead.",
   category_in_use: "A meal size of this plan uses that category.",
   meal_time_in_use: "A meal size uses that meal time.",
-  meal_time_not_offered: "That category is not delivered at that time. Tick the time on the category first.",
+  meal_time_not_offered: "Choose when that category is delivered first, on the category.",
   duplicate: "A customer with that email or phone already exists.",
   staff_email: "That email belongs to a staff account. Use the customer's own email.",
   already_converted: "This lead already has a running order.",

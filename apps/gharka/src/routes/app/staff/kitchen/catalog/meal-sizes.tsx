@@ -9,7 +9,7 @@ import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { Choice, Field } from "../../../../../components/customers/forms";
+import { Field } from "../../../../../components/customers/forms";
 import { aed } from "../../../../../components/kitchen/format";
 import { addInOrder, conversionText, round2, servingsText, stepBy } from "../../../../../components/kitchen/meal-size-form";
 import { FormDialog } from "../../../../../components/page/form-dialog";
@@ -158,7 +158,7 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   const [tier, setTier] = useState(size?.tier ?? "");
   const [price, setPrice] = useState(size ? String(size.priceAed) : "");
   const [active, setActive] = useState(size?.active ?? true);
-  const [items, setItems] = useState(() => (size ? size.items.map((i, key) => ({ key, category: i.category, mealTimeId: i.mealTimeId, gu: String(i.gu) as string | null })) : []));
+  const [items, setItems] = useState(() => (size ? size.items.map((i, key) => ({ key, category: i.category, gu: String(i.gu) as string | null })) : []));
   const [opened, setOpened] = useState(false);
   const plan = options.plans.find((p) => p.id === planId);
   const sizeName = plan?.sizes.find((s) => s.key === tier)?.name ?? (size && tier === size.tier ? size.sizeName : "");
@@ -167,23 +167,12 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   // Items another plan cannot hold stay in state, so switching back restores them. The saved plan keeps all of its own.
   const shown = items.filter((i) => planId === size?.planId || linked.some((c) => c.key === i.category));
   const meals = options.categories.filter((c) => linked.includes(c) || shown.some((i) => i.category === c.key));
-  // Nothing ticked on the category means the meal time of the same name. A size saved at another time keeps it as a choice.
-  const timesFor = (category: string) => {
-    const allowed = options.categories.find((c) => c.key === category)?.mealTimeIds ?? [];
-    if (allowed.length) return options.mealTimes.filter((t) => allowed.includes(t.id));
-    const own = options.mealTimes.find((t) => t.key === category);
-    const saved = size?.items.find((i) => i.category === category)?.mealTimeId;
-    return own ? options.mealTimes.filter((t) => t.id === own.id || t.id === saved) : options.mealTimes;
-  };
-  const timeOf = (category: string) => (timesFor(category).find((t) => t.key === category) ?? timesFor(category)[0])?.id ?? "";
-  // A pick the category no longer allows falls back to the default.
-  const timeFor = (i: (typeof items)[number]) => (timesFor(i.category).some((t) => t.id === i.mealTimeId) ? i.mealTimeId : timeOf(i.category));
   const set = (key: number, patch: Partial<(typeof items)[number]>) => setItems((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const toggle = (category: string) =>
     setItems((rows) =>
       rows.some((r) => r.category === category)
         ? rows.filter((r) => r.category !== category)
-        : addInOrder(rows, { key: Math.max(-1, ...rows.map((r) => r.key)) + 1, category, mealTimeId: timeOf(category), gu: null }, options.categories.map((c) => c.key)),
+        : addInOrder(rows, { key: Math.max(-1, ...rows.map((r) => r.key)) + 1, category, gu: null }, options.categories.map((c) => c.key)),
     );
   // Changed amounts belong to one size: another size starts from its own scale again.
   const pickSize = (key: string) => {
@@ -212,9 +201,9 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
   const noRecipe = shown.filter((i) => !kcalPerServing(i.category)).map((i) => labelOf(i.category));
   const servings = round2(shown.reduce((sum, i) => sum + Number(guOf(i)) * perGu(i.category), 0));
   const save = async () => {
-    const refused = { ok: false as const, code: "invalid", message: "Pick a plan and portion, and give every item its own category from that plan and a meal time." };
-    if (!planId || !tier || !shown.length || shown.some((i) => !timeFor(i))) return refused;
-    const data = { name, description, planId, tier, priceAed: Number(price), active, items: shown.map((i) => ({ category: i.category, mealTimeId: timeFor(i), gu: Number(guOf(i)) })) };
+    const refused = { ok: false as const, code: "invalid", message: "Pick a plan and portion, and give every item its own category from that plan." };
+    if (!planId || !tier || !shown.length) return refused;
+    const data = { name, description, planId, tier, priceAed: Number(price), active, items: shown.map((i) => ({ category: i.category, gu: Number(guOf(i)) })) };
     const res = size ? await updateMealSizeFn({ data: { id: size.id, ...data } }) : await createMealSizeFn({ data });
     return !res.ok && res.code === "invalid" ? refused : res;
   };
@@ -252,20 +241,6 @@ function MealSizeDialog({ size, options, onClose }: { size: MealSizeRow | null; 
               );
             })}
           </div>
-          {shown.some((i) => timesFor(i.category).length !== 1) ? (
-            <div role="group" aria-label="Meal times" className="grid gap-2">
-              {shown.filter((i) => timesFor(i.category).length !== 1).map((i) => (
-                <div key={i.key} className="grid items-center gap-2 text-sm sm:grid-cols-[1fr_13rem]">
-                  <span>{`${labelOf(i.category)} is delivered at`}</span>
-                  {timesFor(i.category).length ? (
-                    <Choice id={`ms-time-${i.key}`} value={timeFor(i)} placeholder="Meal time" onChange={(mealTimeId) => set(i.key, { mealTimeId })} options={timesFor(i.category).map((t) => ({ value: t.id, label: t.label }))} />
-                  ) : (
-                    <span className="text-xs text-warning">{`No time fits. Tick one on the ${labelOf(i.category)} category.`}</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : null}
           <h3 className={STEP_TITLE}>3 · Choose the portion size and price</h3>
           <div role="group" aria-label="Portion" className="grid auto-cols-fr grid-flow-col gap-2">
             {plan?.sizes.map((s) => (

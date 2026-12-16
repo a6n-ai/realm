@@ -16,7 +16,7 @@ export const updateMealSizeSchema = z.object({
   priceAed: z.number().min(0.01).max(10_000),
   active: z.boolean(),
   // The size's whole item list: it replaces what is there.
-  items: z.array(z.object({ category: z.string().min(1).max(32), mealTimeId: id, gu: z.number().min(0.01).max(100) })).min(1).max(20),
+  items: z.array(z.object({ category: z.string().min(1).max(32), gu: z.number().min(0.01).max(100) })).min(1).max(20),
 });
 export type UpdateMealSizeInput = z.infer<typeof updateMealSizeSchema>;
 
@@ -64,11 +64,9 @@ export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 export const createPlanSchema = updatePlanSchema.omit({ id: true }).extend({ vegOnly: z.boolean(), copyFromPlanId: id.optional() });
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
 
-// No meal times ticked: the category's food may be delivered at any.
-const categoryTimes = z.array(id).max(20);
-export const updateCategorySchema = z.object({ id, label: z.string().trim().min(1).max(64), sortOrder: z.number().int().min(0).max(1000), servingsPerGu: z.number().min(0.01).max(100).optional(), mealTimeIds: categoryTimes.optional(), planIds: z.array(id).max(50).optional() });
+export const updateCategorySchema = z.object({ id, label: z.string().trim().min(1).max(64), sortOrder: z.number().int().min(0).max(1000), servingsPerGu: z.number().min(0.01).max(100).optional(), mealTimeId: id.optional(), planIds: z.array(id).max(50).optional() });
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
-export const createCategorySchema = z.object({ label: z.string().trim().min(1).max(64), servingsPerGu: z.number().min(0.01).max(100), mealTimeIds: categoryTimes, planIds: z.array(id).max(50) });
+export const createCategorySchema = z.object({ label: z.string().trim().min(1).max(64), servingsPerGu: z.number().min(0.01).max(100), mealTimeId: id, planIds: z.array(id).max(50) });
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 
 export const dishPlansSchema = z.object({ dishId: id, planKeys: z.array(planKey).max(20) });

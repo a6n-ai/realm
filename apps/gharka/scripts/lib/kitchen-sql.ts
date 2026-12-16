@@ -261,10 +261,9 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
   );
   batched(
     items,
-    (values) => `INSERT INTO meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order, meal_time_id)
-      SELECT v.column1, v.column2, v.column3, v.column4, m.id, v.column6, v.column6, v.column7, m.plan_id, v.column8, v.column9, t.id
-      FROM (VALUES ${values}) v JOIN meal_sizes m ON m.organization_id = v.column4 AND m.key = v.column5
-      JOIN meal_times t ON t.organization_id = v.column4 AND t.key = v.column7`,
+    (values) => `INSERT INTO meal_size_items (id, created_at, updated_at, organization_id, meal_size_id, name, label, category, plan_id, tu_amount, sort_order)
+      SELECT v.column1, v.column2, v.column3, v.column4, m.id, v.column6, v.column6, v.column7, m.plan_id, v.column8, v.column9
+      FROM (VALUES ${values}) v JOIN meal_sizes m ON m.organization_id = v.column4 AND m.key = v.column5`,
   );
 
   return {

@@ -37,7 +37,7 @@ const unlinked = async () => ({
   mealSizes: await count("meal_sizes m WHERE NOT EXISTS (SELECT 1 FROM plans p WHERE p.id = m.plan_id AND m.key LIKE p.key || '-%')"),
   items: await count("meal_size_items i JOIN meal_sizes m ON m.id = i.meal_size_id WHERE i.plan_id <> m.plan_id"),
   dishPlans: await count("dish_plans d WHERE NOT EXISTS (SELECT 1 FROM plans p WHERE p.id = d.plan_id)"),
-  mealTimes: await count("meal_size_items i WHERE NOT EXISTS (SELECT 1 FROM meal_times t WHERE t.id = i.meal_time_id AND t.key = i.category)"),
+  mealTimes: await count("meal_size_items i WHERE NOT EXISTS (SELECT 1 FROM meal_times t WHERE t.organization_id = i.organization_id AND t.key = i.category)"),
 });
 
 describe("kitchen import", () => {
