@@ -30,23 +30,27 @@ export type RefundSideEffects = {
   reverseRewards(db: Db, i: { orderId: string; userId: string | null; paymentId: string; addon: boolean }): Promise<{ sql: string; params: unknown[] }[]>;
 };
 
-let impl: RefundSideEffects | null = null;
-export function provideSideEffects(x: RefundSideEffects | null): void {
+/** A factory is built per call: the production wiring reads the request's db, so it cannot be built when the module loads. */
+type Provided<T> = T | (() => T);
+const resolve = <T extends object>(x: Provided<T>): T => (typeof x === "function" ? (x as () => T)() : x);
+
+let impl: Provided<RefundSideEffects> | null = null;
+export function provideSideEffects(x: Provided<RefundSideEffects> | null): void {
   impl = x;
 }
 export function sideEffects(): RefundSideEffects {
   if (!impl) throw new Error("payment-stripe.d1: side effects are not wired (services not ported yet)");
-  return impl;
+  return resolve(impl);
 }
 
 /** What settling a card capture needs from services not on D1 yet: the order start, coupon/award config, notices (verify) and the add-on decision, refund and flag. */
 export type SettleDeps = { verify: VerifyDeps; addon: AddonDeps };
 
-let settle: SettleDeps | null = null;
-export function provideSettleDeps(x: SettleDeps | null): void {
+let settle: Provided<SettleDeps> | null = null;
+export function provideSettleDeps(x: Provided<SettleDeps> | null): void {
   settle = x;
 }
 export function settleDeps(): SettleDeps {
   if (!settle) throw new Error("payment-stripe.d1: settle deps are not wired (services not ported yet)");
-  return settle;
+  return resolve(settle);
 }
