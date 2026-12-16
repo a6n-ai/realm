@@ -74,7 +74,7 @@ describe("customers facade", () => {
     const a = await seedRows(h.db, [{ date: "2030-10-07" }]);
     const b = await seedRows(h.db, [{ date: "2030-10-07" }]);
     current = sessionFor(a.order.userId!, "user", a.org.id);
-    expect((await getCustomerDashboard(a.order.userId!)).name ?? "").toBeDefined();
+    expect((await getCustomerDashboard(a.order.userId!)).ordersCount).toBe(1);
     await expect(getCustomerDashboard(b.order.userId!)).rejects.toThrow();
   });
 });
