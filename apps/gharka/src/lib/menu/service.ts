@@ -471,7 +471,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         WHERE o.id = ${orderId} AND o.organization_id = ${org}`);
       if (!order) return null;
       const [items, menu, images, choices] = await Promise.all([
-        db.all<SizeItem>(sql`SELECT i.meal_size_id AS mealSizeId, i.category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time FROM meal_size_items i
+        db.all<SizeItem & { timeLabel: string }>(sql`SELECT i.meal_size_id AS mealSizeId, i.category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time, t.label AS timeLabel FROM meal_size_items i
           JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
           JOIN meal_times t ON t.id = ${itemTimeId} AND t.organization_id = i.organization_id
           WHERE i.organization_id = ${org} AND i.meal_size_id = ${order.mealSizeId} ORDER BY i.sort_order`),
@@ -486,8 +486,11 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const plan = { id: order.planId, vegOnly: Boolean(order.vegOnly) };
       const choice = choices.get(orderId);
       const option = (d: DayItem): DishOption => ({ dishId: d.dishId, name: d.name, veg: d.veg, image: image.get(d.dishId) ?? null });
-      return mealFor(plan, items.filter((i) => picked.includes(i.time)), menu, () => 0, choice).flatMap(({ item, dish }) =>
-        dish ? [{ ...option(dish), key: item.category, category: item.label, chosen: choice?.get(item.category) === dish.dishId, options: allowedDishes(menu, plan, item.category).map(option) }] : [],
+      const meals = mealFor(plan, items.filter((i) => picked.includes(i.time)), menu, () => 0, choice);
+      // Headed by the meal time the customer picked; the category is named only when two foods share that time.
+      const heading = (item: (typeof items)[number]) => (meals.filter((m) => m.dish && m.item.time === item.time).length > 1 ? `${item.timeLabel} · ${item.label}` : item.timeLabel);
+      return meals.flatMap(({ item, dish }) =>
+        dish ? [{ ...option(dish), key: item.category, category: heading(item), chosen: choice?.get(item.category) === dish.dishId, options: allowedDishes(menu, plan, item.category).map(option) }] : [],
       );
     },
 

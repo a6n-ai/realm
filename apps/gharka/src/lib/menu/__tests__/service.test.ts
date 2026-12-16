@@ -112,6 +112,16 @@ test("a customer's choice reaches their day and the kitchen list, and a removed 
   expect(await cooked()).not.toBe(other.dishId);
 });
 
+test("a customer's meals are headed by the meal time, with the category only where two share a time", async () => {
+  await releasedForAsha();
+  await run("update dish_categories set label = 'Curry' where key = 'lunch'");
+  const headings = async () => new Map((await svc().orderDay("ord_a", TUESDAY))!.map((m) => [m.key, m.category]));
+  expect((await headings()).get("lunch")).toBe("Lunch");
+  await run("insert into category_meal_times (id, created_at, updated_at, organization_id, category_id, meal_time_id) select 'cmt_d', 0, 0, c.organization_id, c.id, t.id from dish_categories c join meal_times t on t.organization_id = c.organization_id and t.key = 'lunch' where c.key = 'dinner'");
+  expect((await headings()).get("lunch")).toBe("Lunch · Curry");
+  expect((await headings()).get("dinner")).toBe("Lunch · Dinner");
+});
+
 test("a choice is refused on a paused day and after the cut-off", async () => {
   await releasedForAsha();
   const meal = (await svc().orderDay("ord_a", TUESDAY))!.find((m) => m.options.length > 1)!;
