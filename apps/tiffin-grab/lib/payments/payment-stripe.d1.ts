@@ -16,7 +16,7 @@ import { clearStripeCustomer, customerStore, stripeRuntime } from "@/lib/payment
 import { fromCents, toCents } from "@/lib/money";
 import { cardPayClosed } from "@/lib/payments/card-pay-closed";
 import { resolveProvince } from "@/lib/tax/canada";
-import { stripeTaxFor } from "@/lib/tax/checkout-taxes";
+import { taxDepsD1 } from "@/lib/tax/tax-deps.d1";
 import type { OrderPricingSnapshot } from "@/lib/pricing/types";
 import {
   NOTE_AMOUNT_MISMATCH, NOTE_CANCELLED_ORDER, NOTE_CC_NO_SURCHARGE, NOTE_DUPLICATE_CHARGE, NOTE_PI_OTHER_PAYMENT,
@@ -386,7 +386,8 @@ async function priceCharge(pay: Payment, order: Order, feeCents: number, surchar
   const snapTaxCents = toCents(addon ? addon.taxTotal : (snap.taxTotal ?? 0));
   const preTaxCents = addon ? toCents(addon.addonSubtotal) : toCents(pay.amount) - snapTaxCents;
   const address = { line1: order.addressLine, city: order.city, postalCode: order.postalCode, province: provinceOf(order) };
-  const base = await stripeTaxFor({ taxableCents: preTaxCents, reference: pay.id, address });
+  const taxDeps = taxDepsD1(db, { runtime: stripeRuntime });
+  const base = await taxDeps.stripeTax({ taxableCents: preTaxCents, reference: pay.id, address }, {});
   if (!base) return { calcId: null, extraCents: feeCents }; // Stripe Tax unavailable now: charge without a linked calc
   if (base.taxCents !== snapTaxCents) {
     // Rates changed since quote: never charge a total the customer did not see.
@@ -398,7 +399,7 @@ async function priceCharge(pay: Payment, order: Order, feeCents: number, surchar
     return { calcId: base.calculationId, extraCents: feeCents };
   }
   // The fee calc is for this card only, so it is never persisted for later attempts.
-  const withFee = await stripeTaxFor({ taxableCents: preTaxCents + feeCents, reference: pay.id, address });
+  const withFee = await taxDeps.stripeTax({ taxableCents: preTaxCents + feeCents, reference: pay.id, address }, {});
   if (!withFee) return { calcId: null, extraCents: feeCents };
   return { calcId: withFee.calculationId, extraCents: feeCents + (withFee.taxCents - snapTaxCents) };
 }
