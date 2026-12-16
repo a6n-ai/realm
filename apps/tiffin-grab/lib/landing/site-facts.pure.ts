@@ -1,3 +1,4 @@
+import { dashless } from "@/lib/landing/dashless";
 import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
 import { listableMealSizes, type CatalogSnapshot } from "@/lib/catalog/types";
 import { catalogForCategory } from "@/lib/catalog/category-rules";
@@ -25,7 +26,6 @@ export type SiteFacts = {
   plans: FactPlan[];
 };
 
-const dashless = (name: string) => name.replace(/\s+[—–]\s+/g, " · ");
 
 export function buildFacts(all: CatalogSnapshot, currency: string, trialSettings: Parameters<typeof trialOffer>[1]): SiteFacts {
   const catalog = catalogForCategory(all);

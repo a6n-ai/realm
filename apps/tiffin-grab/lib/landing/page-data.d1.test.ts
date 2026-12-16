@@ -39,3 +39,44 @@ describe("public page data on D1", () => {
     expect((await faqPageDataD1(h.db, "health", null))?.groups[0]?.items).toEqual([{ q: "Q", a: "A" }]);
   });
 });
+
+import { loadDetailsD1, loadImagesD1, saveDetailsD1, saveImageD1 } from "@/lib/google/merchant/details-store.d1";
+import * as s from "@/db/d1/schema";
+import { homeBusinessLdD1, homePageDataD1, homePageTextD1 } from "./home.page-data.d1";
+import { pricingPageDataD1, pricingPageTextD1 } from "./pricing.page-data.d1";
+
+describe("home and pricing on D1", () => {
+  it("renders the home page from an empty catalog", async () => {
+    const data = await homePageDataD1(h.db, null);
+    expect(data.menu).toBeNull();
+    expect(data.today).toBeNull();
+    expect(Array.isArray(data.bento.plans)).toBe(true);
+    expect((await homePageTextD1(h.db)).path).toBe("/");
+    expect(JSON.parse((await homeBusinessLdD1(h.db)).replace(/^<script[^>]*>|<\/script>$/g, "") || "{}")).toBeTruthy();
+  });
+
+  it("renders pricing from an empty catalog", async () => {
+    const data = await pricingPageDataD1(h.db);
+    expect(data.plans).toEqual([]);
+    expect(data.currency).toBeTruthy();
+    expect((await pricingPageTextD1(h.db)).path).toBe("/pricing");
+  });
+});
+
+describe("merchant listing details on D1", () => {
+  it("saves and clears a size's photo and attributes without touching its other metadata", async () => {
+    const [plan] = await h.db.insert(s.plans).values({ key: "mp1", name: "MP", foodCategory: "tiffin" } as never).returning();
+    await h.db.insert(s.mealSizes).values({ key: "ms1", name: "MS", planId: plan!.id, tier: "medium", kcalMin: 1, kcalMax: 2, basePrice: "10.00", metadata: { keep: 1 } } as never);
+    expect(await saveImageD1(h.db, "ms1", "https://x/y.jpg")).toBe(true);
+    expect((await loadImagesD1(h.db)).ms1).toBe("https://x/y.jpg");
+    expect(await saveDetailsD1(h.db, "ms1", { brand: "B" } as never)).toBe(true);
+    expect((await loadDetailsD1(h.db)).ms1).toEqual({ brand: "B" });
+    const [row] = await h.db.select({ m: s.mealSizes.metadata }).from(s.mealSizes);
+    expect((row!.m as Record<string, unknown>).keep).toBe(1);
+    expect(await saveImageD1(h.db, "ms1", null)).toBe(true);
+    expect((await loadImagesD1(h.db)).ms1).toBeUndefined();
+    expect(await saveDetailsD1(h.db, "ms1", {})).toBe(true);
+    expect((await loadDetailsD1(h.db)).ms1).toBeUndefined();
+    expect(await saveImageD1(h.db, "nope", "u")).toBe(false);
+  });
+});

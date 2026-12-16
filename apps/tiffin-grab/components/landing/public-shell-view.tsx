@@ -1,3 +1,4 @@
+import { dashless } from "@/lib/landing/dashless";
 import Link from "@/lib/web/link";
 import type { ReactNode } from "react";
 import { BRAND_NAME, BUSINESS_ADDRESS, CONTACT_EMAIL, CONTACT_PHONE, HEALTH_BRAND_NAME, SUPPORT_E164 } from "@/lib/brand";
@@ -126,9 +127,9 @@ export function PublicFooterView({ site, faq, zones, showReviews, hours }: { sit
   );
 }
 
-// Same wrapper and widths as PageIntro, so nothing shifts when the page lands.
-export const dashless = (name: string) => name.replace(/\s+[—–]\s+/g, " · ");
+export { dashless };
 
+// Same wrapper and widths as PageIntro, so nothing shifts when the page lands.
 export function PageIntro({ eyebrow, title, lede, children }: { eyebrow?: string; title: ReactNode; lede?: ReactNode; children?: ReactNode }) {
   return (
     <header className="lp-intro">
