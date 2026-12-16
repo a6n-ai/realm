@@ -99,7 +99,7 @@ test("a meal size save replaces its items and components", async () => {
   const save = { id: size.id, priceAed: 90, active: true };
   expect(await svc().updateMealSize({ ...save, items: [lunch, lunch] }, owner)).toEqual({ ok: false, code: "invalid" });
   expect(await svc().updateMealSize({ ...save, items: [lunch, dinner] }, owner)).toEqual({ ok: true });
-  expect((await sizeNamed("balanced-medium-full")).items.map((i) => [i.category, i.time])).toEqual([["lunch", "lunch"], ["dinner", "dinner"]]);
+  expect((await sizeNamed("balanced-medium-full")).items.map((i) => [i.category, i.times])).toEqual([["lunch", ["lunch"]], ["dinner", ["dinner"]]]);
   expect(await first(`select components from meal_sizes where id = '${size.id}'`)).toEqual({ components: '["lunch","dinner"]' });
   expect(await all(`select name, label, sort_order from meal_size_items where meal_size_id = '${size.id}' order by sort_order`)).toEqual([
     { name: "Lunch", label: "Lunch", sort_order: 0 },
@@ -773,36 +773,38 @@ test("sale warnings: an empty size, a size nobody can order, food with no time, 
 
 test("a new category is switched on, on the plans it was made for, and takes dishes", async () => {
   const plan = (await svc().staffPlans()).find((p) => p.key === "balanced")!;
-  const input = { label: "Iftar", servingsPerGu: 0.5, mealTimeId: await timeId("dinner"), planIds: [plan.id] };
+  const input = { label: "Iftar", servingsPerGu: 0.5, mealTimeIds: [await timeId("dinner")], planIds: [plan.id] };
   expect(await svc().createCategory(input, owner)).toEqual({ ok: true });
   expect(await svc().createCategory(input, owner)).toEqual({ ok: false, code: "name_taken" });
   const made = (await svc().categories()).find((c) => c.key === "iftar")!;
-  expect(made).toMatchObject({ label: "Iftar", active: true, servingsPerGu: 0.5, plans: ["Balanced"], mealTimeId: input.mealTimeId });
+  expect(made).toMatchObject({ label: "Iftar", active: true, servingsPerGu: 0.5, plans: ["Balanced"], mealTimeIds: input.mealTimeIds });
   const dish = await svc().createDish({ name: "Dates and laban", category: "iftar", veg: true }, owner);
   expect(dish).toMatchObject({ ok: true });
   expect((await createKitchenService(getDb(env), TEST_ORG).day(0)).find((s) => s.key === "iftar")?.dishes.map((d) => d.name)).toEqual(["Dates and laban"]);
 });
 
 test("a meal size delivers a category at the category's time, and follows it when that changes", async () => {
-  const times = async () => (await sizeNamed("balanced-medium-full")).items.filter((i) => ["lunch", "dinner"].includes(i.category)).map((i) => i.time);
-  expect(await times()).toEqual(["lunch", "dinner"]);
+  const times = async () => (await sizeNamed("balanced-medium-full")).items.filter((i) => ["lunch", "dinner"].includes(i.category)).map((i) => i.times);
+  expect(await times()).toEqual([["lunch"], ["dinner"]]);
   const lunch = (await svc().categories()).find((c) => c.key === "lunch")!;
-  expect(lunch.mealTimeId).toBe(await timeId("lunch"));
+  expect(lunch.mealTimeIds).toEqual([await timeId("lunch")]);
   const edit = { id: lunch.id, label: lunch.label, sortOrder: lunch.sortOrder };
-  expect(await svc().updateCategory({ ...edit, mealTimeId: await timeId("dinner") }, owner)).toEqual({ ok: true });
-  expect(await times()).toEqual(["dinner", "dinner"]);
-  expect(await svc().updateCategory({ ...edit, mealTimeId: "mtm_nothing" }, owner)).toEqual({ ok: false, code: "invalid" });
-  expect(await times()).toEqual(["dinner", "dinner"]);
+  expect(await svc().updateCategory({ ...edit, mealTimeIds: [await timeId("dinner")] }, owner)).toEqual({ ok: true });
+  expect(await times()).toEqual([["dinner"], ["dinner"]]);
+  expect(await svc().updateCategory({ ...edit, mealTimeIds: ["mtm_nothing"] }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await times()).toEqual([["dinner"], ["dinner"]]);
 });
 
-test("a category saved with several times uses one that is switched on, its own name first", async () => {
+test("a category delivered at two times is in a meal size's day once for each", async () => {
+  const before = await sizeNamed("balanced-medium-full");
   const lunch = (await svc().categories()).find((c) => c.key === "lunch")!;
-  const times = [await timeId("breakfast"), await timeId("lunch"), await timeId("dinner")];
-  await env.DB.batch(times.map((t, n) => env.DB.prepare("insert into category_meal_times (id, created_at, updated_at, organization_id, category_id, meal_time_id) values (?, 0, 0, ?, ?, ?)").bind(`cmt_${n}`, TEST_ORG, lunch.id, t)));
-  const resolved = async () => (await svc().categories()).find((c) => c.key === "lunch")!.mealTimeId;
-  expect(await resolved()).toBe(times[1]);
-  await env.DB.prepare("update meal_times set active = 0 where id in (?, ?)").bind(times[0], times[1]).run();
-  expect(await resolved()).toBe(times[2]);
+  const both = [await timeId("lunch"), await timeId("dinner")];
+  expect(await svc().updateCategory({ id: lunch.id, label: lunch.label, sortOrder: lunch.sortOrder, mealTimeIds: both }, owner)).toEqual({ ok: true });
+  const after = await sizeNamed("balanced-medium-full");
+  const item = after.items.find((i) => i.category === "lunch")!;
+  expect([...item.times].sort()).toEqual(["dinner", "lunch"]);
+  expect(after.items).toHaveLength(before.items.length);
+  expect(after.servings).toBeCloseTo(before.servings + item.servings, 2);
 });
 
 test("a meal size is refused a category with no delivery time", async () => {
@@ -815,7 +817,7 @@ test("a category's plans are edited on it, and a plan with a size on sale using 
   const balanced = (await svc().staffPlans()).find((p) => p.key === "balanced")!.id;
   const lunch = (await svc().categories()).find((c) => c.key === "lunch")!;
   expect(await svc().updateCategory({ id: lunch.id, label: lunch.label, sortOrder: lunch.sortOrder, planIds: [] }, owner)).toMatchObject({ ok: false, code: "category_in_use" });
-  expect(await svc().createCategory({ label: "Suhoor", servingsPerGu: 1, mealTimeId: await timeId("dinner"), planIds: [] }, owner)).toEqual({ ok: true });
+  expect(await svc().createCategory({ label: "Suhoor", servingsPerGu: 1, mealTimeIds: [await timeId("dinner")], planIds: [] }, owner)).toEqual({ ok: true });
   const made = (await svc().categories()).find((c) => c.key === "suhoor")!;
   expect(await svc().updateCategory({ id: made.id, label: "Sehri", sortOrder: made.sortOrder, planIds: [balanced] }, owner)).toEqual({ ok: true });
   expect((await svc().categories()).find((c) => c.key === "suhoor")).toMatchObject({ label: "Sehri", planIds: [balanced] });

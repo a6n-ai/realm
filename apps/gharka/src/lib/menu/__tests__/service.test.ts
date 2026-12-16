@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
+import { createCatalogService } from "../../catalog/service";
 import { createSettingsService } from "../../settings/service";
 import { addItemSchema, calendarSchema, dayListSchema, replaceItemSchema, weekSchema, weekStartSchema } from "../schemas";
 import { createMenuService, type DayList, withoutNames } from "../service";
@@ -120,6 +121,60 @@ test("a customer's meals are headed by the meal time, with the category only whe
   await run("insert into category_meal_times (id, created_at, updated_at, organization_id, category_id, meal_time_id) select 'cmt_d', 0, 0, c.organization_id, c.id, t.id from dish_categories c join meal_times t on t.organization_id = c.organization_id and t.key = 'lunch' where c.key = 'dinner'");
   expect((await headings()).get("lunch")).toBe("Lunch · Curry");
   expect((await headings()).get("dinner")).toBe("Lunch · Dinner");
+});
+
+test("a category delivered at two times has its own dishes, default and choice at each, and folds back to one", async () => {
+  await releasedForAsha();
+  const catalog = createCatalogService(getDb(env), TEST_ORG);
+  const timeId = (key: string) => idOf("meal_times", `key = '${key}' and organization_id = '${TEST_ORG}'`);
+  const deliver = async (...keys: string[]) => {
+    const c = (await catalog.categories()).find((x) => x.key === "lunch")!;
+    expect(await catalog.updateCategory({ id: c.id, label: c.label, sortOrder: c.sortOrder, mealTimeIds: await Promise.all(keys.map(timeId)) }, owner)).toEqual({ ok: true });
+  };
+  const before = (await dayOf(TUESDAY)).items;
+  const meal = (await svc().orderDay("ord_a", TUESDAY))!.find((m) => m.key === "lunch")!;
+  const [second, third] = meal.options.filter((o) => o.dishId !== meal.dishId);
+  expect(await svc().choose("ord_a", TUESDAY, "lunch", second!.dishId, owner)).toEqual({ ok: true });
+
+  await deliver("lunch", "dinner");
+  const lunches = async () => new Map((await svc().orderDay("ord_a", TUESDAY))!.filter((m) => m.key.startsWith("lunch")).map((m) => [m.key, m.dishId]));
+  // What was on the menu and what the customer had chosen holds at both times.
+  expect(await lunches()).toEqual(new Map([["lunch@lunch", second!.dishId], ["lunch@dinner", second!.dishId]]));
+  expect((await svc().week(MONDAY)).categories.map((c) => c.key)).toEqual(expect.arrayContaining(["lunch@lunch", "lunch@dinner"]));
+
+  expect(await svc().choose("ord_a", TUESDAY, "lunch@dinner", third!.dishId, owner)).toEqual({ ok: true });
+  expect(await lunches()).toEqual(new Map([["lunch@lunch", second!.dishId], ["lunch@dinner", third!.dishId]]));
+  const cooked = (await svc().dayList(TUESDAY)).rows.filter((r) => r.category.startsWith("lunch"));
+  expect(cooked.map((r) => [r.category, r.dishId]).sort()).toEqual([["lunch@dinner", third!.dishId], ["lunch@lunch", second!.dishId]]);
+
+  const items = async () => (await dayOf(TUESDAY)).items;
+  const atDinner = (await items()).find((i) => i.category === "lunch@dinner" && !i.isDefault)!;
+  expect(await svc().setDefault(atDinner.id, owner)).toEqual({ ok: true });
+  expect((await items()).filter((i) => i.category === "lunch@dinner" && i.isDefault).map((i) => i.id)).toEqual([atDinner.id]);
+  expect((await items()).filter((i) => i.category === "lunch@lunch" && i.isDefault)).toHaveLength(1);
+
+  expect(await svc().removeItem(atDinner.id, owner)).toEqual({ ok: true });
+  expect(await svc().addItem({ date: TUESDAY, dishId: atDinner.dishId }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().addItem({ date: TUESDAY, dishId: atDinner.dishId, slot: "lunch@dinner" }, owner)).toEqual({ ok: true });
+
+  await deliver("lunch");
+  expect((await items()).map((i) => [i.category, i.dishId]).sort()).toEqual(before.map((i) => [i.category, i.dishId]).sort());
+  expect(await lunches()).toEqual(new Map([["lunch", second!.dishId]]));
+});
+
+test("a week filled for a category with two times has the dishes at each", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  const catalog = createCatalogService(getDb(env), TEST_ORG);
+  const c = (await catalog.categories()).find((x) => x.key === "lunch")!;
+  const ids = await Promise.all(["lunch", "dinner"].map((k) => idOf("meal_times", `key = '${k}' and organization_id = '${TEST_ORG}'`)));
+  expect(await catalog.updateCategory({ id: c.id, label: c.label, sortOrder: c.sortOrder, mealTimeIds: ids }, owner)).toEqual({ ok: true });
+  expect(await svc().fill(MONDAY, owner)).toEqual({ ok: true });
+  const items = (await dayOf(TUESDAY)).items;
+  const at = (slot: string) => items.filter((i) => i.category === slot).map((i) => [i.code, i.isDefault]);
+  expect(at("lunch@lunch").length).toBeGreaterThan(1);
+  expect(at("lunch@dinner")).toEqual(at("lunch@lunch"));
+  expect(at("lunch")).toEqual([]);
 });
 
 test("a choice is refused on a paused day and after the cut-off", async () => {

@@ -262,7 +262,7 @@ function DishList({ data }: { data: Data }) {
 function CategoryList({ data }: { data: Data }) {
   const search = Route.useSearch();
   const [editing, setEditing] = useState<CategoryRow | "new" | null>(null);
-  const times = (c: CategoryRow) => data.mealTimes.find((t) => t.id === c.mealTimeId)?.label ?? "Not set";
+  const times = (c: CategoryRow) => data.mealTimes.filter((t) => c.mealTimeIds.includes(t.id)).map((t) => t.label).join(", ") || "Not set";
   const paged = usePaged(
     filterRows(data.categories, search, (c) => [`${c.label} ${c.key}`], {
       plan: (c, v) => c.plans.includes(v),
@@ -377,13 +377,13 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
   const [label, setLabel] = useState(category?.label ?? "");
   const [sortOrder, setSortOrder] = useState(String(category?.sortOrder ?? 0));
   const [servings, setServings] = useState("1");
-  const [mealTimeId, setMealTimeId] = useState(category?.mealTimeId ?? "");
+  const [mealTimeIds, setMealTimeIds] = useState(category?.mealTimeIds ?? []);
   const [planIds, setPlanIds] = useState(category?.planIds ?? []);
   const [newTime, setNewTime] = useState("");
   const [main, setMain] = useState(true);
   const [adding, setAdding] = useState(false);
   const [timeError, setTimeError] = useState("");
-  const times = data.mealTimes.filter((t) => t.active || t.id === mealTimeId);
+  const times = data.mealTimes.filter((t) => t.active || mealTimeIds.includes(t.id));
   const addTime = async () => {
     const name = newTime.trim();
     if (!name || adding) return;
@@ -393,7 +393,7 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
       const res = await createMealTimeFn({ data: { label: name, icon: null, sortOrder: data.mealTimes.length, active: true, main } });
       if (!res.ok) return setTimeError("Could not add that meal time. A kitchen can have 8 at most.");
       await router.invalidate();
-      setMealTimeId(res.id);
+      setMealTimeIds((ids) => [...ids, res.id]);
       setNewTime("");
     } catch (e) {
       setTimeError(errorText(e as Error));
@@ -406,10 +406,10 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
       title={category ? `Edit ${category.label}` : "New category"}
       label={category ? "Save" : "Add category"}
       run={async () => {
-        if (!mealTimeId) return { ok: false as const, code: "invalid", message: "Choose when this category is delivered." };
+        if (!mealTimeIds.length) return { ok: false as const, code: "invalid", message: "Choose when this category is delivered." };
         return category
-          ? updateCategoryFn({ data: { id: category.id, label, sortOrder: Number(sortOrder), mealTimeId, planIds } })
-          : createCategoryFn({ data: { label, servingsPerGu: Number(servings), mealTimeId, planIds } });
+          ? updateCategoryFn({ data: { id: category.id, label, sortOrder: Number(sortOrder), mealTimeIds, planIds } })
+          : createCategoryFn({ data: { label, servingsPerGu: Number(servings), mealTimeIds, planIds } });
       }}
       success={category ? "Category saved" : "Category added"}
       onClose={onClose}
@@ -417,9 +417,8 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
       <Field id="cat-label" label="Name">
         <Input id="cat-label" required maxLength={64} value={label} onChange={(e) => setLabel(e.target.value)} />
       </Field>
-      <Field id="cat-time" label="Delivered at">
-        <Choice id="cat-time" value={mealTimeId} placeholder="Meal time" onChange={setMealTimeId} options={times.map((t) => ({ value: t.id, label: t.label }))} />
-      </Field>
+      <Ticks id="cat-time" label="Delivered at" options={times.map((t) => ({ id: t.id, label: t.label }))} value={mealTimeIds} onChange={setMealTimeIds} />
+      {mealTimeIds.length > 1 ? <p className="text-xs text-muted-foreground">Each time gets its own dish on the weekly menu, and counts as a meal of its own.</p> : null}
       <Field id="cat-new-time" label="New meal time">
         <div className="flex gap-2">
           <Input id="cat-new-time" maxLength={64} placeholder="e.g. Iftar" value={newTime} onChange={(e) => setNewTime(e.target.value)} onKeyDown={(e) => {

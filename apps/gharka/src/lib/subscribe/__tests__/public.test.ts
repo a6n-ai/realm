@@ -151,7 +151,7 @@ test("a part day's calories are those of the picked meals only", async () => {
   await stockDishes(org);
   const [size] = (await publicOffer(db(), org, clock)).sizes;
   const { items } = (await createCatalogService(db(), org).mealSizes()).find((m) => m.id === size.id)!;
-  const sum = (times: string[], end: 0 | 1) => items.filter((i) => times.includes(i.time)).reduce((t, i) => t + i.kcal[end], 0);
+  const sum = (times: string[], end: 0 | 1) => items.filter((i) => i.times.some((t) => times.includes(t))).reduce((t, i) => t + i.kcal[end], 0);
   const picked = ["lunch", "dinner"];
   expect(size.kcal[picked.join(",")]).toEqual([sum(picked, 0), sum(picked, 1)]);
   expect(sum(picked, 1)).toBeGreaterThan(0);

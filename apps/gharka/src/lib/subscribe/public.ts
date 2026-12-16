@@ -35,7 +35,7 @@ export async function publicOffer(db: CrmDb, org: string, now: () => number = Da
     const kcal = Object.fromEntries(
       Object.keys(s.prices).map((key) => {
         const picked = key.split(",");
-        const chosen = own.filter((i) => picked.includes(i.time));
+        const chosen = own.flatMap((i) => i.times.filter((time) => picked.includes(time)).map(() => i));
         const sum = (end: 0 | 1) => chosen.reduce((t, i) => t + i.kcal[end], 0);
         return [key, [sum(0), sum(1)] as [number, number]];
       }),

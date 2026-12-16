@@ -1,4 +1,4 @@
-import { itemTimeId } from "../catalog/item-time";
+import { itemSlot, itemSlotLabel, itemTimeIds } from "../catalog/item-time";
 import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
@@ -118,11 +118,12 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
   const weekItems = async (weekId: string): Promise<DayItem[]> => {
     const [rows, links] = await Promise.all([
       db.all<{ id: string; day_of_week: WeekDay; category: string; dish_id: string; code: string; name: string; veg: number; active: number; is_default: number; position: number }>(
-        sql`SELECT mi.id, mi.day_of_week, c.key AS category, d.id AS dish_id, d.code, d.name, d.veg, d.active, mi.is_default, mi.position
+        sql`SELECT mi.id, mi.day_of_week, c.key || coalesce('@' || t.key, '') AS category, d.id AS dish_id, d.code, d.name, d.veg, d.active, mi.is_default, mi.position
           FROM menu_items mi
           JOIN dish_categories c ON c.id = mi.category_id AND c.organization_id = mi.organization_id
+          LEFT JOIN meal_times t ON t.id = mi.meal_time_id AND t.organization_id = mi.organization_id
           JOIN dishes d ON d.id = mi.dish_id AND d.organization_id = mi.organization_id
-          WHERE mi.organization_id = ${org} AND mi.menu_week_id = ${weekId} ORDER BY c.sort_order, mi.position, mi.rowid`,
+          WHERE mi.organization_id = ${org} AND mi.menu_week_id = ${weekId} ORDER BY c.sort_order, t.sort_order, mi.position, mi.rowid`,
       ),
       planLinks(sql`SELECT dish_id FROM menu_items WHERE menu_week_id = ${weekId} AND organization_id = ${org}`),
     ]);
@@ -143,10 +144,20 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
     }));
   };
 
+  /** The menu's headings: each category, and once per meal time where it has several. */
+  const slots = () =>
+    db.all<{ key: string; label: string; category: string }>(sql`SELECT c.key || coalesce('@' || t.key, '') AS key, c.label || coalesce(' · ' || t.label, '') AS label, c.key AS category
+      FROM dish_categories c
+      LEFT JOIN category_meal_times l ON l.category_id = c.id AND l.organization_id = c.organization_id
+        AND (SELECT count(*) FROM category_meal_times x WHERE x.category_id = c.id AND x.organization_id = c.organization_id) > 1
+      LEFT JOIN meal_times t ON t.id = l.meal_time_id AND t.organization_id = c.organization_id
+      WHERE c.organization_id = ${org} ORDER BY c.sort_order, t.sort_order, t.rowid`);
+
   /** What customers chose for one day of a week, by order and then category. */
   const choicesOf = async (weekId: string, day: WeekDay) => {
-    const rows = await db.all<{ order_id: string; category: string; dish_id: string }>(sql`SELECT s.order_id, c.key AS category, s.dish_id
+    const rows = await db.all<{ order_id: string; category: string; dish_id: string }>(sql`SELECT s.order_id, c.key || coalesce('@' || t.key, '') AS category, s.dish_id
       FROM meal_selections s JOIN dish_categories c ON c.id = s.category_id AND c.organization_id = s.organization_id
+      LEFT JOIN meal_times t ON t.id = s.meal_time_id AND t.organization_id = s.organization_id
       WHERE s.organization_id = ${org} AND s.menu_week_id = ${weekId} AND s.day_of_week = ${day}`);
     const out = new Map<string, Map<string, string>>();
     for (const r of rows) out.set(r.order_id, (out.get(r.order_id) ?? new Map<string, string>()).set(r.category, r.dish_id));
@@ -157,14 +168,15 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
   async function missingMeals(weekStart: string, items: DayItem[], rules: BusinessRules): Promise<Missing[]> {
     const dates = datesOf(weekStart);
     const sold = await db.all<{ plan_id: string; plan_key: string; plan_name: string; veg_only: number; category: string; label: string }>(
-      sql`SELECT DISTINCT p.id AS plan_id, p.key AS plan_key, p.name AS plan_name, p.veg_only, c.key AS category, c.label FROM meal_sizes m
+      sql`SELECT DISTINCT p.id AS plan_id, p.key AS plan_key, p.name AS plan_name, p.veg_only, ${itemSlot} AS category, ${itemSlotLabel} AS label FROM meal_sizes m
         JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
         JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
         JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+        LEFT JOIN meal_times t ON t.organization_id = i.organization_id AND t.id IN ${itemTimeIds}
         WHERE m.organization_id = ${org} AND ((m.active = 1 AND p.active = 1) OR m.id IN (
           SELECT o.meal_size_id FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
           WHERE dl.organization_id = ${org} AND dl.status = 'scheduled' AND dl.date BETWEEN ${dates[0]} AND ${dates[6]}))
-        ORDER BY c.sort_order, p.sort_order`,
+        ORDER BY c.sort_order, t.sort_order, p.sort_order`,
     );
     // A delivery scheduled before the settings changed is still cooked.
     const due = await db.all<{ date: string }>(
@@ -183,8 +195,8 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
 
   const itemOf = async (id: string) =>
     (
-      await db.all<{ week_id: string; week_start: string; day_of_week: WeekDay; category_id: string; dish_id: string }>(
-        sql`SELECT mi.menu_week_id AS week_id, w.week_start, mi.day_of_week, mi.category_id, mi.dish_id FROM menu_items mi
+      await db.all<{ week_id: string; week_start: string; day_of_week: WeekDay; category_id: string; meal_time_id: string; dish_id: string }>(
+        sql`SELECT mi.menu_week_id AS week_id, w.week_start, mi.day_of_week, mi.category_id, mi.meal_time_id, mi.dish_id FROM menu_items mi
           JOIN menu_weeks w ON w.id = mi.menu_week_id AND w.organization_id = mi.organization_id
           WHERE mi.id = ${id} AND mi.organization_id = ${org}`,
       )
@@ -192,7 +204,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
 
   const dishOf = async (dishId: string) =>
     (
-      await db.all<{ category_id: string; active: number }>(sql`SELECT c.id AS category_id, d.active FROM dishes d
+      await db.all<{ category_id: string; category: string; active: number }>(sql`SELECT c.id AS category_id, c.key AS category, d.active FROM dishes d
         JOIN dish_categories c ON c.organization_id = d.organization_id AND c.key = d.category
         WHERE d.id = ${dishId} AND d.organization_id = ${org}`)
     )[0];
@@ -202,10 +214,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const rules = await rulesNow();
       const today = todayIn(rules);
       const start = weekStart ?? mondayOf(today);
-      const [row, categories] = await Promise.all([
-        weekRow(start),
-        db.all<{ key: string; label: string }>(sql`SELECT key, label FROM dish_categories WHERE organization_id = ${org} ORDER BY sort_order`),
-      ]);
+      const [row, categories] = await Promise.all([weekRow(start), slots().then((all) => all.map(({ key, label }) => ({ key, label })))]);
       const items = row ? await weekItems(row.id) : [];
       return {
         weekStart: start,
@@ -247,15 +256,16 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         db.all<{ week_start: string; status: "draft" | "released" }>(
           sql`SELECT week_start, status FROM menu_weeks WHERE organization_id = ${org} AND food_category = 'tiffin' AND week_start BETWEEN ${first} AND ${last}`,
         ),
-        db.all<{ key: string; label: string }>(sql`SELECT key, label FROM dish_categories WHERE organization_id = ${org} ORDER BY sort_order`),
+        slots(),
         db.all<{ week_start: string; day_of_week: WeekDay; category: string; code: string; name: string; veg: number; is_default: number }>(
-          sql`SELECT w.week_start, mi.day_of_week, c.key AS category, d.code, d.name, d.veg, mi.is_default
+          sql`SELECT w.week_start, mi.day_of_week, c.key || coalesce('@' || t.key, '') AS category, d.code, d.name, d.veg, mi.is_default
             FROM menu_items mi
+            LEFT JOIN meal_times t ON t.id = mi.meal_time_id AND t.organization_id = mi.organization_id
             JOIN menu_weeks w ON w.id = mi.menu_week_id AND w.organization_id = mi.organization_id
             JOIN dish_categories c ON c.id = mi.category_id AND c.organization_id = mi.organization_id
             JOIN dishes d ON d.id = mi.dish_id AND d.organization_id = mi.organization_id
             WHERE mi.organization_id = ${org} AND w.food_category = 'tiffin' AND w.week_start BETWEEN ${first} AND ${last}
-            ORDER BY c.sort_order, mi.position, mi.rowid`,
+            ORDER BY c.sort_order, t.sort_order, mi.position, mi.rowid`,
         ),
       ]);
       const status = new Map(weeks.map((w) => [w.week_start, w.status]));
@@ -279,9 +289,9 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         for (const n of cycleDaysNeeded) {
           const items: CalendarItem[] = [];
           for (const c of categories) {
-            const mine = dishes.filter((d) => d.cycle_day === n && d.category === c.key);
+            const mine = dishes.filter((d) => d.cycle_day === n && d.category === c.category);
             const firstNonVeg = mine.filter((d) => !d.veg).sort((a, b) => cmp(a.option, b.option) || cmp(a.code, b.code))[0];
-            const asDefault = (d: (typeof mine)[number]) => (c.key === "lunch" || c.key === "dinner" ? d === firstNonVeg : d.option === "V1");
+            const asDefault = (d: (typeof mine)[number]) => (c.category === "lunch" || c.category === "dinner" ? d === firstNonVeg : d.option === "V1");
             mine
               .sort((a, b) => Number(!a.option.startsWith("V")) - Number(!b.option.startsWith("V")) || cmp(a.option, b.option) || cmp(a.code, b.code))
               .forEach((d) => items.push({ category: c.key, code: d.code, name: d.name, veg: Boolean(d.veg), isDefault: asDefault(d) }));
@@ -295,7 +305,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         cycleStart,
         cycleDays: menuCycleDays,
         todayCycleDay: cycleDay(today, cycleStart, menuCycleDays),
-        categories,
+        categories: categories.map(({ key, label }) => ({ key, label })),
         weeks: starts.map((weekStart) => ({
           weekStart,
           status: status.get(weekStart) ?? null,
@@ -324,14 +334,16 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
           ON CONFLICT(organization_id, week_start, food_category) DO NOTHING`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "menu_week.fill", weekId, { weekStart, dates }) },
         ...dates.map(
-          (date) => sql`INSERT INTO menu_items (id, created_at, created_by, updated_at, updated_by, organization_id, menu_week_id, day_of_week, category_id, dish_id, is_default, position)
-            SELECT 'mni_' || lower(hex(randomblob(6))), ${at}, ${actor.userId}, ${at}, ${actor.userId}, w.organization_id, w.id, ${dayKey(date)}, c.id, d.id,
-              CASE WHEN c.key IN ('lunch', 'dinner') THEN d.veg = 0 AND row_number() OVER (PARTITION BY c.id, d.veg ORDER BY d.option, d.code) = 1
+          (date) => sql`INSERT INTO menu_items (id, created_at, created_by, updated_at, updated_by, organization_id, menu_week_id, day_of_week, category_id, meal_time_id, dish_id, is_default, position)
+            SELECT 'mni_' || lower(hex(randomblob(6))), ${at}, ${actor.userId}, ${at}, ${actor.userId}, w.organization_id, w.id, ${dayKey(date)}, c.id, coalesce(l.meal_time_id, ''), d.id,
+              CASE WHEN c.key IN ('lunch', 'dinner') THEN d.veg = 0 AND row_number() OVER (PARTITION BY c.id, l.meal_time_id, d.veg ORDER BY d.option, d.code) = 1
                 ELSE d.option = 'V1' END,
-              row_number() OVER (PARTITION BY c.id ORDER BY d.option NOT LIKE 'V%', d.option, d.code) - 1
+              row_number() OVER (PARTITION BY c.id, l.meal_time_id ORDER BY d.option NOT LIKE 'V%', d.option, d.code) - 1
             FROM menu_weeks w
             JOIN dishes d ON d.organization_id = w.organization_id AND d.active = 1 AND d.cycle_day = ${cycleDay(date, cycleStart, menuCycleDays)}
             JOIN dish_categories c ON c.organization_id = d.organization_id AND c.key = d.category
+            LEFT JOIN category_meal_times l ON l.category_id = c.id AND l.organization_id = c.organization_id
+              AND (SELECT count(*) FROM category_meal_times x WHERE x.category_id = c.id AND x.organization_id = c.organization_id) > 1
             WHERE w.id = ${weekId} AND w.organization_id = ${org}`,
         ),
       ]);
@@ -344,16 +356,22 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       if (!row) return notFound;
       const dish = await dishOf(input.dishId);
       if (!dish?.active) return { ok: false, code: "invalid" };
+      const own = (await slots()).filter((s) => s.category === dish.category);
+      const slot = own.length > 1 ? own.find((s) => s.key === input.slot) : own[0];
+      if (!slot) return { ok: false, code: "invalid" };
+      const timeId = own.length > 1
+        ? (await db.all<{ id: string }>(sql`SELECT id FROM meal_times WHERE organization_id = ${org} AND key = ${slot.key.split("@")[1]}`))[0]!.id
+        : "";
       const id = newId("mni");
       const day = dayKey(input.date);
       const at = now();
       const [inserted] = await atomic(db, () => [
-        sql`INSERT INTO menu_items (id, created_at, created_by, updated_at, updated_by, organization_id, menu_week_id, day_of_week, category_id, dish_id, is_default, position)
-          SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${row.id}, ${day}, ${dish.category_id}, ${input.dishId}, 0,
+        sql`INSERT INTO menu_items (id, created_at, created_by, updated_at, updated_by, organization_id, menu_week_id, day_of_week, category_id, meal_time_id, dish_id, is_default, position)
+          SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${row.id}, ${day}, ${dish.category_id}, ${timeId}, ${input.dishId}, 0,
             (SELECT coalesce(max(position), -1) + 1 FROM menu_items
-              WHERE menu_week_id = ${row.id} AND day_of_week = ${day} AND category_id = ${dish.category_id} AND organization_id = ${org})
+              WHERE menu_week_id = ${row.id} AND day_of_week = ${day} AND category_id = ${dish.category_id} AND meal_time_id = ${timeId} AND organization_id = ${org})
           WHERE true
-          ON CONFLICT(menu_week_id, day_of_week, category_id, dish_id) DO NOTHING`,
+          ON CONFLICT(menu_week_id, day_of_week, category_id, meal_time_id, dish_id) DO NOTHING`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "menu_item.add", id, { date: input.date, dishId: input.dishId }) },
       ]);
       return changed(inserted) ? { ok: true } : { ok: false, code: "duplicate" };
@@ -380,7 +398,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
           WHERE id = ${id} AND organization_id = ${org}
             AND NOT EXISTS (
               SELECT 1 FROM menu_items
-              WHERE menu_week_id = ${item.week_id} AND day_of_week = ${item.day_of_week} AND category_id = ${item.category_id} AND dish_id = ${dishId} AND organization_id = ${org}
+              WHERE menu_week_id = ${item.week_id} AND day_of_week = ${item.day_of_week} AND category_id = ${item.category_id} AND meal_time_id = ${item.meal_time_id} AND dish_id = ${dishId} AND organization_id = ${org}
             )`,
         {
           onlyIfPreviousChanged: 1 as const,
@@ -399,7 +417,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         sql`UPDATE menu_items SET is_default = 1, updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${id} AND organization_id = ${org}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "menu_item.default", id, { weekStart: item.week_start, day: item.day_of_week, dishId: item.dish_id }) },
         sql`UPDATE menu_items SET is_default = 0, updated_at = ${at}, updated_by = ${actor.userId}
-          WHERE menu_week_id = ${item.week_id} AND day_of_week = ${item.day_of_week} AND category_id = ${item.category_id} AND id <> ${id}
+          WHERE menu_week_id = ${item.week_id} AND day_of_week = ${item.day_of_week} AND category_id = ${item.category_id} AND meal_time_id = ${item.meal_time_id} AND id <> ${id}
             AND is_default = 1 AND organization_id = ${org}`,
       ]);
       return changed(updated) ? { ok: true } : notFound;
@@ -421,7 +439,8 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
     },
 
     /** The dishes that can be added to a category: switched on, and on at least one plan. */
-    async dishes(category: string): Promise<CategoryDish[]> {
+    async dishes(slot: string): Promise<CategoryDish[]> {
+      const category = slot.split("@")[0]!;
       const [rows, links] = await Promise.all([
         db.all<{ id: string; code: string; name: string; veg: number; option: string; cycle_day: number }>(
           sql`SELECT id, code, name, veg, option, cycle_day FROM dishes WHERE organization_id = ${org} AND category = ${category} AND active = 1 ORDER BY name COLLATE NOCASE, code`,
@@ -445,7 +464,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const [items, mine, categories, images] = await Promise.all([
         weekItems(week.id),
         db.all<{ key: string }>(sql`SELECT DISTINCT plan_key AS key FROM orders WHERE organization_id = ${org} AND customer_id = ${customerId} AND status IN ('active', 'paused', 'pending')`),
-        db.all<{ key: string; label: string }>(sql`SELECT key, label FROM dish_categories WHERE organization_id = ${org} ORDER BY sort_order`),
+        slots(),
         db.all<{ id: string; image: string | null }>(sql`SELECT id, image FROM dishes WHERE organization_id = ${org}
           AND id IN (SELECT dish_id FROM menu_items WHERE menu_week_id = ${week.id} AND organization_id = ${org})`),
       ]);
@@ -471,9 +490,9 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         WHERE o.id = ${orderId} AND o.organization_id = ${org}`);
       if (!order) return null;
       const [items, menu, images, choices] = await Promise.all([
-        db.all<SizeItem & { timeLabel: string }>(sql`SELECT i.meal_size_id AS mealSizeId, i.category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time, t.label AS timeLabel FROM meal_size_items i
+        db.all<SizeItem & { timeLabel: string }>(sql`SELECT i.meal_size_id AS mealSizeId, ${itemSlot} AS category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time, t.label AS timeLabel FROM meal_size_items i
           JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
-          JOIN meal_times t ON t.id = ${itemTimeId} AND t.organization_id = i.organization_id
+          JOIN meal_times t ON t.organization_id = i.organization_id AND t.id IN ${itemTimeIds}
           WHERE i.organization_id = ${org} AND i.meal_size_id = ${order.mealSizeId} ORDER BY i.sort_order`),
         weekItems(week.id).then((all) => all.filter((i) => i.day === dayKey(date))),
         db.all<{ id: string; image: string | null }>(sql`SELECT d.id, d.image FROM dishes d WHERE d.organization_id = ${org}
@@ -502,13 +521,15 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const meal = (await this.orderDay(orderId, date))?.find((m) => m.key === category);
       if (!meal?.options.some((o) => o.dishId === dishId)) return { ok: false, code: "not_offered" };
       const week = (await weekRow(mondayOf(date)))!;
+      const [key, time] = category.split("@");
       const at = now();
       // Gharka orders have no head count, so every choice is person 1, first pick.
-      const res = await db.run(sql`INSERT INTO meal_selections (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, menu_week_id, day_of_week, category_id, person_index, pick_index, dish_id)
-        SELECT ${newId("msl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${week.id}, ${dayKey(date)}, c.id, 1, 1, ${dishId}
-        FROM dish_categories c WHERE c.organization_id = ${org} AND c.key = ${category}
+      const res = await db.run(sql`INSERT INTO meal_selections (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index, dish_id)
+        SELECT ${newId("msl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${week.id}, ${dayKey(date)}, c.id,
+          coalesce((SELECT id FROM meal_times WHERE organization_id = ${org} AND key = ${time ?? ""}), ''), 1, 1, ${dishId}
+        FROM dish_categories c WHERE c.organization_id = ${org} AND c.key = ${key}
           AND EXISTS (SELECT 1 FROM deliveries d WHERE d.organization_id = ${org} AND d.order_id = ${orderId} AND d.date = ${date} AND d.status = 'scheduled' AND d.cutoff_at > ${at})
-        ON CONFLICT (order_id, menu_week_id, day_of_week, category_id, person_index, pick_index)
+        ON CONFLICT (order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index)
         DO UPDATE SET dish_id = excluded.dish_id, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
       return changed(res) ? { ok: true } : { ok: false, code: "too_late" };
     },
@@ -537,9 +558,9 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
             WHERE dl.organization_id = ${org} AND dl.date = ${day} AND dl.status = 'scheduled'
             ORDER BY c.name COLLATE NOCASE, o.id`,
         ),
-        db.all<SizeItem>(sql`SELECT i.meal_size_id AS mealSizeId, i.category, c.label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time FROM meal_size_items i
+        db.all<SizeItem>(sql`SELECT i.meal_size_id AS mealSizeId, ${itemSlot} AS category, ${itemSlotLabel} AS label, i.tu_amount AS tuAmount, c.tu_unit_size AS tuUnitSize, t.key AS time FROM meal_size_items i
           JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
-          JOIN meal_times t ON t.id = ${itemTimeId} AND t.organization_id = i.organization_id
+          JOIN meal_times t ON t.organization_id = i.organization_id AND t.id IN ${itemTimeIds}
           WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT o.meal_size_id ${due}) ORDER BY i.sort_order`),
         db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org}`),
         released ? weekItems(week.id).then((all) => all.filter((i) => i.day === dayKey(day))) : [],

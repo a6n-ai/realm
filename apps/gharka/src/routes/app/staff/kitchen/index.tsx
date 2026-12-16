@@ -185,7 +185,7 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
               key={replacing?.id ?? "add"}
               date={shown.date}
               categories={week.categories}
-              onMenu={new Set(shown.items.map((i) => i.dishId))}
+              items={shown.items}
               replacing={replacing ?? undefined}
               description={replacing && week.status === "released" ? "This week is released, so the day list changes at once." : undefined}
               onClose={() => {
