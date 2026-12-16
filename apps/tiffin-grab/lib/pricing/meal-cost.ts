@@ -1,27 +1,12 @@
 import { eq, inArray } from "drizzle-orm";
-import { round2 } from "@foundry/commons/util/money";
 import { db } from "@/db/client";
 import { categoryCostRates, dishCategories, mealSizeItems, mealSizes, orders } from "@/db/schema";
 import { picksForDay, tiffinFoodCost, type CostRate } from "@/lib/analytics/food-cost";
 import { deliveryPicks } from "@/lib/analytics/food-cost.service";
 import { getProfitabilityAssumptions } from "@/lib/analytics/profitability-settings";
-import type { ProfitabilityAssumptions } from "@/lib/analytics/profitability";
-import { mealCostFloor } from "@/lib/pricing/cost-floor";
 
-export type OrderCosting = {
-  /** Food + driver + other per-tiffin cost for the whole plan. */
-  cost: number;
-  /** Lowest pre-tax total allowed after discounts: cost grossed up by the minimum margin. */
-  floor: number;
-  /** Pre-tax total that keeps the target margin; discounts above it are not recommended. */
-  target: number;
-  targetMarginPct: number;
-  minMarginPct: number;
-};
-
-function grossUp(cost: number, marginPct: number): number {
-  return round2(cost / (1 - Math.min(marginPct, 95) / 100));
-}
+export { orderCosting, type OrderCosting } from "./meal-cost.pure";
+import { orderCosting, type OrderCosting } from "./meal-cost.pure";
 
 /** Food cost of one tiffin per meal size: its composition at the category cost rates, or its cost price override. Null = unknown. */
 export async function foodPerTiffinByMealSize(where: { ids?: bigint[]; publicIds?: string[] }): Promise<Map<bigint, { publicId: string; food: number | null }>> {
@@ -70,16 +55,6 @@ async function foodPerTiffin(mealSizePublicId: string): Promise<number | null> {
 export async function loadOrderCosting(mealSizePublicId: string, tiffinCount: number): Promise<OrderCosting | null> {
   const [food, a] = await Promise.all([foodPerTiffin(mealSizePublicId), getProfitabilityAssumptions()]);
   return food == null ? null : orderCosting(food, tiffinCount, a);
-}
-
-export function orderCosting(
-  foodPerTiffin: number,
-  tiffinCount: number,
-  a: Pick<ProfitabilityAssumptions, "driverCostPerTiffin" | "otherCostPerTiffin" | "targetMarginPct" | "minMarginPct">,
-): OrderCosting | null {
-  const cost = mealCostFloor(foodPerTiffin + a.driverCostPerTiffin + a.otherCostPerTiffin, tiffinCount);
-  if (cost == null) return null;
-  return { cost, floor: grossUp(cost, a.minMarginPct), target: grossUp(cost, a.targetMarginPct), targetMarginPct: a.targetMarginPct, minMarginPct: a.minMarginPct };
 }
 
 /** Plan cost (food + driver + other per tiffin × tiffins) for each order on a listing page. Null = no cost known. */
