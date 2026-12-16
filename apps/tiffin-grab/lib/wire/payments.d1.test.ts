@@ -8,7 +8,7 @@ import * as s from "@/db/d1/schema";
 let current: unknown = null;
 vi.mock("@/lib/auth/session.d1", () => ({ getSession: async () => current }));
 
-import { getClaimPaymentContext, rejectPayment, verifyPayment } from "./payments.d1";
+import { getClaimPaymentContext, rejectPayment, updatePaymentReference, verifyPayment } from "./payments.d1";
 
 process.env.EMAIL_VIA_RELAY = "1";
 process.env.BETTER_AUTH_URL ??= "https://example.test";
@@ -83,5 +83,15 @@ describe("payments facade on D1", () => {
     current = sessionFor(staff.id, "member", m.org.id);
     await rejectPayment(m.pay.id, "bad proof");
     expect((await h.db.select().from(s.payments).where(eq(s.payments.id, m.pay.id)))[0]!.status).not.toBe("pending_verification");
+  });
+
+  it("changes a payment reference only through the order that owns the payment", async () => {
+    const m = await payingOrder();
+    const other = await payingOrder();
+    const staff = await staffIn(m.org.id);
+    current = sessionFor(staff.id, "member", m.org.id);
+    await expect(updatePaymentReference(other.order.id, m.pay.id, "REF-1")).rejects.toThrow(/not found/i);
+    await updatePaymentReference(m.order.id, m.pay.id, "REF-1");
+    expect((await h.db.select().from(s.payments).where(eq(s.payments.id, m.pay.id)))[0]!.reference).toBe("REF-1");
   });
 });

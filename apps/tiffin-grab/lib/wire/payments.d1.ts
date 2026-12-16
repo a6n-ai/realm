@@ -62,8 +62,12 @@ export const getClaimPaymentContextForOrder = async (orderId: string) => claims.
 export const claimPayment = async (paymentId: string, input: Parameters<typeof claims.claimPayment>[3], _actorId?: unknown) =>
   claims.claimPayment(db, await payer(), paymentId, input, await getPaymentConfigD1(db));
 export const rejectPayment = async (paymentId: string, note: string, _actorId?: unknown) => claims.rejectPayment(db, await staffPayer(), paymentId, note);
-export const updatePaymentReference = async (_orderId: string, paymentId: string, reference: string, _actorId?: unknown) =>
-  claims.updatePaymentReference(db, await staffPayer(), paymentId, reference);
+export async function updatePaymentReference(orderId: string, paymentId: string, reference: string, _actorId?: unknown): Promise<void> {
+  const who = await staffPayer();
+  const [p] = await db.select({ orderId: s.payments.orderId }).from(s.payments).where(eq(s.payments.id, paymentId)).limit(1);
+  if (!p || p.orderId !== orderId) throw new NotFoundError("Payment not found");
+  await claims.updatePaymentReference(db, who, paymentId, reference);
+}
 
 export const findUnpaid = async (orderId: string) => findUnpaidPayment(db, (await staffPayer()).visible, orderId);
 export const settleWithProof = async (paymentId: string, input: Parameters<typeof settleWithStaffProof>[3]) =>
