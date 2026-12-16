@@ -9,6 +9,7 @@ import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { myCoinsFn } from "../../lib/coins/coins.fns";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn } from "../../lib/subscribe/me.fns";
+import { CoinsPending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/coins")({
   beforeLoad: async () => {
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/app/coins")({
   // Opens from the cache; a save or a refresh reloads it.
   staleTime: 60_000,
   head: () => ({ meta: [{ title: "Refer a friend - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: CoinsPending,
   component: CoinsPage,
 });
 

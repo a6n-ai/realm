@@ -6,6 +6,7 @@ import { getShell } from "../../lib/auth/shell.fns";
 import { getSiteUrls } from "../../lib/site.fns";
 import { myAddressesFn, myMarketingFn } from "../../lib/subscribe/account/account.fns";
 import { meFn } from "../../lib/subscribe/me.fns";
+import { AccountPending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/account")({
   validateSearch: (s: Record<string, unknown>): { section?: Section } => ({ section: SECTIONS.find((x) => x === s.section) }),
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/app/account")({
   // Opens from the cache; a save or a refresh reloads it.
   staleTime: 300_000,
   head: () => ({ meta: [{ title: "Account - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: AccountPending,
   component: AccountPage,
 });
 

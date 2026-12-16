@@ -128,3 +128,76 @@ export function TicketPending() {
     </PendingPage>
   );
 }
+
+export function AccountPending() {
+  return (
+    <PendingPage tab="account">
+      <main data-page="app-account" className={`${PAGE} pt-2 pb-16`} {...LOADING}>
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+          <header>
+            <p className="type-caption font-semibold uppercase tracking-[0.2em] text-brand">Account</p>
+            <h1 className="type-h2 font-bold">
+              Your <em className="text-brand">account</em>
+            </h1>
+          </header>
+          <div className="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-10">
+            <div className="flex flex-col gap-5">
+              <Block className="h-20 w-full" />
+              {[2, 3, 2].map((rows, g) => (
+                <div key={g} className={cn(CARD, "flex flex-col gap-2 p-3")}>
+                  {Array.from({ length: rows }, (_, n) => (
+                    <Block key={n} className="h-12 w-full" />
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className="flex max-w-2xl flex-col gap-4 max-lg:hidden">
+              <Block className="h-9 w-48" />
+              <Block className="h-64 w-full" />
+            </div>
+          </div>
+        </div>
+      </main>
+    </PendingPage>
+  );
+}
+
+export function MenuPending() {
+  return (
+    <PendingPage tab="menu">
+      <main data-page="app-menu" className={`${PAGE} pt-2 pb-16`} {...LOADING}>
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+          <h1 className="type-h2 font-bold">This week&apos;s menu</h1>
+          {[0, 1, 2].map((n) => (
+            <div key={n} className={cn(CARD, "flex flex-col gap-3 p-4 sm:p-5")}>
+              <Block className="h-6 w-32" />
+              <Block className="h-16 w-full" />
+              <Block className="h-16 w-full" />
+            </div>
+          ))}
+        </div>
+      </main>
+    </PendingPage>
+  );
+}
+
+export function CoinsPending() {
+  return (
+    <PendingPage tab="refer">
+      <main data-page="app-coins" className={`${PAGE} pt-2 pb-16`} {...LOADING}>
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+          <h1 className="type-h2 font-bold">My coins</h1>
+          <div className={cn(CARD, "flex flex-col gap-3 p-5 sm:p-8")}>
+            <Block className="h-6 w-28" />
+            <Block className="h-12 w-40" />
+          </div>
+          <div className={cn(CARD, "flex flex-col gap-3 p-4 sm:p-5")}>
+            {[0, 1, 2].map((n) => (
+              <Block key={n} className="h-14 w-full" />
+            ))}
+          </div>
+        </div>
+      </main>
+    </PendingPage>
+  );
+}

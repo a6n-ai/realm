@@ -9,6 +9,7 @@ import type { CustomerWeek } from "../../lib/menu/service";
 import { formatDay, fromIso } from "../../lib/plan-builder";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myWeekMenuFn } from "../../lib/subscribe/me.fns";
+import { MenuPending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/menu")({
   beforeLoad: async () => {
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/app/menu")({
   // Opens from the cache; a save or a refresh reloads it.
   staleTime: 300_000,
   head: () => ({ meta: [{ title: "This week\u2019s menu - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: MenuPending,
   component: AppMenuPage,
 });
 
