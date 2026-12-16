@@ -258,7 +258,7 @@ describe("convert", () => {
         calls++;
         expect(o).toMatchObject({ actorId: staff.id, staffCreated: true, inquiryId: lead.id });
         await recordPurchaseD1(h.db, { orderId: order.id, userId: user.id, inquiryId: o.inquiryId, contact: { fullName: "Asha Rao", email: "asha.convert@x.com", phone: "+16475558800" }, kind: "plan", source: "website" }, { now: Date.now(), systemUserId: async () => null });
-        return { deploymentId: order.deploymentId, publicId: order.id };
+        return { deploymentId: order.deploymentId, publicId: order.id, paymentPublicId: "pay" };
       },
     };
     const res = await svc.convert(h.db, actor, lead.id, input(), { allowAdditionalOrder: true }, cfx);
@@ -276,7 +276,7 @@ describe("convert", () => {
   it("refuses before any order exists: a generated name, no phone or email, another open lead's contact, an unserved address, a stranger's inquiry", async () => {
     const lead = await mk({ phone: "+16475558801" });
     let created = 0;
-    const cfx = { ...fx(), assertServiceable: async (c: { postalCode: string }) => { if (c.postalCode === "X0X") throw new ValidationError("We don't deliver there"); }, assertOnePerson: () => {}, createOrder: async () => { created++; return { deploymentId: "D", publicId: "o" }; } };
+    const cfx = { ...fx(), assertServiceable: async (c: { postalCode: string }) => { if (c.postalCode === "X0X") throw new ValidationError("We don't deliver there"); }, assertOnePerson: () => {}, createOrder: async () => { created++; return { deploymentId: "D", publicId: "o", paymentPublicId: "pay" }; } };
     const base = input().contact;
     await expect(svc.convert(h.db, actor, lead.id, input({ contact: { ...base, fullName: "Lead 5" } }), undefined, cfx)).rejects.toThrow(/real name/);
     await expect(svc.convert(h.db, actor, lead.id, input({ contact: { ...base, phone: "" } }), undefined, cfx)).rejects.toThrow(/Phone is required/);
@@ -292,7 +292,7 @@ describe("convert", () => {
     const lead = await mk({ phone: "+16475558803" });
     const { user } = await seedOrder(h.db, "active");
     await h.db.update(s.users).set({ phone: "+16475558899" } as never).where(eq(s.users.id, user.id));
-    const cfx = { ...fx(), assertServiceable: async () => {}, assertOnePerson: () => {}, createOrder: async () => ({ deploymentId: "D", publicId: "o" }) };
+    const cfx = { ...fx(), assertServiceable: async () => {}, assertOnePerson: () => {}, createOrder: async () => ({ deploymentId: "D", publicId: "o", paymentPublicId: "pay" }) };
     await expect(svc.convert(h.db, actor, lead.id, input({ contact: { ...input().contact, phone: "+16475558899" } }), undefined, cfx)).rejects.toThrow(/already has a active order/);
   });
 });

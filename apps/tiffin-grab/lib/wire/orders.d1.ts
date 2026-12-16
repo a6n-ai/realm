@@ -1,7 +1,7 @@
 // The orders service as the app calls it: same method names as the PG `ordersService`, so an entry point only changes its import path.
 // Everything the D1 twin takes as an argument is bound here once: the global db, the signed-in staff member and their visible clients,
 // the calendar, start and award seams.
-import { AuthError } from "@foundry/commons";
+import { AuthError, NotFoundError } from "@foundry/commons";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
@@ -59,6 +59,15 @@ export const ordersService = {
   async cancel(orderId: string): Promise<void> {
     // External call, after the batch committed: a synced stop must not survive a cancelled order.
     await removeStopsBestEffort(db, await orders.cancelOrder(db, await actor(), orderId));
+  },
+
+  /** A staff note on the order's activity log. The author is the session; the caller has already checked the order is visible. */
+  async addNote(orderId: string, note: string): Promise<void> {
+    const who = await actor();
+    const [order] = await db.select({ organizationId: s.orders.organizationId }).from(s.orders).where(eq(s.orders.id, orderId)).limit(1);
+    if (!order) throw new NotFoundError("Order not found");
+    await orders.assertOrderVisible(db, orderId, who.visible);
+    await db.insert(s.orderActivities).values({ orderId, type: "note", note, createdBy: who.userId, organizationId: order.organizationId } as never);
   },
 
   async reassign(orderId: string, ownerId: string): Promise<void> {

@@ -580,7 +580,7 @@ export type ConvertEffects = Pick<InquiryEffects, "now" | "meta"> & {
   /** Refuses a postal code nobody delivers to. */
   assertServiceable(contact: { postalCode: string; addressLine?: string; city?: string }): Promise<void>;
   assertOnePerson(input: Record<string, unknown>): void;
-  createOrder(input: Record<string, unknown>, opts: { actorId: string | null; staffCreated: true; allowCustomMeal?: boolean; basePriceOverride?: number; inquiryId: string }): Promise<{ deploymentId: string; publicId: string }>;
+  createOrder(input: Record<string, unknown>, opts: { actorId: string | null; staffCreated: true; allowCustomMeal?: boolean; basePriceOverride?: number; inquiryId: string }): Promise<{ deploymentId: string; publicId: string; paymentPublicId: string }>;
 };
 
 type ConvertInput = { contact: { fullName: string; phone?: string; email?: string; postalCode: string; addressLine?: string; city?: string } } & Record<string, unknown>;
