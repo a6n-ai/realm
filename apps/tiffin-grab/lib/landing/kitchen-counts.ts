@@ -2,7 +2,9 @@ import { and, countDistinct, eq, inArray, lt, sql, sum } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, orders } from "@/db/schema";
 
-export type KitchenCounts = { tiffins: number; households: number };
+import type { KitchenCounts } from "./kitchen-counts.pure";
+
+export { roundedCount, type KitchenCounts } from "./kitchen-counts.pure";
 
 /** Tiffins already delivered and households that have had a plan, for the About page. Null when the database
  *  is out of reach (the CI build has none): the page then leaves the figures out rather than guess them. */
@@ -18,11 +20,4 @@ export async function loadKitchenCounts(): Promise<KitchenCounts | null> {
   } catch {
     return null;
   }
-}
-
-/** 4,789 -> "4,700+", 385 -> "380+", 42 -> "42": a figure that stays true between refreshes and ignores a few test accounts. */
-export function roundedCount(n: number): string {
-  if (n < 100) return String(n);
-  const step = n < 1000 ? 10 : 100;
-  return `${(Math.floor(n / step) * step).toLocaleString("en-CA")}+`;
 }
