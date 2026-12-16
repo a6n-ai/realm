@@ -107,3 +107,11 @@ export function supportHoursView(cfg: SupportHours, timezone: string, now = Date
     groups,
   };
 }
+
+/** The public hours line with the site's zone name, e.g. "Mon to Fri 9 am to 5 pm (ET)"; null while no hours are set. */
+export function publicHoursText(cfg: SupportHours, timezone: string): string | null {
+  const line = publicHoursLine(cfg);
+  if (!line) return null;
+  const zone = dateTimeFormat("en-CA", { timeZone: timezone, timeZoneName: "shortGeneric" }).formatToParts(0).find((p) => p.type === "timeZoneName")?.value;
+  return zone ? `${line} (${zone})` : line;
+}
