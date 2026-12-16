@@ -3,17 +3,14 @@ import { ValidationError, tzToDefaultCountry, formatMoney, zonedDateIso } from "
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { asc, isNull } from "drizzle-orm";
 import type { Country as CountryCode } from "react-phone-number-input";
-import { configCache } from "@/lib/cache";
 import { db, type Tx } from "@/db/client";
 import { APP_DEFAULTS, app, cutoffChanges, foodCategories } from "@/db/schema";
 import { cutoffHourOn, type CutoffChange, type CutoffRules, type WeeklyCutoff } from "./cutoff-hour";
 import { SessionUpdatableService } from "@/lib/services/session-service";
 
-// app_settings is a single global row read on hot paths (cutoff calc, every
-// inbound inquiry's owner resolution) and written only by admins. Cache it; the
-// concrete service below evicts on every write. 60s TTL bounds cross-isolate
-// staleness (each Worker isolate holds its own L1 copy).
-export const settingsCache = configCache("app-settings");
+// The cache (settings-cache.ts) is evicted by the service below on every write.
+export { settingsCache } from "./settings-cache";
+import { settingsCache } from "./settings-cache";
 
 // The service owns cache eviction, not the drizzle base: each write busts after super.
 class AppSettingsService extends SessionUpdatableService<typeof app> {

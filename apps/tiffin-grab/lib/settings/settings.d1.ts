@@ -2,6 +2,7 @@ import { ValidationError, tzToDefaultCountry, zonedDateIso } from "@foundry/comm
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { parsePaymentConfig, type PaymentConfig } from "@foundry/payments";
 import { asc, desc, eq, isNull } from "drizzle-orm";
+import { settingsCache } from "./settings-cache";
 import type { Country as CountryCode } from "react-phone-number-input";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
@@ -11,7 +12,7 @@ import type { DiscountPolicy } from "@/db/schema/types";
 import type { CoinConfig } from "@/lib/orders/coin-quote";
 import type { ReferralConfig } from "@/lib/referrals/referrals.d1";
 import type { AwardConfig } from "@/lib/wallet/wallet.d1";
-import { cutoffHourOn, type CutoffChange, type WeeklyCutoff } from "./cutoff-hour";
+import { cutoffHourOn, type CutoffChange, type CutoffRules, type WeeklyCutoff } from "./cutoff-hour";
 
 // Every kind honored; the rep daily allowance is off until an admin opts in.
 const DISCOUNT_POLICY_DEFAULT: DiscountPolicy = {
@@ -97,4 +98,77 @@ export async function loadAwardConfigsD1(db: Db): Promise<{ coins: AwardConfig; 
     coins: { pct: row?.pct ?? 0, cap, rate, currency },
     referral: { mode: row?.mode ?? "flat", referrerValue: row?.referrerValue ?? 0, friendValue: row?.friendValue ?? 0, maxPerReferrer: row?.maxPerReferrer ?? null, rate, walletCap: cap },
   };
+}
+
+/** The one place the app row is written or first created; evicts the settings cache so every read sees it. */
+export async function saveSettingD1(db: Db, patch: Record<string, unknown>, actorId: string | null = null): Promise<void> {
+  const now = Date.now();
+  const [row] = await db.select({ id: s.app.id }).from(s.app).limit(1);
+  if (row) await db.update(s.app).set({ ...patch, updatedAt: now, updatedBy: actorId } as never).where(eq(s.app.id, row.id));
+  else await db.insert(s.app).values({ ...APP_DEFAULTS, ...patch, createdAt: now, updatedAt: now, createdBy: actorId, updatedBy: actorId } as never);
+  await settingsCache.evictAll();
+}
+
+export type GeneralSettingsInput = {
+  timezone?: string;
+  cutoffHour?: number;
+  currency?: string;
+  defaultCountry?: CountryCode | null;
+  defaultMaxPauses?: number | null;
+  defaultMaxPauseDaysTotal?: number | null;
+  defaultMaxPauseStretchDays?: number | null;
+  minTiffinsPerWeek?: number;
+  maxTiffinsPerWeek?: number;
+  maxDiscountPct?: number;
+};
+
+export async function saveGeneralSettingsD1(db: Db, input: GeneralSettingsInput, actorId: string | null = null): Promise<void> {
+  const [row] = await db.select({ min: s.app.minTiffinsPerWeek, max: s.app.maxTiffinsPerWeek, currency: s.app.currency }).from(s.app).limit(1);
+  const min = input.minTiffinsPerWeek ?? row?.min ?? APP_DEFAULTS.minTiffinsPerWeek;
+  const max = input.maxTiffinsPerWeek ?? row?.max ?? APP_DEFAULTS.maxTiffinsPerWeek;
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max > 7 || min > max) {
+    throw new ValidationError("Tiffins per week must be whole numbers with 1 ≤ min ≤ max ≤ 7");
+  }
+  const maxDiscountPct = input.maxDiscountPct;
+  if (maxDiscountPct !== undefined && (!Number.isInteger(maxDiscountPct) || maxDiscountPct < 0 || maxDiscountPct > 100)) {
+    throw new ValidationError("Max discount must be a whole percent from 0 to 100");
+  }
+  // undefined = leave unchanged; null = clear (unlimited / timezone fallback).
+  await saveSettingD1(db, {
+    currency: input.currency ?? row?.currency ?? APP_DEFAULTS.currency,
+    ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
+    ...(input.cutoffHour !== undefined ? { cutoffHour: input.cutoffHour } : {}),
+    minTiffinsPerWeek: min,
+    maxTiffinsPerWeek: max,
+    ...(maxDiscountPct !== undefined ? { maxDiscountPct } : {}),
+    ...(input.defaultCountry !== undefined ? { defaultCountry: input.defaultCountry } : {}),
+    ...(input.defaultMaxPauses !== undefined ? { defaultMaxPauses: input.defaultMaxPauses } : {}),
+    ...(input.defaultMaxPauseDaysTotal !== undefined ? { defaultMaxPauseDaysTotal: input.defaultMaxPauseDaysTotal } : {}),
+    ...(input.defaultMaxPauseStretchDays !== undefined ? { defaultMaxPauseStretchDays: input.defaultMaxPauseStretchDays } : {}),
+  }, actorId);
+}
+
+/** Raw stored value for the settings editor: NULL means "auto (from timezone)". */
+export async function getDefaultCountrySettingD1(db: Db): Promise<CountryCode | null> {
+  const [row] = await db.select({ dc: s.app.defaultCountry }).from(s.app).limit(1);
+  return (row?.dc as CountryCode | null) ?? null;
+}
+
+/** Raw stored pause-limit defaults for the settings editor: NULL means unlimited. */
+export async function getPauseDefaultsSettingD1(db: Db) {
+  const [row] = await db
+    .select({ defaultMaxPauses: s.app.defaultMaxPauses, defaultMaxPauseDaysTotal: s.app.defaultMaxPauseDaysTotal, defaultMaxPauseStretchDays: s.app.defaultMaxPauseStretchDays })
+    .from(s.app)
+    .limit(1);
+  return {
+    defaultMaxPauses: row?.defaultMaxPauses ?? null,
+    defaultMaxPauseDaysTotal: row?.defaultMaxPauseDaysTotal ?? null,
+    defaultMaxPauseStretchDays: row?.defaultMaxPauseStretchDays ?? null,
+  };
+}
+
+/** Uncached, for writes that re-stamp delivery rows: another isolate's cached copy may be behind. */
+export async function readCutoffSettingsD1(db: Db): Promise<CutoffRules> {
+  const s0 = await getAppSettingsD1(db);
+  return { timezone: s0.timezone, baseCutoffHour: s0.baseCutoffHour, cutoffChanges: s0.cutoffChanges, weeklyCutoffs: s0.weeklyCutoffs };
 }
