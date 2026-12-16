@@ -19,5 +19,5 @@
     }
   },
   "exclude": ["node_modules"],
-  "include": ["db/d1/**/*.ts", "lib/**/*.d1.ts", "lib/auth/disabled-paths.ts", "lib/deliveries/calendar/**/*.ts", "lib/**/*.d1.test.ts", "lib/payments/d1-seams.ts", "lib/deliveries/__tests__/calendar-fixture.ts"]
+  "include": ["db/d1/**/*.ts", "lib/**/*.d1.ts", "lib/auth/disabled-paths.ts", "lib/auth/guards.d1.tsx", "lib/deliveries/calendar/**/*.ts", "lib/**/*.d1.test.ts", "lib/payments/d1-seams.ts", "lib/deliveries/__tests__/calendar-fixture.ts"]
 }
