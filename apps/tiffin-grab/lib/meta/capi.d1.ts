@@ -26,3 +26,6 @@ export function sendMetaEventD1(args: SendMetaEventArgs, site: Brand): void {
 export async function sendMetaEventAwaitD1(args: SendMetaEventArgs, site: Brand): Promise<void> {
   await postMetaEvent(await pixelFor(site).connection(), args);
 }
+
+// The names the callers import from ./capi, so the flip is an import-path change only.
+export { sendMetaEventD1 as sendMetaEvent, sendMetaEventAwaitD1 as sendMetaEventAwait };

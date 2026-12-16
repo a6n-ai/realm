@@ -10,7 +10,10 @@ import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import * as claims from "@/lib/payments/claim.d1";
 import { provideSettleDeps, provideSideEffects } from "@/lib/payments/d1-seams";
-import { getPaymentConfigD1 } from "@/lib/settings/settings.d1";
+import { getAppSettingsD1, getPaymentConfigD1 } from "@/lib/settings/settings.d1";
+import type { SendMetaEventArgs } from "@foundry/meta-pixel";
+import { sendMetaEventAwaitD1 } from "@/lib/meta/capi.d1";
+import { sendMetaOrderSubmittedD1 } from "@/lib/meta/order-submitted.d1";
 import { stripePayLink } from "@/lib/payments/stripe.d1";
 import { uploadPaymentProofD1 } from "@/lib/payments/payment-proof.d1";
 import { findUnpaidPayment, settleWithStaffProof } from "@/lib/payments/payment-settle.d1";
@@ -61,8 +64,11 @@ export const getClaimPaymentContext = async (paymentId: string) => claims.getCla
 export const getClaimPaymentContextForOrder = async (orderId: string) => claims.getClaimPaymentContextForOrder(db, await payer(), orderId, await getPaymentConfigD1(db));
 
 // The PG versions took an actor id as a last argument; here the actor is the session.
-export const claimPayment = async (paymentId: string, input: Parameters<typeof claims.claimPayment>[3], _actorId?: unknown) =>
-  claims.claimPayment(db, await payer(), paymentId, input, await getPaymentConfigD1(db));
+export const claimPayment = async (paymentId: string, input: Parameters<typeof claims.claimPayment>[3], _actorId?: unknown) => {
+  await claims.claimPayment(db, await payer(), paymentId, input, await getPaymentConfigD1(db));
+  // Funnel only: an offline claim is not a Purchase. Awaited so the isolate cannot end before Meta has the event.
+  await sendMetaOrderSubmittedD1(db, paymentId, { send: (args, site) => sendMetaEventAwaitD1(args as SendMetaEventArgs, site), currency: async () => (await getAppSettingsD1(db)).currency });
+};
 export const rejectPayment = async (paymentId: string, note: string, _actorId?: unknown) => claims.rejectPayment(db, await staffPayer(), paymentId, note);
 export async function updatePaymentReference(orderId: string, paymentId: string, reference: string, _actorId?: unknown): Promise<void> {
   const who = await staffPayer();
