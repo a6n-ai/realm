@@ -23,3 +23,4 @@ export const whatsappDefaults = (site: Brand): WhatsAppDefaults => ({
 });
 
 export const resolveWhatsApp = (site: Brand) => forSite(site).resolve(whatsappDefaults(site));
+export type WhatsAppResolver = typeof resolveWhatsApp;

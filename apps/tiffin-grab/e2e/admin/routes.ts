@@ -55,6 +55,7 @@ export const ADMIN_SIDEBAR_ROUTES: AdminRoute[] = [
 export const ADMIN_SETTINGS_ROUTES: AdminRoute[] = [
   { id: "settings-general", path: "/dashboard/settings/general", heading: /General|Timezone/i },
   { id: "settings-cutoff", path: "/dashboard/settings/cutoff", heading: "Cutoff" },
+  { id: "settings-whatsapp", path: "/dashboard/settings/whatsapp", heading: "WhatsApp" },
   { id: "settings-lead-sources", path: "/dashboard/settings/lead-sources", heading: /Lead sources|Sources/i },
   {
     id: "settings-owner-assignment",
