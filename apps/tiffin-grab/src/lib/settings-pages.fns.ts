@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { and, asc, eq } from "drizzle-orm";
 import type { TabState, TabStates } from "@/app/(dashboard)/dashboard/settings/owner-assignment/form";
-import { getSession } from "@/lib/auth/session";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
+import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { parseSite } from "@/lib/brand";
 import { db } from "@/db/client";
 import { leadSources, leadSubsources, users } from "@/db/schema";

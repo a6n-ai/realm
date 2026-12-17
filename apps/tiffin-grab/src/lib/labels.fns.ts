@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { zonedDateIso } from "@foundry/commons";
 import { z } from "zod";
-import { getSession } from "@/lib/auth/session";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
+import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { parseIsoDate } from "@/lib/dates/iso-date";
 import { requestNow } from "@/lib/dates/request-now";

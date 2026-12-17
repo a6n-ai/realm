@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { zonedDateIso } from "@foundry/commons";
 import { z } from "zod";
-import { can } from "@/lib/auth/guards";
-import { getSession } from "@/lib/auth/session";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
+import { can } from "@/lib/auth/guards.d1";
+import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { parseIsoDate } from "@/lib/dates/iso-date";
 import { requestNow } from "@/lib/dates/request-now";
 import { holidaysOn } from "@/lib/deliveries/holidays.service";

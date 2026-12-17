@@ -6,7 +6,7 @@ import { noAccessGate, setPasswordGate } from "@/lib/auth/auth-gates";
 import { isLocked } from "@/lib/auth/lock";
 import { loginPageData } from "@/lib/auth/login.page-data";
 import { openCode } from "@/lib/auth/magic-code";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { siteOrigin } from "@/lib/runtime/env";
 import { publicAccess } from "./guarded";
 

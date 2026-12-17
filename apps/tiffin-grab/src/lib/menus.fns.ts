@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import type { Slot } from "@/app/(dashboard)/dashboard/menus/menu-grid";
-import { can } from "@/lib/auth/guards";
+import { can } from "@/lib/auth/guards.d1";
 import { foodCategoryRef, templateFor } from "@/lib/catalog/food-category-ref";
 import { TEMPLATES } from "@/lib/catalog/templates";
 import { requestNow } from "@/lib/dates/request-now";
