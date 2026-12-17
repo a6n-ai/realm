@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { overviewPageData } from "@/lib/overview/overview.page-data";
+import { overviewPageData } from "@/lib/wire/staff-pages.d1";
 import { staffSession } from "./guarded";
 
 // The router parses `?week=1` into a number; only text is a filter.

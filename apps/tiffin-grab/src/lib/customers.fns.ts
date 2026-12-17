@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { customerListData, customersFrame, customerStats, newCustomerData, pendingInvites } from "@/lib/customers/customers-list.page-data";
+import { customerListData, customersFrame, customerStats, newCustomerData, pendingInvites } from "@/lib/wire/staff-pages.d1";
 import { guard } from "./guarded";
 
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
