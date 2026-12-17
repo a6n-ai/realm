@@ -13,6 +13,7 @@ import type { Calendar, CalendarDay, CalendarItem, CalendarWeek, Missing, WeekSt
 import { addDays, fromIso, toIso } from "../../lib/plan-builder";
 import { EmptyState } from "../page/empty-state";
 import { DateNav } from "./date-nav";
+import { PlanFilter } from "./plan-filter";
 import { VegMark } from "./format";
 import { Gaps, ReleaseWeekDialog, useWeekActions } from "./week-actions";
 
@@ -37,21 +38,21 @@ function weekRange(weekStart: string, withYear = false) {
 const STATUS = { released: "Released", draft: "Draft" } as const;
 const statusText = (status: WeekStatus["status"]) => (status ? STATUS[status] : "Not filled");
 
-export function ViewSwitch({ view, date }: { view: "calendar" | "day"; date?: string }) {
+export function ViewSwitch({ view, date, plan }: { view: "calendar" | "day"; date?: string; plan?: string }) {
   const segment = "inline-flex h-full flex-1 items-center justify-center rounded-md px-4 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:bg-background data-[active=true]:font-medium data-[active=true]:text-foreground data-[active=true]:shadow-sm sm:flex-none";
   return (
     <nav aria-label="Menu view" className="flex h-9 w-full items-center gap-0.5 rounded-lg border bg-muted p-0.5 print:hidden sm:w-auto">
-      <ConsoleLink to={TO} search={{ date }} data-active={view === "calendar"} aria-current={view === "calendar" ? "page" : undefined} className={segment}>
+      <ConsoleLink to={TO} search={{ date, plan }} data-active={view === "calendar"} aria-current={view === "calendar" ? "page" : undefined} className={segment}>
         Calendar
       </ConsoleLink>
-      <ConsoleLink to={TO} search={{ view: "day", date }} data-active={view === "day"} aria-current={view === "day" ? "page" : undefined} className={segment}>
+      <ConsoleLink to={TO} search={{ view: "day", date, plan }} data-active={view === "day"} aria-current={view === "day" ? "page" : undefined} className={segment}>
         Day
       </ConsoleLink>
     </nav>
   );
 }
 
-export function MenuCalendar({ calendar, strip, canEdit, date }: { calendar: Calendar; strip: WeekStatus[]; canEdit: boolean; date?: string }) {
+export function MenuCalendar({ calendar, strip, canEdit, date, plan }: { calendar: Calendar; strip: WeekStatus[]; canEdit: boolean; date?: string; plan?: string }) {
   const actions = useWeekActions();
   const [releasing, setReleasing] = useState<string | null>(null);
   const week = calendar.weeks[0]!;
@@ -59,10 +60,13 @@ export function MenuCalendar({ calendar, strip, canEdit, date }: { calendar: Cal
   return (
     <div className="grid grid-cols-1 gap-4 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4">
-        <DateNav to={TO} date={date ?? week.weekStart} step={7} noun="week" currentLabel="This week" label={weekRange(week.weekStart, true)} />
-        <ViewSwitch view="calendar" date={date} />
+        <DateNav to={TO} date={date ?? week.weekStart} step={7} noun="week" currentLabel="This week" label={weekRange(week.weekStart, true)} keep={{ plan }} />
+        <div className="flex flex-wrap items-center gap-2">
+          <PlanFilter plans={calendar.plans} plan={plan} date={date} />
+          <ViewSwitch view="calendar" date={date} plan={plan} />
+        </div>
       </div>
-      <WeekStrip strip={strip} selected={week.weekStart} />
+      <WeekStrip strip={strip} selected={week.weekStart} plan={plan} />
       <CycleSummary calendar={calendar} canEdit={canEdit} />
       {actions.error && actions.error !== MENU_ERRORS.incomplete ? (
         <div className="px-4">
@@ -72,6 +76,7 @@ export function MenuCalendar({ calendar, strip, canEdit, date }: { calendar: Cal
       <WeekBlock
         week={week}
         calendar={calendar}
+        plan={plan}
         canEdit={canEdit}
         pending={actions.pending}
         gaps={actions.refused?.weekStart === week.weekStart ? actions.refused.missing : []}
@@ -85,14 +90,14 @@ export function MenuCalendar({ calendar, strip, canEdit, date }: { calendar: Cal
 }
 
 /** This week and the next five, as equal chips with their status. */
-function WeekStrip({ strip, selected }: { strip: WeekStatus[]; selected: string }) {
+function WeekStrip({ strip, selected, plan }: { strip: WeekStatus[]; selected: string; plan?: string }) {
   return (
     <nav aria-label="Weeks" className="grid auto-cols-[minmax(9.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 pb-1 print:hidden">
       {strip.map((w, i) => (
         <ConsoleLink
           key={w.weekStart}
           to={TO}
-          search={{ date: w.weekStart }}
+          search={{ date: w.weekStart, plan }}
           aria-current={w.weekStart === selected ? "page" : undefined}
           data-active={w.weekStart === selected}
           className="flex flex-col items-center gap-1 rounded-lg border px-3 py-2 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-foreground data-[active=true]:bg-muted"
@@ -152,6 +157,7 @@ function CycleSummary({ calendar, canEdit }: { calendar: Calendar; canEdit: bool
 function WeekBlock({
   week,
   calendar,
+  plan,
   canEdit,
   pending,
   gaps,
@@ -161,6 +167,7 @@ function WeekBlock({
 }: {
   week: CalendarWeek;
   calendar: Calendar;
+  plan?: string;
   canEdit: boolean;
   pending: boolean;
   gaps: Missing[];
@@ -207,7 +214,7 @@ function WeekBlock({
         ) : (
           <div className={cn("border-t", preview && "border-dashed bg-muted/30")}>
             {preview ? <p className="px-4 pt-3 text-xs text-muted-foreground">Preview from the cycle. This is what Fill week will create; nothing is saved yet.</p> : null}
-            <WeekGrid week={week} rows={rows} today={calendar.today} preview={preview} />
+            <WeekGrid week={week} rows={rows} today={calendar.today} preview={preview} plan={plan} />
             <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <VegMark veg /> Vegetarian
@@ -231,8 +238,8 @@ function DefaultMark() {
 }
 
 // Each dish is its own cell. The veg mark sits in a slot one line high so it lines up on every dish; the default dish is told apart by a stronger border, a tinted fill and a medium weight, which takes no room from the name.
-function Dishes({ items, labelled }: { items: CalendarItem[]; labelled?: boolean }) {
-  if (!items.length) return <span className="text-muted-foreground">-</span>;
+function Dishes({ items, labelled, gap }: { items: CalendarItem[]; labelled?: boolean; gap?: boolean }) {
+  if (!items.length) return gap ? <span className="font-medium text-warn">No dish</span> : <span className="text-muted-foreground">-</span>;
   return (
     <ul className="grid grid-cols-1 gap-1.5">
       {items.map((i) => (
@@ -260,8 +267,9 @@ function DayHead({ day, today }: { day: CalendarDay; today: boolean }) {
   );
 }
 
-function WeekGrid({ week, rows, today, preview }: { week: CalendarWeek; rows: { key: string; label: string }[]; today: string; preview: boolean }) {
-  const itemsOf = (d: CalendarDay, key: string) => d.items.filter((i) => i.category === key);
+function WeekGrid({ week, rows, today, preview, plan }: { week: CalendarWeek; rows: { key: string; label: string }[]; today: string; preview: boolean; plan?: string }) {
+  const itemsOf = (d: CalendarDay, key: string) => d.items.filter((i) => i.category === key && (!plan || i.planKeys.includes(plan)));
+  const gapOf = (d: CalendarDay, key: string) => Boolean(plan) && week.missing.some((m) => m.planKey === plan && m.date === d.date && m.category === key);
   const [picked, setPicked] = useState(week.days.some((d) => d.date === today) ? today : week.days[0]!.date);
   const shown = week.days.find((d) => d.date === picked) ?? week.days[0]!;
   const tint = (d: CalendarDay) => (d.date === today ? "bg-foreground/[0.05]" : !d.delivery ? "bg-muted/50 text-muted-foreground" : "");
@@ -295,7 +303,7 @@ function WeekGrid({ week, rows, today, preview }: { week: CalendarWeek; rows: { 
                 </th>
                 {week.days.map((d) => (
                   <td key={d.date} className={cn("border-l py-3 pr-3 pl-2 align-top", tint(d))}>
-                    <Dishes items={itemsOf(d, c.key)} />
+                    <Dishes items={itemsOf(d, c.key)} gap={gapOf(d, c.key)} />
                   </td>
                 ))}
               </tr>
@@ -336,7 +344,7 @@ function WeekGrid({ week, rows, today, preview }: { week: CalendarWeek; rows: { 
                 <Fragment key={c.key}>
                   <dt className="text-xs font-medium text-muted-foreground">{c.label}</dt>
                   <dd className={preview ? "text-muted-foreground" : undefined}>
-                    <Dishes items={itemsOf(shown, c.key)} labelled />
+                    <Dishes items={itemsOf(shown, c.key)} labelled gap={gapOf(shown, c.key)} />
                   </dd>
                 </Fragment>
               ))}

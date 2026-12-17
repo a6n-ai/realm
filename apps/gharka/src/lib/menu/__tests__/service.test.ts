@@ -411,6 +411,33 @@ test("fill missing dishes repeats a plan's dishes from the start of its cycle", 
   expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
 });
 
+test("fill missing dishes follows the plan's cycle days, restarts after the last, and leaves out dishes with no cycle day", async () => {
+  await deliverOn(2, 3, 4);
+  await seedDayOne();
+  await seedDish("APP-LN-X", 0, "lunch", "N9", false, ["vegetarian"]);
+  await svc().fill(MONDAY, owner);
+  await run("delete from menu_items where day_of_week <> 'tue'");
+  expect((await svc().week(MONDAY)).missing.filter((m) => m.planKey === "vegetarian").every((m) => m.fix === "repeat")).toBe(true);
+  await svc().fillGaps(MONDAY, owner);
+  const lunch = async (date: string) => (await dayOf(date)).items.filter((i) => i.category === "lunch").map((i) => i.code);
+  expect((await lunch("2026-12-09")).filter((c) => c === "APP-LN-X")).toEqual([]);
+  expect(await lunch("2026-12-09")).toEqual(expect.arrayContaining(["D01-LN-V1", "D01-LN-V2", "D01-LN-V3", "D01-LN-V4"]));
+});
+
+test("a plan whose only dish for a meal has no cycle day gets a cycle gap and nothing is filled", async () => {
+  await deliverOn(2, 3);
+  await seedDayOne();
+  await run("delete from dish_plans where dish_id in (select id from dishes where category = 'lunch') and plan_id = (select id from plans where key = 'vegetarian')");
+  await seedDish("APP-LN-Y", 0, "lunch", "N9", true, ["vegetarian"]);
+  await svc().fill(MONDAY, owner);
+  const lunchGaps = async () => (await svc().week(MONDAY)).missing.filter((m) => m.planKey === "vegetarian" && m.category === "lunch");
+  expect((await lunchGaps()).length).toBeGreaterThan(0);
+  expect((await lunchGaps()).every((m) => m.fix === "cycle")).toBe(true);
+  await svc().fillGaps(MONDAY, owner);
+  expect((await lunchGaps()).every((m) => m.fix === "cycle")).toBe(true);
+  expect((await dayOf("2026-12-09")).items.some((i) => i.code === "APP-LN-Y")).toBe(false);
+});
+
 test("fill missing dishes mid-week fills a released week from today on and leaves past days alone", async () => {
   await deliverOn(2, 4);
   await seedDayOne();

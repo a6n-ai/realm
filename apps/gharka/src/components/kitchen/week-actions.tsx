@@ -62,11 +62,12 @@ const day = (date: string) => formatDay(fromIso(date));
 
 const how = (m: Missing) => {
   if (m.fix === "repeat") return `Press Fill missing dishes. It repeats the ${m.categoryLabel} dishes this plan already has.`;
+  if (m.fix === "cycle") return `Open Dishes, open a ${m.categoryLabel} dish of ${m.planName} and give it a cycle day. Then press Fill missing dishes.`;
   if (m.fix === "recipe") return `Open Dishes, open a ${m.categoryLabel} dish and press Add recipe for ${m.planName}. Then press Fill missing dishes.`;
   return `Open Dishes, open a ${m.categoryLabel} dish and offer it to ${m.planName} with a recipe. Then press Fill missing dishes. If ${m.planName} should not have ${m.categoryLabel}, take it out of its meal sizes.`;
 };
 const what = (m: Missing, dates: string[] = []) =>
-  m.fix === "repeat" ? `no ${m.categoryLabel} dish added on ${dates.join(", ")}.` : m.fix === "recipe" ? `no ${m.categoryLabel} dish added with a recipe for this plan.` : `no ${m.categoryLabel} dish added to this plan.`;
+  m.fix === "repeat" ? `no ${m.categoryLabel} dish added on ${dates.join(", ")}.` : m.fix === "cycle" ? `no ${m.categoryLabel} dish added on a cycle day for this plan.` : m.fix === "recipe" ? `no ${m.categoryLabel} dish added with a recipe for this plan.` : `no ${m.categoryLabel} dish added to this plan.`;
 
 /** What to tell staff after "Fill this week's menu" on a plan. */
 export function planFillMessage(res: { ok: true; added: number; missing: Missing[] } | { ok: false; code: string }): { ok: boolean; text: string } {

@@ -30,6 +30,7 @@ export const kitchenSearch = z.object({ date: z.iso.date().optional().catch(unde
 export const MENU_VIEWS = ["calendar", "day"] as const;
 export const menuSearch = kitchenSearch.extend({
   view: z.enum(MENU_VIEWS).optional().catch(undefined),
+  plan: z.string().max(64).optional().catch(undefined),
 });
 
 // The day list's tabs; no view means the ordered meal plans table.

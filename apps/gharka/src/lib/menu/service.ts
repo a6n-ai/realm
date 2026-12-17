@@ -23,9 +23,9 @@ const datesOf = (weekStart: string) => WEEK_DAYS.map((_, i) => toIso(addDays(fro
 export type MenuItemRow = { id: string; category: string; dishId: string; code: string; name: string; veg: boolean; active: boolean; isDefault: boolean; position: number; planKeys: string[] };
 /**
  * `fix` is what gives the meal a dish: `repeat` = the plan has dishes for it, only not on this day; `recipe` = its dishes have no
- * recipe for the plan; `dish` = no dish is offered to the plan. Any of them stops a release.
+ * recipe for the plan; `cycle` = its dishes have no cycle day; `dish` = no dish is offered to the plan. Any of them stops a release.
  */
-export type Missing = { date: string; category: string; categoryLabel: string; planKey: string; planName: string; fix: "repeat" | "recipe" | "dish" };
+export type Missing = { date: string; category: string; categoryLabel: string; planKey: string; planName: string; fix: "repeat" | "recipe" | "cycle" | "dish" };
 export type Week = {
   weekStart: string;
   today: string;
@@ -33,14 +33,16 @@ export type Week = {
   status: "draft" | "released" | null;
   releasedAt: number | null;
   categories: { key: string; label: string }[];
+  plans: PlanOption[];
   days: { date: string; day: WeekDay; delivery: boolean; items: MenuItemRow[] }[];
   missing: Missing[];
 };
 /** What the calendar shows of a dish on a day, and nothing more. */
-export type CalendarItem = { category: string; code: string; name: string; veg: boolean; isDefault: boolean };
+export type PlanOption = { key: string; name: string };
+export type CalendarItem = { category: string; code: string; name: string; veg: boolean; isDefault: boolean; planKeys: string[] };
 export type CalendarDay = { date: string; day: WeekDay; delivery: boolean; cycleDay: number; items: CalendarItem[] };
 /** A week with no status is a preview from the cycle: what fill would create, written nowhere. */
-export type CalendarWeek = { weekStart: string; status: "draft" | "released" | null; days: CalendarDay[] };
+export type CalendarWeek = { weekStart: string; status: "draft" | "released" | null; days: CalendarDay[]; missing: Missing[] };
 /** A week's status and nothing else: what the week strip needs. */
 export type WeekStatus = { weekStart: string; status: "draft" | "released" | null };
 export type Calendar = {
@@ -49,6 +51,7 @@ export type Calendar = {
   cycleDays: number;
   todayCycleDay: number;
   categories: { key: string; label: string }[];
+  plans: PlanOption[];
   weeks: CalendarWeek[];
 };
 export type CategoryDish = { id: string; code: string; name: string; veg: boolean; option: string; cycleDay: number; planKeys: string[] };
@@ -159,6 +162,8 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       LEFT JOIN meal_times t ON t.id = l.meal_time_id AND t.organization_id = c.organization_id
       WHERE c.organization_id = ${org} ORDER BY c.sort_order, t.sort_order, t.rowid`);
 
+  const plansList = () => db.all<PlanOption>(sql`SELECT key, name FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`);
+
   /** What customers chose for one day of a week, by order and then category. */
   const choicesOf = async (weekId: string, day: WeekDay) => {
     const rows = await db.all<{ order_id: string; category: string; dish_id: string }>(sql`SELECT s.order_id, c.key || coalesce('@' || t.key, '') AS category, s.dish_id
@@ -215,7 +220,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
           .filter((s) => !pickDish(dishes, { id: s.plan_id, vegOnly: Boolean(s.veg_only) }, s.category))
           .map((s) => {
             const own = offered.filter((d) => d.plan_id === s.plan_id && d.category === s.category.split("@")[0] && vegCheck(Boolean(s.veg_only), d.veg).ok);
-            const fix: Missing["fix"] = own.some((d) => d.cooked) ? "repeat" : own.length ? "recipe" : "dish";
+            const fix: Missing["fix"] = own.some((d) => d.cooked && d.cycle_day > 0) ? "repeat" : own.some((d) => d.cooked) ? "cycle" : own.length ? "recipe" : "dish";
             return { date, category: s.category, categoryLabel: s.label, planKey: s.plan_key, planName: s.plan_name, fix };
           });
       });
@@ -242,7 +247,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const rules = await rulesNow();
       const today = todayIn(rules);
       const start = weekStart ?? mondayOf(today);
-      const [row, categories] = await Promise.all([weekRow(start), slots().then((all) => all.map(({ key, label }) => ({ key, label })))]);
+      const [row, categories, plans] = await Promise.all([weekRow(start), slots().then((all) => all.map(({ key, label }) => ({ key, label }))), plansList()]);
       const items = row ? await weekItems(row.id) : [];
       return {
         weekStart: start,
@@ -250,6 +255,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         status: row?.status ?? null,
         releasedAt: row?.released_at ?? null,
         categories,
+        plans,
         days: datesOf(start).map((date) => ({
           date,
           day: dayKey(date),
@@ -280,13 +286,13 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const today = todayIn(rules);
       const starts = Array.from({ length: count }, (_, i) => toIso(addDays(fromIso(from ?? mondayOf(today)), i * 7)));
       const [first, last] = [starts[0]!, starts[count - 1]!];
-      const [weeks, categories, rows] = await Promise.all([
-        db.all<{ week_start: string; status: "draft" | "released" }>(
-          sql`SELECT week_start, status FROM menu_weeks WHERE organization_id = ${org} AND food_category = 'tiffin' AND week_start BETWEEN ${first} AND ${last}`,
+      const [weeks, categories, rows, plans, links] = await Promise.all([
+        db.all<{ id: string; week_start: string; status: "draft" | "released" }>(
+          sql`SELECT id, week_start, status FROM menu_weeks WHERE organization_id = ${org} AND food_category = 'tiffin' AND week_start BETWEEN ${first} AND ${last}`,
         ),
         slots(),
-        db.all<{ week_start: string; day_of_week: WeekDay; category: string; code: string; name: string; veg: number; is_default: number }>(
-          sql`SELECT w.week_start, mi.day_of_week, c.key || coalesce('@' || t.key, '') AS category, d.code, d.name, d.veg, mi.is_default
+        db.all<{ week_start: string; day_of_week: WeekDay; category: string; dish_id: string; code: string; name: string; veg: number; is_default: number }>(
+          sql`SELECT w.week_start, mi.day_of_week, c.key || coalesce('@' || t.key, '') AS category, d.id AS dish_id, d.code, d.name, d.veg, mi.is_default
             FROM menu_items mi
             LEFT JOIN meal_times t ON t.id = mi.meal_time_id AND t.organization_id = mi.organization_id
             JOIN menu_weeks w ON w.id = mi.menu_week_id AND w.organization_id = mi.organization_id
@@ -295,20 +301,24 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
             WHERE mi.organization_id = ${org} AND w.food_category = 'tiffin' AND w.week_start BETWEEN ${first} AND ${last}
             ORDER BY c.sort_order, t.sort_order, mi.position, mi.rowid`,
         ),
+        plansList(),
+        planLinks(sql`SELECT mi.dish_id FROM menu_items mi JOIN menu_weeks w ON w.id = mi.menu_week_id AND w.organization_id = mi.organization_id
+          WHERE mi.organization_id = ${org} AND w.food_category = 'tiffin' AND w.week_start BETWEEN ${first} AND ${last}`),
       ]);
       const status = new Map(weeks.map((w) => [w.week_start, w.status]));
       const filled = new Map<string, CalendarItem[]>();
       for (const r of rows) {
         const key = `${r.week_start}/${r.day_of_week}`;
-        filled.set(key, [...(filled.get(key) ?? []), { category: r.category, code: r.code, name: r.name, veg: Boolean(r.veg), isDefault: Boolean(r.is_default) }]);
+        filled.set(key, [...(filled.get(key) ?? []), { category: r.category, code: r.code, name: r.name, veg: Boolean(r.veg), isDefault: Boolean(r.is_default), planKeys: (links.get(r.dish_id) ?? []).map((l) => l.key) }]);
       }
 
       const open = starts.filter((s) => !status.has(s));
       const previews = new Map<number, CalendarItem[]>();
       const cycleDaysNeeded = new Set(open.flatMap(datesOf).filter((d) => isDeliveryDay(fromIso(d), rules)).map((d) => cycleDay(d, cycleStart, menuCycleDays)));
+      const previewLinks = cycleDaysNeeded.size ? await planLinks(sql`SELECT id FROM dishes WHERE organization_id = ${org} AND active = 1`) : new Map<string, { key: string }[]>();
       if (cycleDaysNeeded.size) {
-        const dishes = await db.all<{ cycle_day: number; category: string; option: string; code: string; name: string; veg: number }>(
-          sql`SELECT d.cycle_day, d.category, d.option, d.code, d.name, d.veg FROM dishes d
+        const dishes = await db.all<{ id: string; cycle_day: number; category: string; option: string; code: string; name: string; veg: number }>(
+          sql`SELECT d.id, d.cycle_day, d.category, d.option, d.code, d.name, d.veg FROM dishes d
             JOIN dish_categories c ON c.organization_id = d.organization_id AND c.key = d.category
             WHERE d.organization_id = ${org} AND d.active = 1 AND d.cycle_day IN (${sql.join([...cycleDaysNeeded].map((n) => sql`${n}`), sql`, `)})`,
         );
@@ -322,21 +332,25 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
             const asDefault = (d: (typeof mine)[number]) => (c.category === "lunch" || c.category === "dinner" ? d === firstNonVeg : d.option === "V1");
             mine
               .sort((a, b) => Number(!a.option.startsWith("V")) - Number(!b.option.startsWith("V")) || cmp(a.option, b.option) || cmp(a.code, b.code))
-              .forEach((d) => items.push({ category: c.key, code: d.code, name: d.name, veg: Boolean(d.veg), isDefault: asDefault(d) }));
+              .forEach((d) => items.push({ category: c.key, code: d.code, name: d.name, veg: Boolean(d.veg), isDefault: asDefault(d), planKeys: (previewLinks.get(d.id) ?? []).map((l) => l.key) }));
           }
           previews.set(n, items);
         }
       }
 
+      const gaps = new Map<string, Missing[]>();
+      for (const w of weeks) gaps.set(w.week_start, await missingMeals(w.week_start, await weekItems(w.id), rules));
       return {
         today,
         cycleStart,
         cycleDays: menuCycleDays,
         todayCycleDay: cycleDay(today, cycleStart, menuCycleDays),
         categories: categories.map(({ key, label }) => ({ key, label })),
+        plans,
         weeks: starts.map((weekStart) => ({
           weekStart,
           status: status.get(weekStart) ?? null,
+          missing: gaps.get(weekStart) ?? [],
           days: datesOf(weekStart).map((date) => {
             const delivery = isDeliveryDay(fromIso(date), rules);
             const cycle = cycleDay(date, cycleStart, menuCycleDays);
@@ -402,12 +416,12 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         if (gap.fix !== "repeat" || gap.date < today) continue;
         const plan = plans.find((p) => p.key === gap.planKey)!;
         const [category, time = ""] = gap.category.split("@");
-        const own = offered.filter((d) => d.plan_id === plan.id && d.cooked && d.category === category && vegCheck(Boolean(plan.veg_only), d.veg).ok);
+        const own = offered.filter((d) => d.plan_id === plan.id && d.cooked && d.cycle_day > 0 && d.category === category && vegCheck(Boolean(plan.veg_only), d.veg).ok);
         const day = dayKey(gap.date);
         // A dish added for an earlier plan may already feed this one.
         if (served.some((i) => i.day === day && i.category === gap.category && own.some((d) => d.id === i.dishId))) continue;
-        // Dishes added in the app have cycle day 0: they take their turn last.
-        const days = [...new Set(own.map((d) => d.cycle_day))].sort((a, b) => Number(!a) - Number(!b) || a - b);
+        // The plan's own cycle: when the date is past its last day, it starts again from the first.
+        const days = [...new Set(own.map((d) => d.cycle_day))].sort((a, b) => a - b);
         const n = cycleDay(gap.date, cycleStart, menuCycleDays);
         const from = days.includes(n) ? n : days[(n - 1) % days.length];
         const vegFirst = category === "lunch" || category === "dinner" ? -1 : 1;

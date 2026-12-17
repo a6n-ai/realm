@@ -14,6 +14,7 @@ import { AddDishDialog, MENU_ERRORS } from "../../../../components/kitchen/add-d
 import { DateNav } from "../../../../components/kitchen/date-nav";
 import { VegMark } from "../../../../components/kitchen/format";
 import { MenuCalendar, ViewSwitch } from "../../../../components/kitchen/menu-calendar";
+import { PlanFilter } from "../../../../components/kitchen/plan-filter";
 import { Gaps, ReleaseWeekDialog, useWeekActions } from "../../../../components/kitchen/week-actions";
 import { TAB_LINK } from "../../../../components/link-class";
 import { EmptyState } from "../../../../components/page/empty-state";
@@ -50,14 +51,14 @@ const day = (date: string) => formatDay(fromIso(date));
 
 function WeekPage() {
   const data = Route.useLoaderData();
-  const { date } = Route.useSearch();
+  const { date, plan } = Route.useSearch();
   if (!data) return <DeniedState />;
-  if (data.view === "calendar") return <MenuCalendar key={data.calendar.weeks[0]!.weekStart} calendar={data.calendar} strip={data.strip} canEdit={data.canEdit} date={date} />;
+  if (data.view === "calendar") return <MenuCalendar key={data.calendar.weeks[0]!.weekStart} calendar={data.calendar} strip={data.strip} canEdit={data.canEdit} date={date} plan={plan} />;
   // Keyed by week, so a refusal or an open dialog never carries over to another one.
-  return <WeekView key={data.week.weekStart} week={data.week} canEdit={data.canEdit} cycleDays={data.cycleDays} date={date} />;
+  return <WeekView key={data.week.weekStart} week={data.week} canEdit={data.canEdit} cycleDays={data.cycleDays} date={date} plan={plan} />;
 }
 
-function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boolean; cycleDays: number; date?: string }) {
+function WeekView({ week, canEdit, cycleDays, date, plan }: { week: Week; canEdit: boolean; cycleDays: number; date?: string; plan?: string }) {
   const router = useRouter();
   const { error, pending, fill, fillGaps, release } = useWeekActions();
   const [adding, setAdding] = useState(false);
@@ -69,14 +70,16 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
 
   const itemAction = (action: () => Promise<unknown>, success: string) => void runAction(action, success, () => router.invalidate(), errorText);
   const noDishes = week.categories.length === 0;
+  const missing = plan ? week.missing.filter((m) => m.planKey === plan) : week.missing;
   const remove = (id: string) => () => removeMenuItemFn({ data: { id } });
 
   return (
     <div className="grid grid-cols-1 gap-4 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <DateNav to={TO} date={shown.date} step={7} noun="week" currentLabel="This week" keep={{ view: "day" }} />
-          <ViewSwitch view="day" date={shown.date} />
+          <DateNav to={TO} date={shown.date} step={7} noun="week" currentLabel="This week" keep={{ view: "day", plan }} />
+          <ViewSwitch view="day" date={shown.date} plan={plan} />
+          <PlanFilter plans={week.plans} plan={plan} view="day" date={shown.date} />
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={week.status === "released" ? "secondary" : "outline"}>{week.status === "released" ? "Released" : week.status === "draft" ? "Draft" : "Not filled"}</Badge>
@@ -91,12 +94,12 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
         Week of {day(week.weekStart)} to {day(week.days[6].date)}
       </p>
       {/* The list of gaps is live, so its refusal goes once the last gap is filled. */}
-      {error && (week.missing.length || error !== MENU_ERRORS.incomplete) ? (
+      {error && (missing.length || error !== MENU_ERRORS.incomplete) ? (
         <div className="px-4">
           <FormError error={error} />
         </div>
       ) : null}
-      {week.missing.length ? <Gaps missing={week.missing} released={week.status === "released"} pending={pending} onFill={canEdit ? () => void fillGaps(week.weekStart) : undefined} /> : null}
+      {missing.length ? <Gaps missing={missing} released={week.status === "released"} pending={pending} onFill={canEdit ? () => void fillGaps(week.weekStart) : undefined} /> : null}
 
       {week.status === null ? (
         <Panel>
@@ -117,7 +120,7 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
         <>
           <nav aria-label="Day" className="flex gap-1 overflow-x-auto px-4">
             {week.days.map((d) => (
-              <ConsoleLink key={d.date} to={TO} search={{ view: "day", date: d.date }} data-active={d.date === shown.date} aria-current={d.date === shown.date ? "page" : undefined} className={TAB_LINK}>
+              <ConsoleLink key={d.date} to={TO} search={{ view: "day", date: d.date, plan }} data-active={d.date === shown.date} aria-current={d.date === shown.date ? "page" : undefined} className={TAB_LINK}>
                 {tabDay.format(fromIso(d.date))}
               </ConsoleLink>
             ))}
@@ -139,12 +142,12 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
             </Panel>
           ) : (
             week.categories.map((c) => {
-              const items = shown.items.filter((i) => i.category === c.key);
-              if (!items.length) return null;
+              const items = shown.items.filter((i) => i.category === c.key && (!plan || i.planKeys.includes(plan)));
+              if (!items.length && !(plan && missing.some((m) => m.date === shown.date && m.category === c.key))) return null;
               return (
                 <section key={c.key} aria-labelledby={`meal-${c.key}`} className="grid grid-cols-1 gap-2">
                   <h3 id={`meal-${c.key}`} className="px-4 text-sm font-medium">
-                    {c.label} <span className="font-normal text-muted-foreground">· {items.length} dishes</span>
+                    {c.label} {items.length ? <span className="font-normal text-muted-foreground">· {items.length} dishes</span> : <span className="font-medium text-warn">· no dish added for this plan</span>}
                   </h3>
                   <Panel>
                     <ResourceTable
