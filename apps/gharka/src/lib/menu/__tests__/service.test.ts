@@ -113,6 +113,19 @@ test("a customer's choice reaches their day and the kitchen list, and a removed 
   expect(await cooked()).not.toBe(other.dishId);
 });
 
+test("the public menu shows a released day's dishes, and nothing while the week is a draft", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  expect(await svc().publicDay(TUESDAY)).toBeNull();
+  await run("update menu_weeks set status = 'released'");
+  const meals = (await svc().publicDay(TUESDAY))!;
+  const { results: items } = await env.DB.prepare("select dish_id from menu_items where day_of_week = 'tue'").all<{ dish_id: string }>();
+  expect(meals.flatMap((m) => m.dishIds).sort()).toEqual(items.map((i) => i.dish_id).sort());
+  await svc().removeItem((await first<{ id: string }>(`select id from menu_items where dish_id = '${items[0].dish_id}' and day_of_week = 'tue'`))!.id, owner);
+  expect((await svc().publicDay(TUESDAY))!.flatMap((m) => m.dishIds)).not.toContain(items[0].dish_id);
+});
+
 test("a customer's meals are headed by the meal time, with the category only where two share a time", async () => {
   await releasedForAsha();
   await run("update dish_categories set label = 'Curry' where key = 'lunch'");

@@ -581,6 +581,17 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       return { today, days };
     },
 
+    /** What the public menu shows for a date: the released week's dishes by meal. Null while that week is not released. */
+    async publicDay(date: string): Promise<{ key: string; label: string; dishIds: string[] }[] | null> {
+      const week = await weekRow(mondayOf(date));
+      if (week?.status !== "released") return null;
+      const [items, categories] = await Promise.all([weekItems(week.id), slots()]);
+      const day = items.filter((i) => i.active && i.day === dayKey(date));
+      return categories
+        .map((c) => ({ key: c.key, label: c.label, dishIds: day.filter((i) => i.category === c.key).map((i) => i.dishId) }))
+        .filter((c) => c.dishIds.length);
+    },
+
     async orderDay(orderId: string, date: string): Promise<OrderDayDish[] | null> {
       const week = await weekRow(mondayOf(date));
       if (week?.status !== "released") return null;

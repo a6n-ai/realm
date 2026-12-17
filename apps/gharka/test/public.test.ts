@@ -56,9 +56,20 @@ test("the plan page shows prices and the menu shows dishes, before and after the
   const monthly = await env.DB.prepare("select id from duration_packages where label = 'Monthly'").first<{ id: string }>();
   // Four weeks of Monday to Saturday: 24 days at 93.
   expect(await get(`http://localhost/plan?plan=balanced&portion=medium&period=${monthly!.id}&set=mon,tue,wed,thu,fri,sat&n=1`)).toContain("AED 2,232");
-  // The page opens on today's cycle day, so move the two dishes onto it.
-  const day = /Day (?:<!-- -->)?(\d+)/.exec(await get("http://localhost/menu"))?.[1];
-  await env.DB.prepare("update dishes set cycle_day = ?").bind(Number(day)).run();
+  // A week that is not released shows no dish, whatever the cycle says.
+  await env.DB.prepare("update dishes set cycle_day = 1").run();
+  expect(await get("http://localhost/menu")).toContain("menu is not out yet");
+  // Release this week (Dubai time) with Chicken Curry on every day.
+  const dubai = new Date(Date.now() + 4 * 3600_000);
+  const monday = new Date(dubai.getTime() - ((dubai.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+  await env.DB.batch([
+    env.DB.prepare("insert into menu_weeks (id, created_at, updated_at, organization_id, week_start, status, order_cutoff, released_at) values ('mnw_t', 0, 0, 'org_site', ?, 'released', 0, 0)").bind(monday),
+    ...["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) =>
+      env.DB.prepare(`insert into menu_items (id, created_at, updated_at, organization_id, menu_week_id, day_of_week, category_id, dish_id, is_default, position)
+        select 'mni_t_${d}', 0, 0, d.organization_id, 'mnw_t', '${d}', c.id, d.id, 1, 0 from dishes d join dish_categories c on c.organization_id = d.organization_id and c.key = d.category
+        where d.code = 'D01-LN-N1' and d.organization_id = 'org_site'`),
+    ),
+  ]);
   const menu = await get("http://localhost/menu");
   expect(menu).toContain("Chicken Curry");
   expect(menu).not.toContain("menu is not out yet");

@@ -145,6 +145,17 @@ export function createKitchenService(db: CrmDb, org: string) {
     return out;
   };
 
+  // `pick` is a condition on the dishes table.
+  const dishRows = async (pick: SQL, size?: string): Promise<(DishRow & { category: string | null })[]> => {
+    const dishes = await db.all<{ id: string; code: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null }>(
+      sql`SELECT id, code, category, option, name, veg, region, description FROM dishes WHERE organization_id = ${org} AND ${pick} AND active = 1 ORDER BY option`,
+    );
+    const ofDay = sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND ${pick})`;
+    const [lines, p, links] = await Promise.all([linesFor(sql`r.dish_id ${ofDay}`), portions(), planLinks(sql`l.dish_id ${ofDay}`)]);
+    const key = resolveSize(p.active, size);
+    return dishes.map((d) => ({ id: d.id, code: d.code, category: d.category, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, p, d, key, links.get(d.id) ?? []) }));
+  };
+
   return {
     async plans(): Promise<PlanRow[]> {
       const [rows, sellable, ticked] = await Promise.all([
@@ -190,19 +201,15 @@ export function createKitchenService(db: CrmDb, org: string) {
 
     /** One day of the menu cycle, grouped by meal slot, with each dish's totals per plan at a size. */
     async day(cycleDay: number, size?: string) {
-      const dishes = await db.all<{ id: string; code: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null }>(
-        sql`SELECT id, code, category, option, name, veg, region, description FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay} AND active = 1 ORDER BY option`,
-      );
-      const ofDay = sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay})`;
-      const [lines, p, links, categories] = await Promise.all([linesFor(sql`r.dish_id ${ofDay}`), portions(), planLinks(sql`l.dish_id ${ofDay}`), categoryOptions(db, org)]);
-      const key = resolveSize(p.active, size);
-      return categories.map(({ key: category, label }) => ({
-        key: category,
-        label,
-        dishes: dishes
-          .filter((d) => d.category === category)
-          .map((d): DishRow => ({ id: d.id, code: d.code, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, p, d, key, links.get(d.id) ?? []) })),
-      }));
+      const [dishes, categories] = await Promise.all([dishRows(sql`cycle_day = ${cycleDay}`, size), categoryOptions(db, org)]);
+      return categories.map(({ key: category, label }) => ({ key: category, label, dishes: dishes.filter((d) => d.category === category).map(({ category: _, ...d }) => d) }));
+    },
+
+    /** Switched-on dishes by id, with each one's totals per plan at a size: what a released week's items need. */
+    async dishesById(ids: string[], size?: string): Promise<Map<string, DishRow>> {
+      if (!ids.length) return new Map();
+      const rows = await dishRows(sql`id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`, size);
+      return new Map(rows.map(({ category: _, ...d }) => [d.id, d]));
     },
 
     async dish(code: string, asked?: string): Promise<DishDetail | null> {

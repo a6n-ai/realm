@@ -75,7 +75,7 @@ export function WeekMenu({ now, days, rules, plans }: Awaited<ReturnType<typeof 
           ))}
         </div>
         <p className="type-caption text-muted-foreground">
-          Day {menu?.cycleDay} of the {menu?.cycleDays}-day cycle · {planName} · calories for one serving
+          {planName} · calories for one serving
         </p>
       </div>
       {sections.length === 0 && <p className="type-body text-muted-foreground">This day’s menu is not out yet. Check back soon.</p>}

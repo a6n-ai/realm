@@ -8,7 +8,7 @@ import { SplitTitle } from "../../components/home/parts";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 
-const DESCRIPTION = "This week’s Ghar Ka menu: four choices at each of five meals, cooked fresh every morning.";
+const DESCRIPTION = "This week’s Ghar Ka menu: what the kitchen cooks each day, by meal and plan.";
 
 function Menu() {
   const week = Route.useLoaderData();
