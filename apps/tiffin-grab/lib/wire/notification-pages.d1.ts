@@ -1,0 +1,26 @@
+import { db } from "@/db/d1/client";
+import { can } from "@/lib/auth/guards.d1";
+import { notificationActivityPageDataD1 } from "@/lib/notifications/activity.page-data.d1";
+import { campaignButtonsData as buttonsD1, campaignDetail as detailD1, campaignListPageData as listD1, campaignRuns as runsD1, campaignSesQuota, findCampaign as findD1 } from "@/lib/notifications/campaigns.page-data.d1";
+import { contactListPageData as contactListD1, contactListsPageData as contactListsD1 } from "@/lib/notifications/contact-lists.page-data.d1";
+import { contactListStats as contactListStatsD1 } from "@/lib/notifications/lists.d1";
+import { loadNotificationLogs as logsD1, loadSuppressedAddresses as suppressedD1, suppressionSummary as suppressionD1 } from "@/lib/notifications/logs-query.d1";
+import { bulkTemplatesPageData as bulkD1, templateListPageData as templateListD1, templatePageData as templateD1 } from "@/lib/notifications/templates.page-data.d1";
+/** Notification page-data with the same names and arguments as the Postgres page-data files, bound to the Worker's D1 database. */
+type Search = Record<string, string | undefined>;
+export { campaignSesQuota };
+export const campaignListPageData = (search: Search) => listD1(db, search);
+export const campaignButtonsData = (groupId: string | undefined) => buttonsD1(db, groupId);
+export const findCampaign = (id: string) => findD1(db, id);
+export const campaignDetail = (row: NonNullable<Awaited<ReturnType<typeof findD1>>>) => detailD1(db, row);
+export const campaignRuns = (id: string) => runsD1(db, id);
+export const contactListsPageData = (search: Search) => contactListsD1(db, search);
+export const contactListPageData = (id: string) => contactListD1(db, id);
+export const contactListStats = (dates: { from?: string; to?: string }) => contactListStatsD1(db, dates);
+export const loadNotificationLogs = (sp: Search, opts: { campaignId?: string } = {}) => logsD1(db, sp, opts);
+export const loadSuppressedAddresses = (sp: Search) => suppressedD1(db, sp);
+export const suppressionSummary = () => suppressionD1(db);
+export const templateListPageData = (search: Search) => templateListD1(db, search);
+export const bulkTemplatesPageData = async () => bulkD1(db, await can({ notification: ["write"] }));
+export const templatePageData = (event: string) => templateD1(db, event);
+export const notificationActivityPageData = (search: Search) => notificationActivityPageDataD1(db)(search);

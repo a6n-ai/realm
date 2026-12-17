@@ -1,9 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
-import { notificationActivityPageData } from "@/lib/notifications/activity.page-data";
-import { loadNotificationLogs, loadSuppressedAddresses, suppressionSummary } from "@/lib/notifications/logs-query";
-import { bulkTemplatesPageData, templateListPageData, templatePageData } from "@/lib/notifications/templates.page-data";
+import { bulkTemplatesPageData, loadNotificationLogs, loadSuppressedAddresses, notificationActivityPageData, suppressionSummary, templateListPageData, templatePageData } from "@/lib/wire/notification-pages.d1";
 import { guard } from "./guarded";
 
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);

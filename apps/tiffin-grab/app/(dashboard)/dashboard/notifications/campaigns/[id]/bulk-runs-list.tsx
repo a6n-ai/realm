@@ -1,5 +1,5 @@
 import { formatDateOnly, formatEpoch } from "@/lib/format/datetime";
-import type { CampaignRun } from "@/lib/notifications/campaigns.page-data";
+import type { CampaignRun } from "@/lib/notifications/campaigns.page-data.d1";
 
 export function BulkRunsList({ runs: rows, timeZone }: { runs: CampaignRun[]; timeZone: string }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">Not sent yet.</p>;

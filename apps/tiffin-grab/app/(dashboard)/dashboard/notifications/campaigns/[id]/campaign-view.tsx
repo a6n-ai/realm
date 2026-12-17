@@ -15,7 +15,7 @@ import { formatConsentDate } from "@relay/engine/ui/date";
 import { RelayNotSetUpNotice } from "@/components/campaigns/relay-not-set-up-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { BRANDS, SITES } from "@/lib/brand";
-import type { CampaignDetail } from "@/lib/notifications/campaigns.page-data";
+import type { CampaignDetail } from "@/lib/notifications/campaigns.page-data.d1";
 import { ResubscribeLinkButton } from "../../resubscribe-link-button";
 import { RefreshResultsButton } from "./refresh-results-button";
 
