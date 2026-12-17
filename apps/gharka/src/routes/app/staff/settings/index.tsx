@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, GlobeIcon, LifeBuoyIcon, MegaphoneIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
+import { AlarmClockIcon, BookOpenIcon, CalendarOffIcon, ChefHatIcon, GlobeIcon, LifeBuoyIcon, MegaphoneIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/settings/")({ component: SettingsDirectory });
@@ -25,7 +25,10 @@ function SettingsDirectory() {
     {
       title: "Setup",
       // organization:delete is the owner-only permission; the server checks the role again.
-      items: [{ label: "Import workbook", description: "Replace the kitchen with the workbook", to: "/app/staff/settings/import", icon: UploadIcon, tone: "gray", hidden: !can("organization:delete") }],
+      items: [
+        { label: "Catalogue guide", description: "How the catalogue is set up and feeds the app", to: "/app/staff/settings/catalogue-guide", icon: BookOpenIcon, tone: "green", hidden: !can("kitchen:read") },
+        { label: "Import workbook", description: "Replace the kitchen with the workbook", to: "/app/staff/settings/import", icon: UploadIcon, tone: "gray", hidden: !can("organization:delete") },
+      ],
     },
     {
       title: "Growth",

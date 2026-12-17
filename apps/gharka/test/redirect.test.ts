@@ -43,6 +43,7 @@ test("staff set a password before any staff page, then the page renders in the a
     ["/staff/settings/lead-sources", "New source"],
     ["/staff/kitchen/catalog/order-periods", "New period"],
     ["/staff/settings/owner-assignment", "New leads"],
+    ["/staff/settings/catalogue-guide", "Three questions, one catalogue"],
     ["/staff/settings", "Search settings"],
   ]) {
     const res = await get(path, cookie);

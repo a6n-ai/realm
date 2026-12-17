@@ -89,6 +89,7 @@ import { Route as AppStaffOrganizationRolesRouteImport } from './routes/app/staf
 import { Route as AppStaffOrganizationTeamsRouteImport } from './routes/app/staff/organization/teams'
 import { Route as AppStaffSettingsIndexRouteImport } from './routes/app/staff/settings/index'
 import { Route as AppStaffSettingsAccountRouteImport } from './routes/app/staff/settings/account'
+import { Route as AppStaffSettingsCatalogueGuideRouteImport } from './routes/app/staff/settings/catalogue-guide'
 import { Route as AppStaffSettingsCutoffRouteImport } from './routes/app/staff/settings/cutoff'
 import { Route as AppStaffSettingsGeneralRouteImport } from './routes/app/staff/settings/general'
 import { Route as AppStaffSettingsHolidaysRouteImport } from './routes/app/staff/settings/holidays'
@@ -529,6 +530,12 @@ const AppStaffSettingsAccountRoute = AppStaffSettingsAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AppStaffSettingsRoute,
 } as any)
+const AppStaffSettingsCatalogueGuideRoute =
+  AppStaffSettingsCatalogueGuideRouteImport.update({
+    id: '/catalogue-guide',
+    path: '/catalogue-guide',
+    getParentRoute: () => AppStaffSettingsRoute,
+  } as any)
 const AppStaffSettingsCutoffRoute = AppStaffSettingsCutoffRouteImport.update({
   id: '/cutoff',
   path: '/cutoff',
@@ -771,6 +778,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/organization/roles': typeof AppStaffOrganizationRolesRoute
   '/app/staff/organization/teams': typeof AppStaffOrganizationTeamsRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/catalogue-guide': typeof AppStaffSettingsCatalogueGuideRoute
   '/app/staff/settings/cutoff': typeof AppStaffSettingsCutoffRoute
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
   '/app/staff/settings/holidays': typeof AppStaffSettingsHolidaysRoute
@@ -876,6 +884,7 @@ export interface FileRoutesByTo {
   '/app/staff/organization/roles': typeof AppStaffOrganizationRolesRoute
   '/app/staff/organization/teams': typeof AppStaffOrganizationTeamsRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/catalogue-guide': typeof AppStaffSettingsCatalogueGuideRoute
   '/app/staff/settings/cutoff': typeof AppStaffSettingsCutoffRoute
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
   '/app/staff/settings/holidays': typeof AppStaffSettingsHolidaysRoute
@@ -989,6 +998,7 @@ export interface FileRoutesById {
   '/app/staff/organization/roles': typeof AppStaffOrganizationRolesRoute
   '/app/staff/organization/teams': typeof AppStaffOrganizationTeamsRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/catalogue-guide': typeof AppStaffSettingsCatalogueGuideRoute
   '/app/staff/settings/cutoff': typeof AppStaffSettingsCutoffRoute
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
   '/app/staff/settings/holidays': typeof AppStaffSettingsHolidaysRoute
@@ -1102,6 +1112,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/roles'
     | '/app/staff/organization/teams'
     | '/app/staff/settings/account'
+    | '/app/staff/settings/catalogue-guide'
     | '/app/staff/settings/cutoff'
     | '/app/staff/settings/general'
     | '/app/staff/settings/holidays'
@@ -1207,6 +1218,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/roles'
     | '/app/staff/organization/teams'
     | '/app/staff/settings/account'
+    | '/app/staff/settings/catalogue-guide'
     | '/app/staff/settings/cutoff'
     | '/app/staff/settings/general'
     | '/app/staff/settings/holidays'
@@ -1319,6 +1331,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/roles'
     | '/app/staff/organization/teams'
     | '/app/staff/settings/account'
+    | '/app/staff/settings/catalogue-guide'
     | '/app/staff/settings/cutoff'
     | '/app/staff/settings/general'
     | '/app/staff/settings/holidays'
@@ -1954,6 +1967,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsAccountRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
+    '/app/staff/settings/catalogue-guide': {
+      id: '/app/staff/settings/catalogue-guide'
+      path: '/catalogue-guide'
+      fullPath: '/app/staff/settings/catalogue-guide'
+      preLoaderRoute: typeof AppStaffSettingsCatalogueGuideRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
     '/app/staff/settings/cutoff': {
       id: '/app/staff/settings/cutoff'
       path: '/cutoff'
@@ -2304,6 +2324,7 @@ const AppStaffNotificationsRouteWithChildren =
 
 interface AppStaffSettingsRouteChildren {
   AppStaffSettingsAccountRoute: typeof AppStaffSettingsAccountRoute
+  AppStaffSettingsCatalogueGuideRoute: typeof AppStaffSettingsCatalogueGuideRoute
   AppStaffSettingsCutoffRoute: typeof AppStaffSettingsCutoffRoute
   AppStaffSettingsGeneralRoute: typeof AppStaffSettingsGeneralRoute
   AppStaffSettingsHolidaysRoute: typeof AppStaffSettingsHolidaysRoute
@@ -2323,6 +2344,7 @@ interface AppStaffSettingsRouteChildren {
 
 const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
   AppStaffSettingsAccountRoute: AppStaffSettingsAccountRoute,
+  AppStaffSettingsCatalogueGuideRoute: AppStaffSettingsCatalogueGuideRoute,
   AppStaffSettingsCutoffRoute: AppStaffSettingsCutoffRoute,
   AppStaffSettingsGeneralRoute: AppStaffSettingsGeneralRoute,
   AppStaffSettingsHolidaysRoute: AppStaffSettingsHolidaysRoute,
