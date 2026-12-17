@@ -5,21 +5,20 @@ import { eq, inArray } from "drizzle-orm";
 import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import { parseFilterState } from "@/components/ds";
-import { db } from "@/db/client";
-import { users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { users } from "@/db/d1/schema";
 import { can } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { withDefaultMonth, withListDates } from "@/lib/wire/list-dates.d1";
 import { ticketsListHref } from "@/lib/list/tickets-drill";
-import { getAppSettings } from "@/lib/settings";
-import { listAssignableStaff } from "@/lib/staff/assignable-staff";
-import { canReassign } from "@/lib/staff/reassign";
+import { getAppSettings } from "@/lib/wire/settings.d1";
+import { canReassign, getSupportHours, listAssignableStaff } from "@/lib/wire/viewer.d1";
 import { parseComplaintFilters, type ComplaintSearchParams } from "@/lib/support/complaint-filters";
-import { getSupportHours } from "@/lib/support/support-hours-settings";
-import { withAttachmentViews } from "@/lib/support/ticket-attachments";
+import { withAttachmentViews } from "@/lib/wire/attachments.d1";
 import { DONE_STATUSES, OPEN_STATUSES } from "@/lib/support/ticket-status";
-import { ticketsService, type TicketPriority, type TicketStatus } from "@/lib/support/tickets.service";
+import type { TicketPriority, TicketStatus } from "@/lib/support/tickets.service";
+import { ticketsService } from "@/lib/wire/tickets.d1";
 import { guard } from "./guarded";
 
 const SORT_COLUMNS = ["subject", "customer", "category", "status", "owner", "priority", "lastMessage", "created"] as const;
@@ -95,10 +94,10 @@ export const loadTicket = createServerFn({ method: "GET" })
       getAppSettings(),
       ticketsService.customerChats(ticket.raisedBy, visible),
       mayReassign ? listAssignableStaff() : [],
-      ticket.currentOwner ? db.select({ publicId: users.publicId, name: users.name }).from(users).where(eq(users.id, ticket.currentOwner)) : [],
+      ticket.currentOwner ? db.select({ publicId: users.id, name: users.name }).from(users).where(eq(users.id, ticket.currentOwner)) : [],
       seesCustomer
         ? db
-            .select({ publicId: users.publicId, name: users.name, email: users.email, phone: users.phone, addressLine: users.addressLine, city: users.city, postalCode: users.postalCode })
+            .select({ publicId: users.id, name: users.name, email: users.email, phone: users.phone, addressLine: users.addressLine, city: users.city, postalCode: users.postalCode })
             .from(users)
             .where(eq(users.id, ticket.raisedBy))
             .limit(1)
