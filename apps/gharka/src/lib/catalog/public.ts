@@ -168,12 +168,12 @@ export type PublicPlan = PlanBadgeData & {
   sizes: PublicSize[];
 };
 
-/** Plans on sale, with the same sizes and prices the plan stepper sells. */
+/** Plans on sale, with the same sizes and prices the plan stepper sells. A plan with no size to sell is left out, as on the home page. */
 export async function publicPlans(db: CrmDb, org: string, now: () => number = Date.now): Promise<PublicPlan[]> {
   const [offer, rows] = await Promise.all([publicOffer(db, org, now), createCatalogService(db, org).staffPlans()]);
   return rows
-    .filter((p) => p.active)
-    .map(({ key, name, description, image, tagLabel, tagColor, }) => {
+    .filter((p) => p.active && offer.sizes.some((s) => s.planKey === p.key))
+    .map(({ key, name, description, image, tagLabel, tagColor }) => {
       const sizes = offer.sizes
         .filter((s) => s.planKey === key)
         .map((s) => ({
