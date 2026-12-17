@@ -3,14 +3,11 @@ import { zonedDateIso } from "@foundry/commons";
 import { z } from "zod";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
-import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { parseIsoDate } from "@/lib/dates/iso-date";
 import { requestNow } from "@/lib/dates/request-now";
-import { listDayDeliveryStatuses } from "@/lib/deliveries/day-deliveries";
-import { holidaysOn } from "@/lib/deliveries/holidays.service";
-import { dailyLabelSheet } from "@/lib/menu/daily-labels.service";
-import { getKitchenPackingSheet } from "@/lib/menu/kitchen-packing-sheet.service";
-import { getAppSettings } from "@/lib/settings";
+import { holidaysOn } from "@/lib/wire/holidays.d1";
+import { dailyLabelSheet, foodCategoryRef, getKitchenPackingSheet, listDayDeliveryStatuses } from "@/lib/wire/kitchen.d1";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { guard } from "./guarded";
 
 export const loadLabels = createServerFn({ method: "GET" })
