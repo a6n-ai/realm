@@ -1,9 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
-import { customerAddresses, customerHeaderData, customerHiddenTabs, customerOverviewData, customerProfile } from "@/lib/customers/customer-record.page-data";
-import { customerActivity, customerOrdersData, customerPaymentCards, customerPaymentTable, customerReferrals, customerWalletCards, customerWalletRows } from "@/lib/customers/customer-tabs.page-data";
-import { renewalCustomerPageData } from "@/lib/renewals/renewals.page-data";
+import { customerActivity, customerAddresses, customerHeaderData, customerHiddenTabs, customerOrdersData, customerOverviewData, customerPaymentCards, customerPaymentTable, customerProfile, customerReferrals, customerWalletCards, customerWalletRows } from "@/lib/wire/customer-record.d1";
+import { renewalCustomerPageData } from "@/lib/wire/staff-pages.d1";
 import { guard } from "./guarded";
 
 const publicId = (raw: unknown) => z.string().parse(raw);
