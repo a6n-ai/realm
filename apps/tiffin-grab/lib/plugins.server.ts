@@ -8,6 +8,7 @@ import { googlePlugin } from "./google/plugin.server";
 import { merchantPlugin } from "./google/merchant/plugin.server";
 import { optimoRoutePlugin } from "./optimoroute/plugin.server";
 import { metaPixelPlugin } from "./services/meta-pixel/config";
+import { whatsappPlugin } from "./services/whatsapp/config";
 import { googleAnalyticsPlugin } from "./services/google-analytics/config";
 import { getIntegrationsConfigFresh, setIntegrationsConfig, integrationsConfigStore } from "@/lib/payments/integrations-config";
 import { getPaymentConfig, ensurePaymentCatalog } from "@/lib/payments/payment-config";
@@ -39,5 +40,6 @@ export const PLUGINS: PluginRegistry = [
   { ...googleReviewsPlugin(integrationsConfigStore), requires: ["google"] },
   optimoRoutePlugin(),
   metaPixelPlugin(),
+  whatsappPlugin(),
   googleAnalyticsPlugin(),
 ];

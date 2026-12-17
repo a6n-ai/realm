@@ -56,6 +56,7 @@
     "@foundry/themes": "github:a6n-ai/foundry#path:packages/themes",
     "@foundry/ui": "github:a6n-ai/foundry#path:packages/ui",
     "@foundry/wallet": "github:a6n-ai/foundry#path:packages/wallet",
+    "@foundry/whatsapp": "github:a6n-ai/foundry#path:packages/whatsapp",
     "@hookform/resolvers": "^6.0.0",
     "@paper-design/shaders": "0.0.82",
     "@protomaps/basemaps": "5.7.2",

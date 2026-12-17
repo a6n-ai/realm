@@ -20,6 +20,7 @@ import { Route as MeRouteRouteImport } from './routes/me/route'
 import { Route as PricingDotmdRouteImport } from './routes/pricing[.]md'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as WaRouteImport } from './routes/wa'
 import { Route as DotwellKnownAiCatalogDotjsonRouteImport } from './routes/[.]well-known/ai-catalog[.]json'
 import { Route as DotwellKnownApiCatalogRouteImport } from './routes/[.]well-known/api-catalog'
 import { Route as DotwellKnownPoppyDotjsonRouteImport } from './routes/[.]well-known/poppy[.]json'
@@ -73,7 +74,6 @@ import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as MeWalletRouteImport } from './routes/me/wallet'
 import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as RCodeRouteImport } from './routes/r.$code'
-import { Route as WaRouteImport } from './routes/wa'
 import { Route as DotwellKnownAgentSkillsIndexDotjsonRouteImport } from './routes/[.]well-known/agent-skills/index[.]json'
 import { Route as DotwellKnownMcpServerCardDotjsonRouteImport } from './routes/[.]well-known/mcp/server-card[.]json'
 import { Route as FunnelActivateDeploymentIdRouteImport } from './routes/_funnel/activate/$deploymentId'
@@ -200,6 +200,7 @@ import { Route as DashboardSettingsMetaPixelRouteImport } from './routes/dashboa
 import { Route as DashboardSettingsOptimorouteRouteImport } from './routes/dashboard/settings/optimoroute'
 import { Route as DashboardSettingsOwnerAssignmentRouteImport } from './routes/dashboard/settings/owner-assignment'
 import { Route as DashboardSettingsPaymentsRouteRouteImport } from './routes/dashboard/settings/payments/route'
+import { Route as DashboardSettingsWhatsappRouteImport } from './routes/dashboard/settings/whatsapp'
 import { Route as DashboardTicketsIndexRouteImport } from './routes/dashboard/tickets/index'
 import { Route as DashboardTicketsIdRouteImport } from './routes/dashboard/tickets/$id'
 import { Route as DashboardWalletIndexRouteImport } from './routes/dashboard/wallet/index'
@@ -357,6 +358,11 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WaRoute = WaRouteImport.update({
+  id: '/wa',
+  path: '/wa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownAiCatalogDotjsonRoute =
@@ -627,11 +633,6 @@ const QCodeRoute = QCodeRouteImport.update({
 const RCodeRoute = RCodeRouteImport.update({
   id: '/r/$code',
   path: '/r/$code',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WaRoute = WaRouteImport.update({
-  id: '/wa',
-  path: '/wa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownAgentSkillsIndexDotjsonRoute =
@@ -1317,6 +1318,12 @@ const DashboardSettingsPaymentsRouteRoute =
     path: '/payments',
     getParentRoute: () => DashboardSettingsRouteRoute,
   } as any)
+const DashboardSettingsWhatsappRoute =
+  DashboardSettingsWhatsappRouteImport.update({
+    id: '/whatsapp',
+    path: '/whatsapp',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
 const DashboardTicketsIndexRoute = DashboardTicketsIndexRouteImport.update({
   id: '/tickets/',
   path: '/tickets/',
@@ -1940,6 +1947,7 @@ export interface FileRoutesByFullPath {
   '/pricing.md': typeof PricingDotmdRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/wa': typeof WaRoute
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
@@ -1990,7 +1998,6 @@ export interface FileRoutesByFullPath {
   '/me/wallet': typeof MeWalletRoute
   '/q/$code': typeof QCodeRoute
   '/r/$code': typeof RCodeRoute
-  '/wa': typeof WaRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/me/': typeof MeIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
@@ -2097,6 +2104,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/meta-pixel': typeof DashboardSettingsMetaPixelRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/whatsapp': typeof DashboardSettingsWhatsappRoute
   '/dashboard/tickets/$id': typeof DashboardTicketsIdRoute
   '/dashboard/wallet/balances': typeof DashboardWalletBalancesRoute
   '/dashboard/wallet/give': typeof DashboardWalletGiveRoute
@@ -2234,6 +2242,7 @@ export interface FileRoutesByTo {
   '/pricing.md': typeof PricingDotmdRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/wa': typeof WaRoute
   '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
   '/.well-known/api-catalog': typeof DotwellKnownApiCatalogRoute
   '/.well-known/poppy.json': typeof DotwellKnownPoppyDotjsonRoute
@@ -2275,7 +2284,6 @@ export interface FileRoutesByTo {
   '/me/wallet': typeof MeWalletRoute
   '/q/$code': typeof QCodeRoute
   '/r/$code': typeof RCodeRoute
-  '/wa': typeof WaRoute
   '/dashboard': typeof DashboardIndexRoute
   '/me': typeof MeIndexRoute
   '/.well-known/agent-skills/index.json': typeof DotwellKnownAgentSkillsIndexDotjsonRoute
@@ -2376,6 +2384,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings/meta-pixel': typeof DashboardSettingsMetaPixelRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/whatsapp': typeof DashboardSettingsWhatsappRoute
   '/dashboard/tickets/$id': typeof DashboardTicketsIdRoute
   '/dashboard/wallet/balances': typeof DashboardWalletBalancesRoute
   '/dashboard/wallet/give': typeof DashboardWalletGiveRoute
@@ -2518,6 +2527,7 @@ export interface FileRoutesById {
   '/pricing.md': typeof PricingDotmdRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/wa': typeof WaRoute
   '/dashboard/account': typeof DashboardAccountRouteRouteWithChildren
   '/dashboard/analytics': typeof DashboardAnalyticsRouteRouteWithChildren
   '/dashboard/customer-groups': typeof DashboardCustomerGroupsRouteRouteWithChildren
@@ -2568,7 +2578,6 @@ export interface FileRoutesById {
   '/me/wallet': typeof MeWalletRoute
   '/q/$code': typeof QCodeRoute
   '/r/$code': typeof RCodeRoute
-  '/wa': typeof WaRoute
   '/_site/': typeof SiteIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/me/': typeof MeIndexRoute
@@ -2676,6 +2685,7 @@ export interface FileRoutesById {
   '/dashboard/settings/meta-pixel': typeof DashboardSettingsMetaPixelRoute
   '/dashboard/settings/optimoroute': typeof DashboardSettingsOptimorouteRoute
   '/dashboard/settings/owner-assignment': typeof DashboardSettingsOwnerAssignmentRoute
+  '/dashboard/settings/whatsapp': typeof DashboardSettingsWhatsappRoute
   '/dashboard/tickets/$id': typeof DashboardTicketsIdRoute
   '/dashboard/wallet/balances': typeof DashboardWalletBalancesRoute
   '/dashboard/wallet/give': typeof DashboardWalletGiveRoute
@@ -2817,6 +2827,7 @@ export interface FileRouteTypes {
     | '/pricing.md'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/wa'
     | '/dashboard/account'
     | '/dashboard/analytics'
     | '/dashboard/customer-groups'
@@ -2867,7 +2878,6 @@ export interface FileRouteTypes {
     | '/me/wallet'
     | '/q/$code'
     | '/r/$code'
-    | '/wa'
     | '/dashboard/'
     | '/me/'
     | '/dashboard/customers/$id'
@@ -2974,6 +2984,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/meta-pixel'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/whatsapp'
     | '/dashboard/tickets/$id'
     | '/dashboard/wallet/balances'
     | '/dashboard/wallet/give'
@@ -3111,6 +3122,7 @@ export interface FileRouteTypes {
     | '/pricing.md'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/wa'
     | '/.well-known/ai-catalog.json'
     | '/.well-known/api-catalog'
     | '/.well-known/poppy.json'
@@ -3152,7 +3164,6 @@ export interface FileRouteTypes {
     | '/me/wallet'
     | '/q/$code'
     | '/r/$code'
-    | '/wa'
     | '/dashboard'
     | '/me'
     | '/.well-known/agent-skills/index.json'
@@ -3253,6 +3264,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/meta-pixel'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/whatsapp'
     | '/dashboard/tickets/$id'
     | '/dashboard/wallet/balances'
     | '/dashboard/wallet/give'
@@ -3394,6 +3406,7 @@ export interface FileRouteTypes {
     | '/pricing.md'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/wa'
     | '/dashboard/account'
     | '/dashboard/analytics'
     | '/dashboard/customer-groups'
@@ -3444,7 +3457,6 @@ export interface FileRouteTypes {
     | '/me/wallet'
     | '/q/$code'
     | '/r/$code'
-    | '/wa'
     | '/_site/'
     | '/dashboard/'
     | '/me/'
@@ -3552,6 +3564,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings/meta-pixel'
     | '/dashboard/settings/optimoroute'
     | '/dashboard/settings/owner-assignment'
+    | '/dashboard/settings/whatsapp'
     | '/dashboard/tickets/$id'
     | '/dashboard/wallet/balances'
     | '/dashboard/wallet/give'
@@ -3694,6 +3707,7 @@ export interface RootRouteChildren {
   PricingDotmdRoute: typeof PricingDotmdRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  WaRoute: typeof WaRoute
   DotwellKnownAiCatalogDotjsonRoute: typeof DotwellKnownAiCatalogDotjsonRoute
   DotwellKnownApiCatalogRoute: typeof DotwellKnownApiCatalogRoute
   DotwellKnownPoppyDotjsonRoute: typeof DotwellKnownPoppyDotjsonRoute
@@ -3703,7 +3717,6 @@ export interface RootRouteChildren {
   ApiUnsubscribeRoute: typeof ApiUnsubscribeRoute
   QCodeRoute: typeof QCodeRoute
   RCodeRoute: typeof RCodeRoute
-  WaRoute: typeof WaRoute
   DotwellKnownAgentSkillsIndexDotjsonRoute: typeof DotwellKnownAgentSkillsIndexDotjsonRoute
   DotwellKnownMcpServerCardDotjsonRoute: typeof DotwellKnownMcpServerCardDotjsonRoute
   AcceptInvitationInvitationIdCompleteRoute: typeof AcceptInvitationInvitationIdCompleteRoute
@@ -3864,6 +3877,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wa': {
+      id: '/wa'
+      path: '/wa'
+      fullPath: '/wa'
+      preLoaderRoute: typeof WaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/ai-catalog.json': {
@@ -4235,13 +4255,6 @@ declare module '@tanstack/react-router' {
       path: '/r/$code'
       fullPath: '/r/$code'
       preLoaderRoute: typeof RCodeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/wa': {
-      id: '/wa'
-      path: '/wa'
-      fullPath: '/wa'
-      preLoaderRoute: typeof WaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/agent-skills/index.json': {
@@ -5124,6 +5137,13 @@ declare module '@tanstack/react-router' {
       path: '/payments'
       fullPath: '/dashboard/settings/payments'
       preLoaderRoute: typeof DashboardSettingsPaymentsRouteRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
+    '/dashboard/settings/whatsapp': {
+      id: '/dashboard/settings/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/dashboard/settings/whatsapp'
+      preLoaderRoute: typeof DashboardSettingsWhatsappRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
     '/dashboard/tickets/': {
@@ -6191,6 +6211,7 @@ interface DashboardSettingsRouteRouteChildren {
   DashboardSettingsMetaPixelRoute: typeof DashboardSettingsMetaPixelRoute
   DashboardSettingsOptimorouteRoute: typeof DashboardSettingsOptimorouteRoute
   DashboardSettingsOwnerAssignmentRoute: typeof DashboardSettingsOwnerAssignmentRoute
+  DashboardSettingsWhatsappRoute: typeof DashboardSettingsWhatsappRoute
   DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute
   DashboardSettingsHolidaysIdRoute: typeof DashboardSettingsHolidaysIdRoute
   DashboardSettingsPromotionsIdRoute: typeof DashboardSettingsPromotionsIdRoute
@@ -6227,6 +6248,7 @@ const DashboardSettingsRouteRouteChildren: DashboardSettingsRouteRouteChildren =
     DashboardSettingsOptimorouteRoute: DashboardSettingsOptimorouteRoute,
     DashboardSettingsOwnerAssignmentRoute:
       DashboardSettingsOwnerAssignmentRoute,
+    DashboardSettingsWhatsappRoute: DashboardSettingsWhatsappRoute,
     DashboardSettingsIndexRoute: DashboardSettingsIndexRoute,
     DashboardSettingsHolidaysIdRoute: DashboardSettingsHolidaysIdRoute,
     DashboardSettingsPromotionsIdRoute: DashboardSettingsPromotionsIdRoute,
@@ -6531,6 +6553,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingDotmdRoute: PricingDotmdRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  WaRoute: WaRoute,
   DotwellKnownAiCatalogDotjsonRoute: DotwellKnownAiCatalogDotjsonRoute,
   DotwellKnownApiCatalogRoute: DotwellKnownApiCatalogRoute,
   DotwellKnownPoppyDotjsonRoute: DotwellKnownPoppyDotjsonRoute,
@@ -6540,7 +6563,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUnsubscribeRoute: ApiUnsubscribeRoute,
   QCodeRoute: QCodeRoute,
   RCodeRoute: RCodeRoute,
-  WaRoute: WaRoute,
   DotwellKnownAgentSkillsIndexDotjsonRoute:
     DotwellKnownAgentSkillsIndexDotjsonRoute,
   DotwellKnownMcpServerCardDotjsonRoute: DotwellKnownMcpServerCardDotjsonRoute,

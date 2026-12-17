@@ -6,7 +6,7 @@ export const Route = createFileRoute("/wa")({
   server: {
     handlers: {
       ANY: otherMethods("GET"),
-      GET: () => GET(),
+      GET: ({ request }) => GET(request),
     },
   },
 });

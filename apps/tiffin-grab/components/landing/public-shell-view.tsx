@@ -28,7 +28,7 @@ export function PublicShellView({ site, chrome, rating, footer, children }: { si
       <main id="main"><PageTransition fade="tg-page">{children}</PageTransition></main>
       {footer}
       <LocationPicker />
-      <ActionPill label={chrome.pillLabel} refer={chrome.referLine} promo={chrome.dock} health={health} />
+      <ActionPill label={chrome.pillLabel} refer={chrome.referLine} promo={chrome.dock} health={health} whatsapp={chrome.whatsapp} />
       <EdgeTint />
     </div>
     </div>

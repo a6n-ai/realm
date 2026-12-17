@@ -4,6 +4,7 @@ import { CLOVER_PLUGIN_META } from "@foundry/clover/plugin";
 import { GOOGLE_REVIEWS_PLUGIN_META } from "@foundry/google-reviews/plugin";
 import { OPTIMOROUTE_PLUGIN_META } from "./optimoroute/plugin";
 import { META_PIXEL_PLUGIN_META } from "@foundry/meta-pixel/plugin";
+import { WHATSAPP_PLUGIN_META } from "@foundry/whatsapp/plugin";
 import { GA_PLUGIN_META } from "@foundry/google-analytics/plugin";
 import { GOOGLE_PLUGIN_META } from "./google/plugin";
 import { MERCHANT_PLUGIN_META } from "./google/merchant/plugin";
@@ -21,6 +22,7 @@ export const PLUGIN_METAS: readonly AppPluginMeta[] = [
   { ...GA_PLUGIN_META, family: "Google" },
   OPTIMOROUTE_PLUGIN_META,
   META_PIXEL_PLUGIN_META,
+  WHATSAPP_PLUGIN_META,
 ];
 
 /** Installed plugins that would break without `id`, by the name the admin sees. */

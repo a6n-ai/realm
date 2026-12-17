@@ -52,7 +52,7 @@ const READ_ONLY = `
   dashboard/settings/logs/route dashboard/settings/meal-types dashboard/settings/meta-pixel dashboard/settings/optimoroute
   dashboard/settings/owner-assignment dashboard/settings/payments/add dashboard/settings/payments/checkout-rules dashboard/settings/promotions/$id
   dashboard/settings/promotions/index dashboard/settings/public-website/faq dashboard/settings/public-website/index
-  dashboard/settings/scheduled-jobs/$job dashboard/settings/scheduled-jobs/index dashboard/tickets/index dashboard/wallet/balances dashboard/wallet/give
+  dashboard/settings/scheduled-jobs/$job dashboard/settings/scheduled-jobs/index dashboard/settings/whatsapp dashboard/tickets/index dashboard/wallet/balances dashboard/wallet/give
   dashboard/wallet/ledger dashboard/wallet/referrals dashboard/wallet/settings
   me/menu me/route me/support/index me/support/new
 `.trim().split(/\s+/);

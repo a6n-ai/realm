@@ -7,6 +7,7 @@ import { reviewsConnected, summaryOrNull } from "@/lib/landing/reviews";
 import { referHeadline } from "@/lib/referrals/headline";
 import { loadReferralOffer } from "@/lib/referrals/offer";
 import { getAppSettings } from "@/lib/settings";
+import { resolveWhatsApp } from "@/lib/services/whatsapp/config";
 import { supportHoursText } from "@/components/marketing/support-hours-line";
 
 export type PublicSite = "tiffin" | "health";
@@ -14,7 +15,7 @@ const brandOf = (site: PublicSite): Brand => (site === "health" ? "healthgrab" :
 
 export async function publicChromeData(site: PublicSite) {
   const health = site === "health";
-  const [offer, promos, faq] = await Promise.all([health ? null : loadReferralOffer(), loadLandingPromos(brandOf(site)), health ? healthFaqsExist() : true]);
+  const [offer, promos, faq, whatsapp] = await Promise.all([health ? null : loadReferralOffer(), loadLandingPromos(brandOf(site)), health ? healthFaqsExist() : true, resolveWhatsApp(brandOf(site)).catch(() => null)]);
   const sticker = promos?.sticker ?? null;
   return {
     bar: promos?.bar ?? null,
@@ -25,6 +26,8 @@ export async function publicChromeData(site: PublicSite) {
     pillLabel: offer?.pillLabel ?? null,
     healthHref: healthOrigin(),
     faq,
+    // The chat button follows the site's WhatsApp settings; a failed read hides it rather than the page.
+    whatsapp: whatsapp?.showButton ?? false,
   };
 }
 
