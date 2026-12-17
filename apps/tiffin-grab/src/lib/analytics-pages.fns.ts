@@ -1,18 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { firstAllowedTab, TAB_PERMS } from "@/app/(dashboard)/dashboard/analytics/tab-perms";
-import * as complaints from "@/lib/analytics/pages/complaints.page-data";
-import * as customers from "@/lib/analytics/pages/customers.page-data";
-import * as employees from "@/lib/analytics/pages/employees.page-data";
-import * as leads from "@/lib/analytics/pages/leads.page-data";
-import * as operations from "@/lib/analytics/pages/operations.page-data";
-import * as overview from "@/lib/analytics/pages/overview.page-data";
-import * as products from "@/lib/analytics/pages/products.page-data";
-import * as profitability from "@/lib/analytics/pages/profitability.page-data";
-import * as revenue from "@/lib/analytics/pages/revenue.page-data";
-import { analyticsShellData, analyticsTabScope } from "@/lib/analytics/pages/shell.page-data";
-import { can } from "@/lib/auth/guards";
+import { analyticsPagesD1 } from "@/lib/analytics/pages/analytics.page-data.d1";
+import { db } from "@/db/d1/client";
+import { can } from "@/lib/auth/guards.d1";
 import { guard } from "./guarded";
+
+const { complaints, customers, employees, leads, operations, overview, products, profitability, revenue, shell } = analyticsPagesD1(db);
+const { analyticsShellData, analyticsTabScope } = shell;
 
 const query = z.record(z.string(), z.string());
 
