@@ -321,7 +321,8 @@ test("a week with an empty meal is not released, and the refusal names the date,
   await seedDayOne();
   await run("update dishes set active = 0 where code like 'D01-LN-V%'");
   await svc().fill(MONDAY, owner);
-  const missing = [{ date: TUESDAY, category: "lunch", categoryLabel: "Lunch", planKey: "vegetarian", planName: "Vegetarian" }];
+  await seedOrder("ord_v", "Vera", "vegetarian-medium-full");
+  const missing = [{ date: TUESDAY, category: "lunch", categoryLabel: "Lunch", planKey: "vegetarian", planName: "Vegetarian", fix: "dish", blocks: true }];
   expect(await svc().release(MONDAY, owner)).toEqual({ ok: false, code: "incomplete", missing });
   expect(await svc().week(MONDAY)).toMatchObject({ status: "draft", missing });
 
@@ -370,7 +371,7 @@ test("a dish with no recipe lines for a plan is not served to it", async () => {
   await seedOrder("ord_v", "Vera", "vegetarian-medium-full");
   await run("delete from recipe_lines where dish_id like 'dsh_D01-DN-%' and plan_key = 'vegetarian'");
 
-  const missing = [{ date: TUESDAY, category: "dinner", categoryLabel: "Dinner", planKey: "vegetarian", planName: "Vegetarian" }];
+  const missing = [{ date: TUESDAY, category: "dinner", categoryLabel: "Dinner", planKey: "vegetarian", planName: "Vegetarian", fix: "recipe", blocks: true }];
   expect(await svc().release(MONDAY, owner)).toEqual({ ok: false, code: "incomplete", missing });
 
   await run("update menu_weeks set status = 'released'");
@@ -379,6 +380,48 @@ test("a dish with no recipe lines for a plan is not served to it", async () => {
   expect(list.warnings).toMatchObject([{ customerName: "Vera", reason: "no_dish", category: "dinner" }]);
   // The week screen still shows the link.
   expect((await itemOf(TUESDAY, "D01-DN-V1")).planKeys).toEqual(["balanced", "vegetarian"]);
+});
+
+test("a plan with no dish for a meal and no order due does not hold up the release", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await run("update dishes set active = 0 where code like 'D01-LN-V%'");
+  await svc().fill(MONDAY, owner);
+  expect((await svc().week(MONDAY)).missing).toMatchObject([{ category: "lunch", planKey: "vegetarian", fix: "dish", blocks: false }]);
+  expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
+});
+
+test("fill missing dishes repeats a plan's dishes from the start of its cycle", async () => {
+  await deliverOn(2, 3, 4);
+  await seedDayOne();
+  await seedDish("D02-LN-V1", 2, "lunch", "V1", true);
+  await svc().fill(MONDAY, owner);
+  await run("delete from menu_items where day_of_week <> 'tue'");
+  expect((await svc().week(MONDAY)).missing.some((m) => m.fix === "repeat" && m.blocks)).toBe(true);
+  expect(await svc().release(MONDAY, owner)).toMatchObject({ ok: false, code: "incomplete" });
+
+  const res = await svc().fillGaps(MONDAY, owner);
+  expect(res).toMatchObject({ ok: true, missing: [] });
+  const lunch = async (date: string) => (await dayOf(date)).items.filter((i) => i.category === "lunch").map((i) => i.code);
+  expect(await lunch("2026-12-09")).toEqual(["D02-LN-V1"]);
+  expect((await lunch("2026-12-10")).sort()).toEqual(["D01-LN-N1", "D01-LN-N2", "D01-LN-V1", "D01-LN-V2", "D01-LN-V3", "D01-LN-V4"]);
+  const thursday = (await dayOf("2026-12-10")).items.filter((i) => i.category === "lunch" && i.isDefault);
+  expect(thursday.map((i) => i.code)).toEqual(["D01-LN-N1"]);
+  expect(await svc().fillGaps(MONDAY, owner)).toEqual({ ok: true, added: 0, missing: [] });
+  expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
+});
+
+test("fill missing dishes mid-week fills a released week from today on and leaves past days alone", async () => {
+  await deliverOn(2, 4);
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  await run("update menu_weeks set status = 'released'");
+  await run("delete from menu_items");
+  const wednesday = createMenuService(getDb(env), TEST_ORG, () => NOW + 2 * 86_400_000);
+  expect(await wednesday.fillGaps(MONDAY, owner)).toMatchObject({ ok: true, added: expect.any(Number) });
+  expect((await dayOf(TUESDAY)).items).toEqual([]);
+  expect((await dayOf("2026-12-10")).items.length).toBeGreaterThan(0);
+  expect(await svc("org_other").fillGaps(MONDAY, owner)).toEqual({ ok: false, code: "not_found" });
 });
 
 test("staff add, default and remove items, after release too", async () => {

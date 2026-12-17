@@ -59,7 +59,7 @@ function WeekPage() {
 
 function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boolean; cycleDays: number; date?: string }) {
   const router = useRouter();
-  const { error, pending, fill, release } = useWeekActions();
+  const { error, pending, fill, fillGaps, release } = useWeekActions();
   const [adding, setAdding] = useState(false);
   const [replacing, setReplacing] = useState<MenuItemRow | null>(null);
   const [releasing, setReleasing] = useState(false);
@@ -96,7 +96,7 @@ function WeekView({ week, canEdit, cycleDays, date }: { week: Week; canEdit: boo
           <FormError error={error} />
         </div>
       ) : null}
-      {week.missing.length ? <Gaps missing={week.missing} released={week.status === "released"} /> : null}
+      {week.missing.length ? <Gaps missing={week.missing} released={week.status === "released"} pending={pending} onFill={canEdit ? () => void fillGaps(week.weekStart) : undefined} /> : null}
 
       {week.status === null ? (
         <Panel>

@@ -39,7 +39,18 @@ export const dayListFn = createServerFn({ method: "GET" })
 
 export const fillWeekFn = createServerFn({ method: "POST" })
   .validator(validate(weekStartSchema))
-  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).fill(data.weekStart, actor)));
+  .handler(({ data }) =>
+    refusing(WRITE("kitchen:update"), async (actor) => {
+      const menu = svc(actor.organizationId);
+      const res = await menu.fill(data.weekStart, actor);
+      if (res.ok) await menu.fillGaps(data.weekStart, actor);
+      return res;
+    }),
+  );
+
+export const fillGapsFn = createServerFn({ method: "POST" })
+  .validator(validate(weekStartSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).fillGaps(data.weekStart, actor)));
 
 export const releaseWeekFn = createServerFn({ method: "POST" })
   .validator(validate(weekStartSchema))

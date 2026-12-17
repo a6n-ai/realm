@@ -76,6 +76,7 @@ export function MenuCalendar({ calendar, strip, canEdit, date }: { calendar: Cal
         pending={actions.pending}
         gaps={actions.refused?.weekStart === week.weekStart ? actions.refused.missing : []}
         onFill={() => void actions.fill(week.weekStart)}
+        onFillGaps={() => void actions.fillGaps(week.weekStart)}
         onRelease={() => setReleasing(week.weekStart)}
       />
       {releasing ? <ReleaseWeekDialog onOpenChange={(open) => !open && setReleasing(null)} onConfirm={() => actions.release(releasing)} /> : null}
@@ -155,6 +156,7 @@ function WeekBlock({
   pending,
   gaps,
   onFill,
+  onFillGaps,
   onRelease,
 }: {
   week: CalendarWeek;
@@ -163,6 +165,7 @@ function WeekBlock({
   pending: boolean;
   gaps: Missing[];
   onFill: () => void;
+  onFillGaps: () => void;
   onRelease: () => void;
 }) {
   const noDishes = calendar.categories.length === 0;
@@ -198,7 +201,7 @@ function WeekBlock({
             ) : null}
           </div>
         </header>
-        {gaps.length ? <Gaps missing={gaps} released={false} inset /> : null}
+        {gaps.length ? <Gaps missing={gaps} released={week.status === "released"} inset pending={pending} onFill={canEdit ? onFillGaps : undefined} /> : null}
         {noDishes ? (
           <EmptyState icon={ChefHatIcon} title="No dishes yet" description="Import the workbook or add dishes in the catalog first." />
         ) : (

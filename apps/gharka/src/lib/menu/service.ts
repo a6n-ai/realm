@@ -6,6 +6,7 @@ import type { Actor } from "../auth/actor";
 import { cycleDay } from "../kitchen/cycle";
 import { menuCycle } from "../kitchen/settings";
 import { round } from "../kitchen/nutrition";
+import { vegCheck } from "../catalog/veg";
 import { cutoffAt } from "../orders/schedule";
 import { addDays, fromIso, isDeliveryDay, mondayOf, startWindow, toIso } from "../plan-builder";
 import type { BusinessRules } from "../rules";
@@ -20,7 +21,11 @@ const dayKey = (date: string) => WEEK_DAYS[(fromIso(date).getUTCDay() + 6) % 7];
 const datesOf = (weekStart: string) => WEEK_DAYS.map((_, i) => toIso(addDays(fromIso(weekStart), i)));
 
 export type MenuItemRow = { id: string; category: string; dishId: string; code: string; name: string; veg: boolean; active: boolean; isDefault: boolean; position: number; planKeys: string[] };
-export type Missing = { date: string; category: string; categoryLabel: string; planKey: string; planName: string };
+/**
+ * `fix` is what gives the meal a dish: `repeat` = the plan has dishes for it, only not on this day; `recipe` = its dishes have no
+ * recipe for the plan; `dish` = no dish is offered to the plan. `blocks` stops a release: it can be filled now, or an order is due.
+ */
+export type Missing = { date: string; category: string; categoryLabel: string; planKey: string; planName: string; fix: "repeat" | "recipe" | "dish"; blocks: boolean };
 export type Week = {
   weekStart: string;
   today: string;
@@ -73,6 +78,7 @@ export type DayList = { date: string; released: boolean; rows: DayRow[]; warning
 type Refused<C extends string> = { ok: false; code: C };
 export type FillResult = { ok: true } | Refused<"exists" | "no_delivery_days">;
 export type ReleaseResult = { ok: true } | Refused<"not_found" | "released"> | { ok: false; code: "incomplete"; missing: Missing[] };
+export type FillGapsResult = { ok: true; added: number; missing: Missing[] } | Refused<"not_found">;
 export type ItemResult = { ok: true } | Refused<"not_found" | "invalid" | "duplicate">;
 
 type WeekRow = { id: string; status: "draft" | "released"; released_at: number | null };
@@ -164,32 +170,56 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
     return out;
   };
 
+  /** Every switched-on dish offered to a plan, with whether it has a recipe for that plan. */
+  const offeredDishes = async () => {
+    const rows = await db.all<{ id: string; category: string; cycle_day: number; option: string; code: string; veg: number; plan_id: string; cooked: number }>(
+      sql`SELECT d.id, d.category, d.cycle_day, d.option, d.code, d.veg, l.plan_id,
+          EXISTS (SELECT 1 FROM recipe_lines r WHERE r.organization_id = l.organization_id AND r.dish_id = d.id AND r.plan_key = p.key) AS cooked
+        FROM dish_plans l
+        JOIN dishes d ON d.id = l.dish_id AND d.organization_id = l.organization_id AND d.active = 1
+        JOIN plans p ON p.id = l.plan_id AND p.organization_id = l.organization_id
+        WHERE l.organization_id = ${org}`,
+    );
+    return rows.map((r) => ({ ...r, veg: Boolean(r.veg), cooked: Boolean(r.cooked) }));
+  };
+
   /** Each date with delivery (by the settings or already scheduled), meal and plan on sale or still owed that week, with no dish to serve. */
   async function missingMeals(weekStart: string, items: DayItem[], rules: BusinessRules): Promise<Missing[]> {
     const dates = datesOf(weekStart);
-    const sold = await db.all<{ plan_id: string; plan_key: string; plan_name: string; veg_only: number; category: string; label: string }>(
-      sql`SELECT DISTINCT p.id AS plan_id, p.key AS plan_key, p.name AS plan_name, p.veg_only, ${itemSlot} AS category, ${itemSlotLabel} AS label FROM meal_sizes m
-        JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
-        JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
-        JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
-        LEFT JOIN meal_times t ON t.organization_id = i.organization_id AND t.id IN ${itemTimeIds}
-        WHERE m.organization_id = ${org} AND ((m.active = 1 AND p.active = 1) OR m.id IN (
-          SELECT o.meal_size_id FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
-          WHERE dl.organization_id = ${org} AND dl.status = 'scheduled' AND dl.date BETWEEN ${dates[0]} AND ${dates[6]}))
-        ORDER BY c.sort_order, t.sort_order, p.sort_order`,
-    );
-    // A delivery scheduled before the settings changed is still cooked.
-    const due = await db.all<{ date: string }>(
-      sql`SELECT DISTINCT date FROM deliveries WHERE organization_id = ${org} AND status = 'scheduled' AND date BETWEEN ${dates[0]} AND ${dates[6]}`,
-    );
+    const [sold, due, offered] = await Promise.all([
+      db.all<{ plan_id: string; plan_key: string; plan_name: string; veg_only: number; category: string; label: string }>(
+        sql`SELECT DISTINCT p.id AS plan_id, p.key AS plan_key, p.name AS plan_name, p.veg_only, ${itemSlot} AS category, ${itemSlotLabel} AS label FROM meal_sizes m
+          JOIN plans p ON p.id = m.plan_id AND p.organization_id = m.organization_id
+          JOIN meal_size_items i ON i.meal_size_id = m.id AND i.organization_id = m.organization_id
+          JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+          LEFT JOIN meal_times t ON t.organization_id = i.organization_id AND t.id IN ${itemTimeIds}
+          WHERE m.organization_id = ${org} AND ((m.active = 1 AND p.active = 1) OR m.id IN (
+            SELECT o.meal_size_id FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
+            WHERE dl.organization_id = ${org} AND dl.status = 'scheduled' AND dl.date BETWEEN ${dates[0]} AND ${dates[6]}))
+          ORDER BY c.sort_order, t.sort_order, p.sort_order`,
+      ),
+      // A delivery scheduled before the settings changed is still cooked.
+      db.all<{ date: string; plan_id: string | null }>(
+        sql`SELECT DISTINCT dl.date, m.plan_id FROM deliveries dl
+          LEFT JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
+          LEFT JOIN meal_sizes m ON m.id = o.meal_size_id AND m.organization_id = o.organization_id
+          WHERE dl.organization_id = ${org} AND dl.status = 'scheduled' AND dl.date BETWEEN ${dates[0]} AND ${dates[6]}`,
+      ),
+      offeredDishes(),
+    ]);
     const scheduled = new Set(due.map((d) => d.date));
+    const owed = new Set(due.map((d) => `${d.date}/${d.plan_id}`));
     return dates
       .filter((date) => isDeliveryDay(fromIso(date), rules) || scheduled.has(date))
       .flatMap((date) => {
         const dishes = items.filter((i) => i.day === dayKey(date));
         return sold
           .filter((s) => !pickDish(dishes, { id: s.plan_id, vegOnly: Boolean(s.veg_only) }, s.category))
-          .map((s) => ({ date, category: s.category, categoryLabel: s.label, planKey: s.plan_key, planName: s.plan_name }));
+          .map((s) => {
+            const own = offered.filter((d) => d.plan_id === s.plan_id && d.category === s.category.split("@")[0] && vegCheck(Boolean(s.veg_only), d.veg).ok);
+            const fix: Missing["fix"] = own.some((d) => d.cooked) ? "repeat" : own.length ? "recipe" : "dish";
+            return { date, category: s.category, categoryLabel: s.label, planKey: s.plan_key, planName: s.plan_name, fix, blocks: fix === "repeat" || owed.has(`${date}/${s.plan_id}`) };
+          });
       });
   }
 
@@ -350,6 +380,58 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       return changed(inserted) ? { ok: true } : { ok: false, code: "exists" };
     },
 
+    /**
+     * Gives each meal of a filled week that has no dish the plan's own dishes, from today on. A plan whose dishes do not cover
+     * the whole cycle repeats them from the start. Only adds: nothing already on the menu is changed.
+     */
+    async fillGaps(weekStart: string, actor: Actor): Promise<FillGapsResult> {
+      const row = await weekRow(weekStart);
+      if (!row) return notFound;
+      const [rules, { cycleStart, menuCycleDays }, items, offered, plans] = await Promise.all([
+        rulesNow(),
+        menuCycle(db, org),
+        weekItems(row.id),
+        offeredDishes(),
+        db.all<{ id: string; key: string; veg_only: number }>(sql`SELECT id, key, veg_only FROM plans WHERE organization_id = ${org}`),
+      ]);
+      const today = todayIn(rules);
+      const before = await missingMeals(weekStart, items, rules);
+      const served = items.map((i) => ({ day: i.day, category: i.category, dishId: i.dishId }));
+      const inserts: SQL[] = [];
+      const at = now();
+      for (const gap of before) {
+        if (gap.fix !== "repeat" || gap.date < today) continue;
+        const plan = plans.find((p) => p.key === gap.planKey)!;
+        const [category, time = ""] = gap.category.split("@");
+        const own = offered.filter((d) => d.plan_id === plan.id && d.cooked && d.category === category && vegCheck(Boolean(plan.veg_only), d.veg).ok);
+        const day = dayKey(gap.date);
+        // A dish added for an earlier plan may already feed this one.
+        if (served.some((i) => i.day === day && i.category === gap.category && own.some((d) => d.id === i.dishId))) continue;
+        // Dishes added in the app have cycle day 0: they take their turn last.
+        const days = [...new Set(own.map((d) => d.cycle_day))].sort((a, b) => Number(!a) - Number(!b) || a - b);
+        const n = cycleDay(gap.date, cycleStart, menuCycleDays);
+        const from = days.includes(n) ? n : days[(n - 1) % days.length];
+        const vegFirst = category === "lunch" || category === "dinner" ? -1 : 1;
+        const dishes = own.filter((d) => d.cycle_day === from).sort((a, b) => vegFirst * (Number(b.veg) - Number(a.veg)) || (a.option < b.option ? -1 : a.option > b.option ? 1 : a.code < b.code ? -1 : 1));
+        for (const d of dishes) {
+          served.push({ day, category: gap.category, dishId: d.id });
+          const here = sql`x.organization_id = c.organization_id AND x.menu_week_id = ${row.id} AND x.day_of_week = ${day} AND x.category_id = c.id AND x.meal_time_id = coalesce(t.id, '')`;
+          inserts.push(sql`INSERT INTO menu_items (id, created_at, created_by, updated_at, updated_by, organization_id, menu_week_id, day_of_week, category_id, meal_time_id, dish_id, is_default, position)
+            SELECT ${newId("mni")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, c.organization_id, ${row.id}, ${day}, c.id, coalesce(t.id, ''), ${d.id},
+              NOT EXISTS (SELECT 1 FROM menu_items x WHERE ${here} AND x.is_default = 1),
+              (SELECT coalesce(max(x.position), -1) + 1 FROM menu_items x WHERE ${here})
+            FROM dish_categories c
+            LEFT JOIN meal_times t ON t.organization_id = c.organization_id AND t.key = ${time}
+            WHERE c.organization_id = ${org} AND c.key = ${category}
+            ON CONFLICT(menu_week_id, day_of_week, category_id, meal_time_id, dish_id) DO NOTHING`);
+        }
+      }
+      if (!inserts.length) return { ok: true, added: 0, missing: before };
+      await atomic(db, () => [audit(actor, "menu_week.fill_gaps", row.id, { weekStart, dishes: inserts.length }), ...inserts]);
+      const after = await weekItems(row.id);
+      return { ok: true, added: after.length - items.length, missing: await missingMeals(weekStart, after, rules) };
+    },
+
     /** Any day of a filled week, delivery day or not, in the dish's own category. */
     async addItem(input: AddItemInput, actor: Actor): Promise<ItemResult> {
       const row = await weekRow(mondayOf(input.date));
@@ -428,7 +510,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       if (!row) return notFound;
       if (row.status === "released") return { ok: false, code: "released" };
       const missing = await missingMeals(weekStart, await weekItems(row.id), await rulesNow());
-      if (missing.length) return { ok: false, code: "incomplete", missing };
+      if (missing.some((m) => m.blocks)) return { ok: false, code: "incomplete", missing };
       const at = now();
       const [updated] = await atomic(db, () => [
         sql`UPDATE menu_weeks SET status = 'released', released_at = ${at}, updated_at = ${at}, updated_by = ${actor.userId}
