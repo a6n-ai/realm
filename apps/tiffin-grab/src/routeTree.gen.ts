@@ -73,6 +73,7 @@ import { Route as MeTrialRouteImport } from './routes/me/trial'
 import { Route as MeWalletRouteImport } from './routes/me/wallet'
 import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as RCodeRouteImport } from './routes/r.$code'
+import { Route as WaRouteImport } from './routes/wa'
 import { Route as DotwellKnownAgentSkillsIndexDotjsonRouteImport } from './routes/[.]well-known/agent-skills/index[.]json'
 import { Route as DotwellKnownMcpServerCardDotjsonRouteImport } from './routes/[.]well-known/mcp/server-card[.]json'
 import { Route as FunnelActivateDeploymentIdRouteImport } from './routes/_funnel/activate/$deploymentId'
@@ -626,6 +627,11 @@ const QCodeRoute = QCodeRouteImport.update({
 const RCodeRoute = RCodeRouteImport.update({
   id: '/r/$code',
   path: '/r/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WaRoute = WaRouteImport.update({
+  id: '/wa',
+  path: '/wa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownAgentSkillsIndexDotjsonRoute =
@@ -1984,6 +1990,7 @@ export interface FileRoutesByFullPath {
   '/me/wallet': typeof MeWalletRoute
   '/q/$code': typeof QCodeRoute
   '/r/$code': typeof RCodeRoute
+  '/wa': typeof WaRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/me/': typeof MeIndexRoute
   '/dashboard/customers/$id': typeof DashboardCustomersIdRouteRouteWithChildren
@@ -2268,6 +2275,7 @@ export interface FileRoutesByTo {
   '/me/wallet': typeof MeWalletRoute
   '/q/$code': typeof QCodeRoute
   '/r/$code': typeof RCodeRoute
+  '/wa': typeof WaRoute
   '/dashboard': typeof DashboardIndexRoute
   '/me': typeof MeIndexRoute
   '/.well-known/agent-skills/index.json': typeof DotwellKnownAgentSkillsIndexDotjsonRoute
@@ -2560,6 +2568,7 @@ export interface FileRoutesById {
   '/me/wallet': typeof MeWalletRoute
   '/q/$code': typeof QCodeRoute
   '/r/$code': typeof RCodeRoute
+  '/wa': typeof WaRoute
   '/_site/': typeof SiteIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/me/': typeof MeIndexRoute
@@ -2858,6 +2867,7 @@ export interface FileRouteTypes {
     | '/me/wallet'
     | '/q/$code'
     | '/r/$code'
+    | '/wa'
     | '/dashboard/'
     | '/me/'
     | '/dashboard/customers/$id'
@@ -3142,6 +3152,7 @@ export interface FileRouteTypes {
     | '/me/wallet'
     | '/q/$code'
     | '/r/$code'
+    | '/wa'
     | '/dashboard'
     | '/me'
     | '/.well-known/agent-skills/index.json'
@@ -3433,6 +3444,7 @@ export interface FileRouteTypes {
     | '/me/wallet'
     | '/q/$code'
     | '/r/$code'
+    | '/wa'
     | '/_site/'
     | '/dashboard/'
     | '/me/'
@@ -3691,6 +3703,7 @@ export interface RootRouteChildren {
   ApiUnsubscribeRoute: typeof ApiUnsubscribeRoute
   QCodeRoute: typeof QCodeRoute
   RCodeRoute: typeof RCodeRoute
+  WaRoute: typeof WaRoute
   DotwellKnownAgentSkillsIndexDotjsonRoute: typeof DotwellKnownAgentSkillsIndexDotjsonRoute
   DotwellKnownMcpServerCardDotjsonRoute: typeof DotwellKnownMcpServerCardDotjsonRoute
   AcceptInvitationInvitationIdCompleteRoute: typeof AcceptInvitationInvitationIdCompleteRoute
@@ -4222,6 +4235,13 @@ declare module '@tanstack/react-router' {
       path: '/r/$code'
       fullPath: '/r/$code'
       preLoaderRoute: typeof RCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wa': {
+      id: '/wa'
+      path: '/wa'
+      fullPath: '/wa'
+      preLoaderRoute: typeof WaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/agent-skills/index.json': {
@@ -6520,6 +6540,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUnsubscribeRoute: ApiUnsubscribeRoute,
   QCodeRoute: QCodeRoute,
   RCodeRoute: RCodeRoute,
+  WaRoute: WaRoute,
   DotwellKnownAgentSkillsIndexDotjsonRoute:
     DotwellKnownAgentSkillsIndexDotjsonRoute,
   DotwellKnownMcpServerCardDotjsonRoute: DotwellKnownMcpServerCardDotjsonRoute,
