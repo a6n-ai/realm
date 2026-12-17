@@ -3,11 +3,6 @@
 import { trackMeta } from "@foundry/meta-pixel/client";
 import { hasAnalyticsConsent } from "@/lib/consent";
 import { pageSite } from "@/lib/meta/browser";
-import { BRAND_NAME, SUPPORT_E164 } from "@/lib/brand";
-
-const WHATSAPP_E164 = SUPPORT_E164;
-const WHATSAPP_GREETING = `Hi ${BRAND_NAME}! I'd like to know more about your tiffin plans.`;
-const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_E164}?text=${encodeURIComponent(WHATSAPP_GREETING)}`;
 
 export function WhatsAppGlyph({ className }: { className?: string }) {
   return (
@@ -42,7 +37,7 @@ function trackContact() {
 
 export function WhatsAppDockLink({ className }: { className?: string }) {
   return (
-    <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp" onClick={trackContact} className={className}>
+    <a href="/wa" target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp" onClick={trackContact} className={className}>
       <WhatsAppGlyph className="size-6" />
     </a>
   );
