@@ -7,10 +7,17 @@ import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Button } from "@foundry/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@foundry/ui/input";
+import dynamic from "@/lib/web/dynamic";
 import { Switch } from "@foundry/ui/switch";
 import { Textarea } from "@foundry/ui/textarea";
 import { Label } from "@foundry/ui/label";
 import { saveWhatsAppSettings } from "./actions";
+
+// Heavy (~265 flag SVGs): lazy-loaded behind a plain disabled input.
+const PhoneInput = dynamic(() => import("@foundry/ui/phone-input").then((m) => m.PhoneInput), {
+  ssr: false,
+  loading: () => <Input disabled placeholder="Phone number" />,
+});
 
 export function WhatsAppForm({ site, showButton, number, greeting }: {
   site: string;
@@ -19,7 +26,8 @@ export function WhatsAppForm({ site, showButton, number, greeting }: {
   greeting: string;
 }) {
   const router = useRouter();
-  const [values, setValues] = useState({ showButton, number, greeting });
+  // The saved number is digits only; the field wants the leading "+".
+  const [values, setValues] = useState({ showButton, number: number ? `+${number}` : "", greeting });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -50,14 +58,8 @@ export function WhatsAppForm({ site, showButton, number, greeting }: {
 
       <Field>
         <FieldLabel htmlFor="wa-number">WhatsApp number</FieldLabel>
-        <Input
-          id="wa-number"
-          inputMode="tel"
-          value={values.number}
-          onChange={(e) => setValues((v) => ({ ...v, number: e.target.value }))}
-          placeholder="Country code and number"
-        />
-        <FieldDescription>With the country code. Blank uses this site's support number.</FieldDescription>
+        <PhoneInput id="wa-number" value={values.number} onChange={(v) => setValues((s) => ({ ...s, number: v ?? "" }))} defaultCountry="CA" />
+        <FieldDescription>With the country code. The chat button and the /wa link need it.</FieldDescription>
       </Field>
 
       <Field>

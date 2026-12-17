@@ -480,7 +480,7 @@ importers:
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/3c2b1b9ee6090b14fb78c8323a5c0ab20a5b4998#path:packages/wallet(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(postgres@3.4.9)
       '@foundry/whatsapp':
         specifier: github:a6n-ai/foundry#path:packages/whatsapp
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/4b460004c47ca5c406cc7c7b8bf634e676f26739#path:packages/whatsapp(@types/react@19.3.0)(react@19.3.1)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/c33749e82ce532741bb573ff26281bec7aa1a6b1#path:packages/whatsapp(@types/react@19.3.0)(react@19.3.1)
       '@hookform/resolvers':
         specifier: ^6.0.0
         version: 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
@@ -2117,8 +2117,8 @@ packages:
     resolution: {gitHosted: true, integrity: sha512-msMkmLj0Yl6vl0WOjELxF2tUhzqtDnsUKXMm8yUfFlauaxFi38l7FH/qQhkKrn9F99LmV6g0NR7d/klKEGqUiw==, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/3c2b1b9ee6090b14fb78c8323a5c0ab20a5b4998}
     version: 0.0.0
 
-  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/4b460004c47ca5c406cc7c7b8bf634e676f26739#path:packages/commons':
-    resolution: {gitHosted: true, integrity: sha512-01EbUhLbnlYZG725z9YaKbf144MPojpSCVZOPszu/ktOcYq8sWUDPJtrb1XTm6aIuUOlwkW4ZdrEorxA9SJ9TQ==, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/4b460004c47ca5c406cc7c7b8bf634e676f26739}
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/c33749e82ce532741bb573ff26281bec7aa1a6b1#path:packages/commons':
+    resolution: {gitHosted: true, integrity: sha512-P1ArNyXLyzvjmPRrvx92qaIb4vI/ka8XkPguUURMF4dV6TP/4320NIhMYuG1lAL8ruWS+eR9wKGnWiUx03vHyQ==, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/c33749e82ce532741bb573ff26281bec7aa1a6b1}
     version: 0.0.0
 
   '@foundry/console@https://codeload.github.com/a6n-ai/foundry/tar.gz/3c2b1b9ee6090b14fb78c8323a5c0ab20a5b4998#path:packages/console':
@@ -2265,8 +2265,8 @@ packages:
     peerDependencies:
       drizzle-orm: 0.45.4
 
-  '@foundry/whatsapp@https://codeload.github.com/a6n-ai/foundry/tar.gz/4b460004c47ca5c406cc7c7b8bf634e676f26739#path:packages/whatsapp':
-    resolution: {gitHosted: true, integrity: sha512-01EbUhLbnlYZG725z9YaKbf144MPojpSCVZOPszu/ktOcYq8sWUDPJtrb1XTm6aIuUOlwkW4ZdrEorxA9SJ9TQ==, path: packages/whatsapp, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/4b460004c47ca5c406cc7c7b8bf634e676f26739}
+  '@foundry/whatsapp@https://codeload.github.com/a6n-ai/foundry/tar.gz/c33749e82ce532741bb573ff26281bec7aa1a6b1#path:packages/whatsapp':
+    resolution: {gitHosted: true, integrity: sha512-P1ArNyXLyzvjmPRrvx92qaIb4vI/ka8XkPguUURMF4dV6TP/4320NIhMYuG1lAL8ruWS+eR9wKGnWiUx03vHyQ==, path: packages/whatsapp, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/c33749e82ce532741bb573ff26281bec7aa1a6b1}
     version: 0.0.0
     peerDependencies:
       react: ^19
@@ -10666,7 +10666,7 @@ snapshots:
       pino: 10.4.0
       zod: 4.6.7
 
-  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/4b460004c47ca5c406cc7c7b8bf634e676f26739#path:packages/commons':
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/c33749e82ce532741bb573ff26281bec7aa1a6b1#path:packages/commons':
     dependencies:
       libphonenumber-js: 1.13.15
       lru-cache: 11.5.3
@@ -10998,9 +10998,9 @@ snapshots:
       - mysql2
       - postgres
 
-  '@foundry/whatsapp@https://codeload.github.com/a6n-ai/foundry/tar.gz/4b460004c47ca5c406cc7c7b8bf634e676f26739#path:packages/whatsapp(@types/react@19.3.0)(react@19.3.1)':
+  '@foundry/whatsapp@https://codeload.github.com/a6n-ai/foundry/tar.gz/c33749e82ce532741bb573ff26281bec7aa1a6b1#path:packages/whatsapp(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/4b460004c47ca5c406cc7c7b8bf634e676f26739#path:packages/commons
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/c33749e82ce532741bb573ff26281bec7aa1a6b1#path:packages/commons
       lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       zod: 4.6.7

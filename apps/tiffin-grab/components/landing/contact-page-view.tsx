@@ -11,7 +11,7 @@ export const contactHoursRow = (line: string) => (
   <div className="tg-split__row"><strong>Support hours</strong><span>{line}</span></div>
 );
 
-export function ContactPageView({ defaultCountry, origin, hours }: Awaited<ReturnType<typeof contactPageData>> & { origin?: string; hours: ReactNode }) {
+export function ContactPageView({ defaultCountry, whatsapp, origin, hours }: Awaited<ReturnType<typeof contactPageData>> & { origin?: string; hours: ReactNode }) {
   return (
     <div className="tg-wrap tg-section tg-split">
       <BreadcrumbSchema name="Contact" path="/contact" origin={origin} />
@@ -25,7 +25,7 @@ export function ContactPageView({ defaultCountry, origin, hours }: Awaited<Retur
         <div className="tg-card tg-rows">
           <a href={`mailto:${CONTACT_EMAIL}`} className="tg-split__row"><strong>Email</strong><span>{CONTACT_EMAIL}</span></a>
           <a href={`tel:+${SUPPORT_E164}`} className="tg-split__row"><strong>Phone and WhatsApp</strong><span>{CONTACT_PHONE}</span></a>
-          <a href="/wa" className="tg-split__row"><strong>WhatsApp</strong><span>Chat with us</span></a>
+          {whatsapp ? <a href="/wa" className="tg-split__row"><strong>WhatsApp</strong><span>Chat with us</span></a> : null}
           <div className="tg-split__row"><strong>Address</strong><span>{BUSINESS_ADDRESS_LINE}</span></div>
           {hours}
           <div className="tg-split__row"><strong>Online, 24/7</strong><span>{ONLINE_ALWAYS}</span></div>
