@@ -20,7 +20,7 @@ export type LogActivityCategory = keyof typeof LOG_ACTIVITY_CATEGORY_TYPES;
  * What the cross-order log hides from a viewer without finance:read. Payment flows also write the method and reference as free-text
  * "note" rows, so notes go too. A dedicated payment note type would let operational notes stay visible; until then the log errs closed.
  */
-export const FINANCE_HIDDEN_LOG_TYPES: readonly string[] = [...LOG_ACTIVITY_CATEGORY_TYPES.payments, "note"];
+export const FINANCE_HIDDEN_LOG_TYPES = [...LOG_ACTIVITY_CATEGORY_TYPES.payments, "note"] as const;
 
 /** Payment rows carry the method and reference in `note`, so viewers without finance:read get none of them. */
 export function withoutPaymentActivity<T extends { type: string }>(rows: T[], canFinance: boolean): T[] {
