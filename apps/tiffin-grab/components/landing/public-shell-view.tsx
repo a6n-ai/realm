@@ -2,7 +2,7 @@ import Link from "@/lib/web/link";
 import type { ReactNode } from "react";
 import { BRAND_NAME, BUSINESS_ADDRESS, CONTACT_EMAIL, CONTACT_PHONE, HEALTH_BRAND_NAME, SUPPORT_E164 } from "@/lib/brand";
 import { pageOf } from "@/lib/routing/public-pages";
-import { LEGAL_ENTITY } from "@/lib/landing/policy-facts";
+import { LEGAL_ENTITY, ONLINE_ALWAYS } from "@/lib/landing/policy-facts";
 import { areaSlug } from "@/lib/landing/areas";
 import type { PublicChromeData, PublicFooterData, PublicSite } from "@/lib/landing/public-shell.page-data";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
@@ -95,6 +95,7 @@ export function PublicFooterView({ site, faq, zones, showReviews, hours }: { sit
             <span>Canada</span>
           </address>
           {hours ? <p><span>Support hours</span>{hours.split(" · ").map((line) => <span key={line}>{line}</span>)}</p> : null}
+          <p><span>Online, 24/7</span><span>{ONLINE_ALWAYS}</span></p>
         </div>
         {zones.length > 0 ? (
           <div className="tg-close__areas">

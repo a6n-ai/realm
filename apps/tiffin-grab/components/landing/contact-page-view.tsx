@@ -5,6 +5,7 @@ import { PageIntro } from "@/components/landing/public-shell-view";
 import { BUSINESS_ADDRESS_LINE, CONTACT_EMAIL, CONTACT_PHONE, SUPPORT_E164 } from "@/lib/brand";
 import { ContactForm } from "@/app/site/[org]/(brand)/contact/contact-form";
 import type { ReactNode } from "react";
+import { ONLINE_ALWAYS } from "@/lib/landing/policy-facts";
 
 export const contactHoursRow = (line: string) => (
   <div className="tg-split__row"><strong>Support hours</strong><span>{line}</span></div>
@@ -26,6 +27,7 @@ export function ContactPageView({ defaultCountry, origin, hours }: Awaited<Retur
           <a href={`tel:+${SUPPORT_E164}`} className="tg-split__row"><strong>Phone and WhatsApp</strong><span>{CONTACT_PHONE}</span></a>
           <div className="tg-split__row"><strong>Address</strong><span>{BUSINESS_ADDRESS_LINE}</span></div>
           {hours}
+          <div className="tg-split__row"><strong>Online, 24/7</strong><span>{ONLINE_ALWAYS}</span></div>
         </div>
         <div className="tg-card tg-rows hidden lg:block">
           <Link href="/locations" className="tg-split__row"><strong>Delivery areas</strong><span>Check your postal code on the map</span></Link>
