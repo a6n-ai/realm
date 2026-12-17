@@ -1,9 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
-import { discountsPageData, mealRulesPageData, swapRulesPageData, tiffinsPerWeekPageData } from "@/lib/catalog/catalog-rules.page-data";
-import { catalogResourcePageData, trialSettingsPageData } from "@/lib/catalog/catalog.page-data";
-import { deliveryChargesPageData, deliveryTypesPageData, deliveryZonesPageData } from "@/lib/services/delivery.page-data";
+import { catalogResourcePageData, deliveryChargesPageData, deliveryTypesPageData, deliveryZonesPageData, discountsPageData, mealRulesPageData, swapRulesPageData, tiffinsPerWeekPageData, trialSettingsPageData } from "@/lib/wire/catalog-pages.d1";
 import { guard } from "./guarded";
 
 const query = z.record(z.string(), z.string().optional());

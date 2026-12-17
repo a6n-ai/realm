@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
-import { inquiryDetailData } from "@/lib/inquiries/inquiry-detail.page-data";
-import { inquiriesPageData, inquiryImportSources } from "@/lib/inquiries/inquiries-list.page-data";
+import { inquiriesPageData, inquiryDetailData, inquiryImportSources } from "@/lib/wire/inquiries-pages.d1";
 import { guard } from "./guarded";
 
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);

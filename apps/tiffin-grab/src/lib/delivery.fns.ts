@@ -6,7 +6,7 @@ import { deliveries, orders } from "@/db/schema";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
 import { orgScope } from "@/lib/tenant/org-scope";
-import { deliveryChargesPageData } from "@/lib/services/delivery.page-data";
+import { deliveryChargesPageData } from "@/lib/wire/catalog-pages.d1";
 import { guard } from "./guarded";
 
 export const loadDeliveryCharges = createServerFn({ method: "GET" }).handler(async () => {
