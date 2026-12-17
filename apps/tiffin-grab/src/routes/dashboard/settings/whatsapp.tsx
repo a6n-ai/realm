@@ -27,7 +27,7 @@ function WhatsApp() {
         </Alert>
       ) : null}
       <SectionCard title="Chat button" subtitle="Changes show on the public site within a minute. The /wa link works even with the button off.">
-        <WhatsAppForm key={s.site} site={s.site} showButton={s.showButton} number={s.e164} greeting={s.greeting} defaults={s.defaults} />
+        <WhatsAppForm key={s.site} site={s.site} showButton={s.showButton} number={s.e164} greeting={s.greeting} />
       </SectionCard>
     </div>
   );

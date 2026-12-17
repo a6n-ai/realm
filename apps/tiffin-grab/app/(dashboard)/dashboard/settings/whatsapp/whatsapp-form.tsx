@@ -12,12 +12,11 @@ import { Textarea } from "@foundry/ui/textarea";
 import { Label } from "@foundry/ui/label";
 import { saveWhatsAppSettings } from "./actions";
 
-export function WhatsAppForm({ site, showButton, number, greeting, defaults }: {
+export function WhatsAppForm({ site, showButton, number, greeting }: {
   site: string;
   showButton: boolean;
   number: string;
   greeting: string;
-  defaults: { e164: string; greeting: string };
 }) {
   const router = useRouter();
   const [values, setValues] = useState({ showButton, number, greeting });
@@ -56,9 +55,9 @@ export function WhatsAppForm({ site, showButton, number, greeting, defaults }: {
           inputMode="tel"
           value={values.number}
           onChange={(e) => setValues((v) => ({ ...v, number: e.target.value }))}
-          placeholder={`+${defaults.e164}`}
+          placeholder="Country code and number"
         />
-        <FieldDescription>With the country code. Blank uses the support number, +{defaults.e164}.</FieldDescription>
+        <FieldDescription>With the country code. Blank uses this site's support number.</FieldDescription>
       </Field>
 
       <Field>
@@ -69,9 +68,8 @@ export function WhatsAppForm({ site, showButton, number, greeting, defaults }: {
           maxLength={300}
           value={values.greeting}
           onChange={(e) => setValues((v) => ({ ...v, greeting: e.target.value }))}
-          placeholder={defaults.greeting}
         />
-        <FieldDescription>The message a customer sees ready to send. Blank uses: {defaults.greeting}</FieldDescription>
+        <FieldDescription>The message a customer sees ready to send. Blank uses this site's standard greeting.</FieldDescription>
       </Field>
 
       {error ? (
