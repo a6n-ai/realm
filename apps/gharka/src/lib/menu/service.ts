@@ -210,7 +210,8 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
     const scheduled = new Set(due.map((d) => d.date));
     const owed = new Set(due.map((d) => `${d.date}/${d.plan_id}`));
     return dates
-      .filter((date) => isDeliveryDay(fromIso(date), rules) || scheduled.has(date))
+      // A day that has gone is cooked or not: there is nothing left to fix on it.
+      .filter((date) => date >= todayIn(rules) && (isDeliveryDay(fromIso(date), rules) || scheduled.has(date)))
       .flatMap((date) => {
         const dishes = items.filter((i) => i.day === dayKey(date));
         return sold

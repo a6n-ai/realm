@@ -424,6 +424,18 @@ test("fill missing dishes mid-week fills a released week from today on and leave
   expect(await svc("org_other").fillGaps(MONDAY, owner)).toEqual({ ok: false, code: "not_found" });
 });
 
+test("days that have gone are not listed as gaps, so a released week can clear its list", async () => {
+  await deliverOn(2, 4);
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  await run("update menu_weeks set status = 'released'");
+  await run("delete from menu_items");
+  const thursday = createMenuService(getDb(env), TEST_ORG, () => NOW + 3 * 86_400_000);
+  expect([...new Set((await thursday.week(MONDAY)).missing.map((m) => m.date))]).toEqual(["2026-12-10"]);
+  await thursday.fillGaps(MONDAY, owner);
+  expect((await thursday.week(MONDAY)).missing).toEqual([]);
+});
+
 test("filling this week's menu from a plan touches only that plan's gaps", async () => {
   await deliverOn(2);
   await seedDayOne();
