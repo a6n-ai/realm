@@ -27,21 +27,20 @@ test("lists the kitchen's meal times in order, switched-off ones too", async () 
   await env.DB.prepare("update meal_times set active = 0 where key = 'lunch'").run();
   const times = await svc().list();
   expect(times.map((t) => t.key)).toEqual(["breakfast", "mid_morning", "lunch", "evening_snack", "dinner"]);
-  expect(times[2]).toEqual({ id: "mtm_lunch", key: "lunch", label: "Lunch", icon: null, main: true, sortOrder: 2, active: false });
+  expect(times[2]).toEqual({ id: "mtm_lunch", key: "lunch", label: "Lunch", icon: null, sortOrder: 2, active: false });
 });
 
 test("a meal time save stores the new values and audits it", async () => {
   expect(await svc().update(await edit("lunch", { label: "Midday", icon: "sun", sortOrder: 7 }), owner)).toEqual({ ok: true });
-  expect(await row("lunch")).toEqual({ id: "mtm_lunch", key: "lunch", label: "Midday", icon: "sun", main: true, sortOrder: 7, active: true });
+  expect(await row("lunch")).toEqual({ id: "mtm_lunch", key: "lunch", label: "Midday", icon: "sun", sortOrder: 7, active: true });
   expect(await audits("meal_time.update")).toBe(1);
 });
 
-test("one active main meal time always remains", async () => {
-  expect(await svc().update(await edit("lunch", { main: false }), owner)).toEqual({ ok: true });
-  expect(await svc().update(await edit("dinner", { main: false }), owner)).toEqual({ ok: false, code: "invalid" });
+test("as many meal times as the minimum asks for always remain", async () => {
+  for (const key of ["breakfast", "mid_morning", "evening_snack"]) expect(await svc().update(await edit(key, { active: false }), owner)).toEqual({ ok: true });
   expect(await svc().update(await edit("dinner", { active: false }), owner)).toEqual({ ok: false, code: "invalid" });
-  expect(await row("dinner")).toMatchObject({ main: true, active: true });
-  expect(await audits("meal_time.update")).toBe(1);
+  expect(await row("dinner")).toMatchObject({ active: true });
+  expect(await audits("meal_time.update")).toBe(3);
 });
 
 test("a meal time save refuses another kitchen's row", async () => {
@@ -50,9 +49,9 @@ test("a meal time save refuses another kitchen's row", async () => {
 });
 
 test("a new meal time gets its own key from the name, and eight is the most", async () => {
-  const input = { label: "Late night", icon: null, sortOrder: 5, active: true, main: false };
+  const input = { label: "Late night", icon: null, sortOrder: 5, active: true };
   expect(await svc().create(input, owner)).toEqual({ ok: true, id: expect.any(String) });
-  expect(await row("late_night")).toMatchObject({ label: "Late night", sortOrder: 5, main: false });
+  expect(await row("late_night")).toMatchObject({ label: "Late night", sortOrder: 5 });
   expect(await svc().create(input, owner)).toEqual({ ok: true, id: expect.any(String) });
   expect(await row("late_night_2")).toMatchObject({ label: "Late night" });
   expect(await svc().create(input, owner)).toEqual({ ok: true, id: expect.any(String) });
@@ -73,7 +72,7 @@ test("saving the daily costs keeps the other settings and creates a missing row"
 });
 
 test("the settings read gives costs, the cycle and the longest cycle the dishes allow", async () => {
-  expect(await svc().settings()).toEqual({ packagingPerDay: 0, deliveryPerDay: 0, labourPerDay: 0, cycleStart: "2026-09-01", menuCycleDays: 14, maxCycleDays: 0, minMeals: 2, minMain: 1, activeTimes: 5, activeMain: 2 });
+  expect(await svc().settings()).toEqual({ packagingPerDay: 0, deliveryPerDay: 0, labourPerDay: 0, cycleStart: "2026-09-01", menuCycleDays: 14, maxCycleDays: 0, minMeals: 2, activeTimes: 5 });
 });
 
 test("the menu cycle length stops at the highest cycle day of an active dish", async () => {
@@ -90,46 +89,36 @@ test("the menu cycle length stops at the highest cycle day of an active dish", a
   expect(await audits("kitchen.menu_cycle")).toBe(1);
 });
 
-test("the meal-pick minimums default to 2 meals and 1 main, and save next to the other settings", async () => {
-  expect(await svc().pickRule()).toEqual({ minMeals: 2, minMain: 1 });
+test("the meal-pick minimum defaults to 2 meals, and saves next to the other settings", async () => {
+  expect(await svc().pickRule()).toEqual({ minMeals: 2 });
   await seedSettings({ wastePct: 0.05 });
-  expect(await svc().savePickRule({ minMeals: 3, minMain: 2 }, owner)).toEqual({ ok: true });
-  expect(await stored()).toEqual({ wastePct: 0.05, minMeals: 3, minMain: 2 });
-  expect(await svc().pickRule()).toEqual({ minMeals: 3, minMain: 2 });
-  expect(await svc().settings()).toMatchObject({ minMeals: 3, minMain: 2, activeTimes: 5, activeMain: 2 });
+  expect(await svc().savePickRule({ minMeals: 3 }, owner)).toEqual({ ok: true });
+  expect(await stored()).toEqual({ wastePct: 0.05, minMeals: 3 });
+  expect(await svc().pickRule()).toEqual({ minMeals: 3 });
+  expect(await svc().settings()).toMatchObject({ minMeals: 3, activeTimes: 5 });
   expect(await audits("kitchen.pick_rule")).toBe(1);
 });
 
-test("a stored minimum that is not a whole number reads as the default, and 0 main meals is allowed", async () => {
-  await seedSettings({ minMeals: 0, minMain: 1.5 });
-  expect(await svc().pickRule()).toEqual({ minMeals: 2, minMain: 1 });
-  await env.DB.prepare("update kitchen_settings set data = ?").bind(JSON.stringify({ minMeals: 1, minMain: 0 })).run();
-  expect(await svc().pickRule()).toEqual({ minMeals: 1, minMain: 0 });
-  expect(await svc().savePickRule({ minMeals: 2, minMain: 0 }, owner)).toEqual({ ok: true });
-  expect(await svc().pickRule()).toEqual({ minMeals: 2, minMain: 0 });
+test("a stored minimum that is not a whole number reads as the default, and an old minMain is ignored", async () => {
+  await seedSettings({ minMeals: 0 });
+  expect(await svc().pickRule()).toEqual({ minMeals: 2 });
+  await env.DB.prepare("update kitchen_settings set data = ?").bind(JSON.stringify({ minMeals: 1, minMain: 1 })).run();
+  expect(await svc().pickRule()).toEqual({ minMeals: 1 });
 });
 
 test("an impossible meal-pick rule is refused and nothing is saved", async () => {
-  const bad = [
-    { minMeals: 0, minMain: 1 },
-    { minMeals: 2.5, minMain: 1 },
-    { minMeals: 2, minMain: 3 }, // more main meals than meals
-    { minMeals: 6, minMain: 1 }, // 5 active meal times
-    { minMeals: 4, minMain: 3 }, // 2 active main meal times
-  ];
-  for (const rule of bad) expect(await svc().savePickRule(rule, owner), JSON.stringify(rule)).toEqual({ ok: false, code: "invalid" });
+  for (const minMeals of [0, 2.5, 6]) expect(await svc().savePickRule({ minMeals }, owner), String(minMeals)).toEqual({ ok: false, code: "invalid" });
   await env.DB.prepare("update meal_times set active = 0 where key in ('breakfast', 'mid_morning')").run();
-  expect(await svc().savePickRule({ minMeals: 4, minMain: 1 }, owner)).toEqual({ ok: false, code: "invalid" });
-  expect(await svc().savePickRule({ minMeals: 3, minMain: 1 }, owner)).toEqual({ ok: true });
+  expect(await svc().savePickRule({ minMeals: 4 }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().savePickRule({ minMeals: 3 }, owner)).toEqual({ ok: true });
   expect(await audits("kitchen.pick_rule")).toBe(1);
 });
 
-test("a meal time cannot be switched off or lose its main flag if the saved minimums need it", async () => {
-  expect(await svc().savePickRule({ minMeals: 5, minMain: 2 }, owner)).toEqual({ ok: true });
+test("a meal time cannot be switched off if the saved minimum needs it", async () => {
+  expect(await svc().savePickRule({ minMeals: 5 }, owner)).toEqual({ ok: true });
   expect(await svc().update(await edit("breakfast", { active: false }), owner)).toEqual({ ok: false, code: "invalid" });
-  expect(await svc().update(await edit("lunch", { main: false }), owner)).toEqual({ ok: false, code: "invalid" });
   expect(await svc().update(await edit("breakfast", { label: "Early" }), owner)).toEqual({ ok: true });
-  expect(await svc().savePickRule({ minMeals: 4, minMain: 1 }, owner)).toEqual({ ok: true });
+  expect(await svc().savePickRule({ minMeals: 4 }, owner)).toEqual({ ok: true });
   expect(await svc().update(await edit("breakfast", { active: false }), owner)).toEqual({ ok: true });
   expect(await svc().update(await edit("mid_morning", { active: false }), owner)).toEqual({ ok: false, code: "invalid" });
   expect(await row("mid_morning")).toMatchObject({ active: true });

@@ -10,6 +10,7 @@ import { calorieRange, type Line, servingsOf, totals } from "../kitchen/nutritio
 import { categoryOptions } from "../kitchen/service";
 import { type DishRecipes, recipeSummary } from "./dish-recipes";
 import { createMealTimeService } from "../meal-times/service";
+import { pickRule } from "../kitchen/settings";
 import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
 import { activeMealSizesUsing, createPortionSizeService } from "../portion-sizes/service";
 import { mondayOf, startWindow, toIso } from "../plan-builder";
@@ -251,7 +252,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     // The same rule New order and the public page sell by: a size with no valid pick is not shown at all.
     const onSale = times.filter((t) => t.active);
     const offered = onSale.filter((t) => categories.some((c) => ofCategory.get(c)?.includes(t.id)));
-    if (active && !validPicks(offered, rule).length) return { ok: false, code: "no_pick", message: saleHint(onSale, rule) };
+    if (active && !validPicks(offered, rule).length) return { ok: false, code: "no_pick", message: saleHint(rule) };
     return { ok: true, labels };
   };
 
@@ -330,15 +331,23 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
 
     /** By plan id: what saves without an error here and then goes wrong for a customer. `sellable` is the meal sizes that can be ordered. */
     async saleWarnings(sellable: ReadonlySet<string>): Promise<Map<string, SaleNeed[]>> {
-      const [empty, sizes, untimed, uncooked, plans] = await Promise.all([
+      const [rule, empty, sizes, untimed, uncooked, plans] = await Promise.all([
+        pickRule(db, org),
         db.all<{ plan_id: string; size: string }>(
           sql`SELECT s.plan_id, z.name AS size FROM plan_sizes s
             JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
             WHERE s.organization_id = ${org} AND NOT EXISTS (SELECT 1 FROM meal_sizes m WHERE m.organization_id = s.organization_id AND m.plan_id = s.plan_id AND m.tier = s.size_key AND m.active = 1)
             ORDER BY z.sort_order`,
         ),
-        db.all<{ id: string; plan_id: string; size: string }>(
-          sql`SELECT m.id, m.plan_id, z.name AS size FROM meal_sizes m
+        db.all<{ id: string; plan_id: string; size: string; meals: string }>(
+          sql`SELECT m.id, m.plan_id, z.name AS size, (SELECT json_group_array(json_object(
+              'name', coalesce(c.label, i.category),
+              'dish', EXISTS (SELECT 1 FROM dish_plans l JOIN dishes d ON d.id = l.dish_id AND d.organization_id = l.organization_id JOIN plans p ON p.id = l.plan_id
+                WHERE l.organization_id = i.organization_id AND l.plan_id = m.plan_id AND d.active = 1 AND d.category = i.category AND (p.veg_only = 0 OR d.veg = 1)),
+              'time', EXISTS (SELECT 1 FROM meal_times t WHERE t.organization_id = i.organization_id AND t.id IN ${itemTimeIds} AND t.active = 1)))
+              FROM meal_size_items i LEFT JOIN dish_categories c ON c.organization_id = i.organization_id AND c.key = i.category
+              WHERE i.organization_id = m.organization_id AND i.meal_size_id = m.id) AS meals
+            FROM meal_sizes m
             JOIN plan_sizes s ON s.plan_id = m.plan_id AND s.size_key = m.tier
             JOIN portion_sizes z ON z.organization_id = m.organization_id AND z.key = m.tier AND z.active = 1
             WHERE m.organization_id = ${org} AND m.active = 1 ORDER BY z.sort_order`,
@@ -362,7 +371,17 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const out = new Map<string, SaleNeed[]>();
       const add = (plan: string, text: string, how: string, to: SaleNeed["to"]) => out.set(plan, [...(out.get(plan) ?? []), { text, how, to }]);
       for (const r of empty) add(r.plan_id, `Add a meal size for ${r.size}. It is ticked on this plan and has none, so customers do not see it`, `Open Meal sizes and press New meal size. Pick this plan and ${r.size}, tick its meals, set the price and save. If you do not sell ${r.size}, press the pencil on this plan and untick it.`, "meal-sizes");
-      for (const r of sizes) if (!sellable.has(r.id)) add(r.plan_id, `${r.size} cannot be ordered. Too few of its meals have a dish and a delivery time, or none of them is a main meal`, `Open Meal sizes and edit ${r.size}. Tick at least one lunch or dinner, and check this plan has a dish for every meal you tick. If you do not sell ${r.size}, press the pencil on this plan and untick it.`, "meal-sizes");
+      for (const r of sizes) {
+        if (sellable.has(r.id)) continue;
+        const meals = JSON.parse(r.meals) as { name: string; dish: number; time: number }[];
+        const ready = [...new Set(meals.filter((m) => m.dish && m.time).map((m) => m.name))];
+        const steps = [...new Set(meals.flatMap((m) => [
+          ...(m.dish ? [] : [`${m.name} has no dish on this plan: open Dishes, open a ${m.name} dish and press Add recipe for this plan.`]),
+          ...(m.time ? [] : [`${m.name} has no delivery time: open Dishes, then Categories, press the pencil on ${m.name} and tick a time under Delivered at.`]),
+        ]))];
+        if (!steps.length) steps.push(`Open Meal sizes, edit ${r.size} and tick more meals, or lower Fewest meals to pick in Settings > Kitchen.`);
+        add(r.plan_id, `${r.size} cannot be ordered. Customers pick at least ${rule.minMeals} ${rule.minMeals === 1 ? "meal" : "meals"}, and ${ready.length ? `only ${ready.join(", ")} can be delivered` : "none of its meals can be delivered"}`, `${steps.join(" ")} If you do not sell ${r.size}, press the pencil on this plan and untick it.`, "meal-sizes");
+      }
       for (const r of untimed) add(r.plan_id, `Choose when ${r.category} is delivered on ${r.size}. Its category has no delivery time, or that time is switched off`, `Open Dishes, then Categories. Press the pencil on ${r.category}, tick a time under Delivered at, then Save. If the time is switched off, switch it on in Meal times.`, "dishes");
       for (const r of uncooked) add(r.plan_id, r.n === 1 ? "Add the recipe for 1 dish on this plan. Its calories are missing on the website" : `Add the recipes for ${r.n} dishes on this plan. Their calories are missing on the website`, "Open Dishes, press Filter and pick Recipes: Needs attention. Open each dish and press Add recipe for this plan.", "dishes");
       for (const p of plans) if (!p.image && !BUILT_IN_PLANS.some((b) => b.id === p.key)) add(p.id, "Add a picture. Customers see an empty plate for this plan", "Press the pencil on this plan, choose a file under Picture, then Save.", "plans");
@@ -609,7 +628,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         ]);
         if (!own.length) return notFound;
         const onSale = times.filter((t) => t.active);
-        if (!validPicks(onSale.filter((t) => own.some((i) => i.time === t.id)), rule).length) return { ok: false, code: "no_pick", message: saleHint(onSale, rule) };
+        if (!validPicks(onSale.filter((t) => own.some((i) => i.time === t.id)), rule).length) return { ok: false, code: "no_pick", message: saleHint(rule) };
         if (!(await sizeOffered(own[0].plan_id, own[0].tier, true))) return notOffered;
         if (await slotTaken(own[0].plan_id, own[0].tier, id)) return { ok: false, code: "slot_taken" };
       }

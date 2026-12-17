@@ -134,7 +134,7 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
   const size = (id: string, meals: string, name: string, fils: number, active: number) =>
     env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, base_price, composition_key, active)
       values (?, ?, ?, ?, ?, ?, 'pln_b', 'medium', ?, ?, ?)`).bind(id, at, at, TEST_ORG, `balanced-medium-${id}`, name, fils, meals, active);
-  // [key, label, GU x100, main]
+  // [key, label, GU x100]
   const times = [["breakfast", "Breakfast", 200, 0], ["mid_morning", "Mid-morning", 100, 0], ["lunch", "Lunch", 200, 1], ["evening_snack", "Evening snack", 100, 0], ["dinner", "Dinner", 200, 1]] as const;
   const items = (sizeId: string, keys: string[]) =>
     times.filter(([key]) => keys.includes(key)).map(([key, label, tu], i) =>
@@ -152,9 +152,9 @@ export function mealSizeStmts(at: number): D1PreparedStatement[] {
     ]),
     size("msz_full", "full", "Balanced Medium, Full day", 9000, 1),
     size("msz_off", "bld", "Balanced Medium, Breakfast, lunch and dinner", 7200, 0),
-    ...times.map(([key, label, , main], i) =>
-      env.DB.prepare(`insert into meal_times (id, created_at, updated_at, organization_id, key, label, sort_order, main) values (?, ?, ?, ?, ?, ?, ?, ?)`)
-        .bind(`mtm_${key}`, at, at, TEST_ORG, key, label, i, main)),
+    ...times.map(([key, label], i) =>
+      env.DB.prepare(`insert into meal_times (id, created_at, updated_at, organization_id, key, label, sort_order) values (?, ?, ?, ?, ?, ?, ?)`)
+        .bind(`mtm_${key}`, at, at, TEST_ORG, key, label, i)),
     // A meal is only on sale while its plan has a dish for it.
     ...times.flatMap(([key], i) => [
       env.DB.prepare("insert into dishes (id, created_at, updated_at, organization_id, code, cycle_day, slot, option, name, veg, category) values (?, 0, 0, ?, ?, 99, ?, 'V1', ?, 1, ?)").bind(`dsh_sale_${key}`, TEST_ORG, `SALE-${key}`, `s${i}`, `On sale ${key}`, key),

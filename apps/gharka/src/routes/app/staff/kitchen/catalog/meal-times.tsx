@@ -57,7 +57,6 @@ function MealTimesPage() {
   const [creating, setCreating] = useState(false);
   const paged = usePaged(
     filterRows(data?.mealTimes ?? [], search, (t) => [t.label], {
-      kind: (t, v) => t.main === (v === "main"),
       status: (t, v) => t.active === (v === "active"),
     }),
   );
@@ -68,7 +67,7 @@ function MealTimesPage() {
       <HowItWorks>
         <ul>
           <li>A meal time is one of the meals in a day. Meal sizes list what goes in each one.</li>
-          <li>{`A customer picks at least ${data.rule.minMeals} ${data.rule.minMeals === 1 ? "meal" : "meals"}, and at least ${data.rule.minMain} must be a main meal.`} Change this in Settings &gt; Kitchen.</li>
+          <li>{`A customer picks at least ${data.rule.minMeals} ${data.rule.minMeals === 1 ? "meal" : "meals"}.`} Change this in Settings &gt; Kitchen.</li>
           <li>Order sets where the meal sits in the list. A new meal time shows to customers once a meal size has an item for it.</li>
         </ul>
       </HowItWorks>
@@ -78,7 +77,6 @@ function MealTimesPage() {
       <ListToolbar
         placeholder="Search meal times"
         facets={[
-          { key: "kind", label: "Kind", options: [{ value: "main", label: "Main meal" }, { value: "other", label: "Not a main meal" }] },
           { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] },
         ]}
       >
@@ -97,7 +95,6 @@ function MealTimesPage() {
           empty={data.mealTimes.length ? "No meal time matches that search." : "No meal times yet."}
           columns={[
             { header: "Meal time", kind: "name", cell: (t) => t.label },
-            { header: "Main meal", cell: (t) => (t.main ? "Yes" : "No") },
             { header: "Order", numeric: true, secondary: true, cell: (t) => t.sortOrder },
             { header: "Status", cell: (t) => <StatusBadge active={t.active} /> },
             ...(data.canEdit
@@ -124,13 +121,12 @@ function MealTimeDialog({ time, rule, nextOrder, onClose }: { time: MealTimeRow 
   const [label, setLabel] = useState(time?.label ?? "");
   const [icon, setIcon] = useState(time?.icon || "plate");
   const [sortOrder, setSortOrder] = useState(String(nextOrder));
-  const [main, setMain] = useState(time?.main ?? false);
   const [active, setActive] = useState(time?.active ?? true);
   const save = async () => {
-    const data = { label, icon: icon === "plate" ? null : icon, sortOrder: Number(sortOrder), active, main };
+    const data = { label, icon: icon === "plate" ? null : icon, sortOrder: Number(sortOrder), active };
     const res = time ? await updateMealTimeFn({ data: { id: time.id, ...data } }) : await createMealTimeFn({ data });
     if (res.ok || res.code !== "invalid") return res;
-    return { ...res, message: time ? `That would leave too few meal times. Settings > Kitchen asks customers to pick at least ${rule.minMeals} ${rule.minMeals === 1 ? "meal" : "meals"}, ${rule.minMain} of them main. Lower the minimums there first.` : "Eight meal times is the most there can be." };
+    return { ...res, message: time ? `That would leave too few meal times. Settings > Kitchen asks customers to pick at least ${rule.minMeals} ${rule.minMeals === 1 ? "meal" : "meals"}. Lower the minimum there first.` : "Eight meal times is the most there can be." };
   };
   return (
     <FormDialog
@@ -151,10 +147,6 @@ function MealTimeDialog({ time, rule, nextOrder, onClose }: { time: MealTimeRow 
           <Input id="mt-order" type="number" inputMode="numeric" step={1} min={0} max={1000} required value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
         </Field>
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox checked={main} onCheckedChange={(v) => setMain(v === true)} />
-        Main meal (counts towards the fewest main meals in Settings &gt; Kitchen)
-      </label>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
         Active

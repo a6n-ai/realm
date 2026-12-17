@@ -156,7 +156,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
             ))}
           </div>
           <p id="est-meals-hint" className="text-xs text-muted-foreground">
-            {pickHint(times, rule)}
+            {pickHint(rule)}
           </p>
         </fieldset>
         <div className="min-w-0 sm:col-span-2">

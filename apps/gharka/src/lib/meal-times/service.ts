@@ -1,5 +1,5 @@
 import { atomic, newId } from "@foundry/database";
-import { type SQL, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { kitchenData, menuCycle, pickRule } from "../kitchen/settings";
@@ -18,7 +18,7 @@ import {
 } from "./schemas";
 
 export type MealTimeRow = MealTime & { id: string; sortOrder: number; active: boolean };
-export type KitchenSettings = SaveCostsInput & SaveMenuCycleInput & SavePickRuleInput & { maxCycleDays: number; activeTimes: number; activeMain: number };
+export type KitchenSettings = SaveCostsInput & SaveMenuCycleInput & SavePickRuleInput & { maxCycleDays: number; activeTimes: number };
 export type MealTimeResult = { ok: true } | { ok: false; code: "invalid" | "not_found" };
 type CreateMealTimeResult = { ok: true; id: string } | { ok: false; code: "invalid" };
 
@@ -52,21 +52,21 @@ export function createMealTimeService(db: CrmDb, org: string) {
   };
 
   const activeCounts = async () => {
-    const [row] = await db.all<{ times: number; main: number }>(sql`SELECT count(*) AS times, coalesce(sum(main), 0) AS main FROM meal_times WHERE organization_id = ${org} AND active = 1`);
-    return { activeTimes: row.times, activeMain: row.main };
+    const [row] = await db.all<{ times: number }>(sql`SELECT count(*) AS times FROM meal_times WHERE organization_id = ${org} AND active = 1`);
+    return { activeTimes: row.times };
   };
 
   return {
     async list(): Promise<MealTimeRow[]> {
-      const rows = await db.all<MealTimeRow>(sql`SELECT id, key, label, icon, main, sort_order AS sortOrder, active
+      const rows = await db.all<MealTimeRow>(sql`SELECT id, key, label, icon, sort_order AS sortOrder, active
         FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order, rowid`);
-      return rows.map((r) => ({ ...r, main: Boolean(r.main), active: Boolean(r.active) }));
+      return rows.map((r) => ({ ...r, active: Boolean(r.active) }));
     },
 
     async create(input: CreateMealTimeInput, actor: Actor): Promise<CreateMealTimeResult> {
       const parsed = createMealTimeSchema.safeParse(input);
       if (!parsed.success) return invalid;
-      const { label, icon, sortOrder, active, main } = parsed.data;
+      const { label, icon, sortOrder, active } = parsed.data;
       const taken = new Set((await db.all<{ key: string }>(sql`SELECT key FROM meal_times WHERE organization_id = ${org}`)).map((t) => t.key));
       if (taken.size >= MAX_TIMES) return invalid;
       // Picks are stored as keys joined by commas, so a key is letters, digits and underscores.
@@ -76,8 +76,8 @@ export function createMealTimeService(db: CrmDb, org: string) {
       const id = newId("mtm");
       const at = Date.now();
       await atomic(db, () => [
-        sql`INSERT INTO meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, key, label, icon, sort_order, active, main)
-          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${label}, ${icon || null}, ${sortOrder}, ${active ? 1 : 0}, ${main ? 1 : 0})`,
+        sql`INSERT INTO meal_times (id, created_at, created_by, updated_at, updated_by, organization_id, key, label, icon, sort_order, active)
+          VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${key}, ${label}, ${icon || null}, ${sortOrder}, ${active ? 1 : 0})`,
         audit(actor, "meal_time.create", id, { key, ...parsed.data }),
       ]);
       return { ok: true, id };
@@ -86,16 +86,15 @@ export function createMealTimeService(db: CrmDb, org: string) {
     async update(input: UpdateMealTimeInput, actor: Actor): Promise<MealTimeResult> {
       const parsed = updateMealTimeSchema.safeParse(input);
       if (!parsed.success) return invalid;
-      const { id, label, icon, sortOrder, active, main } = parsed.data;
-      const { minMeals, minMain } = await pickRule(db, org);
-      const others = (extra: SQL) => sql`(SELECT count(*) FROM meal_times WHERE organization_id = ${org} AND id <> ${id} AND active = 1 ${extra})`;
+      const { id, label, icon, sortOrder, active } = parsed.data;
+      const { minMeals } = await pickRule(db, org);
+      const others = sql`(SELECT count(*) FROM meal_times WHERE organization_id = ${org} AND id <> ${id} AND active = 1)`;
       const [upd] = await atomic(db, () => [
-        // The guard is in the write, so two saves cannot switch off the last meal times the minimums need between them.
-        sql`UPDATE meal_times SET label = ${label}, icon = ${icon || null}, sort_order = ${sortOrder}, active = ${active ? 1 : 0}, main = ${main ? 1 : 0},
+        // The guard is in the write, so two saves cannot switch off the last meal times the minimum needs between them.
+        sql`UPDATE meal_times SET label = ${label}, icon = ${icon || null}, sort_order = ${sortOrder}, active = ${active ? 1 : 0},
             updated_at = ${Date.now()}, updated_by = ${actor.userId}
           WHERE id = ${id} AND organization_id = ${org}
-            AND ${others(sql``)} + ${active ? 1 : 0} >= ${minMeals}
-            AND ${others(sql`AND main = 1`)} + ${active && main ? 1 : 0} >= ${minMain}`,
+            AND ${others} + ${active ? 1 : 0} >= ${minMeals}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "meal_time.update", id, parsed.data) },
       ]);
       if ((upd as { meta?: { changes?: number } })?.meta?.changes === 1) return { ok: true };
@@ -109,15 +108,15 @@ export function createMealTimeService(db: CrmDb, org: string) {
       return { ...dailyCosts(data), ...cycle, ...rule, maxCycleDays: max, ...counts };
     },
 
-    /** What a pick must hold: saved by staff, 2 meals and 1 main meal until they do. */
+    /** What a pick must hold: saved by staff, 2 meals until they do. */
     pickRule: () => pickRule(db, org),
 
-    /** Refused when the kitchen does not have that many active meal times, or active main ones. */
+    /** Refused when the kitchen does not have that many active meal times. */
     async savePickRule(input: SavePickRuleInput, actor: Actor): Promise<MealTimeResult> {
       const parsed = savePickRuleSchema.safeParse(input);
       if (!parsed.success) return invalid;
-      const { activeTimes, activeMain } = await activeCounts();
-      if (parsed.data.minMeals > activeTimes || parsed.data.minMain > activeMain) return invalid;
+      const { activeTimes } = await activeCounts();
+      if (parsed.data.minMeals > activeTimes) return invalid;
       await mergeSettings(parsed.data, "kitchen.pick_rule", actor);
       return { ok: true };
     },

@@ -4,11 +4,11 @@ import { DEFAULT_PICK_RULE, type MealTime, type PickRule } from "../../../lib/or
 import { MealToggles } from "../meal-picker";
 
 const times: MealTime[] = [
-  { key: "breakfast", label: "Breakfast", icon: "sunrise", main: false },
-  { key: "snack", label: "Mid-morning snack", icon: "cookie", main: false },
-  { key: "lunch", label: "Lunch", icon: "sun", main: true },
-  { key: "tea", label: "Evening snack", icon: "cookie", main: false },
-  { key: "dinner", label: "Dinner", icon: "moon", main: true },
+  { key: "breakfast", label: "Breakfast", icon: "sunrise" },
+  { key: "snack", label: "Mid-morning snack", icon: "cookie" },
+  { key: "lunch", label: "Lunch", icon: "sun" },
+  { key: "tea", label: "Evening snack", icon: "cookie" },
+  { key: "dinner", label: "Dinner", icon: "moon" },
 ];
 const html = (value: string, rule: PickRule = DEFAULT_PICK_RULE) => renderToStaticMarkup(<MealToggles times={times} rule={rule} value={value} onChange={() => {}} />);
 const rows = (out: string) => [...out.matchAll(/<button[^>]*>.*?<\/button>/g)].map((m) => m[0]);
@@ -27,20 +27,16 @@ test("a picked card is pressed; the others are not", () => {
 });
 
 test("a meal that cannot come off is marked, and the hint says why", () => {
-  // Two picks, one of them main: dropping dinner leaves no main meal, dropping lunch leaves one.
   const out = rows(html("breakfast,dinner"));
-  expect(out[0]).toContain('aria-disabled="true"');
-  expect(out[4]).toContain('aria-disabled="true"');
-  expect(out[2]).not.toContain('aria-disabled="true"');
-  expect(html("breakfast,dinner")).toContain("Pick at least 2 meals, with at least 1 main meal (lunch or dinner)");
+  expect(out.map((row) => row.includes('aria-disabled="true"'))).toEqual([true, false, false, false, true]);
+  expect(html("breakfast,dinner")).toContain("Pick at least 2 meals");
 });
 
-test("the saved minimums decide which meals can come off, and the hint follows them", () => {
-  const rule = { minMeals: 3, minMain: 2 };
-  const out = rows(html("breakfast,lunch,dinner", rule));
-  expect(out.map((row) => row.includes('aria-disabled="true"'))).toEqual([true, false, true, false, true]);
-  expect(html("breakfast,lunch,dinner", rule)).toContain("Pick at least 3 meals, with at least 2 main meals (lunch and dinner)");
-  expect(rows(html("lunch", { minMeals: 1, minMain: 1 })).map((row) => row.includes('aria-disabled="true"'))).toEqual([false, false, true, false, false]);
+test("the saved minimum decides which meals can come off, and the hint follows it", () => {
+  expect(rows(html("breakfast,lunch,dinner")).some((row) => row.includes('aria-disabled="true"'))).toBe(false);
+  expect(rows(html("breakfast,lunch,dinner", { minMeals: 3 })).map((row) => row.includes('aria-disabled="true"'))).toEqual([true, false, true, false, true]);
+  expect(html("breakfast,lunch,dinner", { minMeals: 3 })).toContain("Pick at least 3 meals");
+  expect(rows(html("breakfast", { minMeals: 1 })).map((row) => row.includes('aria-disabled="true"'))).toEqual([true, false, false, false, false]);
 });
 
 test("each card is painted with its own sky, dark text by day and white at night", () => {

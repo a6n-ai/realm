@@ -380,7 +380,6 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
   const [mealTimeIds, setMealTimeIds] = useState(category?.mealTimeIds ?? []);
   const [planIds, setPlanIds] = useState(category?.planIds ?? []);
   const [newTime, setNewTime] = useState("");
-  const [main, setMain] = useState(true);
   const [adding, setAdding] = useState(false);
   const [timeError, setTimeError] = useState("");
   const times = data.mealTimes.filter((t) => t.active || mealTimeIds.includes(t.id));
@@ -390,7 +389,7 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
     setAdding(true);
     setTimeError("");
     try {
-      const res = await createMealTimeFn({ data: { label: name, icon: null, sortOrder: data.mealTimes.length, active: true, main } });
+      const res = await createMealTimeFn({ data: { label: name, icon: null, sortOrder: data.mealTimes.length, active: true } });
       if (!res.ok) return setTimeError("Could not add that meal time. A kitchen can have 8 at most.");
       await router.invalidate();
       setMealTimeIds((ids) => [...ids, res.id]);
@@ -429,10 +428,6 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
           <Button type="button" variant="outline" disabled={!newTime.trim() || adding} onClick={() => void addTime()} prefix={<PlusIcon />}>Add time</Button>
         </div>
       </Field>
-      <label className="-mt-2 flex items-center gap-2 text-sm">
-        <Checkbox checked={main} onCheckedChange={(v) => setMain(v === true)} />
-        The new time is a main meal (like lunch or dinner, not a snack)
-      </label>
       {timeError ? <p role="alert" className="text-xs text-destructive">{timeError}</p> : null}
       <Ticks id="cat-plans" label="Plans that use it" options={data.plans.filter((p) => p.active || planIds.includes(p.id)).map((p) => ({ id: p.id, label: p.name }))} value={planIds} onChange={setPlanIds} />
       {category ? (

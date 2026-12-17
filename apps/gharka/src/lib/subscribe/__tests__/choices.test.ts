@@ -5,7 +5,7 @@ import { DEFAULT_RULES, type WeekdayCode } from "../../rules";
 import { changedPicks, daysOf, missingStep, type Offer, parseChoices, rulesFor, sizeFor, sizeForPlan, withDefaults } from "../choices";
 
 const ALL = "breakfast,mid_morning,lunch,evening_snack,dinner";
-const times = ALL.split(",").map((key) => ({ key, label: key, icon: null, main: key === "lunch" || key === "dinner" }));
+const times = ALL.split(",").map((key) => ({ key, label: key, icon: null }));
 
 const MON_FRI: WeekdayCode[] = ["mon", "tue", "wed", "thu", "fri"];
 const MON_SAT: WeekdayCode[] = [...MON_FRI, "sat"];
@@ -74,7 +74,7 @@ describe("subscribe choices", () => {
   });
 
   test("the size's own rule decides what a valid pick is", () => {
-    const bySize = (minMeals: number) => ({ ...offer, sizes: [{ ...offer.sizes[0], rule: { minMeals, minMain: 1 } }] });
+    const bySize = (minMeals: number) => ({ ...offer, sizes: [{ ...offer.sizes[0], rule: { minMeals } }] });
     expect(withDefaults({ meals: "lunch" }, bySize(1)).meals).toBe("lunch");
     expect(withDefaults({ meals: "lunch,dinner" }, bySize(3)).meals).toBe(ALL);
   });

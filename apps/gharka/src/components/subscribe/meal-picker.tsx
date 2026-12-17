@@ -109,7 +109,7 @@ export function MealToggles({ times, rule, value, onChange }: { times: MealTime[
         </div>
       )}
       <p id={hint} ref={hintRef} className="type-body-s text-muted-foreground sm:text-center">
-        {pickHint(times, rule)}
+        {pickHint(rule)}
       </p>
     </div>
   );

@@ -10,7 +10,7 @@ export function planSale(plan: { active: boolean; sizes: { active: boolean }[]; 
   if (!plan.active) return { state: "retired", needs: [] };
   const needs: SaleNeed[] = [];
   if (!plan.sizes.some((s) => s.active)) needs.push({ text: "Tick a portion size on this plan", how: "Press the pencil on this plan, tick a size under Portion sizes, then Save.", to: "plans" });
-  if (!sellableSizes && !dishless.length && !warnings.some((w) => w.to === "meal-sizes")) needs.push({ text: "Add a meal size with its meals and a price", how: "Open Meal sizes and press New meal size. Pick this plan, tick its meals with at least one lunch or dinner, set the price and save.", to: "meal-sizes" });
+  if (!sellableSizes && !dishless.length && !warnings.some((w) => w.to === "meal-sizes")) needs.push({ text: "Add a meal size with its meals and a price", how: "Open Meal sizes and press New meal size. Pick this plan, tick its meals, set the price and save.", to: "meal-sizes" });
   if (!plan.categories.length) needs.push({ text: "Pick the dish categories it uses", how: "Press the pencil on this plan, tick the meals it has under Categories, then Save.", to: "plans" });
   if (!plan.dishes) needs.push({ text: "Offer at least one dish to this plan", how: "Open Dishes and open a dish. Press Add recipe for this plan, then tick this plan in the dish's plans.", to: "dishes" });
   const state = needs.length || !sellableSizes ? "not_on_sale" : "on_sale";

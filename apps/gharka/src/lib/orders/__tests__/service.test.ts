@@ -245,7 +245,8 @@ test("a size sells every valid pick of its meal times, priced by share", async (
   expect(size.priceAed).toBe(90);
   expect(size.prices["lunch,dinner"]).toBe(45);
   expect(size.prices["breakfast,lunch,dinner"]).toBe(68);
-  expect(size.prices["breakfast,mid_morning"]).toBeUndefined();
+  expect(size.prices["breakfast,mid_morning"]).toBe(34);
+  expect(size.prices.breakfast).toBeUndefined();
 });
 
 test("an order stores the picked meal times in their own order and costs the pick", async () => {
@@ -276,28 +277,28 @@ test("a pick the size cannot sell is refused", async () => {
   expect(await svc().create({ ...base, meals: ["lunch", "dinner"] }, owner)).toEqual({ ok: false, code: "invalid" });
 });
 
-const saveRule = (rule: { minMeals: number; minMain: number }) =>
+const saveRule = (rule: { minMeals: number }) =>
   env.DB.prepare("insert into kitchen_settings (id, created_at, updated_at, organization_id, data) values ('kst_r', ?, ?, ?, ?)").bind(NOW, NOW, TEST_ORG, JSON.stringify(rule)).run();
 
-test("with no saved minimums a size carries the default rule of 2 meals and 1 main", async () => {
-  expect((await svc().mealSizes())[0].rule).toEqual({ minMeals: 2, minMain: 1 });
+test("with no saved minimums a size carries the default rule of 2 meals", async () => {
+  expect((await svc().mealSizes())[0].rule).toEqual({ minMeals: 2 });
 });
 
 test("the saved minimums decide which picks are sold, priced and accepted", async () => {
-  await saveRule({ minMeals: 1, minMain: 1 });
+  await saveRule({ minMeals: 1 });
   const [size] = await svc().mealSizes();
-  expect(size.rule).toEqual({ minMeals: 1, minMain: 1 });
+  expect(size.rule).toEqual({ minMeals: 1 });
   expect(size.prices.lunch).toBe(23);
-  expect(size.prices.breakfast).toBeUndefined();
+  expect(size.prices.breakfast).toBeGreaterThan(0);
   expect(await svc().quote("msz_full", dayPick(6), ["lunch"])).not.toBeNull();
   expect((await svc().get(await create({ meals: ["lunch"] })))?.meals).toBe("lunch");
 });
 
 test("the server refuses a pick below the saved minimums, whatever the client sends", async () => {
-  await saveRule({ minMeals: 3, minMain: 2 });
+  await saveRule({ minMeals: 3 });
   const [size] = await svc().mealSizes();
-  expect(Object.keys(size.prices)).toHaveLength(7);
-  for (const meals of [["lunch", "dinner"], ["breakfast", "lunch"], ["breakfast", "mid_morning", "lunch"], ["lunch"]]) {
+  expect(Object.keys(size.prices)).toHaveLength(16);
+  for (const meals of [["lunch", "dinner"], ["breakfast", "lunch"], ["lunch"]]) {
     expect(await svc().create({ ...base, meals }, owner), meals.join()).toEqual({ ok: false, code: "invalid" });
     expect(await svc().quote("msz_full", dayPick(6), meals), meals.join()).toBeNull();
   }
@@ -308,7 +309,7 @@ test("the server refuses a pick below the saved minimums, whatever the client se
 });
 
 test("minimums the kitchen cannot meet leave nothing on sale", async () => {
-  await saveRule({ minMeals: 6, minMain: 1 });
+  await saveRule({ minMeals: 6 });
   expect(await svc().mealSizes()).toEqual([]);
   expect(await svc().create(base, owner)).toEqual({ ok: false, code: "invalid" });
 });
@@ -414,8 +415,9 @@ test("a meal the plan has no dish for is not on sale", async () => {
   await env.DB.prepare("update dishes set active = 0 where category = 'dinner'").run();
   expect(await offered()).not.toContain("dinner");
   expect(await offered()).toContain("lunch");
-  // No main meal left, and the pick rule asks for one.
   await env.DB.prepare("update dishes set active = 0 where category = 'lunch'").run();
+  expect(await offered()).toContain("breakfast");
+  await env.DB.prepare("update dishes set active = 0 where category <> 'breakfast'").run();
   expect(await offered()).toBeUndefined();
 });
 test("a vegetarian-only plan sells a meal only while it has a vegetarian dish for it", async () => {

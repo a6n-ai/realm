@@ -6,7 +6,6 @@ export const updateMealTimeSchema = z.object({
   icon: z.string().trim().max(32).nullable(),
   sortOrder: z.number().int().min(0).max(1000),
   active: z.boolean(),
-  main: z.boolean(),
 });
 export type UpdateMealTimeInput = z.infer<typeof updateMealTimeSchema>;
 
@@ -21,7 +20,5 @@ export const saveMenuCycleSchema = z.object({ cycleStart: z.iso.date(), menuCycl
 export type SaveMenuCycleInput = z.infer<typeof saveMenuCycleSchema>;
 
 const fewest = z.number().int().min(1).max(8);
-// 0 main meals: a pick may be snacks only.
-const fewestMain = z.number().int().min(0).max(8);
-export const savePickRuleSchema = z.object({ minMeals: fewest, minMain: fewestMain }).refine((r) => r.minMain <= r.minMeals);
+export const savePickRuleSchema = z.object({ minMeals: fewest });
 export type SavePickRuleInput = z.infer<typeof savePickRuleSchema>;

@@ -1,29 +1,20 @@
 // The browser imports this file too: no database imports.
-export type MealTime = { key: string; label: string; icon: string | null; main: boolean };
+export type MealTime = { key: string; label: string; icon: string | null };
 export type PickItem = { time: string; tuAmount: number };
 
-/** What staff set in Settings > Kitchen: the fewest meals in a pick, and the fewest main meals among them. */
-export type PickRule = { minMeals: number; minMain: number };
-export const DEFAULT_PICK_RULE: PickRule = { minMeals: 2, minMain: 1 };
+/** What staff set in Settings > Kitchen: the fewest meals in a pick. */
+export type PickRule = { minMeals: number };
+export const DEFAULT_PICK_RULE: PickRule = { minMeals: 2 };
 
 export function isValidPick(times: readonly MealTime[], picked: readonly string[], rule: PickRule = DEFAULT_PICK_RULE): boolean {
   const found = times.filter((t) => picked.includes(t.key));
-  return new Set(picked).size === picked.length && found.length >= rule.minMeals && found.filter((t) => t.main).length >= rule.minMain && picked.every((key) => found.some((t) => t.key === key));
+  return new Set(picked).size === picked.length && found.length >= rule.minMeals && picked.every((key) => found.some((t) => t.key === key));
 }
 
-const either = new Intl.ListFormat("en-GB", { type: "disjunction" });
-const both = new Intl.ListFormat("en-GB", { type: "conjunction" });
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const need = (rule: PickRule) => `at least ${rule.minMeals} ${rule.minMeals === 1 ? "meal" : "meals"}`;
 
-const need = (times: readonly MealTime[], rule: PickRule) => {
-  const main = times.filter((t) => t.main).map((t) => t.label.toLowerCase());
-  const names = (rule.minMain >= main.length ? both : either).format(main);
-  if (!rule.minMain) return `at least ${count(rule.minMeals, "meal")}`;
-  return `at least ${count(rule.minMeals, "meal")}, with at least ${count(rule.minMain, "main meal")} (${names})`;
-};
-
-export const pickHint = (times: readonly MealTime[], rule: PickRule): string => `Pick ${need(times, rule)}`;
-export const saleHint = (times: readonly MealTime[], rule: PickRule): string => `A size on sale needs ${need(times, rule)}`;
+export const pickHint = (rule: PickRule): string => `Pick ${need(rule)}`;
+export const saleHint = (rule: PickRule): string => `A size on sale needs ${need(rule)} with a dish and a delivery time`;
 
 export function pickKey(times: readonly MealTime[], picked: readonly string[]): string {
   return times.filter((t) => picked.includes(t.key)).map((t) => t.key).join(",");

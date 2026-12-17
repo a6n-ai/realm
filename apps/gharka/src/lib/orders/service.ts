@@ -152,7 +152,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     ]);
     return sizes.flatMap((m) => {
       const own = items.filter((i) => i.mealSizeId === m.id);
-      const offered: MealTime[] = times.filter((t) => t.active && own.some((i) => i.time === t.key) && own.every((i) => i.time !== t.key || i.dish)).map(({ key, label, icon, main }) => ({ key, label, icon, main }));
+      const offered: MealTime[] = times.filter((t) => t.active && own.some((i) => i.time === t.key) && own.every((i) => i.time !== t.key || i.dish)).map(({ key, label, icon }) => ({ key, label, icon }));
       const prices: Record<string, number> = Object.fromEntries(validPicks(offered, rule).map((key) => [key, pickPrice(m.base_price, own, key.split(","))]));
       return Object.keys(prices).length ? [{ ...m, times: offered, rule, prices }] : [];
     });

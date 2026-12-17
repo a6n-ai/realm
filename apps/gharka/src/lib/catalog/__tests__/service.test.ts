@@ -108,27 +108,25 @@ test("a meal size save replaces its items and components", async () => {
 });
 
 test("a size on sale must be able to meet the saved meal-pick minimums", async () => {
-  await env.DB.prepare("update kitchen_settings set data = json_patch(data, ?) where organization_id = ?").bind(JSON.stringify({ minMeals: 3, minMain: 2 }), TEST_ORG).run();
+  await env.DB.prepare("update kitchen_settings set data = json_patch(data, ?) where organization_id = ?").bind(JSON.stringify({ minMeals: 3 }), TEST_ORG).run();
   const size = await sizeNamed("balanced-medium-full");
   const [breakfast, lunch, dinner] = ["breakfast", "lunch", "dinner"].map((key) => lines(size).find((i) => i.category === key)!);
   const save = { id: size.id, priceAed: 90, active: true };
-  const refused = { ok: false, code: "no_pick", message: "A size on sale needs at least 3 meals, with at least 2 main meals (lunch and dinner)" };
+  const refused = { ok: false, code: "no_pick", message: "A size on sale needs at least 3 meals with a dish and a delivery time" };
   expect(await svc().updateMealSize({ ...save, items: [lunch, dinner] }, owner)).toEqual(refused);
-  expect(await svc().updateMealSize({ ...save, items: [breakfast, lunch] }, owner)).toEqual(refused);
+  expect(await svc().updateMealSize({ ...save, items: [breakfast] }, owner)).toEqual(refused);
   expect(await svc().updateMealSize({ ...save, items: [breakfast, lunch, dinner] }, owner)).toEqual({ ok: true });
 });
 
 test("a size on sale needs a valid meal pick, while a retired one saves as it is", async () => {
   const size = await sizeNamed("balanced-medium-full");
-  const [breakfast, midMorning, lunch, dinner] = ["breakfast", "mid_morning", "lunch", "dinner"].map((key) => lines(size).find((i) => i.category === key)!);
+  const [lunch, dinner] = ["lunch", "dinner"].map((key) => lines(size).find((i) => i.category === key)!);
   const save = { id: size.id, priceAed: 90, active: true };
-  const refused = { ok: false, code: "no_pick", message: "A size on sale needs at least 2 meals, with at least 1 main meal (lunch or dinner)" };
-  // One meal time, then two with no main one.
+  const refused = { ok: false, code: "no_pick", message: "A size on sale needs at least 2 meals with a dish and a delivery time" };
   expect(await svc().updateMealSize({ ...save, items: [lunch] }, owner)).toEqual(refused);
-  expect(await svc().updateMealSize({ ...save, items: [breakfast, midMorning] }, owner)).toEqual(refused);
   // A switched-off meal time does not count.
   await env.DB.prepare("update meal_times set active = 0 where key = 'dinner'").run();
-  expect(await svc().updateMealSize({ ...save, items: [lunch, dinner] }, owner)).toEqual({ ...refused, message: "A size on sale needs at least 2 meals, with at least 1 main meal (lunch)" });
+  expect(await svc().updateMealSize({ ...save, items: [lunch, dinner] }, owner)).toEqual(refused);
   expect(await audits("meal_size.update")).toBe(0);
   expect((await sizeNamed("balanced-medium-full")).items.length).toBe(5);
   expect(await svc().updateMealSize({ ...save, active: false, items: [lunch] }, owner)).toEqual({ ok: true });
@@ -139,7 +137,7 @@ test("a restore refuses a meal size with no valid meal pick and leaves it retire
   const lunch = lines(size).find((i) => i.category === "lunch")!;
   const restore = { kind: "meal_size" as const, id: size.id, active: true };
   await svc().updateMealSize({ id: size.id, priceAed: 90, active: false, items: [lunch] }, owner);
-  expect(await svc().setActive(restore, owner)).toEqual({ ok: false, code: "no_pick", message: "A size on sale needs at least 2 meals, with at least 1 main meal (lunch or dinner)" });
+  expect(await svc().setActive(restore, owner)).toEqual({ ok: false, code: "no_pick", message: "A size on sale needs at least 2 meals with a dish and a delivery time" });
   expect((await sizeNamed("balanced-medium-full")).active).toBe(false);
   await svc().updateMealSize({ id: size.id, priceAed: 90, active: false, items: lines(size) }, owner);
   expect(await svc().setActive(restore, owner)).toEqual({ ok: true });
@@ -769,6 +767,19 @@ test("sale warnings: an empty size, a size nobody can order, food with no time, 
 
   await env.DB.prepare("update plans set key = 'test_plan', image = null where id = ?").bind(plan.id).run();
   expect(await texts()).toMatch(/Add a picture/);
+});
+
+test("a size nobody can order names the meal to fix and the minimum", async () => {
+  await stockDishes(TEST_ORG);
+  const plan = (await svc().staffPlans()).find((p) => p.key === "balanced")!;
+  const medium = await sizeNamed("balanced-medium-full");
+  await env.DB.prepare("delete from meal_size_items where meal_size_id = ? and category not in ('lunch', 'dinner')").bind(medium.id).run();
+  await env.DB.prepare("update dishes set active = 0 where category = 'lunch'").run();
+  const sold = await createOrderService(getDb(env), TEST_ORG).mealSizes();
+  const need = (await svc().saleWarnings(new Set(sold.map((m) => m.id)))).get(plan.id)?.find((n) => n.text.startsWith("Medium cannot be ordered"));
+  expect(need?.text).toMatch(/at least 2 meals, and only Dinner can be delivered/i);
+  expect(need?.how).toMatch(/Lunch has no dish on this plan/i);
+  expect(need?.how).not.toMatch(/main/i);
 });
 
 test("a new category is switched on, on the plans it was made for, and takes dishes", async () => {

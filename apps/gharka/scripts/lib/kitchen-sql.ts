@@ -46,11 +46,11 @@ export const CATALOGUE_TABLES = ["meal_size_items", "meal_sizes", "dish_plans", 
 
 // Keys follow the workbook's meal codes. unitSize is servings in one GU and gu a medium meal's size, both x100.
 const CATEGORIES = [
-  { code: "BF", key: "breakfast", label: "Breakfast", unitSize: 50, gu: 200, icon: "sunrise", main: 0 },
-  { code: "S1", key: "mid_morning", label: "Mid-morning", unitSize: 100, gu: 100, icon: "cookie", main: 0 },
-  { code: "LN", key: "lunch", label: "Lunch", unitSize: 50, gu: 200, icon: "sun", main: 1 },
-  { code: "S2", key: "evening_snack", label: "Evening snack", unitSize: 100, gu: 100, icon: "cookie", main: 0 },
-  { code: "DN", key: "dinner", label: "Dinner", unitSize: 50, gu: 200, icon: "moon", main: 1 },
+  { code: "BF", key: "breakfast", label: "Breakfast", unitSize: 50, gu: 200, icon: "sunrise" },
+  { code: "S1", key: "mid_morning", label: "Mid-morning", unitSize: 100, gu: 100, icon: "cookie" },
+  { code: "LN", key: "lunch", label: "Lunch", unitSize: 50, gu: 200, icon: "sun" },
+  { code: "S2", key: "evening_snack", label: "Evening snack", unitSize: 100, gu: 100, icon: "cookie" },
+  { code: "DN", key: "dinner", label: "Dinner", unitSize: 50, gu: 200, icon: "moon" },
 ] as const;
 const MON_FRI = ["mon", "tue", "wed", "thu", "fri"];
 const MON_SAT = [...MON_FRI, "sat"];
@@ -189,8 +189,8 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
   CATEGORIES.forEach((c, i) => {
     out.push(`INSERT INTO dish_categories (id, created_at, updated_at, organization_id, key, label, enabled, sort_order, tu_unit_size)
       VALUES (${id("slt")}, ${stamp}, ${org}, '${c.key}', '${c.label}', 1, ${i}, ${c.unitSize})`);
-    out.push(`INSERT INTO meal_times (id, created_at, updated_at, organization_id, key, label, icon, sort_order, main)
-      VALUES (${id("mtm")}, ${stamp}, ${org}, '${c.key}', '${c.label}', '${c.icon}', ${i}, ${c.main})`);
+    out.push(`INSERT INTO meal_times (id, created_at, updated_at, organization_id, key, label, icon, sort_order)
+      VALUES (${id("mtm")}, ${stamp}, ${org}, '${c.key}', '${c.label}', '${c.icon}', ${i})`);
   });
   out.push(`DELETE FROM duration_packages WHERE organization_id = ${org}`);
   PERIODS.forEach((p, i) => {

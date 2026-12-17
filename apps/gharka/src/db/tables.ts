@@ -422,7 +422,7 @@ const planSizes = defineTable(
   (t) => [unique("plan_sizes_plan_key_uq").on(t.planId, t.sizeKey)],
 );
 
-// Gharka only: the times of day a customer picks from. `key` matches the dish category key; `main` marks a full meal.
+// Gharka only: the times of day a customer picks from. `key` matches the dish category key; `main` is unused and goes in the next migration.
 const mealTimes = defineTable(
   "meal_times",
   {
