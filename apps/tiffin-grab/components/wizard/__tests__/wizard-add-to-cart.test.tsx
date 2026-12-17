@@ -91,4 +91,15 @@ describe("Wizard add-to-cart events", () => {
     expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
     expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
   });
+
+  it("says the price differs only when the link carried an estimate to differ from", async () => {
+    const other = { ...picks, durationWeeks: picks.durationWeeks + 3 };
+    const { unmount } = render(<Wizard catalog={catalog} closeHref="/" initial={picks} quote={{ picks: other, codes: [] }} />);
+    await screen.findByText("total 50");
+    expect(screen.getByText("Changed from your estimate")).toBeTruthy();
+    unmount();
+    render(<Wizard catalog={catalog} closeHref="/" initial={picks} quote={{ picks: other, codes: [], partial: true }} />);
+    await screen.findByText("total 50");
+    expect(screen.queryByText("Changed from your estimate")).toBeNull();
+  });
 });

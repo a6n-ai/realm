@@ -96,7 +96,8 @@ function PlanWizard({
   /** Present: Delivery and Payment open in place. */
   checkout?: CheckoutProps;
   /** Staff estimate link: replaces a saved cart. */
-  quote?: { picks: WizardSelections; codes: string[]; coins?: number } | null;
+  /** `partial`: the link named a plan and size only, so there is no estimate for the visitor's choices to differ from. */
+  quote?: { picks: WizardSelections; codes: string[]; coins?: number; partial?: boolean } | null;
   /** Promo link codes with no quoted plan. */
   promoCodes?: string[];
   catalog: ClientCatalogSnapshot;
@@ -303,7 +304,7 @@ function PlanWizard({
 
       <Progress steps={CHECKOUT_STEPS} current={0} planParts={stepLabels.length} planAt={progressIndex} planNames={stepLabels} />
 
-      {quote && quoteChanged(quote.picks, selections) && (
+      {quote && !quote.partial && quoteChanged(quote.picks, selections) && (
         <div className="mb-5 flex items-center gap-2 c-surface rounded-2xl bg-(--primary-wash) py-2 pr-1 pl-3" role="status">
           <p className="min-w-0 flex-1 text-footnote leading-snug text-pretty sm:text-sm">
             <span className="text-foreground font-semibold">Changed from your estimate</span>

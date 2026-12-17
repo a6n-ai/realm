@@ -9,7 +9,7 @@ import { sizeAnchor } from "@/lib/routing/apex";
 import { formatMoney } from "@foundry/commons";
 import type { sizePageData } from "@/lib/landing/size.page-data";
 
-export function SizePageView({ sizeKey, trial, size, item, currency, dropOff, delivery, schemas }: Omit<NonNullable<Awaited<ReturnType<typeof sizePageData>>>, "key" | "text"> & { sizeKey: string }) {
+export function SizePageView({ sizeKey, trial, size, item, currency, minPlan, dropOff, delivery, schemas }: Omit<NonNullable<Awaited<ReturnType<typeof sizePageData>>>, "key" | "text"> & { sizeKey: string }) {
   const money = (amount: number) => formatMoney(amount, currency);
 
   return (
@@ -23,6 +23,11 @@ export function SizePageView({ sizeKey, trial, size, item, currency, dropOff, de
             <h1 className="lp-h2">{item.title}</h1>
             <MealSizePrice meal={size} perTiffin priceClassName="text-3xl font-bold text-foreground tabular-nums" />
             <p className="lp-note !mt-0">{item.description}</p>
+            {minPlan ? (
+              <p className="lp-note !mt-0">
+                Smallest plan: {minPlan.units} tiffins for {minPlan.weeks} {minPlan.weeks === 1 ? "week" : "weeks"}, {money(minPlan.total)} before tax. Pick your days and weeks at checkout; you see the full total before you pay.
+              </p>
+            ) : null}
             <MealParts parts={size.components} look={makeCategoryLook()} />
             <p className="lp-note !mt-0">{dashless(size.name)} · {size.kcalMin} to {size.kcalMax} kcal{size.proteinG != null ? ` · ${size.proteinG} g protein` : ""}</p>
             <p className="lp-note !mt-0">

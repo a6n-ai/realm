@@ -53,10 +53,15 @@ export async function reviewsAccess(): Promise<boolean> {
   return googleConnection.configured().catch(() => false);
 }
 
-/** Plugin installed, listing set and access present. Cheap (no Google call): gates links, not content. */
+/**
+ * Plugin installed, listing set, access present, and a summary the /reviews page can show. Cheap (no Google call): gates
+ * links, not content. The cached summary is part of it so a Places failure never leaves a footer link to a 404.
+ */
 export async function reviewsConnected(site: Brand): Promise<boolean> {
   const cfg = await getGoogleReviewsConfig(siteConfigStore(integrationsConfigReadStore, site)).catch(() => null);
-  return Boolean(cfg?.installed && cfg.placeId) && reviewsAccess();
+  if (!cfg?.installed || !cfg.placeId || cfg.provider !== "places" || !(await reviewsAccess())) return false;
+  const cached = parse(await readLeaseValue(valueKey(cfg.placeId)).catch(() => null));
+  return Boolean(cached && Date.now() - cached.at < MAX_STALE_MS && cached.summary.reviews.length > 0);
 }
 
 // Null on any failure: the header renders on static pages that prerender at build, with no DB.

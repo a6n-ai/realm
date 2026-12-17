@@ -89,7 +89,8 @@ export async function subscribePageData(params: SubscribeParams, request: Subscr
     exitHref: "/",
     origin: "subscribe" as const,
     initial,
-    quote: quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params) } : null,
+    // A size page's Subscribe link (?p=&m=) has no schedule or length: not an estimate the price can "differ" from.
+    quote: quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params), partial: !params.f && !params.w } : null,
     promoCodes: quoted ? [] : quoteCodes(params),
     holidayDates,
     popular,

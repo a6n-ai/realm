@@ -63,20 +63,36 @@ describe("cachedReviewsSummary", () => {
 });
 
 describe("reviewsConnected", () => {
+  const withReviews = { ...summary, reviews: [{ author: "A", rating: 5, text: "Good", relativeTime: "a week ago" }] };
+  const seedReviews = (ageMs: number) => store.set("google-reviews:summary:P", JSON.stringify({ at: Date.now() - ageMs, summary: withReviews }));
   beforeEach(() => {
-    config.mockReset().mockResolvedValue({ installed: true, placeId: "P" });
+    store.clear();
+    config.mockReset().mockResolvedValue({ installed: true, placeId: "P", provider: "places" });
     googleConfigured.mockReset().mockResolvedValue(false);
   });
 
   it("needs the Google connection", async () => {
+    seedReviews(HOUR);
     expect(await reviewsConnected("tiffingrab")).toBe(false);
     googleConfigured.mockResolvedValue(true);
     expect(await reviewsConnected("tiffingrab")).toBe(true);
   });
 
   it("is false when the connection cannot be read", async () => {
+    seedReviews(HOUR);
     googleConfigured.mockRejectedValue(new Error("no database"));
     expect(await reviewsConnected("tiffingrab")).toBe(false);
+  });
+
+  it("is false while Google has given no reviews to show, so the footer never links a 404", async () => {
+    googleConfigured.mockResolvedValue(true);
+    expect(await reviewsConnected("tiffingrab")).toBe(false);
+    store.set("google-reviews:summary:P", JSON.stringify({ at: Date.now() - HOUR, summary }));
+    expect(await reviewsConnected("tiffingrab")).toBe(false);
+    seedReviews(4 * 24 * HOUR);
+    expect(await reviewsConnected("tiffingrab")).toBe(false);
+    seedReviews(HOUR);
+    expect(await reviewsConnected("tiffingrab")).toBe(true);
   });
 });
 
