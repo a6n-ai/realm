@@ -3,11 +3,10 @@ import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import { parseFilterState } from "@/components/ds";
 import { can } from "@/lib/auth/guards.d1";
-import { customerGroupStats, getCustomerGroup, groupStats, listCustomerGroups, listGroupActions, type GroupActionRow } from "@/lib/customer-groups/customer-groups.service";
+import { customerGroupStats, getCustomerGroup, groupStats, listCustomerGroups, listGroupActions, listOrderCities, MAX_REVIEW_ROWS, type GroupActionRow } from "@/lib/wire/groups-wallet.d1";
 import { hrefWithDates } from "@/lib/dates/range-params";
 import { epochRange, withDefaultMonth, withListDates } from "@/lib/wire/list-dates.d1";
-import { listOrderCities, MAX_REVIEW_ROWS } from "@/lib/services/customer-payouts.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { guard } from "./guarded";
 
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);

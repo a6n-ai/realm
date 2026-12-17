@@ -9,7 +9,7 @@ import { Badge } from "@/components/reui/badge";
 import { TableCell } from "@foundry/ui/table";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
-import type { ReferralListRow } from "@/lib/referrals/referrals.service";
+import type { ReferralListRow } from "@/lib/referrals/referrals.service.d1";
 import { REFERRAL_STATUS } from "@/lib/referrals/status";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
@@ -34,7 +34,9 @@ const SKIP: Record<string, string> = {
   referrer_inactive: "Referrer inactive",
 };
 
-function Person({ p }: { p: { publicId: string; name: string | null; email: string } }) {
+// A referrer outside the viewer's clients has no id here, so there is nothing to open.
+function Person({ p }: { p: { publicId: string | null; name: string | null; email: string } }) {
+  if (!p.publicId) return <>{p.name || p.email}</>;
   return (
     <Link href={`/dashboard/customers/${p.publicId}`} className="hover:underline">
       {p.name || p.email}

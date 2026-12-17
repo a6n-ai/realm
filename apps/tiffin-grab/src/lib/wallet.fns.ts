@@ -4,22 +4,20 @@ import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 import { eventLabel } from "@relay/engine/ui/template-status";
 import { z } from "zod";
 import { parseFilterState } from "@/components/ds";
-import { db } from "@/db/client";
-import { walletLedger } from "@/db/schema";
-import { findCustomerGroup, giveCoinsStats, giveFilterOptions, giveHistoryRows, type GiveSortColumn } from "@/lib/customer-groups/customer-groups.service";
+import { db } from "@/db/d1/client";
+import { walletLedger } from "@/db/d1/schema";
+import type { GiveSortColumn } from "@/lib/customer-groups/customer-groups.service";
+import { findCustomerGroup, giveCoinsStats, giveFilterOptions, giveHistoryRows, listOrderCities, listReferrals, MAX_REVIEW_ROWS, referralStats } from "@/lib/wire/groups-wallet.d1";
 import { requestNow } from "@/lib/dates/request-now";
 import { hrefWithDates } from "@/lib/dates/range-params";
 import { formatEpoch } from "@/lib/format/datetime";
 import { epochRange, withDefaultMonth, withListDates } from "@/lib/wire/list-dates.d1";
 import { getReferralSettings } from "@/lib/referrals/referral-settings";
-import { listReferrals, referralStats, type ReferralFriendStatus } from "@/lib/referrals/referrals.service";
+import type { ReferralFriendStatus } from "@/lib/referrals/referrals.service";
 import { REFERRAL_STATUS } from "@/lib/referrals/status";
-import { listOrderCities, MAX_REVIEW_ROWS } from "@/lib/services/customer-payouts.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { walletEntryLabel } from "@/lib/wallet/source-labels";
-import { latestCoinRateValue, listWalletBalances, walletBalanceStats, type BalanceFilter, type BalanceSortColumn } from "@/lib/wallet/wallet-balances.service";
-import { walletLedgerRows, walletLedgerStats, type WalletSortColumn } from "@/lib/wallet/wallet-ledger.service";
-import { getCoinEarnPct, getMaxCoinPctOfSubtotal, getMaxCoinRedeemPctOfBalance, getMaxWalletBalance } from "@/lib/wallet/wallet-settings";
+import { getCoinEarnPct, getMaxCoinPctOfSubtotal, getMaxCoinRedeemPctOfBalance, getMaxWalletBalance, latestCoinRateValue, listWalletBalances, walletBalanceStats, walletLedgerRows, walletLedgerStats, type BalanceFilter, type BalanceSortColumn, type WalletSortColumn } from "@/lib/wire/wallet.d1";
 import { guard } from "./guarded";
 
 // Without the option icons: a ReactNode cannot cross a server function.
@@ -60,7 +58,7 @@ export const loadWalletLedger = createServerFn({ method: "GET" })
       rows: rows.map((r) => ({
         publicId: r.publicId,
         when: formatEpoch(r.createdAt, { mode: "datetime", timeZone: timezone }),
-        direction: r.direction,
+        direction: r.direction as "credit" | "debit",
         eventLabel: r.eventType ? eventLabel(r.eventType) : null,
         sourceType: walletEntryLabel(r.sourceType),
         coins: r.coins,
