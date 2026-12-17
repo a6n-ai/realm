@@ -14,7 +14,8 @@ export async function deliveryChargesPageDataD1(db: Db) {
     svc.listDeliveryStrategies({ includeInactive: true, orgId }),
     svc.listDeliveryStrategyGroups({ includeInactive: true, orgId }),
   ]);
-  return { baseCharge, deliveryStrategies, strategyGroups };
+  // The editor's DTO type still carries Postgres' bigint `internalId`; nothing in the UI reads it, and a D1 id is the text publicId.
+  return { baseCharge, deliveryStrategies, strategyGroups: strategyGroups.map((g) => ({ ...g, internalId: 0n })) };
 }
 
 export async function deliveryZonesPageDataD1(db: Db) {
@@ -25,5 +26,7 @@ export async function deliveryZonesPageDataD1(db: Db) {
 }
 
 export async function deliveryTypesPageDataD1(db: Db) {
-  return shapeTypesPage(await reads(db).listTypes({ includeInactive: true, orgId: await requireStaffOrg() }));
+  const types = await reads(db).listTypes({ includeInactive: true, orgId: await requireStaffOrg() });
+  // Decimal columns read as dollar strings; the editor's rows are numbers, as the Postgres service returned them.
+  return shapeTypesPage(types.map((t) => ({ ...t, minSubtotal: Number(t.minSubtotal), discountPct: Number(t.discountPct) })));
 }

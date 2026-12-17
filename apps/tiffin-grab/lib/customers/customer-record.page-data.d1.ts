@@ -60,12 +60,13 @@ export async function customerHeaderDataD1(db: Db, profile: CustomerProfileD1) {
   });
 }
 
-export async function customerAddressesD1(db: Db, publicId: string) {
-  return createAddressServiceD1(db, { zoneFor: async () => null }).list(await addressScopeFor(db, publicId));
+/** `orgId` is the client the request resolved to: addresses saved under another client stay out of this page, as they did on Postgres. */
+export async function customerAddressesD1(db: Db, publicId: string, orgId: string | null) {
+  return createAddressServiceD1(db, { zoneFor: async () => null }).list(await addressScopeFor(db, publicId, orgId));
 }
 
-export async function customerOverviewDataD1(db: Db, profile: CustomerProfileD1) {
-  const [{ timezone }, saved, shown] = await Promise.all([getAppSettingsD1(db), customerAddressesD1(db, profile.publicId), overviewSections(can)]);
+export async function customerOverviewDataD1(db: Db, profile: CustomerProfileD1, orgId: string | null) {
+  const [{ timezone }, saved, shown] = await Promise.all([getAppSettingsD1(db), customerAddressesD1(db, profile.publicId, orgId), overviewSections(can)]);
   const [payment, inquiries] = await Promise.all([
     shown.includes("payment") ? getCustomerPayments(profile.id).then((r) => r.payment) : null,
     shown.includes("inquiries") ? getCustomerInquiries(profile.id) : null,

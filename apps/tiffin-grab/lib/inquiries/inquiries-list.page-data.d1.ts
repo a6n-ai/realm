@@ -1,3 +1,4 @@
+import type { Country as CountryCode } from "react-phone-number-input";
 import { zonedDateIso } from "@foundry/commons";
 import { eq as facetEq } from "@foundry/commons/model/condition";
 import type { FacetDef } from "@/components/ds";
@@ -50,7 +51,7 @@ export type InquiriesListActor = {
   finance: boolean;
 };
 
-export type InquiriesListSettings = Omit<CatalogSettings, "timezone"> & { timezone: string; defaultCountry: string };
+export type InquiriesListSettings = Omit<CatalogSettings, "timezone"> & { timezone: string; defaultCountry: CountryCode };
 
 type Search = Record<string, string | undefined>;
 const QUEUES: QueueTab[] = ["due", "overdue", "upcoming", "open", "closed", "quick"];
@@ -116,8 +117,8 @@ function ownerHref(search: Search, key: "leadOwner" | "renewalOwner", owner: str
 function hideRenewalMoneyD1<T extends RenewalRow>(rows: T[], { wallet, finance }: { wallet: boolean; finance: boolean }) {
   return hideUnpaidStatus(rows, finance).map((r) => ({
     ...r,
-    walletCoins: wallet ? r.walletCoins : null,
-    totalSpent: finance ? r.totalSpent : null,
+    walletCoins: wallet ? (r.walletCoins ?? null) : null,
+    totalSpent: finance ? (r.totalSpent ?? null) : null,
   }));
 }
 

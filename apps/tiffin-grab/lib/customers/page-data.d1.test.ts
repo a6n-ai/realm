@@ -9,7 +9,8 @@ let current: unknown = null;
 vi.mock("@/lib/auth/session.d1", () => ({ getSession: async () => current }));
 
 import { customerListDataD1, customersFrameD1, customerStatsD1, newCustomerDataD1, pendingInvitesD1 } from "./customers-list.page-data.d1";
-import { customerHeaderDataD1, customerHiddenTabsD1, customerOverviewDataD1, customerProfileD1 } from "./customer-record.page-data.d1";
+import { createAddressServiceD1 } from "@/lib/services/addresses.service.d1";
+import { customerAddressesD1, customerHeaderDataD1, customerHiddenTabsD1, customerOverviewDataD1, customerProfileD1 } from "./customer-record.page-data.d1";
 import { customerActivityD1, customerOrdersDataD1, customerPaymentCardsD1, customerReferralsD1, customerWalletCardsD1, customerWalletRowsD1 } from "./customer-tabs.page-data.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
@@ -52,7 +53,7 @@ describe("customer pages on D1", () => {
     const header = await customerHeaderDataD1(h.db, profile);
     expect(header.title).toBe("Zebra Anna");
     expect(header.cards.map((c) => c.key)).toEqual(expect.arrayContaining(["orders", "spend", "coins", "last"]));
-    const overview = await customerOverviewDataD1(h.db, profile);
+    const overview = await customerOverviewDataD1(h.db, profile, null);
     expect(overview.publicId).toBe(profile.publicId);
 
     expect((await customerOrdersDataD1(h.db, profile, {})).orders.length).toBeGreaterThan(0);
@@ -73,5 +74,19 @@ describe("customer pages on D1", () => {
     current = sessionFor(staff, "member", a.org.id);
     const frame = await customersFrameD1({ tab: "payments" });
     if (!frame.canFinance) expect(frame.tab).toBe("all");
+  });
+});
+
+describe("customer addresses on D1", () => {
+  it("lists only the addresses saved under the client the request resolved to", async () => {
+    const { order, org: orgA } = await seedRows(h.db, [{ date: "2030-10-07" }]);
+    const [orgB] = await h.db.insert(s.organization).values({ name: "Other client", clientCode: "OTH" } as never).returning();
+    const svc = createAddressServiceD1(h.db, { zoneFor: async () => null });
+    const userId = order.userId!;
+    await svc.create({ userId, orgId: orgA.id }, { addressLine: "1 Main St", city: "Calgary", postalCode: "T2T 2T2" });
+    // One default per customer across clients, so the other client's row is a non-default.
+    await h.db.insert(s.customerAddresses).values({ userId, organizationId: orgB!.id, label: "Elsewhere", addressLine: "9 Elm Ave", city: "Calgary", postalCode: "T3T 3T3", isDefault: false } as never);
+    expect((await customerAddressesD1(h.db, userId, orgA.id)).map((a) => a.addressLine)).toEqual(["1 Main St"]);
+    expect((await customerAddressesD1(h.db, userId, orgB!.id)).map((a) => a.addressLine)).toEqual(["9 Elm Ave"]);
   });
 });
