@@ -7,7 +7,7 @@ import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-or
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import { LOG_ACTIVITY_CATEGORY_TYPES } from "@/lib/order-activity/log-facets";
+import { FINANCE_HIDDEN_LOG_TYPES, LOG_ACTIVITY_CATEGORY_TYPES } from "@/lib/order-activity/log-facets";
 import { describeActivity, describeActivityActor } from "@/lib/order-activity/order-activity-describe";
 import { STAFF_ROLES } from "@/lib/roles";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
@@ -59,8 +59,7 @@ export async function listOrderActivitiesPageD1(
   if (noVisibleOrgs(visible)) return { items: [], page: page.page, size: page.size, total: 0 };
   const where = and(
     orgScope(s.orders.organizationId, visible),
-    // Payment flows also log free-text "note" rows with the method and reference, so a viewer without finance:read gets no notes either.
-    finance ? undefined : notInArray(s.orderActivities.type, [...LOG_ACTIVITY_CATEGORY_TYPES.payments, "note"]),
+    finance ? undefined : notInArray(s.orderActivities.type, [...FINANCE_HIDDEN_LOG_TYPES]),
     conditionToSql(condition, activitiesResolver()),
   );
   const dir = sort.dir === "asc" ? asc : desc;
