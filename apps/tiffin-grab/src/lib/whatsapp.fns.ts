@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { parseSite } from "@/lib/brand";
+import { healthOrigin, publicOrigin } from "@/lib/routing/apex";
 import { forSite } from "@/lib/services/whatsapp/config";
 import { guard } from "./guarded";
 
@@ -10,5 +11,5 @@ export const loadWhatsApp = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ settings: ["read"] });
     const s = await forSite(data).status();
-    return { site: data, installed: s.installed, showButton: s.showButton, e164: s.e164 ?? "", greeting: s.greeting ?? "" };
+    return { site: data, installed: s.installed, showButton: s.showButton, e164: s.e164 ?? "", greeting: s.greeting ?? "", link: `${data === "healthgrab" ? healthOrigin() : publicOrigin()}/wa` };
   });
