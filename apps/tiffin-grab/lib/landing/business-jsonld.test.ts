@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbJsonLd, businessJsonLd, jsonLdScript, menuJsonLd, pricingJsonLd } from "./business-jsonld";
+import { breadcrumbJsonLd, businessJsonLd, deliveryRegions, jsonLdScript, menuJsonLd, pricingJsonLd, productJsonLd } from "./business-jsonld";
 
 const zone = (name: string, active = true) => ({ publicId: name, name, radiusKm: null, postalPrefixes: [], slotWindow: null, active }) as never;
 
@@ -62,16 +62,33 @@ describe("pricingJsonLd", () => {
     expect(offer().url).toBe("https://tiffingrab.ca/pricing/item5_regular_veg");
   });
 
-  it("states what delivery costs and how long it takes, for Canada", () => {
-    expect(offer().shippingDetails).toEqual({
-      "@type": "OfferShippingDetails",
-      shippingRate: { "@type": "MonetaryAmount", value: "2.50", currency: "CAD" },
-      shippingDestination: { "@type": "DefinedRegion", addressCountry: "CA" },
-      deliveryTime: {
-        "@type": "ShippingDeliveryTime",
-        handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
-        transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 1, unitCode: "DAY" },
-      },
-    });
+  it("leaves delivery to the size pages, so the prefixes are not repeated for every size", () => {
+    expect(offer().shippingDetails).toBeUndefined();
+  });
+});
+
+describe("delivery on a size page", () => {
+  const withPrefixes = (name: string, postalPrefixes: string[], active = true) => ({ publicId: name, name, radiusKm: null, postalPrefixes, slotWindow: null, active }) as never;
+  const zones = [
+    withPrefixes("Toronto", ["m5", "M4"]),
+    withPrefixes("Thornhill", ["L3T", "L4J"]),
+    withPrefixes("Vaughan", ["L4J", "L6A"]),
+    withPrefixes("Niagara", ["L2E"], false),
+  ];
+  const item = { offerId: "small", title: "Small", description: "d", brand: "TiffinGrab", currency: "CAD", priceMicros: "10000000", shippingMicros: "0" } as never;
+  const offers = (regions: ReturnType<typeof deliveryRegions>) => productJsonLd(item, "https://tiffingrab.ca", "/pricing/small", regions).offers as Record<string, unknown>;
+
+  it("names the postal prefixes of the active zones once each, and nowhere else in Canada", () => {
+    const regions = deliveryRegions(zones);
+    expect(regions.map((r) => r.postalCodePrefix)).toEqual(["L3T", "L4J", "L6A", "M4", "M5"]);
+    expect(regions[0]).toEqual({ "@type": "DefinedRegion", addressCountry: "CA", addressRegion: "ON", postalCodePrefix: "L3T" });
+    const ship = offers(regions).shippingDetails as { shippingRate: unknown; shippingDestination: unknown[]; deliveryTime: unknown };
+    expect(ship.shippingDestination).toEqual(regions);
+    expect(ship.shippingRate).toEqual({ "@type": "MonetaryAmount", value: "0.00", currency: "CAD" });
+    expect(JSON.stringify(ship)).not.toContain('"addressCountry":"CA"}');
+  });
+
+  it("states no delivery at all when no zone has a prefix, rather than claiming Canada", () => {
+    expect(offers(deliveryRegions([zone("Closed")])).shippingDetails).toBeUndefined();
   });
 });

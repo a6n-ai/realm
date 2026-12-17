@@ -3,7 +3,7 @@ import { categoryRules } from "@/lib/catalog/category-rules";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { loadDetails, loadImages } from "@/lib/google/merchant/details-store";
 import { buildProducts, listedSizes } from "@/lib/google/merchant/products";
-import { breadcrumbJsonLd, jsonLdScript, productJsonLd } from "@/lib/landing/business-jsonld";
+import { breadcrumbJsonLd, deliveryRegions, jsonLdScript, productJsonLd } from "@/lib/landing/business-jsonld";
 import { paidDropOff } from "@/lib/landing/live-figures";
 import { publicOrigin, sizePath } from "@/lib/routing/apex";
 import { getAppSettings } from "@/lib/settings";
@@ -33,6 +33,6 @@ export async function sizePageData(key: string) {
     dropOff: paidDropOff(catalog),
     delivery: Number(item.shippingMicros) / 1e6,
     text: { title: `${item.title} | ${BRAND_NAME}`, description: item.description.slice(0, 160), path },
-    schemas: [breadcrumbJsonLd(origin, item.title, path, [{ name: "Plans and pricing", path: "/pricing" }]), productJsonLd(item, origin, path)].map((d) => jsonLdScript(d)),
+    schemas: [breadcrumbJsonLd(origin, item.title, path, [{ name: "Plans and pricing", path: "/pricing" }]), productJsonLd(item, origin, path, deliveryRegions(catalog.zones))].map((d) => jsonLdScript(d)),
   };
 }

@@ -69,7 +69,14 @@ export const breadcrumbJsonLd = (origin: string, name: string, path: string, par
 // Settings > Merchant Center says the same. Nothing is delivered the day it is ordered.
 const days = (min: number, max: number) => ({ "@type": "QuantitativeValue", minValue: min, maxValue: max, unitCode: "DAY" });
 
-function offer(origin: string, currency: string, price: number, delivery: number, path: string) {
+/** One region per postal prefix of the active zones, so a page never claims delivery to a place no zone covers. */
+export function deliveryRegions(zones: CatalogSnapshot["zones"]) {
+  const prefixes = zones.filter((z) => z.active).flatMap((z) => z.postalPrefixes.map((p) => p.trim().toUpperCase())).filter(Boolean);
+  return [...new Set(prefixes)].sort().map((postalCodePrefix) => ({ "@type": "DefinedRegion", addressCountry: "CA", addressRegion: BUSINESS_ADDRESS.region, postalCodePrefix }));
+}
+
+// Without regions there is no shippingDetails at all: "Canada" would claim more than the zones cover.
+function offer(origin: string, currency: string, price: number, delivery: number, path: string, regions: ReturnType<typeof deliveryRegions> = []) {
   return {
     "@type": "Offer",
     price: price.toFixed(2),
@@ -82,15 +89,20 @@ function offer(origin: string, currency: string, price: number, delivery: number
       returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
       url: `${origin}/refund-policy`,
     },
-    shippingDetails: {
-      "@type": "OfferShippingDetails",
-      shippingRate: { "@type": "MonetaryAmount", value: delivery.toFixed(2), currency },
-      shippingDestination: { "@type": "DefinedRegion", addressCountry: "CA" },
-      deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: days(0, 0), transitTime: days(1, 1) },
-    },
+    ...(regions.length
+      ? {
+          shippingDetails: {
+            "@type": "OfferShippingDetails",
+            shippingRate: { "@type": "MonetaryAmount", value: delivery.toFixed(2), currency },
+            shippingDestination: regions,
+            deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: days(0, 0), transitTime: days(1, 1) },
+          },
+        }
+      : {}),
   };
 }
 
+// The offers here carry no shippingDetails: each links to its size page, which lists the delivery prefixes once, instead of repeating them for every size.
 export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency: string) {
   const tiffin = new Set(catalog.plans.filter((p) => TEMPLATES[p.planType].listedOnMainSite).map((p) => p.key));
   const offers = orderableSizes(catalog).map((m) => ({
@@ -101,7 +113,7 @@ export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency
 }
 
 /** A meal size's page, built from its Merchant Center listing so the two never disagree. */
-export function productJsonLd(item: MerchantProduct, origin: string, path: string) {
+export function productJsonLd(item: MerchantProduct, origin: string, path: string, regions: ReturnType<typeof deliveryRegions>) {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -110,7 +122,7 @@ export function productJsonLd(item: MerchantProduct, origin: string, path: strin
     sku: item.offerId,
     brand: { "@type": "Brand", name: item.brand },
     ...(item.imageLink ? { image: item.imageLink } : {}),
-    offers: { ...offer(origin, item.currency, Number(item.priceMicros) / 1e6, Number(item.shippingMicros) / 1e6, path), availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition" },
+    offers: { ...offer(origin, item.currency, Number(item.priceMicros) / 1e6, Number(item.shippingMicros) / 1e6, path, regions), availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition" },
   };
 }
 

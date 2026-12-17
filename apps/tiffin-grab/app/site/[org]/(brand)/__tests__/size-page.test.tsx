@@ -9,7 +9,7 @@ vi.mock("@/lib/catalog/load", () => ({
   loadCatalogSnapshot: async () => ({
     plans: [{ key: "veg", name: "Veg", description: null, planType: "tiffin" }],
     mealSizes: [size("item5_veg"), size("item5_custom", { custom: true })],
-    zones: [],
+    zones: [{ publicId: "z1", name: "Toronto", radiusKm: null, postalPrefixes: ["M4", "M5"], slotWindow: null, active: true }],
     durations: [{ weeks: 2 }, { weeks: 1 }],
     deliveryCharges: { baseCharge: 2.5, deliveryStrategies: [] },
   }),
@@ -40,6 +40,9 @@ describe("meal size page", () => {
     // Back lands on this size's row in the list, not at the top of it.
     expect(html).toContain('href="/pricing#size-item5_veg"');
     expect(html).toContain('"@type":"Product"');
+    // The schema names the prefixes the zones cover, not the whole country.
+    expect(html).toContain('"postalCodePrefix":"M4"');
+    expect(html).not.toContain('"shippingDestination":{"@type":"DefinedRegion","addressCountry":"CA"}');
     expect((await generateMetadata(params("item5_veg"))).alternates).toEqual({ canonical: "/pricing/item5_veg" });
   });
 
