@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { parseFilterState } from "@foundry/design-system/filters/parse-filter-state";
 import { CUSTOMER_ACTIVITY_FACETS } from "@/lib/customer-activity/log-facets";
 import { openD1 } from "@/db/d1/spike/harness";
@@ -26,11 +27,15 @@ describe("listCustomerActivitiesPageD1", () => {
     ] as never);
     await h.db.insert(s.orderActivities).values({ orderId: order.id, type: "paused", note: "paused for travel", createdBy: customer.id, createdAt: at + 4 } as never);
 
-    const all = await listCustomerActivitiesPageD1(h.db, "all", undefined, { page: 0, size: 10 });
+    const all = await listCustomerActivitiesPageD1(h.db, "all", true, undefined, { page: 0, size: 10 });
     expect(all.total).toBe(4);
+    await h.db.insert(s.orderActivities).values({ orderId: order.id, type: "payment_claimed", note: "etransfer ref 123", createdBy: customer.id, createdAt: at + 9 } as never);
+    expect((await listCustomerActivitiesPageD1(h.db, "all", true, undefined, { page: 0, size: 10 })).total).toBe(5);
+    expect((await listCustomerActivitiesPageD1(h.db, "all", false, undefined, { page: 0, size: 10 })).total).toBe(4);
+    await h.db.delete(s.orderActivities).where(eq(s.orderActivities.type, "payment_claimed"));
     // A viewer who sees no client, or only another one, gets nothing: orders and audit rows alike.
-    expect((await listCustomerActivitiesPageD1(h.db, [], undefined, { page: 0, size: 10 })).total).toBe(0);
-    expect((await listCustomerActivitiesPageD1(h.db, ["org_nobody"], undefined, { page: 0, size: 10 })).total).toBe(0);
+    expect((await listCustomerActivitiesPageD1(h.db, [], true, undefined, { page: 0, size: 10 })).total).toBe(0);
+    expect((await listCustomerActivitiesPageD1(h.db, ["org_nobody"], true, undefined, { page: 0, size: 10 })).total).toBe(0);
     expect(all.items.map((r) => [r.actionKey, r.by, r.actorKind])).toEqual([
       ["pause_started", expect.any(String), "customer"],
       ["address_updated", "Staffer", "staff"],
@@ -38,19 +43,19 @@ describe("listCustomerActivitiesPageD1", () => {
       ["dietary_preferences_saved", expect.any(String), "customer"],
     ]);
 
-    const second = await listCustomerActivitiesPageD1(h.db, "all", undefined, { page: 1, size: 2 });
+    const second = await listCustomerActivitiesPageD1(h.db, "all", true, undefined, { page: 1, size: 2 });
     expect(second.items.map((r) => r.actionKey)).toEqual(["default_address_changed", "dietary_preferences_saved"]);
 
-    const staffOnly = await listCustomerActivitiesPageD1(h.db, "all", { type: "filter", field: "actorKind", operator: "eq", value: "staff" } as never, { page: 0, size: 10 });
+    const staffOnly = await listCustomerActivitiesPageD1(h.db, "all", true, { type: "filter", field: "actorKind", operator: "eq", value: "staff" } as never, { page: 0, size: 10 });
     expect(staffOnly.items.map((r) => r.actionKey)).toEqual(["address_updated"]);
 
-    const prefs = await listCustomerActivitiesPageD1(h.db, "all", { type: "filter", field: "category", operator: "in", value: ["preferences"] } as never, { page: 0, size: 10 });
+    const prefs = await listCustomerActivitiesPageD1(h.db, "all", true, { type: "filter", field: "category", operator: "in", value: ["preferences"] } as never, { page: 0, size: 10 });
     expect(prefs.items.map((r) => r.actionKey)).toEqual(["dietary_preferences_saved"]);
 
     const search = (q: string) => parseFilterState(CUSTOMER_ACTIVITY_FACETS, { q });
     const nuts = search("NUTS");
-    expect((await listCustomerActivitiesPageD1(h.db, "all", nuts.condition, nuts.page)).items.map((r) => r.actionKey)).toEqual(["dietary_preferences_saved"]);
+    expect((await listCustomerActivitiesPageD1(h.db, "all", true, nuts.condition, nuts.page)).items.map((r) => r.actionKey)).toEqual(["dietary_preferences_saved"]);
     const travel = search("travel");
-    expect((await listCustomerActivitiesPageD1(h.db, "all", travel.condition, travel.page)).items.map((r) => r.actionKey)).toEqual(["pause_started"]);
+    expect((await listCustomerActivitiesPageD1(h.db, "all", true, travel.condition, travel.page)).items.map((r) => r.actionKey)).toEqual(["pause_started"]);
   });
 });

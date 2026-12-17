@@ -19,6 +19,6 @@ export const notificationActivityPageDataD1 = (db: Db) => async (search: Record<
   const params = withListDatesD1(search, timezone);
   const sort = parseSort(params, SORT_COLUMNS, { column: "time", dir: "desc" });
   const { condition, page } = parseFilterState(CUSTOMER_ACTIVITY_FACETS, params);
-  const result = await listCustomerActivitiesPageD1(db, await resolveSessionVisibleOrgIds(await getSession()), condition, page, sort);
+  const result = await listCustomerActivitiesPageD1(db, await resolveSessionVisibleOrgIds(await getSession()), await can({ finance: ["read"] }), condition, page, sort);
   return { rows: result.items, total: result.total, page: page.page, size: page.size, sort };
 };

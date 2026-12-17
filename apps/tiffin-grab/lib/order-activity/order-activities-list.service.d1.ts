@@ -59,7 +59,8 @@ export async function listOrderActivitiesPageD1(
   if (noVisibleOrgs(visible)) return { items: [], page: page.page, size: page.size, total: 0 };
   const where = and(
     orgScope(s.orders.organizationId, visible),
-    finance ? undefined : notInArray(s.orderActivities.type, [...LOG_ACTIVITY_CATEGORY_TYPES.payments]),
+    // Payment flows also log free-text "note" rows with the method and reference, so a viewer without finance:read gets no notes either.
+    finance ? undefined : notInArray(s.orderActivities.type, [...LOG_ACTIVITY_CATEGORY_TYPES.payments, "note"]),
     conditionToSql(condition, activitiesResolver()),
   );
   const dir = sort.dir === "asc" ? asc : desc;

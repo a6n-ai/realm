@@ -2,10 +2,11 @@ import type { Condition, FilterCondition } from "@foundry/commons/model/conditio
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { columnResolver, conditionToSql } from "@foundry/database";
 import type { SortState } from "@foundry/design-system/list-sort";
-import { and, asc, desc, eq, inArray, isNull, like, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, like, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
+import { LOG_ACTIVITY_CATEGORY_TYPES } from "@/lib/order-activity/log-facets";
 import { CUSTOMER_ACTIVITY_CATEGORY_ACTIONS } from "@/lib/customer-activity/log-facets";
 import { STAFF_ROLES } from "@/lib/roles";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
@@ -118,10 +119,11 @@ const auditCustomerJoin = or(
 const addressJoin = and(eq(s.auditLog.entity, "customer_addresses"), eq(s.customerAddresses.publicId, s.auditLog.entityPublicId));
 
 /** Both sources apply the same filters and ordering and are read to offset + size, which is enough for a correct global page. */
-/** Only the clients in `visible`: order activity by the order's client, audit rows by the customer's. */
+/** Only the clients in `visible`: order activity by the order's client, audit rows by the customer's. Without finance:read, payment rows are left out of the query. */
 export async function listCustomerActivitiesPageD1(
   db: Db,
   visible: Visible,
+  finance: boolean,
   condition: Condition | undefined,
   page: PageRequest,
   sort: SortState<CustomerActivitySortColumn> = { column: "time", dir: "desc" },
@@ -130,6 +132,7 @@ export async function listCustomerActivitiesPageD1(
   const orderWhere = and(
     eq(orderCustomer.role, "user"),
     orgScope(s.orders.organizationId, visible),
+    finance ? undefined : notInArray(s.orderActivities.type, [...LOG_ACTIVITY_CATEGORY_TYPES.payments]),
     or(inArray(s.orderActivities.type, [...ORDER_TYPES]), addressNote),
     conditionToSql(condition, orderResolver()),
   );
