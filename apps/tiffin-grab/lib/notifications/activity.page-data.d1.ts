@@ -6,6 +6,8 @@ import { listCustomerActivitiesPageD1 } from "@/lib/customer-activity/customer-a
 import type { CustomerActivitySortColumn } from "@/lib/customer-activity/customer-activities-list.shape";
 import { CUSTOMER_ACTIVITY_FACETS } from "@/lib/customer-activity/log-facets";
 import { withListDatesD1 } from "@/lib/list/default-month.d1";
+import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 
 const SORT_COLUMNS = ["time"] as const satisfies readonly CustomerActivitySortColumn[];
@@ -17,6 +19,6 @@ export const notificationActivityPageDataD1 = (db: Db) => async (search: Record<
   const params = withListDatesD1(search, timezone);
   const sort = parseSort(params, SORT_COLUMNS, { column: "time", dir: "desc" });
   const { condition, page } = parseFilterState(CUSTOMER_ACTIVITY_FACETS, params);
-  const result = await listCustomerActivitiesPageD1(db, condition, page, sort);
+  const result = await listCustomerActivitiesPageD1(db, await resolveSessionVisibleOrgIds(await getSession()), condition, page, sort);
   return { rows: result.items, total: result.total, page: page.page, size: page.size, sort };
 };

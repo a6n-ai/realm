@@ -3,13 +3,14 @@ import type { Condition, FilterCondition } from "@foundry/commons/model/conditio
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { columnResolver, conditionToSql } from "@foundry/database";
 import type { SortState } from "@foundry/design-system/list-sort";
-import { asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { LOG_ACTIVITY_CATEGORY_TYPES } from "@/lib/order-activity/log-facets";
 import { describeActivity, describeActivityActor } from "@/lib/order-activity/order-activity-describe";
 import { STAFF_ROLES } from "@/lib/roles";
+import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import type { ActivityListRow, ActivitySortColumn } from "./order-activities-list.service";
 
 const actor = alias(s.users, "activity_actor");
@@ -43,14 +44,24 @@ function activitiesResolver() {
   };
 }
 
-/** Cross-order activity feed for Settings → Logs. Read-only; writes go through the order flows. */
+/**
+ * Cross-order activity feed for Settings → Logs. Read-only; writes go through the order flows. Only the clients in `visible`; without
+ * finance:read the payment rows are left out of the query, so neither rows nor totals reveal them.
+ */
 export async function listOrderActivitiesPageD1(
   db: Db,
+  visible: Visible,
+  finance: boolean,
   condition: Condition | undefined,
   page: PageRequest,
   sort: SortState<ActivitySortColumn> = { column: "time", dir: "desc" },
 ): Promise<Page<ActivityListRow>> {
-  const where = conditionToSql(condition, activitiesResolver());
+  if (noVisibleOrgs(visible)) return { items: [], page: page.page, size: page.size, total: 0 };
+  const where = and(
+    orgScope(s.orders.organizationId, visible),
+    finance ? undefined : notInArray(s.orderActivities.type, [...LOG_ACTIVITY_CATEGORY_TYPES.payments]),
+    conditionToSql(condition, activitiesResolver()),
+  );
   const dir = sort.dir === "asc" ? asc : desc;
   const orderBy = [dir(SORT_COL[sort.column] ?? s.orderActivities.createdAt), dir(s.orderActivities.id)];
   const [rows, [{ count }]] = await Promise.all([

@@ -26,8 +26,11 @@ describe("listCustomerActivitiesPageD1", () => {
     ] as never);
     await h.db.insert(s.orderActivities).values({ orderId: order.id, type: "paused", note: "paused for travel", createdBy: customer.id, createdAt: at + 4 } as never);
 
-    const all = await listCustomerActivitiesPageD1(h.db, undefined, { page: 0, size: 10 });
+    const all = await listCustomerActivitiesPageD1(h.db, "all", undefined, { page: 0, size: 10 });
     expect(all.total).toBe(4);
+    // A viewer who sees no client, or only another one, gets nothing: orders and audit rows alike.
+    expect((await listCustomerActivitiesPageD1(h.db, [], undefined, { page: 0, size: 10 })).total).toBe(0);
+    expect((await listCustomerActivitiesPageD1(h.db, ["org_nobody"], undefined, { page: 0, size: 10 })).total).toBe(0);
     expect(all.items.map((r) => [r.actionKey, r.by, r.actorKind])).toEqual([
       ["pause_started", expect.any(String), "customer"],
       ["address_updated", "Staffer", "staff"],
@@ -35,19 +38,19 @@ describe("listCustomerActivitiesPageD1", () => {
       ["dietary_preferences_saved", expect.any(String), "customer"],
     ]);
 
-    const second = await listCustomerActivitiesPageD1(h.db, undefined, { page: 1, size: 2 });
+    const second = await listCustomerActivitiesPageD1(h.db, "all", undefined, { page: 1, size: 2 });
     expect(second.items.map((r) => r.actionKey)).toEqual(["default_address_changed", "dietary_preferences_saved"]);
 
-    const staffOnly = await listCustomerActivitiesPageD1(h.db, { type: "filter", field: "actorKind", operator: "eq", value: "staff" } as never, { page: 0, size: 10 });
+    const staffOnly = await listCustomerActivitiesPageD1(h.db, "all", { type: "filter", field: "actorKind", operator: "eq", value: "staff" } as never, { page: 0, size: 10 });
     expect(staffOnly.items.map((r) => r.actionKey)).toEqual(["address_updated"]);
 
-    const prefs = await listCustomerActivitiesPageD1(h.db, { type: "filter", field: "category", operator: "in", value: ["preferences"] } as never, { page: 0, size: 10 });
+    const prefs = await listCustomerActivitiesPageD1(h.db, "all", { type: "filter", field: "category", operator: "in", value: ["preferences"] } as never, { page: 0, size: 10 });
     expect(prefs.items.map((r) => r.actionKey)).toEqual(["dietary_preferences_saved"]);
 
     const search = (q: string) => parseFilterState(CUSTOMER_ACTIVITY_FACETS, { q });
     const nuts = search("NUTS");
-    expect((await listCustomerActivitiesPageD1(h.db, nuts.condition, nuts.page)).items.map((r) => r.actionKey)).toEqual(["dietary_preferences_saved"]);
+    expect((await listCustomerActivitiesPageD1(h.db, "all", nuts.condition, nuts.page)).items.map((r) => r.actionKey)).toEqual(["dietary_preferences_saved"]);
     const travel = search("travel");
-    expect((await listCustomerActivitiesPageD1(h.db, travel.condition, travel.page)).items.map((r) => r.actionKey)).toEqual(["pause_started"]);
+    expect((await listCustomerActivitiesPageD1(h.db, "all", travel.condition, travel.page)).items.map((r) => r.actionKey)).toEqual(["pause_started"]);
   });
 });
