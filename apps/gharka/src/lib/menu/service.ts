@@ -23,9 +23,9 @@ const datesOf = (weekStart: string) => WEEK_DAYS.map((_, i) => toIso(addDays(fro
 export type MenuItemRow = { id: string; category: string; dishId: string; code: string; name: string; veg: boolean; active: boolean; isDefault: boolean; position: number; planKeys: string[] };
 /**
  * `fix` is what gives the meal a dish: `repeat` = the plan has dishes for it, only not on this day; `recipe` = its dishes have no
- * recipe for the plan; `dish` = no dish is offered to the plan. `blocks` stops a release: it can be filled now, or an order is due.
+ * recipe for the plan; `dish` = no dish is offered to the plan. Any of them stops a release.
  */
-export type Missing = { date: string; category: string; categoryLabel: string; planKey: string; planName: string; fix: "repeat" | "recipe" | "dish"; blocks: boolean };
+export type Missing = { date: string; category: string; categoryLabel: string; planKey: string; planName: string; fix: "repeat" | "recipe" | "dish" };
 export type Week = {
   weekStart: string;
   today: string;
@@ -199,16 +199,13 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
           ORDER BY c.sort_order, t.sort_order, p.sort_order`,
       ),
       // A delivery scheduled before the settings changed is still cooked.
-      db.all<{ date: string; plan_id: string | null }>(
-        sql`SELECT DISTINCT dl.date, m.plan_id FROM deliveries dl
-          LEFT JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
-          LEFT JOIN meal_sizes m ON m.id = o.meal_size_id AND m.organization_id = o.organization_id
+      db.all<{ date: string }>(
+        sql`SELECT DISTINCT dl.date FROM deliveries dl
           WHERE dl.organization_id = ${org} AND dl.status = 'scheduled' AND dl.date BETWEEN ${dates[0]} AND ${dates[6]}`,
       ),
       offeredDishes(),
     ]);
     const scheduled = new Set(due.map((d) => d.date));
-    const owed = new Set(due.map((d) => `${d.date}/${d.plan_id}`));
     return dates
       // A day that has gone is cooked or not: there is nothing left to fix on it.
       .filter((date) => date >= todayIn(rules) && (isDeliveryDay(fromIso(date), rules) || scheduled.has(date)))
@@ -219,7 +216,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
           .map((s) => {
             const own = offered.filter((d) => d.plan_id === s.plan_id && d.category === s.category.split("@")[0] && vegCheck(Boolean(s.veg_only), d.veg).ok);
             const fix: Missing["fix"] = own.some((d) => d.cooked) ? "repeat" : own.length ? "recipe" : "dish";
-            return { date, category: s.category, categoryLabel: s.label, planKey: s.plan_key, planName: s.plan_name, fix, blocks: fix === "repeat" || owed.has(`${date}/${s.plan_id}`) };
+            return { date, category: s.category, categoryLabel: s.label, planKey: s.plan_key, planName: s.plan_name, fix };
           });
       });
   }
@@ -517,7 +514,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       if (!row) return notFound;
       if (row.status === "released") return { ok: false, code: "released" };
       const missing = await missingMeals(weekStart, await weekItems(row.id), await rulesNow());
-      if (missing.some((m) => m.blocks)) return { ok: false, code: "incomplete", missing };
+      if (missing.length) return { ok: false, code: "incomplete", missing };
       const at = now();
       const [updated] = await atomic(db, () => [
         sql`UPDATE menu_weeks SET status = 'released', released_at = ${at}, updated_at = ${at}, updated_by = ${actor.userId}

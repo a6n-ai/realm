@@ -65,8 +65,8 @@ const how = (m: Missing) => {
   if (m.fix === "recipe") return `Open Dishes, open a ${m.categoryLabel} dish and press Add recipe for ${m.planName}. Then press Fill missing dishes.`;
   return `Open Dishes, open a ${m.categoryLabel} dish and offer it to ${m.planName} with a recipe. Then press Fill missing dishes. If ${m.planName} should not have ${m.categoryLabel}, take it out of its meal sizes.`;
 };
-const what = (m: Missing) =>
-  m.fix === "repeat" ? `${m.categoryLabel} has no dish on` : m.fix === "recipe" ? `no ${m.categoryLabel} dish has a recipe for this plan.` : `no ${m.categoryLabel} dish is offered to this plan.`;
+const what = (m: Missing, dates: string[] = []) =>
+  m.fix === "repeat" ? `no ${m.categoryLabel} dish added on ${dates.join(", ")}.` : m.fix === "recipe" ? `no ${m.categoryLabel} dish added with a recipe for this plan.` : `no ${m.categoryLabel} dish added to this plan.`;
 
 /** What to tell staff after "Fill this week's menu" on a plan. */
 export function planFillMessage(res: { ok: true; added: number; missing: Missing[] } | { ok: false; code: string }): { ok: boolean; text: string } {
@@ -79,43 +79,26 @@ export function planFillMessage(res: { ok: true; added: number; missing: Missing
 
 /** One entry per plan, meal and cause, with the days it affects and what to do. */
 export function Gaps({ missing, released, inset, pending, onFill }: { missing: Missing[]; released: boolean; inset?: boolean; pending?: boolean; onFill?: () => void }) {
-  const list = (blocks: boolean) => {
-    const lines = new Map<string, { first: Missing; dates: string[] }>();
-    for (const m of missing.filter((x) => x.blocks === blocks)) {
-      const key = `${m.planKey}/${m.category}/${m.fix}`;
-      const line = lines.get(key) ?? { first: m, dates: [] };
-      line.dates.push(day(m.date));
-      lines.set(key, line);
-    }
-    return (
+  const lines = new Map<string, { first: Missing; dates: string[] }>();
+  for (const m of missing) {
+    const key = `${m.planKey}/${m.category}/${m.fix}`;
+    const line = lines.get(key) ?? { first: m, dates: [] };
+    line.dates.push(day(m.date));
+    lines.set(key, line);
+  }
+  return (
+    <section aria-label="Meals without a dish" className={`${inset ? "mx-3 mb-3" : "mx-4"} grid gap-3 rounded-xl border bg-card p-4 text-sm`}>
+      <p className="font-medium text-warn">{released ? "These meals have no dish. Fix them so the kitchen can cook them." : "Fix these to release this week."}</p>
       <ul className="grid gap-3">
         {[...lines].map(([key, { first, dates }]) => (
           <li key={key} className="grid gap-0.5">
             <span>
-              <span className="font-medium">{first.planName}:</span> {what(first)}{first.fix === "repeat" ? ` ${dates.join(", ")}.` : ""}
+              <span className="font-medium">{first.planName}:</span> {what(first, dates)}
             </span>
             <span className="text-xs text-muted-foreground">{how(first)}</span>
           </li>
         ))}
       </ul>
-    );
-  };
-  const blocking = missing.some((m) => m.blocks);
-  const rest = missing.some((m) => !m.blocks);
-  return (
-    <section aria-label="Meals without a dish" className={`${inset ? "mx-3 mb-3" : "mx-4"} grid gap-4 rounded-xl border bg-card p-4 text-sm`}>
-      {blocking ? (
-        <div className="grid gap-3">
-          <p className="font-medium text-warn">{released ? "These meals have no dish. Fix them so the kitchen can cook them." : "Fix these to release this week."}</p>
-          {list(true)}
-        </div>
-      ) : null}
-      {rest ? (
-        <div className="grid gap-3">
-          <p className="font-medium">{released ? "Not on this week's menu yet." : "Not on the menu yet. You can release the week without these and add them later."}</p>
-          {list(false)}
-        </div>
-      ) : null}
       {onFill ? (
         <div>
           <Button variant="outline" disabled={pending} onClick={onFill}>Fill missing dishes</Button>

@@ -322,7 +322,7 @@ test("a week with an empty meal is not released, and the refusal names the date,
   await run("update dishes set active = 0 where code like 'D01-LN-V%'");
   await svc().fill(MONDAY, owner);
   await seedOrder("ord_v", "Vera", "vegetarian-medium-full");
-  const missing = [{ date: TUESDAY, category: "lunch", categoryLabel: "Lunch", planKey: "vegetarian", planName: "Vegetarian", fix: "dish", blocks: true }];
+  const missing = [{ date: TUESDAY, category: "lunch", categoryLabel: "Lunch", planKey: "vegetarian", planName: "Vegetarian", fix: "dish" }];
   expect(await svc().release(MONDAY, owner)).toEqual({ ok: false, code: "incomplete", missing });
   expect(await svc().week(MONDAY)).toMatchObject({ status: "draft", missing });
 
@@ -371,7 +371,7 @@ test("a dish with no recipe lines for a plan is not served to it", async () => {
   await seedOrder("ord_v", "Vera", "vegetarian-medium-full");
   await run("delete from recipe_lines where dish_id like 'dsh_D01-DN-%' and plan_key = 'vegetarian'");
 
-  const missing = [{ date: TUESDAY, category: "dinner", categoryLabel: "Dinner", planKey: "vegetarian", planName: "Vegetarian", fix: "recipe", blocks: true }];
+  const missing = [{ date: TUESDAY, category: "dinner", categoryLabel: "Dinner", planKey: "vegetarian", planName: "Vegetarian", fix: "recipe" }];
   expect(await svc().release(MONDAY, owner)).toEqual({ ok: false, code: "incomplete", missing });
 
   await run("update menu_weeks set status = 'released'");
@@ -382,13 +382,13 @@ test("a dish with no recipe lines for a plan is not served to it", async () => {
   expect((await itemOf(TUESDAY, "D01-DN-V1")).planKeys).toEqual(["balanced", "vegetarian"]);
 });
 
-test("a plan with no dish for a meal and no order due does not hold up the release", async () => {
+test("a plan with no dish for a meal on a day holds up the release, whoever ordered", async () => {
   await deliverOn(2);
   await seedDayOne();
   await run("update dishes set active = 0 where code like 'D01-LN-V%'");
   await svc().fill(MONDAY, owner);
-  expect((await svc().week(MONDAY)).missing).toMatchObject([{ category: "lunch", planKey: "vegetarian", fix: "dish", blocks: false }]);
-  expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
+  expect((await svc().week(MONDAY)).missing).toMatchObject([{ category: "lunch", planKey: "vegetarian", fix: "dish" }]);
+  expect(await svc().release(MONDAY, owner)).toMatchObject({ ok: false, code: "incomplete" });
 });
 
 test("fill missing dishes repeats a plan's dishes from the start of its cycle", async () => {
@@ -397,7 +397,7 @@ test("fill missing dishes repeats a plan's dishes from the start of its cycle", 
   await seedDish("D02-LN-V1", 2, "lunch", "V1", true);
   await svc().fill(MONDAY, owner);
   await run("delete from menu_items where day_of_week <> 'tue'");
-  expect((await svc().week(MONDAY)).missing.some((m) => m.fix === "repeat" && m.blocks)).toBe(true);
+  expect((await svc().week(MONDAY)).missing.some((m) => m.fix === "repeat")).toBe(true);
   expect(await svc().release(MONDAY, owner)).toMatchObject({ ok: false, code: "incomplete" });
 
   const res = await svc().fillGaps(MONDAY, owner);
