@@ -3,19 +3,9 @@ import type { RoleValue } from "@foundry/commons";
 import { notFound } from "@/lib/web/navigation";
 import { after } from "@/lib/web/server";
 import { z } from "zod";
-import { accountPageData } from "@/lib/account/account.page-data";
-import { referPageData } from "@/lib/account/refer.page-data";
-import { payPageData } from "@/lib/payments/pay.page-data";
-import { readUserRow } from "@/lib/account/current-user";
-import { loadCustomerDeliveries } from "@/lib/deliveries/view/customer-plan.service";
-import { menuPageData } from "@/lib/menu/menu.page-data";
-import { renewPageData } from "@/lib/renewals/renew.page-data";
+import { readUserRow } from "@/lib/account/current-user.d1";
+import { accountPageData, currentMode, expireUnpaidStripeOrders, loadCustomerDeliveries, loadSupportHoursView, menuPageData, payPageData, referPageData, renewPageData, supportListData, supportOrderOptions, supportThreadData, walletPageData } from "@/lib/wire/customer-pages.d1";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
-import { currentMode } from "@/lib/mode/current-mode";
-import { expireUnpaidStripeOrders } from "@/lib/orders/unpaid-checkouts";
-import { walletPageData } from "@/lib/wallet/wallet.page-data";
-import { loadSupportHoursView } from "@/lib/support/support-hours.page-data";
-import { supportListData, supportOrderOptions, supportThreadData } from "@/lib/support/support.page-data";
 import { customerSession } from "./guarded";
 
 // Every read below is scoped by the session user. Nothing in the input names a customer.

@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { googleSignInEnabled } from "@foundry/auth";
 import type { RoleValue } from "@foundry/commons";
-import { hasGoogleLinked } from "@/lib/auth/google-link";
+import { hasGoogleLinked } from "@/lib/wire/auth-account.d1";
 import { isStaffRole } from "@/lib/roles";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
+import { usersService } from "@/lib/wire/users.d1";
 import { staffSession } from "./guarded";
 
 // No permission: each page shows only the signed-in staff member's row.
@@ -27,5 +28,5 @@ export const loadAccountContact = createServerFn({ method: "GET" }).handler(asyn
 export const loadAccountSecurity = createServerFn({ method: "GET" }).handler(async () => {
   const { session, user } = await staffSession();
   const google = googleSignInEnabled() ? await hasGoogleLinked(user.publicId) : null;
-  return { isStaff: isStaffRole(session.user.role as RoleValue), hasPin: Boolean(user.pinHash), email: user.email, google };
+  return { isStaff: isStaffRole(session.user.role as RoleValue), hasPin: await usersService.hasPin(user.id), email: user.email, google };
 });

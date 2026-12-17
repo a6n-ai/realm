@@ -1,22 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { zonedDateIso } from "@foundry/commons";
-import { can } from "@/lib/auth/guards";
-import { getActiveRoleLabel } from "@/lib/auth/org-access";
-import { allowedNavHrefs } from "@/lib/nav/nav-permissions";
-import { getAppSettings } from "@/lib/settings";
-import { getDiscountPolicy } from "@/lib/coupons/discount-policy-settings";
-import { getMemberOrganizations } from "@/lib/services/organizations.service";
-import { couponsService, type RepCouponToday } from "@/lib/coupons/coupons.service";
-import { repAllowanceFor } from "@/lib/coupons/rep-allowance";
-import { newActivity } from "@/lib/services/section-seen.service";
-import { getFeed } from "@/lib/notifications/feed";
-import { mintRealtimeTokens } from "@/lib/realtime/mint";
+import type { RepCouponToday } from "@/lib/coupons/coupons.service.d1";
+import { repAllowanceFor } from "@/lib/coupons/rep-allowance-for";
+import { allowedNavHrefs, can, couponsService, getActiveRoleLabel, getAppSettings, getDiscountPolicy, getFeed, getMemberOrganizations, getNextPushLine, getRouteLine, mintRealtimeTokens, newActivity } from "@/lib/wire/dashboard-context.d1";
 import { notifyChannel } from "@/lib/realtime/notify";
 import { PAYMENTS_INBOX, TICKETS_INBOX } from "@/lib/realtime/inbox";
 import { SIDEBAR_WIDTH_COOKIE, parseSidebarWidth } from "@/components/dashboard/sidebar-width";
 import { requestNow } from "@/lib/dates/request-now";
-import { getNextPushLine, getRouteLine } from "@/lib/optimoroute/today-status";
+import { usersService } from "@/lib/wire/users.d1";
 import { staffSession } from "./guarded";
 
 const cookie = (name: string) => new RegExp(`(?:^|;\\s*)${name}=([^;]*)`).exec(getRequestHeader("cookie") ?? "")?.[1];
@@ -56,7 +48,7 @@ export const loadDashboardContext = createServerFn({ method: "GET" }).handler(as
     userId: session.user.id,
     role,
     user: { email: user.email ?? session.user.email ?? "", role: roleLabel ?? role, name: user.name ?? null, image: user.image ?? null },
-    hasPin: Boolean(user.pinHash),
+    hasPin: await usersService.hasPin(user.id),
     activeOrganizationId: session.session.activeOrganizationId,
     organizations,
     navHrefs,

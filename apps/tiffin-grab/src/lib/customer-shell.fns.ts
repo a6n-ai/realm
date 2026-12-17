@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { cookies, headers } from "@/lib/web/headers";
-import { customerShellData } from "@/lib/account/customer-shell.page-data";
-import { reviewNudgeUrl } from "@/lib/account/review-nudge-url";
+import { customerShellData, reviewNudgeUrl } from "@/lib/wire/customer-shell.d1";
 import { customerSession } from "./guarded";
 
 /** Run before any child loader, so its redirect wins over a child's refusal. */

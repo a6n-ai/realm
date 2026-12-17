@@ -24,7 +24,7 @@ async function actor(): Promise<orders.StaffActor> {
   return { userId: session.user.id, visible: await resolveSessionVisibleOrgIds(session) };
 }
 
-function outside(): orders.OrdersOutside {
+export function outside(): orders.OrdersOutside {
   const deps = d1CalendarDeps(db);
   return {
     deps,
