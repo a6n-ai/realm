@@ -360,12 +360,12 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         db.all<{ id: string; key: string; image: string | null }>(sql`SELECT id, key, image FROM plans WHERE organization_id = ${org}`),
       ]);
       const out = new Map<string, SaleNeed[]>();
-      const add = (plan: string, text: string, to: SaleNeed["to"]) => out.set(plan, [...(out.get(plan) ?? []), { text, to }]);
-      for (const r of empty) add(r.plan_id, `Add a meal size for ${r.size}. It is ticked on this plan and has none, so customers do not see it`, "meal-sizes");
-      for (const r of sizes) if (!sellable.has(r.id)) add(r.plan_id, `${r.size} cannot be ordered. Too few of its meals have a dish and a delivery time, or none of them is a main meal`, "meal-sizes");
-      for (const r of untimed) add(r.plan_id, `Choose when ${r.category} is delivered on ${r.size}. Its category has no delivery time, or that time is switched off`, "dishes");
-      for (const r of uncooked) add(r.plan_id, r.n === 1 ? "Add the recipe for 1 dish on this plan. Its calories are missing on the website" : `Add the recipes for ${r.n} dishes on this plan. Their calories are missing on the website`, "dishes");
-      for (const p of plans) if (!p.image && !BUILT_IN_PLANS.some((b) => b.id === p.key)) add(p.id, "Add a picture. Customers see an empty plate for this plan", "plans");
+      const add = (plan: string, text: string, how: string, to: SaleNeed["to"]) => out.set(plan, [...(out.get(plan) ?? []), { text, how, to }]);
+      for (const r of empty) add(r.plan_id, `Add a meal size for ${r.size}. It is ticked on this plan and has none, so customers do not see it`, `Open Meal sizes and press New meal size. Pick this plan and ${r.size}, tick its meals, set the price and save. If you do not sell ${r.size}, press the pencil on this plan and untick it.`, "meal-sizes");
+      for (const r of sizes) if (!sellable.has(r.id)) add(r.plan_id, `${r.size} cannot be ordered. Too few of its meals have a dish and a delivery time, or none of them is a main meal`, `Open Meal sizes and edit ${r.size}. Tick at least one lunch or dinner, and check this plan has a dish for every meal you tick. If you do not sell ${r.size}, press the pencil on this plan and untick it.`, "meal-sizes");
+      for (const r of untimed) add(r.plan_id, `Choose when ${r.category} is delivered on ${r.size}. Its category has no delivery time, or that time is switched off`, `Open Dishes, then Categories. Press the pencil on ${r.category}, tick a time under Delivered at, then Save. If the time is switched off, switch it on in Meal times.`, "dishes");
+      for (const r of uncooked) add(r.plan_id, r.n === 1 ? "Add the recipe for 1 dish on this plan. Its calories are missing on the website" : `Add the recipes for ${r.n} dishes on this plan. Their calories are missing on the website`, "Open Dishes, press Filter and pick Recipes: Needs attention. Open each dish and press Add recipe for this plan.", "dishes");
+      for (const p of plans) if (!p.image && !BUILT_IN_PLANS.some((b) => b.id === p.key)) add(p.id, "Add a picture. Customers see an empty plate for this plan", "Press the pencil on this plan, choose a file under Picture, then Save.", "plans");
       return out;
     },
 

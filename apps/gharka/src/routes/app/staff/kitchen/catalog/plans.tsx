@@ -125,13 +125,16 @@ function PlansPage() {
             {needs.sale.needs.map((n, i) => (
               <li key={n.text} className="flex gap-2.5 rounded-md border px-3 py-2">
                 <span className="font-mono text-xs leading-5 text-muted-foreground">{i + 1}</span>
-                {n.to === "plans" ? (
-                  n.text
-                ) : (
-                  <ConsoleLink to={`/app/staff/kitchen/catalog/${n.to}`} className={LINK}>
-                    {n.text}
-                  </ConsoleLink>
-                )}
+                <span className="grid gap-1">
+                  {n.to === "plans" ? (
+                    <span>{n.text}</span>
+                  ) : (
+                    <ConsoleLink to={`/app/staff/kitchen/catalog/${n.to}`} className={`${LINK} justify-self-start`}>
+                      {n.text}
+                    </ConsoleLink>
+                  )}
+                  <span className="text-xs text-muted-foreground">{n.how}</span>
+                </span>
               </li>
             ))}
           </ol>
