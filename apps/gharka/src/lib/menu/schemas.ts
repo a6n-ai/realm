@@ -10,6 +10,7 @@ export const weekSchema = z.object({ weekStart: monday.optional() }).prefault({}
 export const calendarSchema = z.object({ from: monday.optional() }).prefault({});
 export const dayListSchema = z.object({ date: date.optional() }).prefault({});
 export const weekStartSchema = z.object({ weekStart: monday });
+export const planKeySchema = z.object({ planKey: z.string().min(1).max(140) });
 export const addItemSchema = z.object({ date, dishId: id, slot: z.string().max(140).optional() });
 export type AddItemInput = z.infer<typeof addItemSchema>;
 export const itemSchema = z.object({ id });

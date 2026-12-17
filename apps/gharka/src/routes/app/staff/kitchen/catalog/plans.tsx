@@ -11,7 +11,10 @@ import { Choice } from "../../../../../components/customers/forms";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { toast } from "@foundry/ui/admin/toast";
 import { PlusIcon } from "lucide-react";
+import { planFillMessage } from "../../../../../components/kitchen/week-actions";
+import { fillPlanWeekFn } from "../../../../../lib/menu/menu.fns";
 import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { PlanBadge } from "../../../../../components/catalog/plan-badge";
@@ -111,6 +114,9 @@ function PlansPage() {
                   "—"
                 ),
             },
+            ...(data.canEdit
+              ? [{ header: "This week's menu", cell: (p: StaffPlanRow) => (p.active ? <FillMenuButton planKey={p.key} /> : null) }]
+              : []),
             ...(data.canEdit
               ? [{ header: "Actions", numeric: true, cell: (p: StaffPlanRow) => <RowActions noun="plan" active={p.active} onEdit={() => setEditing(p)} onDelete={() => setDeleting(p)} setActive={(active) => setActiveFn({ data: { kind: "plan", id: p.id, active } })} /> }]
               : []),
@@ -254,5 +260,26 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
         </>
       )}
     </FormDialog>
+  );
+}
+
+function FillMenuButton({ planKey }: { planKey: string }) {
+  const [pending, setPending] = useState(false);
+  async function fill() {
+    setPending(true);
+    try {
+      const { ok, text } = planFillMessage(await fillPlanWeekFn({ data: { planKey } }));
+      if (ok) toast.success(text);
+      else toast.error(text);
+    } catch (err) {
+      toast.error(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <Button size="sm" variant="outline" disabled={pending} onClick={() => void fill()}>
+      Fill dishes
+    </Button>
   );
 }

@@ -68,6 +68,15 @@ const how = (m: Missing) => {
 const what = (m: Missing) =>
   m.fix === "repeat" ? `${m.categoryLabel} has no dish on` : m.fix === "recipe" ? `no ${m.categoryLabel} dish has a recipe for this plan.` : `no ${m.categoryLabel} dish is offered to this plan.`;
 
+/** What to tell staff after "Fill this week's menu" on a plan. */
+export function planFillMessage(res: { ok: true; added: number; missing: Missing[] } | { ok: false; code: string }): { ok: boolean; text: string } {
+  if (!res.ok) return { ok: false, text: res.code === "not_found" ? "This week's menu is not filled yet. Open Weekly Menus and press Fill week." : (MENU_ERRORS[res.code] ?? errorText(new Error(res.code))) };
+  const added = res.added ? `Added ${res.added} ${res.added === 1 ? "dish" : "dishes"} to this week's menu.` : "";
+  const gap = res.missing.find((m) => m.fix !== "repeat");
+  if (gap) return { ok: false, text: [added, gap.planName + ":", what(gap), how(gap)].filter(Boolean).join(" ") };
+  return { ok: true, text: added || "This week's menu already has this plan's dishes." };
+}
+
 /** One entry per plan, meal and cause, with the days it affects and what to do. */
 export function Gaps({ missing, released, inset, pending, onFill }: { missing: Missing[]; released: boolean; inset?: boolean; pending?: boolean; onFill?: () => void }) {
   const list = (blocks: boolean) => {

@@ -424,6 +424,19 @@ test("fill missing dishes mid-week fills a released week from today on and leave
   expect(await svc("org_other").fillGaps(MONDAY, owner)).toEqual({ ok: false, code: "not_found" });
 });
 
+test("filling this week's menu from a plan touches only that plan's gaps", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await seedDish("D02-DN-N5", 2, "dinner", "N5", false);
+  await svc().fill(MONDAY, owner);
+  await run("delete from menu_items");
+  const res = await svc().fillPlanWeek("vegetarian", owner);
+  expect(res).toMatchObject({ ok: true, missing: [] });
+  expect((await dayOf(TUESDAY)).items.length).toBeGreaterThan(0);
+  expect((await dayOf(TUESDAY)).items.every((i) => i.veg)).toBe(true);
+  expect(await svc("org_other").fillPlanWeek("vegetarian", owner)).toEqual({ ok: false, code: "not_found" });
+});
+
 test("staff add, default and remove items, after release too", async () => {
   await deliverOn(2);
   await seedDayOne();

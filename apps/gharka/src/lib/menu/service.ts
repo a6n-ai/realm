@@ -384,7 +384,7 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
      * Gives each meal of a filled week that has no dish the plan's own dishes, from today on. A plan whose dishes do not cover
      * the whole cycle repeats them from the start. Only adds: nothing already on the menu is changed.
      */
-    async fillGaps(weekStart: string, actor: Actor): Promise<FillGapsResult> {
+    async fillGaps(weekStart: string, actor: Actor, planKey?: string): Promise<FillGapsResult> {
       const row = await weekRow(weekStart);
       if (!row) return notFound;
       const [rules, { cycleStart, menuCycleDays }, items, offered, plans] = await Promise.all([
@@ -395,7 +395,8 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         db.all<{ id: string; key: string; veg_only: number }>(sql`SELECT id, key, veg_only FROM plans WHERE organization_id = ${org}`),
       ]);
       const today = todayIn(rules);
-      const before = await missingMeals(weekStart, items, rules);
+      const mine = (all: Missing[]) => (planKey ? all.filter((m) => m.planKey === planKey) : all);
+      const before = mine(await missingMeals(weekStart, items, rules));
       const served = items.map((i) => ({ day: i.day, category: i.category, dishId: i.dishId }));
       const inserts: SQL[] = [];
       const at = now();
@@ -429,7 +430,12 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       if (!inserts.length) return { ok: true, added: 0, missing: before };
       await atomic(db, () => [audit(actor, "menu_week.fill_gaps", row.id, { weekStart, dishes: inserts.length }), ...inserts]);
       const after = await weekItems(row.id);
-      return { ok: true, added: after.length - items.length, missing: await missingMeals(weekStart, after, rules) };
+      return { ok: true, added: after.length - items.length, missing: mine(await missingMeals(weekStart, after, rules)) };
+    },
+
+    /** The same for one plan, on the week the kitchen is in now. */
+    async fillPlanWeek(planKey: string, actor: Actor): Promise<FillGapsResult> {
+      return this.fillGaps(mondayOf(todayIn(await rulesNow())), actor, planKey);
     },
 
     /** Any day of a filled week, delivery day or not, in the dish's own category. */
