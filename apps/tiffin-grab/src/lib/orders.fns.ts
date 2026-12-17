@@ -2,11 +2,8 @@ import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { after } from "@/lib/web/server";
 import { z } from "zod";
-import { orderDetailData } from "@/lib/orders/order-detail.page-data";
-import { orderInquiryCardData } from "@/lib/orders/order-inquiry-card.page-data";
+import { expireUnpaidStripeOrders, orderDetailData, orderInquiryCardData, settleStaleOnView } from "@/lib/wire/order-detail.d1";
 import { ordersPageData } from "@/lib/wire/staff-pages.d1";
-import { expireUnpaidStripeOrders } from "@/lib/orders/unpaid-checkouts";
-import { settleStaleOnView } from "@/lib/payments/payment-stripe";
 import { guard } from "./guarded";
 
 const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
