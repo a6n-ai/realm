@@ -1,7 +1,7 @@
 "use server";
 
-import { publicWriteRefusal } from "@/lib/auth/public-write-guard";
-import { recordWebsiteInquiry, type ContactInput } from "./inquiry-intake";
+import { publicWriteRefusal } from "@/lib/wire/order-form.d1";
+import { recordWebsiteInquiry, type ContactInput } from "@/lib/wire/contact.d1";
 
 export type { ContactInput };
 

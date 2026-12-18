@@ -3,7 +3,7 @@
 import { ValidationError } from "@foundry/commons";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { setAppSettings } from "@/lib/deliveries/set-app-settings";
+import { setAppSettings } from "@/lib/wire/settings.d1";
 
 export async function saveTiffinsPerWeek(input: { minTiffinsPerWeek: number; maxTiffinsPerWeek: number }): Promise<ActionResult> {
   return staffAction({ guard: { catalog: ["write"] }, revalidate: ["/dashboard/catalog/delivery-frequencies", "/subscribe"], catalog: true }, async () => {

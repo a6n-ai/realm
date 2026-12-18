@@ -1,8 +1,8 @@
 "use server";
 
 import { headers } from "@/lib/web/headers";
-import { auth } from "./index";
+import { getAuthD1 } from "./index.d1";
 
 export async function switchActiveOrganization(organizationId: string): Promise<void> {
-  await auth.api.setActiveOrganization({ headers: await headers(), body: { organizationId } });
+  await getAuthD1().api.setActiveOrganization({ headers: await headers(), body: { organizationId } });
 }
