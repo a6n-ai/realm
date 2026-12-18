@@ -14,6 +14,7 @@ import { syncGroupsForUser } from "@/lib/customer-groups/group-lists.d1";
 import { recordAuditD1 } from "@/lib/identity/audit.d1";
 import { isStaffRole } from "@/lib/roles";
 import * as u from "@/lib/services/users.service.d1";
+import { deleteMyAccount as deleteMyAccountD1 } from "@/lib/account/actions.d1";
 import { getDefaultCountrySettingD1 } from "@/lib/settings/settings.d1";
 import { invalidateAssignableStaff } from "@/lib/staff/staff-cache";
 
@@ -72,6 +73,11 @@ export const usersService = {
     return u.updateContact(db, w.d, { kind: "staff", ...w.actor, nameClash: opts.nameClash, removePhone: opts.removePhone }, userId, input);
   },
   /** Closing your own account tombstones it; staff close another user's. */
+  /** Closes the signed-in user's own account: password check, then the tombstone and the confirmation notice in one batch. */
+  deleteMyAccount: async (input: { password: string }) => {
+    const { user } = await me();
+    return deleteMyAccountD1(db, deps(user.id), user.id, input);
+  },
   softDelete: async (userId: string) => {
     const { user } = await me();
     if (user.id === userId) return u.softDeleteSelf(db, deps(user.id), userId);

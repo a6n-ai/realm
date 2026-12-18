@@ -1,5 +1,5 @@
 import { problem } from "@foundry/routes";
-import { filesService } from "@/lib/files";
+import { filesService } from "@/lib/files/index.d1";
 import { MAX_ATTACHMENT_BYTES, uploadKey } from "@/lib/files/upload";
 import { adminRoute } from "@/lib/notifications/admin-route";
 

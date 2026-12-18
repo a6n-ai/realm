@@ -2,8 +2,8 @@
 
 import { requireCustomer } from "@/lib/account/customer.d1";
 import { revalidateAccount } from "@/lib/account/revalidate";
-import { filesService } from "@/lib/files";
-import { usersService } from "@/lib/services/users.service";
+import { filesService } from "@/lib/files/index.d1";
+import { usersService } from "@/lib/wire/users.d1";
 import { sniffImageType, extFor, MAX_AVATAR_BYTES } from "@foundry/commons/util/image-sniff";
 import { ownAvatarKey } from "@/lib/images/avatar-key";
 

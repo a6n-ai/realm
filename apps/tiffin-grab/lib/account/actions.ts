@@ -1,12 +1,9 @@
 "use server";
 
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
-import { requireCustomer } from "@/lib/account/customer";
-import { requireAccountUser } from "@/lib/account/current-user";
-import { db } from "@/db/client";
-import { enqueueNotification } from "@/lib/notifications/enqueue";
+import { requireCustomer } from "@/lib/account/customer.d1";
 import { revalidateAccount } from "@/lib/account/revalidate";
-import { usersService } from "@/lib/services/users.service";
+import { usersService } from "@/lib/wire/users.d1";
 
 // Phone only: email changes through the OTP change-email flow, or any signed-in session could swap the login identity
 // with no code.
@@ -65,18 +62,6 @@ export async function removeMyPin(currentPassword: string): Promise<{ ok: boolea
 
 /** Soft delete (contact anonymized, sessions revoked), never hard delete: business history is preserved. */
 export async function deleteMyAccount(input: { password: string }): Promise<{ error?: string }> {
-  const { user } = await requireAccountUser();
-  const ok = await usersService.verifyAccountPassword(user.publicId, input.password);
-  if (!ok) return { error: "Incorrect password" };
-  await usersService.softDelete(user.publicId);
-  // softDelete anonymizes the address, so the notice carries the one the customer had; the engine stores it on the row.
-  await db.transaction((tx) => enqueueNotification(tx, {
-    event: "account_deletion_confirm",
-    recipientId: user.id,
-    recipientEmail: user.email,
-    title: "Your account was deleted",
-    body: "Your TiffinGrab account has been deleted.",
-    dedupeKey: `account_deletion_confirm:${user.publicId}`,
-  }));
-  return {};
+  await requireCustomer();
+  return usersService.deleteMyAccount(input);
 }

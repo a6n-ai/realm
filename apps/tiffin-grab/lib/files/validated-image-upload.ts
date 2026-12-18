@@ -1,5 +1,5 @@
 import { nanoid } from "nanoid";
-import { securedFilesService } from "@/lib/files";
+import { securedFilesService } from "@/lib/files/index.d1";
 import { sanitizeFilename } from "@/lib/files/upload";
 import type { ValidatedImage } from "@/lib/files/validate-image";
 

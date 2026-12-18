@@ -1,6 +1,6 @@
 import { handler, problem } from "@foundry/routes";
 import { assertStaffSession } from "@/lib/auth/guards.d1";
-import { filesService } from "@/lib/files";
+import { filesService } from "@/lib/files/index.d1";
 import { readImageUpload, sanitizeFilename, uploadKey } from "@/lib/files/upload";
 
 export const POST = handler(async (request: Request): Promise<Response> => {
