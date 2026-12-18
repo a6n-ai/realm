@@ -65,3 +65,15 @@ export const dishCategoryResource = {
   update: async (id: string, patch: Values) => dc.updateDishCategory(db, id, patch, await fx()),
   delete: async (id: string) => dc.deleteDishCategory(db, id, await fx()),
 };
+
+// Delivery: zones, types, charge rules and address tags, with the acting staff member and the audit trail bound per call.
+import { createDeliveryServiceD1 } from "@/lib/services/delivery.service.d1";
+export type { DeliveryChargeRuleInput, DeliveryStrategyGroupInput } from "@/lib/services/delivery.service.d1";
+export const deliveryService = new Proxy({} as ReturnType<typeof createDeliveryServiceD1>, {
+  get: (_t, key) => async (...args: unknown[]) => {
+    const actorId = await currentUserId();
+    const svc = createDeliveryServiceD1(db, { actorId, audit: (async (e: Parameters<Audit>[0]) => recordAuditD1(db, { ...e, createdBy: actorId })) as Audit });
+    return (svc as unknown as Record<string, (...a: unknown[]) => unknown>)[key as string]!(...args);
+  },
+});
+export { evictPublicPagesD1 as evictPublicPagesFor } from "@/lib/landing/public-cache.d1";

@@ -4,15 +4,15 @@ import { ValidationError } from "@foundry/commons";
 import { revalidateDelivery } from "@/lib/revalidate";
 import type { DeliveryTypeInput, ZoneInput } from "@foundry/delivery";
 import { resolveAndPersist } from "@foundry/places";
-import {
-  deliveryService,
-  type DeliveryChargeRuleInput,
-  type DeliveryStrategyGroupInput,
-} from "@/lib/services/delivery.service";
+import { deliveryService, evictPublicPagesFor, type DeliveryChargeRuleInput, type DeliveryStrategyGroupInput } from "@/lib/wire/catalog-admin.d1";
+import { db } from "@/db/d1/client";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { requireStaffOrg } from "@/lib/auth/org-access.d1";
-import { evictPublicPages } from "@/lib/landing/public-cache";
+const evictPublicPages = () => evictPublicPagesFor(db);
+
+/** The D1 service says whether the row was retired because something still uses it; the screen reads success and deactivatedInstead. */
+const deleted = (r: { retired: boolean }) => ({ success: true, deactivatedInstead: r.retired });
 
 const DELIVERY = { guard: { delivery: ["manage"] }, catalog: true } as const;
 
@@ -36,7 +36,7 @@ export async function saveDeliveryStrategyAction(input: DeliveryChargeRuleInput)
 
 export async function deleteDeliveryStrategyAction(id: string) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.deleteDeliveryStrategy(id, await requireStaffOrg());
+    const value = deleted(await deliveryService.deleteDeliveryStrategy(id, await requireStaffOrg()));
     revalidateDelivery();
     return { value };
   });
@@ -44,7 +44,7 @@ export async function deleteDeliveryStrategyAction(id: string) {
 
 export async function saveDeliveryStrategyGroupAction(input: DeliveryStrategyGroupInput) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.saveDeliveryStrategyGroup(input, await requireStaffOrg());
+    const value = { ...(await deliveryService.saveDeliveryStrategyGroup(input, await requireStaffOrg())), internalId: 0n };
     revalidateDelivery();
     return { value };
   });
@@ -52,7 +52,7 @@ export async function saveDeliveryStrategyGroupAction(input: DeliveryStrategyGro
 
 export async function deleteDeliveryStrategyGroupAction(id: string) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.deleteDeliveryStrategyGroup(id, await requireStaffOrg());
+    const value = deleted(await deliveryService.deleteDeliveryStrategyGroup(id, await requireStaffOrg()));
     revalidateDelivery();
     return { value };
   });
@@ -60,7 +60,10 @@ export async function deleteDeliveryStrategyGroupAction(id: string) {
 
 export async function connectDeliveryStrategyAction(id: string, connectedTo: string[]) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.connectDeliveryStrategy(id, connectedTo, await requireStaffOrg());
+    const orgId = await requireStaffOrg();
+    await deliveryService.connectDeliveryStrategy(id, connectedTo, orgId);
+    // The screen redraws from the refreshed list.
+    const value = await deliveryService.listDeliveryStrategies({ includeInactive: true, orgId });
     revalidateDelivery({ frequencies: false });
     return { value };
   });
@@ -76,7 +79,7 @@ export async function saveAddressTagAction(input: DeliveryChargeRuleInput) {
 
 export async function deleteAddressTagAction(id: string) {
   return staffAction(DELIVERY, async () => {
-    const value = await deliveryService.deleteAddressTag(id, await requireStaffOrg());
+    const value = deleted(await deliveryService.deleteAddressTag(id, await requireStaffOrg()));
     revalidateDelivery();
     return { value };
   });
