@@ -2,6 +2,8 @@ import { db } from "@/db/d1/client";
 import * as cg from "@/lib/customer-groups/customer-groups.service.d1";
 import * as ref from "@/lib/referrals/referrals.service.d1";
 import { listOrderCities as listOrderCitiesD1, listPayoutCandidates, MAX_REVIEW_ROWS } from "@/lib/services/customer-payouts.service.d1";
+import { getSession } from "@/lib/auth/session.d1";
+import { loadAwardConfigsD1 } from "@/lib/settings/settings.d1";
 import { visible } from "@/lib/wire/viewer.d1";
 /** Customer groups, referrals and payout helpers with the same names and arguments as the Postgres services, bound to the signed-in staff member and the Worker's D1 database. */
 export { MAX_REVIEW_ROWS };
@@ -23,3 +25,6 @@ const payoutStats: NonNullable<cg.GroupEffects["payoutStats"]> = async (ids) => 
   return new Map(rows.map((r) => [r.publicId, { revenue: r.revenue, firstOrderDate: r.firstOrderDate, lastTiffin: r.lastTiffin }]));
 };
 export const getCustomerGroup = async (id: string, perms: { wallet: boolean; finance: boolean }) => cg.getCustomerGroup(db, id, perms, await visible(), { payoutStats });
+/** Staff add a code a customer forgot at checkout; pays both sides now if their first order is paid. The actor comes from the session. */
+export const staffAttachReferral = async (customerId: string, rawCode: string, _actor?: unknown) =>
+  ref.staffAttachReferral(db, { id: (await getSession())?.user.id ?? null, visible: await visible() }, customerId, rawCode, { config: async () => (await loadAwardConfigsD1(db)).referral });

@@ -4,9 +4,9 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { humanDate } from "@/lib/deliveries/view";
-import { createHoliday, dismissHolidayDay, placeHolidayDay, reapplyHoliday, removeHoliday, renameHoliday, type HolidayPreview, type HolidayRun } from "@/lib/deliveries/holidays.service";
+import { createHoliday, dismissHolidayDay, placeHolidayDay, reapplyHoliday, removeHoliday, renameHoliday, type HolidayPreview, type HolidayRun } from "@/lib/wire/holidays.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
-import { currentUserId } from "@/lib/services/session-service";
+import { currentUserId } from "@/lib/services/session-user.d1";
 
 const OPTS: StaffActionOpts = { guard: { holiday: ["write"] }, revalidate: [["/dashboard/settings/holidays", "layout"]] };
 
@@ -18,10 +18,10 @@ async function visibleOrgs() {
 const plural = (n: number) => `${n} ${n === 1 ? "delivery" : "deliveries"}`;
 const and = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? ""));
 
-function runLine(lead: string, run: HolidayRun): string {
+function runLine(lead: string, run: Pick<HolidayRun, "closed" | "needsPlacing" | "failed"> & { removedFromRoute?: number }): string {
   const parts = [`${lead} ${plural(run.closed)} closed, ${run.closed - run.needsPlacing} added back at the end of the plan.`];
   if (run.needsPlacing > 0) parts.push(`${run.needsPlacing} waiting under Needs placing.`);
-  if (run.removedFromRoute > 0) parts.push(`${run.removedFromRoute} removed from today's route.`);
+  if (run.removedFromRoute) parts.push(`${run.removedFromRoute} removed from today's route.`);
   if (run.failed.length > 0) parts.push(`Could not close: ${run.failed.join(", ")}. Re-apply to retry.`);
   return parts.join(" ");
 }

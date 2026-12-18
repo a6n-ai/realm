@@ -3,7 +3,7 @@ import { noVisibleOrgs } from "@/lib/tenant/org-scope";
 
 import { ValidationError } from "@foundry/commons";
 import { createShortLink } from "@foundry/shortlinks";
-import { db } from "@/db/client";
+import { db } from "@/db/d1/client";
 import { can, requirePermission } from "@/lib/auth/guards.d1";
 import { walletService } from "@/lib/wallet/wallet.service";
 import { getSession } from "@/lib/auth/session.d1";

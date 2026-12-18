@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { db } from "@/db/client";
-import { invitation, member, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { invitation, member, users } from "@/db/d1/schema";
 import type { RoleValue } from "@foundry/commons";
 import { isInviteExpired } from "../invites/invite-status";
 

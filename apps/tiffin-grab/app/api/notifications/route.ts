@@ -1,7 +1,7 @@
 import { readBody } from "@foundry/commons/util/http";
 import { handler, problem } from "@foundry/routes";
 import { clearFeed, getFeed, markRead } from "@/lib/notifications/feed";
-import { currentUserId } from "@/lib/services/session-service";
+import { currentUserId } from "@/lib/services/session-user.d1";
 
 export const GET = handler(async (): Promise<Response> => {
   const userId = await currentUserId();

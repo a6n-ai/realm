@@ -22,7 +22,7 @@ import {
   SUB_STATUSES, groupFor, isClosed, isOpenPickable, statusLabel,
   type StatusGroup, type SubStatus,
 } from "@/lib/inquiries/status";
-import { LOST_REASON_OPTIONS, type LostReason } from "@/lib/inquiries/lost-reason";
+import { LOST_REASON_OPTIONS, type LostReason } from "@/lib/inquiries/lost-reason.d1";
 import { addNote, logActivity, updateStatus } from "../actions";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { useTimezone } from "@foundry/design-system/timezone-provider";

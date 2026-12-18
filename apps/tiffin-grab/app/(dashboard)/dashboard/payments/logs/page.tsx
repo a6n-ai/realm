@@ -1,10 +1,10 @@
 import { requirePagePermission } from "@/lib/auth/guards.d1";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { Suspense } from "react";
-import { asc, desc, eq, ilike, inArray, and, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
-import { db } from "@/db/client";
-import { orderActivities, orders, payments, stripeEvents, users } from "@/db/schema";
+import { asc, desc, eq, like, inArray, and, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
+import { db } from "@/db/d1/client";
+import { orderActivities, orders, payments, stripeEvents, users } from "@/db/d1/schema";
 import { parseSort } from "@foundry/design-system/list-sort";
 import { parseFilterState, SectionCard } from "@/components/ds";
 import { withListDates } from "@/lib/wire/list-dates.d1";
@@ -68,11 +68,11 @@ async function LogsData({ searchParams }: { searchParams: SearchParams }) {
   const actWhere = and(
     inArray(orderActivities.type, activityTypes.length ? (activityTypes as never[]) : ["payment_claimed", "payment_verified", "payment_rejected"]),
     epochBoundsWhere(orderActivities.createdAt, sp),
-    q ? or(ilike(orders.publicId, `%${q}%`), ilike(orderActivities.note, `%${q}%`), ilike(actor.email, `%${q}%`)) : undefined,
+    q ? or(like(orders.publicId, `%${q}%`), like(orderActivities.note, `%${q}%`), like(actor.email, `%${q}%`)) : undefined,
   );
   const evWhere = and(
     epochBoundsWhere(stripeEvents.receivedAt, sp),
-    q ? or(ilike(orders.publicId, `%${q}%`), ilike(stripeEvents.type, `%${q}%`), ilike(stripeEvents.error, `%${q}%`), ilike(stripeEvents.eventId, `%${q}%`)) : undefined,
+    q ? or(like(orders.publicId, `%${q}%`), like(stripeEvents.type, `%${q}%`), like(stripeEvents.error, `%${q}%`), like(stripeEvents.eventId, `%${q}%`)) : undefined,
   );
   const actCol = { time: orderActivities.createdAt, event: orderActivities.type, order: orders.publicId, by: actor.email }[sort.column];
   const evCol = { time: stripeEvents.receivedAt, event: stripeEvents.type, order: orders.publicId, by: sql`${"Stripe"}` }[sort.column];

@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { parseInput, staffAction } from "@/lib/actions/staff-action.d1";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
-import { currentUserId } from "@/lib/services/session-service";
+import { currentUserId } from "@/lib/services/session-user.d1";
 
 // The wizard reads swap pairs off the cached snapshot, hence catalog: true.
 const SWAPS = { guard: { catalog: ["write"] }, revalidate: [["/dashboard/catalog/swaps", "layout"]], catalog: true } as const;

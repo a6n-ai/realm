@@ -3,8 +3,8 @@
 import { ValidationError } from "@foundry/commons";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { currentUserId } from "@/lib/services/session-service";
-import { recordAudit } from "@/lib/identity/audit";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { recordAudit } from "@/lib/wire/site-audit.d1";
 import { googleConnection } from "@/lib/google/config";
 import { GOOGLE_SETTINGS_HREF } from "@/lib/google/plugin";
 import { fetchAccessToken } from "@/lib/google/token";

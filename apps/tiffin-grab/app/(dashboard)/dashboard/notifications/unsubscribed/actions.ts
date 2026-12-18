@@ -7,8 +7,8 @@ import { and, eq, sql } from "drizzle-orm";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
-import { db } from "@/db/client";
-import { messageSuppression } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { messageSuppression } from "@/db/d1/schema";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { auditEmailBlock } from "@/lib/notifications/block-audit";
 import { clearableKind } from "@/lib/notifications/logs-query";
@@ -25,8 +25,8 @@ const log = createLogger("unsubscribed");
 
 // SQL twins of suppressionKind, so each delete judges the reason the row holds as it is removed.
 const { reason: stored } = messageSuppression;
-const bounced = sql`(${stored} ilike '%bounce%' or ${stored} ilike '%undeliverable%')`;
-const recipients = sql`(${stored} ilike '%unsubscribe%' or ${stored} ilike '%stop%' or ${stored} ilike '%complaint%')`;
+const bounced = sql`(${stored} like '%bounce%' or ${stored} like '%undeliverable%')`;
+const recipients = sql`(${stored} like '%unsubscribe%' or ${stored} like '%stop%' or ${stored} like '%complaint%')`;
 
 // Only for the log, and the change is already saved: not knowing who must not report it as failed.
 const staffId = async () => {

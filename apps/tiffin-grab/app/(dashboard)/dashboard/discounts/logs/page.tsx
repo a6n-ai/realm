@@ -1,10 +1,10 @@
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { Suspense } from "react";
-import { and, eq, ilike, or, sql } from "drizzle-orm";
+import { and, eq, like, or, sql } from "drizzle-orm";
 import { pageOrder } from "@foundry/database";
-import { alias } from "drizzle-orm/pg-core";
-import { db } from "@/db/client";
-import { couponRedemptions, coupons, users, orders } from "@/db/schema";
+import { alias } from "drizzle-orm/sqlite-core";
+import { db } from "@/db/d1/client";
+import { couponRedemptions, coupons, users, orders } from "@/db/d1/schema";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 import { parseFilterState, type FacetDef } from "@/components/ds";
 import { ALL_KINDS, KIND_LABELS } from "@/lib/coupons/kind-labels";
@@ -64,10 +64,10 @@ async function DiscountLogsData({ searchParams }: { searchParams: SearchParams }
     kind ? eq(coupons.kind, kind) : undefined,
     q
       ? or(
-          ilike(coupons.code, `%${q}%`),
-          canCustomer ? ilike(customer.email, `%${q}%`) : undefined,
-          canCustomer ? ilike(redeemer.email, `%${q}%`) : undefined,
-          ilike(orders.publicId, `%${q}%`),
+          like(coupons.code, `%${q}%`),
+          canCustomer ? like(customer.email, `%${q}%`) : undefined,
+          canCustomer ? like(redeemer.email, `%${q}%`) : undefined,
+          like(orders.publicId, `%${q}%`),
         )
       : undefined,
   );

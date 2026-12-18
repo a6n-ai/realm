@@ -7,10 +7,10 @@ import { can, requirePermission } from "@/lib/auth/guards.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { parseInput, staffAction, type Guard, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import { ValidationError } from "@foundry/commons";
-import { db } from "@/db/client";
-import { users, walletLedger } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { users, walletLedger } from "@/db/d1/schema";
 import { searchCustomers } from "@/lib/services/customers.service";
-import { currentUserId } from "@/lib/services/session-service";
+import { currentUserId } from "@/lib/services/session-user.d1";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import {
   addGroupMembers,

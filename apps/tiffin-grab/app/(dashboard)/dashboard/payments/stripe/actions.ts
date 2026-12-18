@@ -2,10 +2,10 @@
 
 import { eq } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
-import { db } from "@/db/client";
-import { orders, payments, stripeEvents } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { orders, payments, stripeEvents } from "@/db/d1/schema";
 import { getSession } from "@/lib/auth/session.d1";
-import { currentUserId } from "@/lib/services/session-service";
+import { currentUserId } from "@/lib/services/session-user.d1";
 import { sendPaymentReminder } from "@/lib/payments/payment-reminder";
 import { processStripeEvent } from "@/lib/payments/stripe-webhook";
 import {

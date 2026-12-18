@@ -3,8 +3,8 @@
 import { orderFormCatalog } from "../_order/order-form-catalog";
 import { eq } from "drizzle-orm";
 import type { Country as CountryCode } from "react-phone-number-input";
-import { db } from "@/db/client";
-import { deliveryZones } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { deliveryZones } from "@/db/d1/schema";
 import { requirePermission } from "@/lib/auth/guards.d1";
 import { getAppSettings } from "@/lib/settings";
 import { listActiveLeadSources } from "@/lib/inquiries/lead-sources.service";

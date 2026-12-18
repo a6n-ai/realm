@@ -9,7 +9,7 @@ import { staffAction } from "@/lib/actions/staff-action.d1";
 import { sendMenuReminderForWeek } from "@/lib/notifications/menu-reminder";
 import { menuSidesService, type DaySideValue, type SideRole } from "@/lib/menu/menu-sides.service";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
+import { revalidatePublicSite } from "@/lib/wire/site-audit.d1";
 
 // Draft edits are invisible to the public site, so only a release needs to revalidate it.
 const MENUS = { guard: { menu: ["write"] }, revalidate: ["/dashboard/menus"] } as const;

@@ -2,7 +2,7 @@
 
 import { createLogger } from "@foundry/commons/logger";
 import { handleResubscribe, verifyResubscribeToken } from "@relay/engine";
-import { db } from "@/db/client";
+import { db } from "@/db/d1/client";
 import { auditEmailBlock } from "@/lib/notifications/block-audit";
 import { campaignConfig } from "@/lib/notifications/campaign-config";
 import { notificationTables } from "@/lib/notifications/tables";

@@ -1,10 +1,10 @@
 import { DAY_MS } from "@foundry/commons/util/dates";
 import { couponStatus } from "@/lib/coupons/status";
 import { Suspense } from "react";
-import { and, asc, desc, eq, ilike, notInArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, like, notInArray, or } from "drizzle-orm";
 import { parseFilterState, type FacetDef } from "@/components/ds";
-import { db } from "@/db/client";
-import { coupons, customerGroups } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { coupons, customerGroups } from "@/db/d1/schema";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { findCustomerGroup } from "@/lib/wire/groups-wallet.d1";
 import { getPaymentConfig } from "@/lib/wire/discounts.d1";
@@ -95,7 +95,7 @@ async function CouponsData({ searchParams }: { searchParams: SearchParams }) {
       notInArray(coupons.kind, ["rep_daily", "rep_code"]),
       epochBoundsWhere(coupons.createdAt, sp),
       kind ? eq(coupons.kind, kind) : undefined,
-      q ? or(ilike(coupons.code, `%${q}%`), ilike(coupons.name, `%${q}%`)) : undefined,
+      q ? or(like(coupons.code, `%${q}%`), like(coupons.name, `%${q}%`)) : undefined,
     ))
     .orderBy(primary, desc(coupons.createdAt));
 

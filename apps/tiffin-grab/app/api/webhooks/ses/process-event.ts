@@ -1,5 +1,5 @@
 import { recordCampaignEvent } from "@relay/engine";
-import { db } from "@/db/client";
+import { db } from "@/db/d1/client";
 import { notificationTables } from "@/lib/notifications/tables";
 import { suppressEmailRecipient } from "@/lib/notifications/suppression";
 

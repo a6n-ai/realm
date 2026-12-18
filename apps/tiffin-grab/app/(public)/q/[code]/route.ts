@@ -1,5 +1,5 @@
 import { resolveShortLink } from "@foundry/shortlinks";
-import { db } from "@/db/client";
+import { db } from "@/db/d1/client";
 
 // A staff estimate's short link (/q/K7M2QXAB) → the subscribe stepper with the quoted picks.
 // An unknown or mistyped code still lands somewhere useful: the plain subscribe page.

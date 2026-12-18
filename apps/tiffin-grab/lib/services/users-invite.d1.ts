@@ -3,7 +3,9 @@ import { createStaffInvite } from "@foundry/auth";
 import { ValidationError } from "@foundry/commons";
 import { getAuthD1 } from "@/lib/auth/index.d1";
 import { sendStaffInviteLink } from "@/lib/auth/invite-links.d1";
-import { usersService } from "@/lib/wire/users.d1";
+import { eq } from "drizzle-orm";
+import { db } from "@/db/d1/client";
+import { users } from "@/db/d1/schema";
 
 const { inviteStaff } = createStaffInvite({
   // `role` is the ORG role (it rides on the invitation); the account itself is always the staff marker.
@@ -14,7 +16,10 @@ const { inviteStaff } = createStaffInvite({
     // On D1 the id is the public id.
     return { publicId: created.publicId ?? created.id, email: created.email, id: created.id };
   },
-  markPasswordUnset: (publicId) => usersService.markPasswordUnset(publicId),
+  // Narrow on purpose: the account was created a moment ago in this flow and is not yet visible to the caller through the client scope.
+  markPasswordUnset: async (publicId) => {
+    await db.update(users).set({ passwordSet: false }).where(eq(users.id, publicId));
+  },
   inviteMember: async (input) => {
     const invitation = await getAuthD1().api.createInvitation({
       body: { ...input.body, role: input.body.role as "member" },

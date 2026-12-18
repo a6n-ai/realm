@@ -1,24 +1,22 @@
 "use server";
 
 import { revalidateOrder } from "@/lib/revalidate";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { formatMoney, ValidationError } from "@foundry/commons";
-import { db } from "@/db/client";
-import { deliveries, orders } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { deliveries, orders } from "@/db/d1/schema";
 import { eq } from "drizzle-orm";
 import { requirePermission } from "@/lib/auth/guards.d1";
-import { setOrderLookOut } from "@/lib/orders/look-out";
 import { ordersService } from "@/lib/wire/orders.d1";
-import { currentUserId } from "@/lib/services/session-service";
-import { addOrderAddons, addonLinkShare, cancelAddonPayment, quoteOrderAddons, regenerateAddonPayment, type AddonLinkShare, type AddonQuote, type AddonSelection } from "@/lib/orders/order-addons.service";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { addOrderAddons, addonLinkShare, adminSetDeliveryStatus, cancelAddonPayment, cancelOrderAndOpenPayments, grantComplimentaryTiffin, isAdminDeliveryStatus, quoteOrderAddons, redeliverTrip, regenerateAddonPayment, setOrderLookOut, type AddonLinkShare, type AddonQuote, type AddonSelection } from "@/lib/wire/order-admin.d1";
 import { uploadPaymentProof } from "@/lib/wire/payments.d1";
-import { cancelOrderAndOpenPayments } from "@/lib/orders/unpaid-checkouts";
-import { adminSetDeliveryStatus, grantComplimentaryTiffin, isAdminDeliveryStatus, redeliverTrip } from "@/lib/deliveries/deliveries.service";
-import { pushOneDelivery, removeOneDelivery } from "@/lib/optimoroute/push";
-import { assertOptimoInstalled } from "@/lib/optimoroute/config";
 import { ActionResult } from "@/lib/actions/action-result";
 import { orderAction } from "@/lib/orders/order-action.d1";
 import { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
+
+// The OptimoRoute push is not on D1: the route planner is being replaced, so these two buttons answer with this.
+const OPTIMO_OFF = "OptimoRoute is switched off. Routes are planned outside the app for now.";
 
 // Staff of one organization must not act on another's order: every action goes through
 // assertOrderAccess / orderAction, which check the order (or the order behind the delivery or
@@ -122,8 +120,7 @@ export async function cancelAddonLinkAction(orderId: string, paymentPublicId: st
 
 export async function pushDeliveryToOptimoAction(orderId: string, deliveryPublicId: string, date: string): Promise<ActionResult> {
   return orderAction({ guard: { order: ["write"] }, delivery: deliveryPublicId, orderPage: orderId }, async () => {
-    await assertOptimoInstalled();
-    await pushOneDelivery(deliveryPublicId, date, await currentUserId());
+    throw new ValidationError(OPTIMO_OFF);
   });
 }
 
@@ -131,8 +128,7 @@ export async function pushDeliveryToOptimoAction(orderId: string, deliveryPublic
  *  the day-level stale check has caught up to it yet. */
 export async function removeDeliveryFromOptimoAction(orderId: string, deliveryPublicId: string, date: string): Promise<ActionResult> {
   return orderAction({ guard: { order: ["write"] }, delivery: deliveryPublicId, orderPage: orderId }, async () => {
-    await assertOptimoInstalled();
-    await removeOneDelivery(deliveryPublicId, date, await currentUserId());
+    throw new ValidationError(OPTIMO_OFF);
   });
 }
 

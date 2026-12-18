@@ -4,8 +4,8 @@ import { eq } from "drizzle-orm";
 import { NotFoundError } from "@foundry/commons";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { db } from "@/db/client";
-import { leadSources } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { leadSources } from "@/db/d1/schema";
 import { leadSourceService, leadSubsourceService } from "@/lib/inquiries/lead-sources.service";
 
 const OPTS = { guard: { settings: ["write"] }, revalidate: ["/dashboard/settings/lead-sources"] } as const;

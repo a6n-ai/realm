@@ -2,13 +2,13 @@
 
 import { getSession } from "@/lib/auth/session.d1";
 import { rejectPayment, updatePaymentReference, verifyPayment } from "@/lib/payments/verification";
-import { currentUserId } from "@/lib/services/session-service";
+import { currentUserId } from "@/lib/services/session-user.d1";
 import { sendPaymentReminder } from "@/lib/payments/payment-reminder";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { orderAction } from "@/lib/orders/order-action.d1";
 import { eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { orders, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { orders, users } from "@/db/d1/schema";
 import { publishUserRefresh } from "@/lib/realtime/publish-inbox";
 
 // finance:verify is separately grantable.

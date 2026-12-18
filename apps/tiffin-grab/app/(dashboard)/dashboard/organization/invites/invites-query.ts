@@ -1,6 +1,6 @@
 import { and, count, desc, eq, gt, inArray } from "drizzle-orm";
-import { db } from "@/db/client";
-import { invitation, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { invitation, users } from "@/db/d1/schema";
 import type { InviteRow } from "./invite-status";
 
 // Direct SQL, not auth.api.listInvitations: that endpoint requires the viewer

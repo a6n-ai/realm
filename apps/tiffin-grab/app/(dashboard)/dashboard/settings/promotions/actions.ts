@@ -5,10 +5,10 @@ import { sanitizeEmailHtml } from "@relay/email/sanitize";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { ValidationError } from "@foundry/commons";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { PROMO_PLACEMENTS } from "@/db/schema/promotions";
+import { PROMO_PLACEMENTS } from "@/db/d1/schema/promotions";
 import { promotionsService } from "@/lib/promotions/promotions.service";
 import { parseSite } from "@/lib/brand";
-import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
+import { revalidatePublicSite } from "@/lib/wire/site-audit.d1";
 
 const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
 const optText = (max: number) => z.preprocess(emptyToNull, z.string().trim().max(max).nullable());

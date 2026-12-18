@@ -6,7 +6,7 @@ import { handler } from "@foundry/routes";
 import { listPayments } from "@/lib/wire/payments-pages.d1";
 import { methodLabel } from "@/lib/payments/facets";
 import { paymentStatusLabel } from "@/lib/payments/status";
-import { orders } from "@/db/schema";
+import { orders } from "@/db/d1/schema";
 import { emailByPublicId, userIdByPublicId } from "@/lib/identity/user-ids";
 import { requirePermission } from "@/lib/auth/guards.d1";
 import { appTodayIso } from "@/lib/dates/today";

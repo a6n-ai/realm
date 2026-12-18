@@ -4,9 +4,9 @@ import { ValidationError } from "@foundry/commons";
 import { blockedBy, resolveStatuses } from "@foundry/crm/server";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { currentUserId } from "@/lib/services/session-service";
-import { recordAudit } from "@/lib/identity/audit";
-import { revalidatePublicSite } from "@/lib/landing/revalidate-site";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { recordAudit } from "@/lib/wire/site-audit.d1";
+import { revalidatePublicSite } from "@/lib/wire/site-audit.d1";
 import { PLUGINS } from "@/lib/plugins.server";
 import { uninstallBlockers } from "@/lib/plugins";
 

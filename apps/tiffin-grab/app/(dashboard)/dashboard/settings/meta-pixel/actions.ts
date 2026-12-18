@@ -3,8 +3,8 @@
 import { ValidationError } from "@foundry/commons";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { currentUserId } from "@/lib/services/session-service";
-import { recordAudit } from "@/lib/identity/audit";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { recordAudit } from "@/lib/wire/site-audit.d1";
 import { normalizePixelId, postMetaEvent, TEST_CODE_RE } from "@foundry/meta-pixel";
 import { META_PIXEL_SETTINGS_HREF } from "@foundry/meta-pixel/plugin";
 import { forSite } from "@/lib/services/meta-pixel/config";

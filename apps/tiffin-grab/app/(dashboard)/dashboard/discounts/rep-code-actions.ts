@@ -4,7 +4,7 @@ import { appTodayIso } from "@/lib/dates/today";
 import { ValidationError } from "@foundry/commons";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { db } from "@/db/client";
+import { db } from "@/db/d1/client";
 import { getSession } from "@/lib/auth/session.d1";
 import { getDiscountPolicy } from "@/lib/wire/dashboard-context.d1";
 import { couponsService } from "@/lib/coupons/coupons.service";

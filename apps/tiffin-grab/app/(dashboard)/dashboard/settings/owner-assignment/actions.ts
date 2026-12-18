@@ -1,8 +1,8 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { leadSources } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { leadSources } from "@/db/d1/schema";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { setMembership } from "@/lib/staff/owner-pool.service";

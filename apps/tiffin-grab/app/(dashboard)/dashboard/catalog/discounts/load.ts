@@ -2,8 +2,8 @@ import { asc, desc, eq } from "drizzle-orm";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { TEMPLATES } from "@/lib/catalog/templates";
 import { zonedDateIso } from "@foundry/commons";
-import { db } from "@/db/client";
-import { deliveryFrequencies, deliveryStrategies, deliveryStrategyGroups, discounts, durationPackages, mealSizes, plans } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { deliveryFrequencies, deliveryStrategies, deliveryStrategyGroups, discounts, durationPackages, mealSizes, plans } from "@/db/d1/schema";
 import { getAppSettings } from "@/lib/settings";
 import type { DiscountDto, FoodCategoryOption } from "./build-rows";
 

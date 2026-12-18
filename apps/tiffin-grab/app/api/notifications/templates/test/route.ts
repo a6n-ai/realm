@@ -1,8 +1,8 @@
 import { problem } from "@foundry/routes";
 import { appendUnsubscribeFooter, buildUnsubscribeUrl, campaignBrandColumn } from "@relay/engine";
 import { eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { campaign, campaignTables } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { campaign, campaignTables } from "@/db/d1/schema";
 import { adminRoute } from "@/lib/notifications/admin-route";
 import { emailByPublicId } from "@/lib/identity/user-ids";
 import { getSession } from "@/lib/auth/session.d1";

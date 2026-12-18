@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "@/lib/web/cache";
 import { ValidationError } from "@foundry/commons";
-import { currentUserId } from "@/lib/services/session-service";
+import { currentUserId } from "@/lib/services/session-user.d1";
 import { isRunnable, runCronJob } from "@/lib/cron/run";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";

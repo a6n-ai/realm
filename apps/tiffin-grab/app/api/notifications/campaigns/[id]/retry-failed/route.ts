@@ -1,5 +1,5 @@
 import { retryFailedCampaign } from "@relay/engine";
-import { db } from "@/db/client";
+import { db } from "@/db/d1/client";
 import { adminIdRoute } from "@/lib/notifications/admin-route";
 import { notificationTables } from "@/lib/notifications/tables";
 
