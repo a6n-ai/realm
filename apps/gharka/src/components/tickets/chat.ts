@@ -50,3 +50,9 @@ export function dropPicksAcrossNote(
   composer.addFiles([] as unknown as FileList);
   composer.files.forEach(() => composer.removeFile(0));
 }
+
+/** Removing a photo also clears a stale "Attach up to 4 images". The hook has no reset, so an empty pick clears its error first. */
+export function removePick(composer: { addFiles: (picked: FileList | null) => void; removeFile: (i: number) => void }, i: number) {
+  composer.addFiles([] as unknown as FileList);
+  composer.removeFile(i);
+}

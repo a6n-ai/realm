@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { composerAction, dropPicksAcrossNote, toAttachments, TOO_LARGE, withDayChips } from "../chat";
+import { composerAction, dropPicksAcrossNote, removePick, toAttachments, TOO_LARGE, withDayChips } from "../chat";
 
 describe("chat", () => {
   test("one chip per calendar day, before that day's first message", () => {
@@ -47,5 +47,14 @@ describe("chat", () => {
     };
     for (const [from, to] of [["note", "reply"], ["note", "customer"], ["reply", "note"], ["customer", "note"]] as const) expect(run(from, to)).toEqual({ left: 0, error: null });
     for (const [from, to] of [["reply", "customer"], ["customer", "reply"], ["note", "note"]] as const) expect(run(from, to).left).toBe(2);
+  });
+
+  test("removePick clears the pick error and removes only the chosen photo", () => {
+    let files = [new File([], "a.png"), new File([], "b.png"), new File([], "c.png"), new File([], "d.png")];
+    let error: string | null = "Attach up to 4 images";
+    const snapshot = files;
+    removePick({ addFiles: () => { error = null; files = [...snapshot]; }, removeFile: (i) => { files = files.filter((_, j) => j !== i); } }, 1);
+    expect(error).toBeNull();
+    expect(files.map((f) => f.name)).toEqual(["a.png", "c.png", "d.png"]);
   });
 });
