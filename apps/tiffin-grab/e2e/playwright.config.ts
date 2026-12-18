@@ -9,7 +9,9 @@ const pkg = process.cwd();
 const auth = (name: string) => path.join(pkg, "e2e/.auth", name);
 
 // E2E_PREVIEW=1 builds the Worker (`pnpm start:build`) and serves it with workerd; without it the specs run against a running `pnpm start:dev`.
-const preview = !!process.env.E2E_PREVIEW;
+const preview = !!process.env.E2E_PREVIEW || !!process.env.E2E_D1;
+// E2E_D1=1: the Worker runs on a local D1 kept in .wrangler/e2e (seeded by scripts/d1/seed-e2e.mts); there is no Postgres.
+const d1 = !!process.env.E2E_D1;
 // The cron bearer of this run, made up here so no secret is written down. The Worker inherits it from this process.
 process.env.E2E_CRON_SECRET ??= randomUUID();
 
@@ -17,6 +19,19 @@ function previewServers() {
   // The specs create and change data, so they must run against the server started here.
   const base = process.env.E2E_BASE_URL;
   if (base && base !== START_URL) throw new Error(`E2E_BASE_URL must be unset or ${START_URL} in preview mode, got ${base}`);
+  if (d1) {
+    return [
+      {
+        cwd: pkg,
+        timeout: 300_000,
+        reuseExistingServer: false,
+        stdout: "pipe" as const,
+        env: process.env as Record<string, string>,
+        command: `pnpm start:build && cp .dev.vars dist/server/.dev.vars && pnpm exec wrangler dev -c dist/server/wrangler.json --port 8788 --persist-to .wrangler/e2e --var BETTER_AUTH_URL:${START_URL} CRON_SECRET:${process.env.E2E_CRON_SECRET}`,
+        url: `${START_URL}/cdn-cgi/local/explorer/api/local/workers`,
+      },
+    ];
+  }
   // Without the override wrangler connects to the developer database named in wrangler.start.jsonc.
   const db = assertDisposableDb(process.env.DATABASE_URL);
   return [
@@ -35,7 +50,7 @@ function previewServers() {
 
 export default defineConfig({
   webServer: preview ? previewServers() : undefined,
-  globalSetup: preview ? path.join(pkg, "e2e/preview-db.ts") : undefined,
+  globalSetup: preview && !d1 ? path.join(pkg, "e2e/preview-db.ts") : undefined,
   testDir: path.join(pkg, "e2e"),
   testIgnore: ["**/__tests__/**"],
   fullyParallel: false,
