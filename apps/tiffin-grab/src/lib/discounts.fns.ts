@@ -1,31 +1,30 @@
 import { createServerFn } from "@tanstack/react-start";
-import { pageOrder } from "@foundry/database";
 import { DAY_MS } from "@foundry/commons/util/dates";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
-import { and, asc, desc, eq, ilike, notInArray, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, asc, desc, eq, inArray, like, notInArray, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import type { CouponSortColumn } from "@/app/(dashboard)/dashboard/discounts/coupons/page";
 import type { DiscountLogSortColumn } from "@/app/(dashboard)/dashboard/discounts/logs/page";
 import type { IssuedCode } from "@/app/(dashboard)/dashboard/discounts/staff-codes/staff-codes";
 import { parseFilterState } from "@/components/ds";
-import { db } from "@/db/client";
-import { couponRedemptions, coupons, customerGroups, orders, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { couponRedemptions, coupons, customerGroups, orders, users } from "@/db/d1/schema";
 import { can } from "@/lib/auth/guards.d1";
-import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
-import { getDiscountPolicy } from "@/lib/coupons/discount-policy-settings";
 import { ALL_KINDS, CREATABLE_KINDS, KIND_LABELS, POLICY_KINDS } from "@/lib/coupons/kind-labels";
-import { listCodeIssuers, listStaffCodes, STAFF_CODE_SORT_COLUMNS, type StaffCodeKind, type StaffCodeSortColumn } from "@/lib/coupons/staff-codes.service";
+import { getPaymentConfig, listCodeIssuers, listStaffCodes, STAFF_CODE_SORT_COLUMNS, type StaffCodeKind, type StaffCodeSortColumn } from "@/lib/wire/discounts.d1";
+import { getDiscountPolicy } from "@/lib/wire/dashboard-context.d1";
+import { foodCategoryRef } from "@/lib/wire/kitchen.d1";
+import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import { couponStatus } from "@/lib/coupons/status";
-import { couponLiveSql } from "@/lib/coupons/status-sql";
-import { findCustomerGroup } from "@/lib/customer-groups/customer-groups.service";
+import { couponLiveSql } from "@/lib/coupons/status-sql.d1";
+import { findCustomerGroup } from "@/lib/wire/groups-wallet.d1";
 import { setDateParams } from "@/lib/dates/range-params";
 import { requestNow } from "@/lib/dates/request-now";
 import { epochBoundsWhere, withDefaultMonth, withListDates } from "@/lib/wire/list-dates.d1";
-import { getPaymentConfig } from "@/lib/payments/payment-config";
-import { activeStaffWhere } from "@/lib/staff/staff-roster";
-import { getMoneyFormatter } from "@/lib/settings";
+import { STAFF_ROLES } from "@/lib/roles";
+import { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { COUPONS_SPEC, DISCOUNT_LOGS_SPEC, KINDS_SPEC, REP_SPEC, STAFF_CODE_TYPES, staffCodesSpec } from "../components/discount-specs";
 import { guard } from "./guarded";
 
@@ -90,7 +89,7 @@ export const loadCoupons = createServerFn({ method: "GET" })
         notInArray(coupons.kind, ["rep_daily", "rep_code"]),
         epochBoundsWhere(coupons.createdAt, sp),
         kind ? eq(coupons.kind, kind) : undefined,
-        q ? or(ilike(coupons.code, `%${q}%`), ilike(coupons.name, `%${q}%`)) : undefined,
+        q ? or(like(coupons.code, `%${q}%`), like(coupons.name, `%${q}%`)) : undefined,
       ))
       .orderBy(primary, desc(coupons.createdAt));
 
@@ -148,15 +147,15 @@ export const loadDiscountKinds = createServerFn({ method: "GET" })
     const [policy, liveByKind, byKind] = await Promise.all([
       getDiscountPolicy(),
       db
-        .select({ kind: coupons.kind, n: sql<number>`cast(count(*) as int)` })
+        .select({ kind: coupons.kind, n: sql<number>`cast(count(*) as integer)` })
         .from(coupons)
         .where(couponLiveSql(now))
         .groupBy(coupons.kind),
       db
         .select({
           kind: coupons.kind,
-          uses: sql<number>`cast(count(*) as int)`,
-          discounted: sql<string>`coalesce(sum(${couponRedemptions.amountApplied}), 0)`,
+          uses: sql<number>`cast(count(*) as integer)`,
+          discounted: sql<number>`coalesce(sum(${couponRedemptions.amountApplied}), 0)`,
         })
         .from(couponRedemptions)
         .innerJoin(coupons, eq(coupons.id, couponRedemptions.couponId))
@@ -171,7 +170,7 @@ export const loadDiscountKinds = createServerFn({ method: "GET" })
       { label: "Kinds enabled", value: `${POLICY_KINDS.filter((k) => policy.enabledKinds.includes(k)).length} of ${POLICY_KINDS.length}` },
       { label: "Live coupons", value: liveTotal.toLocaleString(), hint: "Active and not expired" },
       { label: "Redemptions", value: byKind.reduce((n, k) => n + k.uses, 0).toLocaleString() },
-      { label: "Total discounted", value: usd(byKind.reduce((n, k) => n + Number(k.discounted), 0)) },
+      { label: "Total discounted", value: usd(byKind.reduce((n, k) => n + Number(k.discounted), 0) / 100) },
       { label: "Top kind", value: top ? KIND_LABELS[top.kind] : "—", hint: top ? `${top.uses.toLocaleString()} uses` : "No uses in these dates" },
     ];
 
@@ -183,7 +182,7 @@ export const loadDiscountKinds = createServerFn({ method: "GET" })
         label: KIND_LABELS[k],
         live: liveByKind.find((r) => r.kind === k)?.n ?? 0,
         uses: used?.uses ?? 0,
-        discounted: Number(used?.discounted ?? 0),
+        discounted: Number(used?.discounted ?? 0) / 100,
       };
     }).filter((r) =>
       (!sp.status || policy.enabledKinds.includes(r.kind) === (sp.status === "on")) &&
@@ -202,7 +201,7 @@ const LOG_SORT_COL = {
   coupon: coupons.code,
   user: customer.email,
   amount: couponRedemptions.amountApplied,
-  order: orders.publicId,
+  order: orders.id,
   redeemedBy: redeemer.email,
 } as const;
 
@@ -227,10 +226,10 @@ export const loadDiscountLogs = createServerFn({ method: "GET" })
       kind ? eq(coupons.kind, kind) : undefined,
       q
         ? or(
-            ilike(coupons.code, `%${q}%`),
-            canCustomer ? ilike(customer.email, `%${q}%`) : undefined,
-            canCustomer ? ilike(redeemer.email, `%${q}%`) : undefined,
-            ilike(orders.publicId, `%${q}%`),
+            like(coupons.code, `%${q}%`),
+            canCustomer ? like(customer.email, `%${q}%`) : undefined,
+            canCustomer ? like(redeemer.email, `%${q}%`) : undefined,
+            like(orders.publicId, `%${q}%`),
           )
         : undefined,
     );
@@ -238,10 +237,10 @@ export const loadDiscountLogs = createServerFn({ method: "GET" })
     const [[agg], rows, [{ total }]] = await Promise.all([
       db
         .select({
-          redemptions: sql<number>`cast(count(*) as int)`,
-          discounted: sql<string>`coalesce(sum(${couponRedemptions.amountApplied}), 0)`,
-          coupons: sql<number>`cast(count(distinct ${couponRedemptions.couponId}) as int)`,
-          customers: sql<number>`cast(count(distinct ${couponRedemptions.userId}) as int)`,
+          redemptions: sql<number>`cast(count(*) as integer)`,
+          discounted: sql<number>`coalesce(sum(${couponRedemptions.amountApplied}), 0)`,
+          coupons: sql<number>`cast(count(distinct ${couponRedemptions.couponId}) as integer)`,
+          customers: sql<number>`cast(count(distinct ${couponRedemptions.userId}) as integer)`,
         })
         .from(couponRedemptions)
         .leftJoin(coupons, eq(coupons.id, couponRedemptions.couponId))
@@ -265,11 +264,11 @@ export const loadDiscountLogs = createServerFn({ method: "GET" })
         .leftJoin(redeemer, eq(redeemer.id, couponRedemptions.redeemedBy))
         .leftJoin(orders, eq(orders.id, couponRedemptions.orderId))
         .where(where)
-        .orderBy(...pageOrder(sort.dir, LOG_SORT_COL[sort.column], couponRedemptions.id))
+        .orderBy(...pageOrderD1(sort.dir, LOG_SORT_COL[sort.column], couponRedemptions.id))
         .limit(page.size)
         .offset(pageOffset(page.page, page.size)),
       db
-        .select({ total: sql<number>`cast(count(*) as int)` })
+        .select({ total: sql<number>`cast(count(*) as integer)` })
         .from(couponRedemptions)
         .leftJoin(coupons, eq(coupons.id, couponRedemptions.couponId))
         .leftJoin(customer, eq(customer.id, couponRedemptions.userId))
@@ -278,7 +277,7 @@ export const loadDiscountLogs = createServerFn({ method: "GET" })
         .where(where),
     ]);
 
-    const discounted = Number(agg.discounted);
+    const discounted = Number(agg.discounted) / 100;
     const logHref = () => {
       const qs = new URLSearchParams();
       setDateParams(qs, sp);
@@ -310,7 +309,7 @@ export const loadRepAllowance = createServerFn({ method: "GET" })
       db
         .select({ publicId: users.publicId, name: users.name, email: users.email, role: users.role })
         .from(users)
-        .where(activeStaffWhere())
+        .where(and(inArray(users.role, STAFF_ROLES), eq(users.isSystem, false), eq(users.status, "active")))
         .orderBy(users.name),
       getDiscountPolicy(),
     ]);
