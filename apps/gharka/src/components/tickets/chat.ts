@@ -1,11 +1,19 @@
-import type { ChatMessage } from "@foundry/design-system";
+import { type ChatMessage, makeImageThumbnail } from "@foundry/design-system";
 import type { MessageKind } from "../../lib/tickets/schemas";
 import type { StoredAttachment } from "../../lib/tickets/types";
 import { day } from "../subscribe/support/parts";
 
 const FAILED = "Something went wrong. Try again.";
+export const NOT_AN_IMAGE = "That file is not a photo we can read. Choose a PNG, JPEG, WebP or GIF.";
 export const TOO_LARGE = "Those photos are too large. Attach fewer or smaller ones.";
 const SIZE_ERROR = /\b(?:411|413)\b|request too large|entity too large|payload too large|length required/i;
+
+/** The composer hook shows a thumbnail failure's raw message, so every composer passes this as `makeThumbnail`. */
+export async function thumbnailOrExplain(file: File, make: (f: File) => Promise<File> = makeImageThumbnail): Promise<File> {
+  return make(file).catch((err: unknown) => {
+    throw new Error(NOT_AN_IMAGE, { cause: err });
+  });
+}
 
 export type ChatAttachment = NonNullable<ChatMessage["attachments"]>[number];
 

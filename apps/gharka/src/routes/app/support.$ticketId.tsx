@@ -14,7 +14,7 @@ import { SupportHours } from "../../components/subscribe/support/hours";
 import { StatusPill, time, topicFor } from "../../components/subscribe/support/parts";
 import { useMarkTicketSeen } from "../../components/subscribe/support/unread";
 import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../components/tickets/attachments";
-import { composerAction, removePick, toAttachments, TOO_LARGE, withDayChips } from "../../components/tickets/chat";
+import { composerAction, removePick, thumbnailOrExplain, toAttachments, TOO_LARGE, withDayChips } from "../../components/tickets/chat";
 import { useRefreshOn } from "../../components/tickets/live";
 import { STAR_ON, Stars } from "../../components/tickets/stars";
 import { getSiteUrls } from "../../lib/site.fns";
@@ -237,6 +237,7 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
   const typing = useTyping(channel, "staff");
   const online = usePresence(channel, "staff");
   const composer = useMessageComposer({
+    makeThumbnail: thumbnailOrExplain,
     typing,
     action: composerAction(async (form) => {
       form.set("id", ticket.id);

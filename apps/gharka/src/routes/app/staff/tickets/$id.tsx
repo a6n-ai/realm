@@ -16,7 +16,7 @@ import { Choice } from "../../../../components/customers/forms";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { time } from "../../../../components/subscribe/support/parts";
 import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../../../components/tickets/attachments";
-import { composerAction, dropPicksAcrossNote, removePick, toAttachments, withDayChips } from "../../../../components/tickets/chat";
+import { composerAction, dropPicksAcrossNote, removePick, thumbnailOrExplain, toAttachments, withDayChips } from "../../../../components/tickets/chat";
 import { stopTyping, useRefreshOn } from "../../../../components/tickets/live";
 import { Stars } from "../../../../components/tickets/stars";
 import { errorText } from "../../../../lib/error-copy";
@@ -124,6 +124,7 @@ function ReplyForm({ ticket, channel, typing }: { ticket: TicketDetail; channel:
   const current = KINDS.find((k) => k.kind === kind)!;
   const unsent = kind === "reply" && !ticket.hasEmail;
   const composer = useMessageComposer({
+    makeThumbnail: thumbnailOrExplain,
     // Only a reply may ping: a note or "customer said" must never show the customer "typing...".
     typing: kind === "reply" && !done ? typing : undefined,
     action: composerAction(async (form) => {
