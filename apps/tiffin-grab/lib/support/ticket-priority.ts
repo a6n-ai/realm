@@ -1,6 +1,6 @@
-import { tickets } from "@/db/schema/tickets";
+import type { ticketPriority } from "@/db/d1/schema/tickets";
 
-export type TicketPriorityValue = (typeof tickets.priority.enumValues)[number];
+export type TicketPriorityValue = (typeof ticketPriority.enumValues)[number];
 
 /**
  * Stored values are low/normal/high/urgent; staff and reporting call them Low/Medium/High/Critical. Relabelled here,

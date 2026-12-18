@@ -4,7 +4,7 @@ import { calendarSkeletonHeight } from "@/lib/analytics/calendar-height";
 import type { getByCategory, getByPlan, getByZone, getComplaintDaily, getComplaintKpis, getNeedsAttention, getPriorityMix, getRepeatCustomers, getStatusMix, getTopIssues } from "@/lib/analytics/complaints.service";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { formatEpoch } from "@/lib/format/datetime";
-import { complaintHref, NOT_LINKED, scopeToComplaintFilters, type ComplaintFilters } from "@/lib/support/complaint-filters";
+import { complaintHref, NOT_LINKED, scopeToComplaintFilters, type ComplaintFilters } from "@/lib/support/complaint-filters.pure";
 import { OPEN_STATUSES } from "@/lib/support/ticket-status";
 import type { StatWire } from "./stat-wire";
 

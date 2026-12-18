@@ -7,7 +7,7 @@ import type { Country } from "react-phone-number-input";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { DiscountPolicy } from "@/db/schema/types";
-import { paymentMethod } from "@/db/schema/orders";
+import { paymentMethod } from "@/db/d1/schema/orders";
 import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { categoryRules } from "@/lib/catalog/category-rules";
 import { parseCanadianPostalCode } from "@/lib/catalog/postal";

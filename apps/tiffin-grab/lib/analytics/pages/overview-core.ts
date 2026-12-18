@@ -13,7 +13,7 @@ import { analyticsHref, type AnalyticsSearchParams } from "@/lib/analytics/share
 import { currentMonth } from "@/lib/dates/epoch-window";
 import { PAID } from "@/lib/payments/status";
 import type { getMoneyFormatter } from "@/lib/settings";
-import { complaintHref, scopeToComplaintFilters } from "@/lib/support/complaint-filters";
+import { complaintHref, scopeToComplaintFilters } from "@/lib/support/complaint-filters.pure";
 import { OPEN_STATUSES } from "@/lib/support/ticket-status";
 import { isoDateInZone } from "@foundry/commons/util/dates";
 import { once } from "./once";

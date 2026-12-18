@@ -10,8 +10,9 @@ export async function runNotificationsCron(request: Request): Promise<Response> 
   if (params.get("mode") === "block-parity") {
     // A "clean" answer with Relay off would read as parity; say it was not checked.
     if (!emailViaRelay()) return Response.json({ skipped: "off" });
-    const { blockParity } = await import("@/lib/relay/blocks");
-    return Response.json(await blockParity());
+    // Relay owns the suppression lists on D1, so there is no local copy to compare: the only thing left here is the queue Relay has not answered for yet.
+    const { blocksPending } = await import("@/lib/wire/relay-runtime.d1");
+    return Response.json({ queued: await blocksPending() });
   }
   if (params.get("mode") !== "tick") {
     const result = await runCronJob("notifications", "schedule");

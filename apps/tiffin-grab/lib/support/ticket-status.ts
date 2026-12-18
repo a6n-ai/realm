@@ -1,6 +1,6 @@
-import { tickets } from "@/db/schema/tickets";
+import type { ticketStatus } from "@/db/d1/schema/tickets";
 
-export type TicketStatusValue = (typeof tickets.status.enumValues)[number];
+export type TicketStatusValue = (typeof ticketStatus.enumValues)[number];
 
 /** Staff wording for each stored status. The customer app words them for the customer (components/customer/support). */
 export const STATUS_LABEL: Record<TicketStatusValue, string> = {

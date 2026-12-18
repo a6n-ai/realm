@@ -14,7 +14,7 @@ import { withDefaultMonth, withListDates } from "@/lib/wire/list-dates.d1";
 import { ticketsListHref } from "@/lib/list/tickets-drill";
 import { getAppSettings } from "@/lib/wire/settings.d1";
 import { canReassign, getSupportHours, listAssignableStaff } from "@/lib/wire/viewer.d1";
-import { parseComplaintFilters, type ComplaintSearchParams } from "@/lib/support/complaint-filters";
+import { parseComplaintFilters, type ComplaintSearchParams } from "@/lib/support/complaint-filters.pure";
 import { withAttachmentViews } from "@/lib/wire/attachments.d1";
 import { DONE_STATUSES, OPEN_STATUSES } from "@/lib/support/ticket-status";
 import type { TicketPriority, TicketStatus } from "@/lib/support/tickets.service";

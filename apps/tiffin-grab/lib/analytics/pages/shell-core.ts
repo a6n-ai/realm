@@ -5,7 +5,7 @@ import type { getAnalyticsFilterOptions } from "@/lib/analytics/shared-filters";
 import type { AnalyticsFilterOptions } from "@/lib/analytics/shared-filter-params";
 import type { can } from "@/lib/auth/guards";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payments/method-label";
-import { STATUS_OPTIONS } from "@/lib/support/complaint-filters";
+import { STATUS_OPTIONS } from "@/lib/support/complaint-filters.pure";
 import { PRIORITY_OPTIONS } from "@/lib/support/ticket-priority";
 import { categoryLabel, SUBCATEGORIES, TICKET_CATEGORIES } from "@/lib/support/ticket-taxonomy";
 import { type Visible, noVisibleOrgs } from "@/lib/tenant/org-scope.d1";

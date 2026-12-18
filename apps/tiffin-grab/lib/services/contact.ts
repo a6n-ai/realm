@@ -3,7 +3,7 @@ import type { Country as CountryCode } from "react-phone-number-input";
 
 /** The app-settings country national numbers are read in. Lazy import: app-settings imports back through session-service. */
 export async function appPhoneCountry(): Promise<CountryCode> {
-  const { getAppSettings } = await import("@/lib/settings");
+  const { getAppSettings } = await import("@/lib/wire/settings.d1");
   return (await getAppSettings()).defaultCountry;
 }
 
