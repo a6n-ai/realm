@@ -20,10 +20,10 @@ import {
 } from "lucide-react";
 import { formatMoney } from "@foundry/commons";
 import { StatCards, StatCardsSkeleton, type StatCardItem } from "@/components/dashboard/stat-cards";
-import { requirePagePermission } from "@/lib/auth/guards";
-import { withDefaultMonth } from "@/lib/list/default-month";
+import { requirePagePermission } from "@/lib/auth/guards.d1";
+import { withDefaultMonth } from "@/lib/wire/list-dates.d1";
 import { paymentsListHref, type PaymentsTabPath } from "@/lib/list/payments-drill";
-import { countStripeAttention, getLedgerKpis, getLogKpis, getPaymentKpis, OVERDUE_DAYS, type PaymentKpis } from "@/lib/payments/payments-list.service";
+import { countStripeAttention, getLedgerKpis, getLogKpis, getPaymentKpis, OVERDUE_DAYS, type PaymentKpis } from "@/lib/wire/payments-pages.d1";
 import { PaymentsFrame } from "./payments-frame";
 import { PAYMENT_STATUS_LABEL } from "@/lib/payments/status";
 

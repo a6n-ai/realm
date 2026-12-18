@@ -1,26 +1,25 @@
 import { createServerFn } from "@tanstack/react-start";
-import { pageOrder } from "@foundry/database";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { parseSort } from "@foundry/design-system/list-sort";
 import type { LucideIcon } from "lucide-react";
-import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, asc, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { after } from "@/lib/web/server";
 import { z } from "zod";
 import type { LogRow } from "@/app/(dashboard)/dashboard/payments/logs/page";
 import { cardsFor, type PaymentsTab } from "@/app/(dashboard)/dashboard/payments/payment-kpis";
 import { parseFilterState } from "@/components/ds";
-import { db } from "@/db/client";
-import { ledgerEntries, orderActivities, orders, payments, stripeEvents, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { ledgerEntries, orderActivities, orders, payments, stripeEvents, users } from "@/db/d1/schema";
 import { can } from "@/lib/auth/guards.d1";
 import { requestNow } from "@/lib/dates/request-now";
 import { epochBoundsWhere, withListDates } from "@/lib/wire/list-dates.d1";
-import { loadOwnerOptions } from "@/lib/list/facet-options";
 import { UNASSIGNED_OWNER } from "@/lib/list/presets";
 import { LEDGER_SORT_KEYS, LEDGER_TYPE_OPTIONS, LOG_EVENT_OPTIONS, LOG_SORT_KEYS, STRIPE_EVENT_FILTER } from "@/lib/payments/facets";
-import { settleStaleOnView } from "@/lib/payments/payment-stripe";
-import { listPayments } from "@/lib/payments/payments-list.service";
-import { stripeRuntime } from "@/lib/payments/stripe";
+import { pageOrderD1 } from "@/lib/list/page-order.d1";
+import { orgScope } from "@/lib/tenant/org-scope.d1";
+import { listPayments, loadOwnerOptions, settleStaleOnView, stripeRuntime } from "@/lib/wire/payments-pages.d1";
+import { visible } from "@/lib/wire/viewer.d1";
 import { PAYMENT_CARD_ICONS, type PaymentCardIcon } from "../components/payment-card-icons";
 import { guard } from "./guarded";
 
@@ -91,17 +90,20 @@ export const loadLedger = createServerFn({ method: "GET" })
     const types = (sp.type ?? "").split(",").filter((t) => LEDGER_TYPE_OPTIONS.some((o) => o.value === t));
     const col = LEDGER_SORT_COL[sort.column];
     const { page } = parseFilterState([], sp);
+    // Clients are scoped through the order, as the payment KPIs are; an entry with no order is not any client's to see.
+    const scope = orgScope(orders.organizationId, await visible());
     const where = and(
+      scope,
       types.length ? inArray(ledgerEntries.type, types as never[]) : undefined,
       epochBoundsWhere(ledgerEntries.createdAt, sp),
       q
-        ? or(ilike(ledgerEntries.memo, `%${q}%`), ilike(users.email, `%${q}%`), ilike(orders.publicId, `%${q}%`), sql`${ledgerEntries.type}::text ilike ${`%${q}%`}`)
+        ? or(like(ledgerEntries.memo, `%${q}%`), like(users.email, `%${q}%`), like(orders.publicId, `%${q}%`), sql`cast(${ledgerEntries.type} as text) like ${`%${q}%`}`)
         : undefined,
     );
     const [top, [count], rows] = await Promise.all([
       cards("ledger", data),
       db
-        .select({ total: sql<number>`cast(count(*) as int)` })
+        .select({ total: sql<number>`cast(count(*) as integer)` })
         .from(ledgerEntries)
         .leftJoin(users, eq(users.id, ledgerEntries.userId))
         .leftJoin(orders, eq(orders.id, ledgerEntries.orderId))
@@ -121,7 +123,7 @@ export const loadLedger = createServerFn({ method: "GET" })
         .leftJoin(users, eq(users.id, ledgerEntries.userId))
         .leftJoin(orders, eq(orders.id, ledgerEntries.orderId))
         .where(where)
-        .orderBy(...pageOrder(sort.dir, col, ledgerEntries.id))
+        .orderBy(...pageOrderD1(sort.dir, col, ledgerEntries.id))
         .limit(page.size)
         .offset(pageOffset(page.page, page.size)),
     ]);
@@ -153,14 +155,17 @@ export const loadProviderLogs = createServerFn({ method: "GET" })
     const take = (page.page + 1) * page.size;
     const dir = sort.dir === "asc" ? asc : desc;
 
+    const scope = orgScope(orders.organizationId, await visible());
     const actWhere = and(
+      scope,
       inArray(orderActivities.type, activityTypes.length ? (activityTypes as never[]) : ["payment_claimed", "payment_verified", "payment_rejected"]),
       epochBoundsWhere(orderActivities.createdAt, sp),
-      q ? or(ilike(orders.publicId, `%${q}%`), ilike(orderActivities.note, `%${q}%`), ilike(actor.email, `%${q}%`)) : undefined,
+      q ? or(like(orders.publicId, `%${q}%`), like(orderActivities.note, `%${q}%`), like(actor.email, `%${q}%`)) : undefined,
     );
     const evWhere = and(
+      scope,
       epochBoundsWhere(stripeEvents.receivedAt, sp),
-      q ? or(ilike(orders.publicId, `%${q}%`), ilike(stripeEvents.type, `%${q}%`), ilike(stripeEvents.error, `%${q}%`), ilike(stripeEvents.eventId, `%${q}%`)) : undefined,
+      q ? or(like(orders.publicId, `%${q}%`), like(stripeEvents.type, `%${q}%`), like(stripeEvents.error, `%${q}%`), like(stripeEvents.eventId, `%${q}%`)) : undefined,
     );
     const actCol = { time: orderActivities.createdAt, event: orderActivities.type, order: orders.publicId, by: actor.email }[sort.column];
     const evCol = { time: stripeEvents.receivedAt, event: stripeEvents.type, order: orders.publicId, by: sql`${"Stripe"}` }[sort.column];
@@ -169,7 +174,7 @@ export const loadProviderLogs = createServerFn({ method: "GET" })
       cards("logs", data),
       wantActivity
         ? db
-            .select({ total: sql<number>`cast(count(*) as int)` })
+            .select({ total: sql<number>`cast(count(*) as integer)` })
             .from(orderActivities)
             .innerJoin(orders, eq(orders.id, orderActivities.orderId))
             .leftJoin(actor, eq(actor.id, orderActivities.createdBy))
@@ -194,7 +199,7 @@ export const loadProviderLogs = createServerFn({ method: "GET" })
         : [],
       wantStripe
         ? db
-            .select({ total: sql<number>`cast(count(*) as int)` })
+            .select({ total: sql<number>`cast(count(*) as integer)` })
             .from(stripeEvents)
             .leftJoin(payments, eq(payments.id, stripeEvents.paymentId))
             .leftJoin(orders, eq(orders.id, payments.orderId))
