@@ -13,7 +13,7 @@ import {
   CommandList,
 } from "@foundry/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
-import { searchUsersByEmailAction } from "@/lib/services/organizations-actions";
+import { searchUsersByEmailAction } from "@/lib/wire/organizations-actions.d1";
 import type { UserSearchRow } from "@/lib/services/organizations.service";
 
 export function UserPicker({ onSelect }: { onSelect: (user: UserSearchRow) => void }) {

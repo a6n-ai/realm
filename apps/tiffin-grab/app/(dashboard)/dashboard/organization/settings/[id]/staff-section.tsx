@@ -9,7 +9,7 @@ import { Button } from "@foundry/ui/button";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@foundry/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { EmptyState } from "@/components/ds";
-import { addMemberAction, removeMemberAction } from "@/lib/services/organizations-actions";
+import { addMemberAction, removeMemberAction } from "@/lib/wire/organizations-actions.d1";
 import type { RoleChoice } from "@/lib/auth/role-options";
 import type { UserSearchRow } from "@/lib/services/organizations.service";
 import { setMemberRolesIn } from "../../members/actions";

@@ -1,4 +1,3 @@
-import { appTodayIso } from "@/lib/dates/today";
 import { DAY_MS } from "@foundry/commons/util/dates";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -6,13 +5,26 @@ import type { Condition, FilterCondition } from "@foundry/commons/model/conditio
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { columnResolver, conditionToSql } from "@foundry/database";
 import { createLogger } from "@foundry/commons/logger";
-import { zonedDateIso } from "@foundry/commons";
-import { db } from "@/db/client";
-import { cronRuns, users } from "@/db/schema";
-import { getAppSettings } from "@/lib/settings";
-import { isInstalled } from "@/lib/payments/integrations-config";
+import { db } from "@/db/d1/client";
+import { cronRuns, users } from "@/db/d1/schema";
 import { APP_DEFAULTS } from "@/db/schema/app-defaults";
-import type { SyncMode } from "@/lib/optimoroute/sync";
+import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
+import { completeFinishedOrders } from "@/lib/deliveries/calendar/complete";
+import { lapseAllElapsedPauses } from "@/lib/deliveries/calendar/pause-lapse";
+import { runSiteRefreshD1 } from "@/lib/landing/site-refresh.d1";
+import { nextLocalMidnightMs } from "@/lib/landing/site-boundaries.pure";
+import { merchantDepsD1 } from "@/lib/google/merchant/config.d1";
+import { googleMerchantD1 } from "@/lib/google/merchant/store-config.d1";
+import { syncMerchant } from "@/lib/google/merchant/sync";
+import { mintRepCoupons } from "@/lib/coupons/mint-rep-coupons.d1";
+import { mealFillNextAt, runMealFill } from "@/lib/menu/meal-fill.service.d1";
+import { runReviewNudges } from "@/lib/notifications/review-nudge-job.d1";
+import { sendRenewalReminders } from "@/lib/notifications/renewal-reminder.d1";
+import { drainPending, materializeDue } from "@/lib/notifications/drain.d1";
+import { reminderBookkeepingD1 } from "@/lib/renewals/effects.d1";
+import { acquireLease } from "@/lib/runtime/lease.d1";
+import { getAppSettingsD1, getDiscountPolicyD1 } from "@/lib/settings/settings.d1";
+import { pushBlocks } from "@/lib/wire/relay-runtime.d1";
 import { CRON_JOBS, type CronJobKey } from "./jobs";
 
 const log = createLogger("cron");
@@ -20,116 +32,80 @@ const log = createLogger("cron");
 type Summary = Record<string, number | string | null>;
 
 /** `date` (YYYY-MM-DD) narrows a date-scoped job to that one day; only Run now passes it. */
-type RunOptions = RunInput & { actorId: bigint | null };
+type RunOptions = RunInput & { actorId: string | null };
 
-/** `days` is the cron route's look-ahead (today + 1..days); `date` wins when both are set. */
-export type RunInput = { date?: string; mode?: SyncMode; days?: number };
+/** `days` is the cron route's look-ahead (today + 1..days); `date` wins when both are set. `mode` is OptimoRoute's, which is off on D1. */
+export type RunInput = { date?: string; mode?: "push" | "pull" | "both"; days?: number };
+
+const MERCHANT_WINDOW_MS = 20 * 60 * 60 * 1000;
+// The site refresh wakes at midnight and at every promotion edge; one merchant sync a day beats Google's 30 day expiry.
+async function runMerchantDaily(): Promise<string> {
+  try {
+    const cfg = await googleMerchantD1(db).get();
+    if (!cfg.installed || !cfg.accountId) return "off";
+    if (!(await acquireLease("google-merchant:sync", "daily", MERCHANT_WINDOW_MS))) return "not due";
+    const r = await syncMerchant(merchantDepsD1(db));
+    return r.error ? `error: ${r.error}` : `${r.pushed} pushed, ${r.removed} removed`;
+  } catch {
+    return "failed";
+  }
+}
+
+// OptimoRoute is off on D1: the route planner is being replaced, so its three jobs report that and do nothing.
+const optimoOff = async (): Promise<Summary> => ({ skipped: "off" });
 
 /** What each runnable job does. Both the cron routes and Settings → Run now go through here. */
 const RUNNERS: Partial<Record<CronJobKey, (opts: RunOptions) => Promise<Summary>>> = {
-  "pull-completions": async ({ date: only, actorId }) => {
-    if (!(await isInstalled("optimoroute"))) {
-      log.info("OptimoRoute is not installed; skipping pull-completions");
-      return { skipped: "off" };
-    }
-    const { pullCompletions } = await import("@/lib/optimoroute/completions");
-    // Yesterday too: GitHub's schedule can fire hours late (a 22:00 run landed at 03:56), and
-    // past local midnight "today" is the next, still-unrun day. Re-pulling yesterday is a no-op
-    // for days already settled — pullCompletions only loads scheduled/skipped rows.
-    const { timezone } = await getAppSettings();
-    const now = Date.now();
-    const dates = only ? [only] : [zonedDateIso(now - DAY_MS, timezone), zonedDateIso(now, timezone)];
-    const summary = { dates: dates.join(", "), confirmed: 0, notDelivered: 0, awaiting: 0, unmatched: 0, ambiguous: 0 };
-    for (const date of dates) {
-      const r = await pullCompletions(date, actorId);
-      summary.confirmed += r.outcomes.filter((o) => o.action === "confirmed").length;
-      summary.notDelivered += r.outcomes.filter((o) => o.action === "skipped").length;
-      summary.awaiting += r.pendingCount;
-      summary.unmatched += r.unmatched.length;
-      summary.ambiguous += r.ambiguous.length;
-    }
-    return summary;
-  },
+  "pull-completions": optimoOff,
+  "optimoroute-sync": optimoOff,
+  "optimo-events": optimoOff,
   "complete-plans": async () => {
-    const { completeFinishedOrders } = await import("@/lib/deliveries/deliveries.service");
-    const { lapseAllElapsedPauses } = await import("@/lib/deliveries/pause-days.service");
+    const deps = d1CalendarDeps(db);
     // First: a paused day past cutoff is a hold, not live debt or a stranded pause, when plans are judged.
     // The conversion can never stop plans from closing.
     let pauses: Summary = { lapseChecked: 0, lapsed: 0, lapseFailed: 0 };
     try {
-      const r = await lapseAllElapsedPauses();
+      const r = await lapseAllElapsedPauses(db, deps);
       pauses = { lapseChecked: r.checked, lapsed: r.lapsed, lapseFailed: r.failed };
     } catch (err) {
       log.error({ err }, "lapse elapsed pauses failed");
       pauses = { lapseChecked: 0, lapsed: 0, lapseFailed: "all" };
     }
-    return { ...pauses, ...(await completeFinishedOrders()) };
-  },
-  "optimoroute-sync": async ({ date, mode = "push", days = 1 }): Promise<Summary> => {
-    const { runScheduledSync, syncDates } = await import("@/lib/optimoroute/sync");
-    const { timezone } = await getAppSettings();
-    const dates = date ? [date] : syncDates(appTodayIso(timezone), days);
-    const r = await runScheduledSync({ mode, dates });
-    if (!r.ran) throw new Error(`Not run: ${r.skipped}`);
-    const errors = r.days.filter((d) => d.error);
-    // One bad date must not hide the rest: fail only when every date failed.
-    if (errors.length === r.days.length) throw new Error(errors[0]!.error);
-    const total = (pick: (d: (typeof r.days)[number]) => number | undefined) => r.days.reduce((n, d) => n + (pick(d) ?? 0), 0);
-    return {
-      mode,
-      dates: dates.join(", "),
-      pushed: total((d) => d.push?.pushed),
-      failed: total((d) => d.push?.failed),
-      stale: total((d) => d.push?.staleCount),
-      matched: total((d) => d.pull?.matched),
-      cleared: total((d) => d.pull?.cleared),
-      errors: errors.length,
-    };
+    const done = await completeFinishedOrders(db, deps);
+    return { ...pauses, checked: done.checked, completed: done.completed };
   },
   "renewal-reminders": async () => {
-    const { sendRenewalReminders } = await import("@/lib/notifications/renewal-reminder");
-    return sendRenewalReminders();
+    const { timezone } = await getAppSettingsD1(db);
+    return sendRenewalReminders(db, { timezone, bookkeeping: reminderBookkeepingD1(db) });
   },
   "campaign-wake": async () => {
     const { runTick } = await import("@/lib/notifications/tick");
     return runTick();
   },
   "site-refresh": async () => {
-    const { runSiteRefresh } = await import("@/lib/landing/site-refresh");
-    const r = await runSiteRefresh();
-    const merchant = await import("@/lib/google/merchant/daily").then((m) => m.runMerchantDaily()).catch(() => "failed");
+    const r = await runSiteRefreshD1(db);
+    const merchant = await runMerchantDaily();
     return { revalidated: r.revalidated ? "yes" : "no", followUp: r.followUp ? "yes" : "no", nextAt: r.nextAt, merchant };
   },
   "meal-fill": async () => {
-    const { runMealFill, mealFillNextAt } = await import("@/lib/menu/meal-fill.service");
     const { scheduleMealFillWake } = await import("@/lib/runtime/workflow-wake");
     try {
-      return await runMealFill();
+      return { ...(await runMealFill(db, d1CalendarDeps(db))) };
     } finally {
       // Booked even when the run threw: a failed run must not end the chain.
-      const { timezone } = await getAppSettings().catch(() => ({ timezone: APP_DEFAULTS.timezone }));
-      await scheduleMealFillWake(await mealFillNextAt(Date.now(), timezone));
+      const { timezone } = await getAppSettingsD1(db).catch(() => ({ timezone: APP_DEFAULTS.timezone }));
+      await scheduleMealFillWake(await mealFillNextAt(db, Date.now(), timezone, nextLocalMidnightMs));
     }
   },
-  "review-nudge": async () => {
-    const { runReviewNudges } = await import("@/lib/notifications/review-nudge-job");
-    return runReviewNudges();
-  },
-  "mint-rep-coupons": async () => {
-    const { mintRepCoupons } = await import("@/lib/coupons/mint-rep-coupons");
-    return { ...(await mintRepCoupons()) };
-  },
-  "optimo-events": async () => {
-    const { pollOnce } = await import("@/lib/optimoroute/events");
-    const r = await pollOnce();
-    return typeof r === "string" ? { skipped: r } : r;
-  },
+  "review-nudge": async () => ({ ...(await runReviewNudges(db)) }),
+  "mint-rep-coupons": async () => ({
+    ...(await mintRepCoupons(db, { timezone: async () => (await getAppSettingsD1(db)).timezone, discountPolicy: () => getDiscountPolicyD1(db) })),
+  }),
   notifications: async () => {
-    const { drainPending, materializeDue } = await import("@/lib/notifications/drain");
-    const materialized = await materializeDue();
-    const processed = await drainPending();
+    const materialized = await materializeDue(db);
+    const processed = await drainPending(db);
     const { emailViaRelay } = await import("@/lib/runtime/env");
-    const blocks = emailViaRelay() ? await (await import("@/lib/wire/relay-runtime.d1")).pushBlocks() : null;
+    const blocks = emailViaRelay() ? await pushBlocks() : null;
     // The tick chains the rest.
     if (blocks?.pending) await (await import("@/lib/notifications/outbox-signal")).signalOutbox();
     return { campaignsStarted: materialized, sent: processed, ...(blocks ? { blocksPushed: blocks.pushed } : {}) };
@@ -145,12 +121,12 @@ export function isRunnable(job: string): job is CronJobKey {
 export async function runCronJob(
   job: CronJobKey,
   trigger: "schedule" | "manual",
-  actorId: bigint | null = null,
+  actorId: string | null = null,
   input: RunInput = {},
 ) {
   const runner = RUNNERS[job];
   if (!runner) return { ok: false as const, error: `${job} can't be run here` };
-  const [row] = await db.insert(cronRuns).values({ job, trigger, startedAt: Date.now(), createdBy: actorId }).returning({ id: cronRuns.id });
+  const [row] = await db.insert(cronRuns).values({ job, trigger, startedAt: Date.now(), createdBy: actorId } as never).returning({ id: cronRuns.id });
   try {
     const summary = await runner({ ...input, actorId });
     await db.update(cronRuns).set({ finishedAt: Date.now(), ok: true, summary }).where(eq(cronRuns.id, row!.id));
@@ -208,7 +184,7 @@ export async function listCronRunsPage(job: string, condition: Condition | undef
   const [items, [{ count }]] = await Promise.all([
     db
       .select({
-        publicId: cronRuns.publicId,
+        publicId: cronRuns.id,
         trigger: cronRuns.trigger,
         startedAt: cronRuns.startedAt,
         finishedAt: cronRuns.finishedAt,
@@ -223,7 +199,7 @@ export async function listCronRunsPage(job: string, condition: Condition | undef
       .orderBy(desc(cronRuns.startedAt), desc(cronRuns.id))
       .limit(page.size)
       .offset(pageOffset(page.page, page.size)),
-    db.select({ count: sql<number>`cast(count(*) as int)` }).from(cronRuns).where(where),
+    db.select({ count: sql<number>`cast(count(*) as integer)` }).from(cronRuns).where(where),
   ]);
   return { items, total: count, page: page.page, size: page.size };
 }

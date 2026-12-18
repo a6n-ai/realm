@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from "@foundry/ui/dialog";
 import { RowActionTooltipButton } from "@/components/ds";
-import { createClient } from "@/lib/services/organizations-actions";
+import { createClient } from "@/lib/wire/organizations-actions.d1";
 
 export function CreateClientButton() {
   const router = useRouter();

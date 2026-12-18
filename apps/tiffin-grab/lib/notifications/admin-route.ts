@@ -1,5 +1,5 @@
 import { handler, json, problem } from "@foundry/routes";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { signalOutbox } from "@/lib/notifications/outbox-signal";
 
 type IdCtx = { params: Promise<{ id: string }> };

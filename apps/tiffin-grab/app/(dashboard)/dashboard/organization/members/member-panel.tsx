@@ -13,7 +13,7 @@ import { AdminContactForm } from "@/components/dashboard/admin-contact-form";
 import { AreaBadge, GroupHeading, SectionCard, UserAvatar } from "@/components/ds";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { groupResources } from "@/lib/auth/permission-groups";
-import { addMemberAction, removeMemberAction } from "@/lib/services/organizations-actions";
+import { addMemberAction, removeMemberAction } from "@/lib/wire/organizations-actions.d1";
 import { createRole } from "../roles/actions";
 import { setMemberRoles, setUserStatus } from "./actions";
 import type { MemberPanelData } from "./member-panel-data";

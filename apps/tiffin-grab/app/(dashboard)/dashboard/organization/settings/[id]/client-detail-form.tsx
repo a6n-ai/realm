@@ -11,7 +11,7 @@ import { AddressFields, defaultAddressUi, type AddressFieldSlotProps } from "@fo
 import type { OrgLocation } from "@foundry/commons";
 import { SectionCard } from "@/components/ds";
 import { StaticMapClient } from "@/components/maps/static-map-client";
-import { updateOrganizationAction } from "@/lib/services/organizations-actions";
+import { updateOrganizationAction } from "@/lib/wire/organizations-actions.d1";
 
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
   return (

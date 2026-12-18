@@ -12,7 +12,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@foundry/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { Label } from "@foundry/ui/label";
-import { removeMemberAction } from "@/lib/services/organizations-actions";
+import { removeMemberAction } from "@/lib/wire/organizations-actions.d1";
 import { setMemberRoles } from "./actions";
 import type { PeopleRow } from "./people-rows";
 import type { RoleCtx } from "./user-row";

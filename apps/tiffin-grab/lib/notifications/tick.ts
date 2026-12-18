@@ -1,5 +1,9 @@
-import { scheduleCampaignWake } from "@/lib/runtime/workflow-wake";
+import { db } from "@/db/d1/client";
+import { drainPending, materializeDue } from "@/lib/notifications/drain.d1";
+import { computeNotifyNextAt, earliestPendingAt } from "@/lib/notifications/notify-next.d1";
 import { emailViaRelay } from "@/lib/runtime/env";
+import { scheduleCampaignWake } from "@/lib/runtime/workflow-wake";
+import { forwardRelayOutbox, pushBlocks } from "@/lib/wire/relay-runtime.d1";
 
 /**
  * One notifications tick (Queue consumer and CampaignWake Workflow): expand due campaigns, drain the outbox,
@@ -8,14 +12,12 @@ import { emailViaRelay } from "@/lib/runtime/env";
  * it at least a minute out. Recurring/system campaigns have no schedule in code; they send via signalOutbox.
  */
 export async function runTick() {
-  const { drainPending, materializeDue } = await import("@/lib/notifications/drain");
-  const { computeNotifyNextAt, earliestPendingAt } = await import("@/lib/notifications/notify-next");
-  const materialized = await materializeDue();
-  const processed = await drainPending();
-  const relay = emailViaRelay() ? await (await import("@/lib/wire/relay-runtime.d1")).forwardRelayOutbox() : null;
-  const blocks = emailViaRelay() ? await (await import("@/lib/wire/relay-runtime.d1")).pushBlocks() : null;
+  const materialized = await materializeDue(db);
+  const processed = await drainPending(db);
+  const relay = emailViaRelay() ? await forwardRelayOutbox() : null;
+  const blocks = emailViaRelay() ? await pushBlocks() : null;
   const blocksAt = blocks?.pending ? Date.now() + 60_000 : null;
-  const [scheduledAt, pendingAt] = await Promise.all([computeNotifyNextAt(), earliestPendingAt()]);
+  const [scheduledAt, pendingAt] = await Promise.all([computeNotifyNextAt(db), earliestPendingAt(db)]);
   const relayAt = relay?.retryAfterMs == null ? null : Date.now() + relay.retryAfterMs;
   const next = [scheduledAt, pendingAt, relayAt, blocksAt].filter((t): t is number => t != null);
   if (next.length) await scheduleCampaignWake(Math.min(...next));
