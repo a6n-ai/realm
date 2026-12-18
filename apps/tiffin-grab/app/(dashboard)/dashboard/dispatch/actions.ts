@@ -25,6 +25,7 @@ import {
 import { pullRoutes, type PullResult } from "@/lib/optimoroute/pull";
 import { assertOptimoInstalled } from "@/lib/optimoroute/config";
 import { pullCompletions, type PullCompletionsResult } from "@/lib/optimoroute/completions";
+import { syncDay, type SyncResult } from "@/lib/caravan/sync";
 
 const log = createLogger("dispatch.actions");
 
@@ -89,6 +90,14 @@ export async function pushDayAction(date: string): Promise<ActionResult<PushResu
     requireDate(date);
     await assertOptimoInstalled();
     return pushDay(date, await currentUserId(), await ownDeliveriesOn(date));
+  });
+}
+
+/** Sends the day's stops to Caravan and removes TiffinGrab ones no longer scheduled; safe to repeat. */
+export async function sendToCaravanAction(date: string): Promise<ActionResult<SyncResult>> {
+  return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH] }, async () => {
+    requireDate(date);
+    return syncDay(date, undefined, await ownDeliveriesOn(date));
   });
 }
 

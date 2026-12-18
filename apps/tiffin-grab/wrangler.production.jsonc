@@ -28,6 +28,8 @@
     { "binding": "WORKER_SELF_REFERENCE", "service": "tiffin-grab" },
     // Relay's RPC entrypoint. Nothing calls it while EMAIL_VIA_RELAY is off.
     { "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" },
+    // Caravan's RPC entrypoint: the Dispatch page's "Send to Caravan".
+    { "binding": "CARAVAN", "service": "caravan", "entrypoint": "CaravanRpc" },
   ],
   // No scheduled() handler: Workflows do the timed work. An omitted
   // "triggers" key leaves an old cron in place, firing a failing invocation every minute.

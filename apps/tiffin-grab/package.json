@@ -29,6 +29,7 @@
     "start:deploy": "wrangler deploy -c dist/server/wrangler.json"
   },
   "dependencies": {
+    "@caravan/sdk": "github:a6n-ai/caravan#path:packages/sdk",
     "@cf-wasm/og": "0.5.0",
     "@date-fns/tz": "^1.5.0",
     "@foundry/address": "github:a6n-ai/foundry#path:packages/address",
