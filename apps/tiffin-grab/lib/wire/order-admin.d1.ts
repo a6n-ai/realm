@@ -74,3 +74,15 @@ export const grantComplimentaryTiffin = (
   input: { date: string; note: string; notify: boolean; forDeliveryPublicId?: string | null },
   actorId: string | null,
 ) => grantD1(db, orderId, { date: input.date, note: input.note, notify: input.notify, forDeliveryId: input.forDeliveryPublicId ?? null }, actorId, d1CalendarDeps(db));
+
+// Renewals desk: the reminder, the follow-up status and the activity log, bound to the signed-in staff member.
+import { addTrackNote as addNoteD1, logTrackActivity as logActivityD1, setTrackStatus as setStatusD1 } from "@/lib/renewals/renewal-tracking.service.d1";
+import { sendRenewalReminderNow as reminderNowD1 } from "@/lib/notifications/renewal-reminder.d1";
+const trackActor = async () => {
+  const a = await actor();
+  return { userId: a.id ?? "", visible: a.visible };
+};
+export const sendRenewalReminderNow = async (orderId: string) => reminderNowD1(db, { visible: (await actor()).visible }, orderId, { timezone: (await getAppSettingsD1(db)).timezone });
+export const setTrackStatus = async (orderId: string, input: Parameters<typeof setStatusD1>[3]) => setStatusD1(db, await trackActor(), orderId, input);
+export const addTrackNote = async (orderId: string, note: string, nextFollowUpAt?: number) => addNoteD1(db, await trackActor(), orderId, note, nextFollowUpAt);
+export const logTrackActivity = async (orderId: string, input: Parameters<typeof logActivityD1>[3]) => logActivityD1(db, await trackActor(), orderId, input);
