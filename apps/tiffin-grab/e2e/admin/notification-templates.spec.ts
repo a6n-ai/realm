@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
@@ -8,8 +7,8 @@ import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 // "sent". Nothing is sent: the one write through the UI is clearing the inserted bounce block.
 test.describe.configure({ mode: "serial" });
 
-async function withDb<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+async function withDb<T>(run: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = openDb();
   try {
     return await run(sql);
   } finally {
@@ -22,7 +21,7 @@ const recipient = `e2e-log-${stamp}@test.invalid`;
 const blocked = `e2e-block-${stamp}@test.invalid`;
 let queuedBefore = 0;
 
-const queued = (sql: postgres.Sql) =>
+const queued = (sql: Sql) =>
   sql`select (select count(*) from notification_outbox where status <> 'sent') + (select count(*) from relay_outbox) + (select count(*) from relay_block_queue) as n`.then((r) => Number(r[0]!.n));
 
 test.beforeAll(async () => {

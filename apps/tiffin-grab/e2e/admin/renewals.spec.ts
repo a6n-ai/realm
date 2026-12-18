@@ -1,5 +1,4 @@
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { customerCreds } from "../helpers/auth";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
@@ -10,7 +9,7 @@ test.describe.configure({ mode: "serial" });
 let customer: { id: string; name: string; phone: string | null };
 
 test.beforeAll(async () => {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   try {
     const [row] = await sql<(typeof customer)[]>`
       select u.public_id as id, o.full_name as name, u.phone from orders o join users u on u.id = o.user_id

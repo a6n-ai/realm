@@ -1,6 +1,5 @@
-import postgres from "postgres";
+import { openDb, type Sql } from "../helpers/db";
 import { expect, test } from "../fixtures";
-import { assertDisposableDb } from "../../db/disposable-db";
 import { failures, openHydrated } from "../helpers/hydrated";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
@@ -8,7 +7,7 @@ const SECRET = "Not for the seeded customer";
 
 /** A ticket raised by somebody else; removed again by the returned function. */
 async function foreignTicket() {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   const id = `tkt_e2e_foreign_${Date.now()}`;
   await sql`insert into tickets (public_id, raised_by, subject, category, created_at, updated_at)
     select ${id}, u.id, ${SECRET}, 'general', ${Date.now()}, ${Date.now()} from users u where u.email <> 'customer@tiffingrab.ca' order by u.id limit 1`;

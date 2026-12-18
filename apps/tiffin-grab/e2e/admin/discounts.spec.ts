@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { adminCreds, customerCreds } from "../helpers/auth";
 
@@ -8,8 +7,8 @@ import { adminCreds, customerCreds } from "../helpers/auth";
 // revoking the inserted staff code, and switching one coupon kind off and on again.
 test.describe.configure({ mode: "serial" });
 
-async function withDb<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+async function withDb<T>(run: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = openDb();
   try {
     return await run(sql);
   } finally {
@@ -29,14 +28,14 @@ test.beforeAll(async () => {
     policyWasUnset = app!.unset as boolean;
     await sql`
       insert into coupons (public_id, created_at, updated_at, code, kind, name, value_pct)
-      values (${`cpn_e2em${stamp}`}, ${now}, ${now}, ${manual}, 'percentage', ${`E2E coupon ${stamp}`}, '5')`;
+      values (${`cpn_e2em${stamp}`}, ${now}, ${now}, ${manual}, 'percentage', ${`E2E coupon ${stamp}`}, 5)`;
     const [issued] = await sql`
       insert into coupons (public_id, created_at, updated_at, code, kind, name, value_amount, max_redemptions, owner_user_id)
-      select ${`cpn_e2es${stamp}`}, ${now}, ${now}, ${staffCode}, 'rep_code', 'E2E staff code', '1.23', 2, id from users where email = ${adminCreds().email}
+      select ${`cpn_e2es${stamp}`}, ${now}, ${now}, ${staffCode}, 'rep_code', 'E2E staff code', 123, 2, id from users where email = ${adminCreds().email}
       returning id`;
     await sql`
       insert into coupon_redemptions (public_id, created_at, coupon_id, user_id, order_id, amount_applied, organization_id)
-      select ${`cpr_e2e${stamp}`}, ${now}, ${issued!.id}, o.user_id, o.id, '1.23', o.organization_id
+      select ${`cpr_e2e${stamp}`}, ${now}, ${issued!.id}, o.user_id, o.id, 123, o.organization_id
       from orders o join users u on u.id = o.user_id where u.email = ${customerCreds().email} order by o.created_at desc limit 1`;
   });
 });

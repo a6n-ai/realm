@@ -58,7 +58,7 @@ export async function loadNotificationLogs(
       recipientEmail: o.recipientEmail,
       lastError: o.lastError,
       providerMessageId: o.providerMessageId,
-    }),
+    }, "sqlite"),
   );
   // Deep-link from a campaign's detail page: a plain id filter carried in the URL when this is the standalone Logs page.
   const linkedCampaignId = opts.campaignId ?? (dated.campaignId?.trim() || undefined);
@@ -122,7 +122,7 @@ export async function loadSuppressedAddresses(
   const m = s.messageSuppression;
   const where = conditionToSql(
     condition,
-    columnResolver({ scope: m.scope, reason: m.reason, createdAt: m.createdAt, address: m.address, source: m.source }),
+    columnResolver({ scope: m.scope, reason: m.reason, createdAt: m.createdAt, address: m.address, source: m.source }, "sqlite"),
   );
   const [rows, [totalRow]] = await Promise.all([
     db

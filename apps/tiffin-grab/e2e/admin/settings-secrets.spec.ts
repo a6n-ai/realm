@@ -1,7 +1,6 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import type { Page, Response } from "@playwright/test";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 
 // Settings pages that hold secrets: each loads and saves, and none of them sends a stored secret to the browser.
@@ -13,15 +12,15 @@ const canary = (tag: string) => `canary${tag}${randomBytes(12).toString("hex")}`
 const planted: Record<string, string> = {};
 let original: unknown;
 
-async function withDb<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+async function withDb<T>(run: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = openDb();
   try {
     return await run(sql);
   } finally {
     await sql.end();
   }
 }
-const readConfig = () => withDb(async (sql) => (await sql`select integrations_config as cfg from app limit 1`)[0]!.cfg as Record<string, unknown> | null);
+const readConfig = () => withDb(async (sql) => JSON.parse(((await sql`select integrations_config as cfg from app limit 1`)[0]!.cfg as string | null) ?? "null") as Record<string, unknown> | null);
 const writeConfig = (cfg: unknown) => withDb(async (sql) => void (await sql`update app set integrations_config = ${sql.json(cfg as never)}`));
 
 async function open(page: Page, path: string, heading: string) {

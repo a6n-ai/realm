@@ -1,7 +1,6 @@
-import postgres from "postgres";
+import { openDb, type Sql } from "../helpers/db";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
-import { assertDisposableDb } from "../../db/disposable-db";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -69,7 +68,7 @@ test.describe("brand pages", () => {
   });
 
   test("a shared referral link greets by the referrer's first name and stays out of search", async ({ page }) => {
-    const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+    const sql = openDb();
     const [row] = await sql`select referral_code as code from users where email = 'customer@tiffingrab.ca'`.finally(() => sql.end());
     await page.goto(`/refer/${row!.code}`, { waitUntil: "networkidle" });
     const offered = await page.locator('meta[name="robots"][content="noindex"]').count();

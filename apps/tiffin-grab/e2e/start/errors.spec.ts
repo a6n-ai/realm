@@ -1,7 +1,6 @@
 import path from "node:path";
-import postgres from "postgres";
+import { openDb, type Sql } from "../helpers/db";
 import { expect, test, type Page } from "@playwright/test";
-import { assertDisposableDb } from "../../db/disposable-db";
 
 // A database error must not reach the browser with its SQL: Next's production build hid it, TanStack sends the message.
 const GENERIC = "Something went wrong. Please try again.";
@@ -19,7 +18,7 @@ test.afterEach(async () => {
 
 /** Renames a column of the throwaway database away until the test ends. */
 async function breakColumn(table: string, column: string) {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   await sql`alter table ${sql(table)} rename column ${sql(column)} to e2e_gone`;
   restore = () => sql`alter table ${sql(table)} rename column e2e_gone to ${sql(column)}`.then(() => sql.end());
 }
@@ -62,7 +61,7 @@ test("a failed action and a refused input answer with the generic sentence", asy
 
 // Handlers outside the shared `handler()` wrapper (receipts, files, public v1, mcp) throw straight to the server-route dispatcher.
 test("a route handler that fails on a database error answers with no database text", async ({ request }) => {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   const [order] = await sql`select public_id from orders limit 1`.finally(() => sql.end());
   // A column only the receipt reads: the public pages share one in-flight load of orders figures.
   await breakColumn("orders", "address_unit");

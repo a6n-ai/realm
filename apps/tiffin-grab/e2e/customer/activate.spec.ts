@@ -1,10 +1,9 @@
 import { expect, test } from "../fixtures";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 
 /** One order of the signed-in customer and one of somebody else. */
 async function orderIds() {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   try {
     const [own] = await sql`select o.deployment_id as id from orders o join users u on u.id = o.user_id where u.email = 'customer@tiffingrab.ca' order by o.id limit 1`;
     const [theirs] = await sql`select o.deployment_id as id from orders o join users u on u.id = o.user_id where u.email <> 'customer@tiffingrab.ca' order by o.id limit 1`;

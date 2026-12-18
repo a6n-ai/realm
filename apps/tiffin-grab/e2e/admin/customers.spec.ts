@@ -1,5 +1,4 @@
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
@@ -36,7 +35,7 @@ test("customers: a search under slow data keeps the box, Payments opens, New cus
 });
 
 test("customer record: overview and tabs, the old payments link, an unknown id", async ({ page }) => {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   const [row] = await sql`select u.public_id as id, u.name from users u join orders o on o.user_id = u.id where u.role = 'user' and u.name <> '' limit 1`.finally(() => sql.end());
   expect(row, "the seed has a customer with an order").toBeTruthy();
   const base = `/dashboard/customers/${row!.id}`;

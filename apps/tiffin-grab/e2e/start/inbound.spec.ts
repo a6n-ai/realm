@@ -1,7 +1,6 @@
 import path from "node:path";
-import postgres from "postgres";
+import { openDb, type Sql } from "../helpers/db";
 import { expect, test, type APIRequestContext, type APIResponse, type PlaywrightWorkerArgs } from "@playwright/test";
-import { assertDisposableDb } from "../../db/disposable-db";
 import { expectServedByStart } from "../helpers/served-by";
 
 // Calls other services make to us. They send no Origin header, and each guards itself.
@@ -23,7 +22,7 @@ const CALLS: Call[] = [
 ];
 
 async function written() {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   const [row] = await sql`select (select count(*) from inquiries)::int as inquiries, (select count(*) from inquiry_activities)::int as activities,
     (select count(*) from message_suppression)::int as suppressed, (select count(*) from relay_outbox)::int as relay, (select count(*) from review_nudges)::int as nudges, (select count(*) from stripe_events)::int as stripe`.finally(() => sql.end());
   return row;

@@ -1,5 +1,4 @@
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
@@ -51,8 +50,8 @@ test("design stats: the demo cards show", async ({ page }) => {
 });
 
 test("go: a delivery id or an order id leads to that order's deliveries; an unknown id is not found", async ({ page, browser, baseURL }) => {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
-  const [row] = await sql`select d.public_id as delivery, o.public_id as order from deliveries d join orders o on o.id = d.order_id limit 1`.finally(() => sql.end());
+  const sql = openDb();
+  const [row] = await sql`select d.public_id as delivery, o.public_id as "order" from deliveries d join orders o on o.id = d.order_id limit 1`.finally(() => sql.end());
   expect(row, "the seed has a delivery").toBeTruthy();
   for (const id of [row!.delivery, row!.order]) {
     // Not followed: the redirect itself is what is checked.

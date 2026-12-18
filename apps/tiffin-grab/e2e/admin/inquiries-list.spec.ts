@@ -1,5 +1,4 @@
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
@@ -43,7 +42,7 @@ test("inquiries: the Renewals crumb lands on the view, and the import page opens
 });
 
 test("inquiry detail: the contact editor opens and closes, an unknown id is not found", async ({ page }) => {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   // The seed has no open inquiry, so this adds one of its own; the database is disposable.
   const row = { id: "inq_e2e_detail", name: "E2E Detail Lead" };
   await sql`

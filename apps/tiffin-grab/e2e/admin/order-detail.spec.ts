@@ -1,5 +1,4 @@
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
@@ -7,7 +6,7 @@ import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 const settle = (page: import("@playwright/test").Page) => page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
 
 test("order record: tabs switch without reloading the order, a dialog opens and closes, an unknown id", async ({ page }) => {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   // No Stripe payment: viewing an order with one asks Stripe for its state.
   const [row] = await sql`select o.public_id as id, o.full_name as name from orders o
     where o.status = 'active' and o.user_id is not null and o.organization_id is not null and o.look_out_at is null

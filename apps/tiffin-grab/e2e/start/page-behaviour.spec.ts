@@ -1,7 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { START_URL } from "../helpers/start-url";
 
 test.use({ baseURL: START_URL, storageState: path.join(process.cwd(), "e2e/.auth/admin.json") });
@@ -37,7 +36,7 @@ test("moving between dashboard pages does not ask the staff gate again while the
 });
 
 test("hovering a link that would write something writes nothing", async ({ browser }) => {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   const [row] = await sql`select referral_code as code from users where email = 'customer@tiffingrab.ca'`.finally(() => sql.end());
   // A visitor, not staff: /subscribe sends a signed-in customer on, and the cookie is the visitor's.
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });

@@ -26,7 +26,7 @@ function activitiesResolver() {
     actorName: actor.name,
     actorEmail: actor.email,
     orderPublicId: s.orders.id,
-  });
+  }, "sqlite");
   return (f: FilterCondition) => {
     if (f.field === "category") {
       const cat = f.value as string;

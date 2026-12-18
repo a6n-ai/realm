@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { pickDate } from "../pages/admin.shell";
 import { PLAN_START, addDays } from "../helpers/plan-dates";
@@ -11,7 +10,7 @@ test.describe.configure({ mode: "serial" });
 const NEW_WEEK = addDays(PLAN_START, 70);
 
 async function dropNewWeek() {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   try {
     await sql`delete from menu_weeks where week_start = ${NEW_WEEK} and status <> 'released'`;
   } finally {

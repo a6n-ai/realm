@@ -1,11 +1,10 @@
-import postgres from "postgres";
+import { openDb, type Sql } from "../helpers/db";
 import { expect, test } from "../fixtures";
-import { assertDisposableDb } from "../../db/disposable-db";
 import { failures, openHydrated } from "../helpers/hydrated";
 import { slowPageData } from "../helpers/slow-actions";
 
 async function payments() {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   const rows = await sql<{ id: string; mine: boolean; method: string }[]>`select p.public_id as id, u.email = 'customer@tiffingrab.ca' as mine, p.method
     from payments p join orders o on o.id = p.order_id join users u on u.id = o.user_id order by p.id`.finally(() => sql.end());
   return { own: rows.find((r) => r.mine && r.method !== "stripe")!, foreign: rows.find((r) => !r.mine)! };

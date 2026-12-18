@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 
 const START = "http://localhost:8788";
 const PNG = "89504e470d0a1a0a";
@@ -8,7 +7,7 @@ const PNG = "89504e470d0a1a0a";
 test.describe("referral card on the TanStack Worker", () => {
   test("draws a PNG for each size and theme, and only for a real code", async ({ playwright }) => {
     const ctx = await playwright.request.newContext({ storageState: { cookies: [], origins: [] } });
-    const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+    const sql = openDb();
     const [row] = await sql`update users set referral_code = coalesce(referral_code, 'E2ECARD2') where email = 'customer@tiffingrab.ca' returning referral_code as code`.finally(() => sql.end());
     for (const [query, width] of [["", 1080], ["?size=og", 1200], ["?theme=dark", 1080]] as const) {
       const res = await ctx.get(`${START}/api/refer-card/${row!.code}${query}`);

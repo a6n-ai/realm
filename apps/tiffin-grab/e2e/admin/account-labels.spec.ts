@@ -1,7 +1,6 @@
 import { randomBytes, randomInt } from "node:crypto";
 import type { Page, Response } from "@playwright/test";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { adminCreds } from "../helpers/auth";
 import { pdfText } from "../helpers/pdf-text";
@@ -9,8 +8,8 @@ import { PLAN_START, addDays } from "../helpers/plan-dates";
 
 test.describe.configure({ mode: "serial" });
 
-async function withDb<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+async function withDb<T>(run: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = openDb();
   try {
     return await run(sql);
   } finally {

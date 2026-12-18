@@ -12,8 +12,8 @@ async function invitedStaff() {
   try {
     const { creds } = await copyOfCustomer(sql, `e2e_invite_${Date.now()}`);
     const { organization_id, user_id } = await adminOrganization(sql);
-    const [invitation] = await sql`insert into invitation (organization_id, email, role, expires_at, inviter_id)
-      values (${organization_id}, ${creds.email}, 'member', now() + interval '1 day', ${user_id}) returning id`;
+    const [invitation] = await sql`insert into invitation (id, organization_id, email, role, expires_at, inviter_id, created_at)
+      values (${`inv_${creds.email}`}, ${organization_id}, ${creds.email}, 'member', ${Date.now() + 86_400_000}, ${user_id}, ${Date.now()}) returning id`;
     return { creds, invitationId: invitation!.id as string };
   } finally {
     await sql.end();

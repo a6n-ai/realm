@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { customerCreds } from "../helpers/auth";
 
@@ -8,8 +7,8 @@ import { customerCreds } from "../helpers/auth";
 // would queue a message to the customer, so the one write is a priority change, which only staff see.
 test.describe.configure({ mode: "serial" });
 
-async function withDb<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+async function withDb<T>(run: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = openDb();
   try {
     return await run(sql);
   } finally {

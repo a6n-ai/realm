@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { cloneRow, openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { customerCreds } from "../helpers/auth";
 
@@ -9,8 +8,8 @@ import { customerCreds } from "../helpers/auth";
 // write reprocesses a made-up event no handler acts on.
 test.describe.configure({ mode: "serial" });
 
-async function withDb<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+async function withDb<T>(run: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = openDb();
   try {
     return await run(sql);
   } finally {
@@ -29,7 +28,7 @@ const claim = `E2E claim ${stamp}`;
 const state = () =>
   withDb(async (sql) => {
     const [row] = await sql`
-      select (select string_agg(p.status::text, ',' order by p.public_id) from payments p join orders o on o.id = p.order_id where o.public_id = ${order}) as payments,
+      select (select group_concat(status, ',') from (select p.status from payments p join orders o on o.id = p.order_id where o.public_id = ${order} order by p.id)) as payments,
              (select count(*)::int from ledger_entries l join orders o on o.id = l.order_id where o.public_id = ${order}) as ledger`;
     return { payments: row!.payments as string, ledger: row!.ledger as number };
   });
@@ -37,26 +36,23 @@ const state = () =>
 test.beforeAll(async () => {
   await withDb(async (sql) => {
     const now = Date.now();
-    const [copy] = await sql`
-      insert into orders
-      select (jsonb_populate_record(o, jsonb_build_object('id', next_id(), 'public_id', ${order}::text, 'deployment_id', ${`E2E-${stamp}`}::text, 'status', 'cancelled', 'created_at', o.created_at - 1))).*
-      from orders o join users u on u.id = o.user_id where u.email = ${customerCreds().email} order by o.created_at desc limit 1
-      returning id, user_id`;
+    const [src] = await sql`select o.* from orders o join users u on u.id = o.user_id where u.email = ${customerCreds().email} order by o.created_at desc limit 1`;
+    const copy = await cloneRow(sql, "orders", src!, { id: order, deployment_id: `E2E-${stamp}`, status: "cancelled", created_at: Number(src!.created_at) - 1 });
     await sql`
       insert into payments (public_id, created_at, order_id, amount, method, status, reference, claimed_at)
-      values (${transfer}, ${now}, ${copy!.id}, '12.34', 'etransfer', 'pending_verification', ${`E2E ref ${stamp}`}, ${now})`;
+      values (${transfer}, ${now}, ${copy!.id}, 1234, 'etransfer', 'pending_verification', ${`E2E ref ${stamp}`}, ${now})`;
     const [paid] = await sql`
       insert into payments (public_id, created_at, order_id, amount, method, status, captured_at)
-      values (${card}, ${now}, ${copy!.id}, '23.45', 'stripe', 'paid', ${now}) returning id`;
+      values (${card}, ${now}, ${copy!.id}, 2345, 'stripe', 'paid', ${now}) returning id`;
     await sql`
       insert into ledger_entries (public_id, created_at, user_id, order_id, direction, type, amount, memo)
-      values (${`led_e2e${stamp}`}, ${now}, ${copy!.user_id}, ${copy!.id}, 'credit', 'payment', '23.45', ${memo})`;
+      values (${`led_e2e${stamp}`}, ${now}, ${copy!.user_id}, ${copy!.id}, 'credit', 'payment', 2345, ${memo})`;
     await sql`
       insert into order_activities (public_id, created_at, order_id, type, note)
       values (${`oac_e2e${stamp}`}, ${now}, ${copy!.id}, 'payment_claimed', ${claim})`;
     await sql`
-      insert into stripe_events (event_id, type, payment_id, payload, received_at, error)
-      values (${event}, 'e2e.noop', ${paid!.id}, ${sql.json({ id: event, type: "e2e.noop", data: { object: {} } })}, ${now}, ${`E2E stuck ${stamp}`})`;
+      insert into stripe_events (id, event_id, type, payment_id, payload, received_at, error)
+      values (${`evt_row_${event}`}, ${event}, 'e2e.noop', ${paid!.id}, ${sql.json({ id: event, type: "e2e.noop", data: { object: {} } })}, ${now}, ${`E2E stuck ${stamp}`})`;
   });
 });
 

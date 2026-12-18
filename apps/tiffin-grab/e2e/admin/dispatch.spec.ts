@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { PLAN_START, addDays } from "../helpers/plan-dates";
 
@@ -36,7 +35,7 @@ test("dispatch drivers: the day's stops are searchable by phone, export download
 });
 
 test("dispatch: a customer is refused both pages and learns no name", async ({ browser, baseURL }) => {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   const rows = await sql`select 1 from deliveries where delivery_date = ${DAY} limit 1`.finally(() => sql.end());
   expect(rows.length, "the seed delivers on this day").toBe(1);
   const customer = await browser.newContext({ baseURL, storageState: "e2e/.auth/customer.json" });

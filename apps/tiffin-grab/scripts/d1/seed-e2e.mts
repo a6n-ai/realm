@@ -55,10 +55,11 @@ async function login(id: string, name: string, email: string, role: string, pass
 
 const adminId = await login("usr_seed_admin", "Admin", ADMIN_EMAIL, "admin", ADMIN_PASSWORD, null);
 await login("usr_seed_customer", "QA Customer", CUSTOMER_EMAIL, "user", CUSTOMER_PASSWORD, "+16475550001");
+await run("update users set referral_code = coalesce(referral_code, 'E2ECARD2') where email = ?", CUSTOMER_EMAIL);
 const org = await first<{ id: string }>("select id from organization where parent_organization_id is null limit 1");
 if (!org) throw new Error("no brand organization in this database");
 if (!(await first("select 1 from member where organization_id = ? and user_id = ?", org.id, adminId))) {
-  await run("insert into member (id, organization_id, user_id, role, created_at) values (?,?,?,?,?)", rid("mbr"), org.id, adminId, "admin", now);
+  await run("insert into member (id, organization_id, user_id, role, created_at) values (?,?,?,?,?)", rid("mbr"), org.id, adminId, "owner", now);
 }
 
 const setPayments = async (mode: "db" | "e2e") => {

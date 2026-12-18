@@ -1,8 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import postgres from "postgres";
+import { openDb, type Sql } from "../helpers/db";
 import { expect, test } from "@playwright/test";
-import { assertDisposableDb } from "../../db/disposable-db";
 import { adminCreds, apiSignIn } from "../helpers/auth";
 import { expectServedByStart } from "../helpers/served-by";
 
@@ -14,7 +13,7 @@ const nobody = { baseURL: START, storageState: { cookies: [], origins: [] } };
 const served = (r: { headers(): Record<string, string> }) => expectServedByStart(r as never);
 
 async function someoneElsesOrder() {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+  const sql = openDb();
   const [row] = await sql`select o.public_id as id from orders o join users u on u.id = o.user_id
     where o.organization_id is not null and u.email <> 'customer@tiffingrab.ca' order by o.id limit 1`.finally(() => sql.end());
   expect(row, "the seed has another customer's order").toBeTruthy();

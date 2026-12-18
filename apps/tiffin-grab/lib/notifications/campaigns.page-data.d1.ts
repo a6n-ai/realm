@@ -25,7 +25,7 @@ export async function campaignListPageData(db: Db, search: Record<string, string
   const sp = withListDatesD1(search, timezone, now);
   const sort: SortState<CampaignSortColumn> = parseSort(sp, CAMPAIGN_SORT_COLUMNS, { column: "createdAt", dir: "desc" });
   const { condition, page } = parseFilterState(CAMPAIGNS_SPEC, sp);
-  const filter = conditionToSql(condition, columnResolver({ name: s.campaign.name, status: s.campaign.status, createdAt: s.campaign.createdAt }));
+  const filter = conditionToSql(condition, columnResolver({ name: s.campaign.name, status: s.campaign.status, createdAt: s.campaign.createdAt }, "sqlite"));
   const [{ rows, total }, lists] = await Promise.all([
     listCampaigns(db, { filter, sort, size: page.size, offset: pageOffset(page.page, page.size) }),
     listContactListChoices(db),

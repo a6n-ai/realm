@@ -15,7 +15,7 @@ export async function contactListsPageData(db: Db, search: Record<string, string
   const sp = withListDatesD1(search, timezone, now);
   const sort: SortState<ContactListSortColumn> = parseSort(sp, CONTACT_LIST_SORT_COLUMNS, { column: "createdAt", dir: "desc" });
   const { condition, page } = parseFilterState(CONTACT_LISTS_SPEC, sp);
-  const filter = conditionToSql(condition, columnResolver({ name: s.contactList.name, consentSource: s.contactList.consentSource, createdAt: s.contactList.createdAt }));
+  const filter = conditionToSql(condition, columnResolver({ name: s.contactList.name, consentSource: s.contactList.consentSource, createdAt: s.contactList.createdAt }, "sqlite"));
   const { rows, total } = await listContactLists(db, { filter, sort, size: page.size, offset: pageOffset(page.page, page.size) });
   return {
     rows: rows.map(({ segmentDef, ...r }) => ({ ...r, isSegment: segmentDef != null })),

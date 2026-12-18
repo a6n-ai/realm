@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
-import postgres from "postgres";
-import { assertDisposableDb } from "../../db/disposable-db";
+import { openDb, type Sql } from "../helpers/db";
 import { test, expect } from "../fixtures";
 import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 
@@ -8,8 +7,8 @@ import { slowPageData, stayedVisible } from "../helpers/slow-actions";
 // Nothing is scheduled or sent: the one write through the UI is a new draft, which is removed.
 test.describe.configure({ mode: "serial" });
 
-async function withDb<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = postgres(assertDisposableDb(process.env.DATABASE_URL), { max: 1 });
+async function withDb<T>(run: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = openDb();
   try {
     return await run(sql);
   } finally {
@@ -26,7 +25,7 @@ const member = `e2e-member-${stamp}@test.invalid`;
 let draftId = "";
 let queuedBefore = 0;
 
-const queued = (sql: postgres.Sql) =>
+const queued = (sql: Sql) =>
   sql`select (select count(*) from notification_outbox where status <> 'sent') + (select count(*) from relay_outbox) as n`.then((r) => Number(r[0]!.n));
 
 test.beforeAll(async () => {
@@ -36,7 +35,7 @@ test.beforeAll(async () => {
     for (const [row, key] of [[sent, null], [system, `e2e.${stamp}`]] as const) {
       const [campaign] = await sql`
         insert into campaign (public_id, created_at, updated_at, name, channels, audience, status, sent_at, system_key)
-        values (${row.id}, ${now}, ${now}, ${row.name}, '{email}', '{}'::jsonb, 'sent', ${now}, ${key})
+        values (${row.id}, ${now}, ${now}, ${row.name}, '["email"]', '{}', 'sent', ${now}, ${key})
         returning id`;
       await sql`
         insert into campaign_content (public_id, created_at, updated_at, campaign_id, channel, locale, subject)
@@ -91,7 +90,8 @@ test("new campaign makes one draft and opens its editor; the old /new address la
   draftId = new URL(page.url()).pathname.split("/").pop()!;
   await expect(page.locator("[data-campaign-editor]")).toBeVisible({ timeout: 30_000 });
   const drafts = await withDb((sql) => sql`select status, channels from campaign where public_id = ${draftId}`);
-  expect(drafts[0]).toMatchObject({ status: "draft", channels: ["email"] });
+  expect(drafts[0]).toMatchObject({ status: "draft" });
+  expect(JSON.parse(drafts[0]!.channels as string)).toEqual(["email"]);
 });
 
 test("a sent campaign: its results, and its logs tab stays open while filtered", async ({ page }) => {
