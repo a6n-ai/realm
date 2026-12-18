@@ -2,6 +2,7 @@ import { db } from "@/db/d1/client";
 import * as cg from "@/lib/customer-groups/customer-groups.service.d1";
 import * as ref from "@/lib/referrals/referrals.service.d1";
 import { awardCustomerBroadcast as broadcastD1, listOrderCities as listOrderCitiesD1, listPayoutCandidates, MAX_REVIEW_ROWS } from "@/lib/services/customer-payouts.service.d1";
+import * as lists from "@/lib/customer-groups/group-lists.d1";
 import { getMaxWalletBalance } from "@/lib/wallet/wallet-settings.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { loadAwardConfigsD1 } from "@/lib/settings/settings.d1";
@@ -32,3 +33,29 @@ export const staffAttachReferral = async (customerId: string, rawCode: string, _
 export const recordCouponGroupAction = async (groupId: string, couponCode: string, actorId: string | null) => cg.recordCouponGroupAction(db, groupId, couponCode, actorId);
 export const awardCustomerBroadcast = async (userIds: string[], coins: number, memo: string | undefined, actorId: string | null, fx: { requestId?: string } = {}) =>
   broadcastD1(db, await visible(), userIds, coins, memo, actorId, { ...fx, walletCap: () => getMaxWalletBalance(db) });
+
+// Group writes: the Relay contact list is kept in step after a member change, and a grant honours the wallet ceiling.
+const groupFx = (): cg.GroupEffects => ({
+  syncList: async (groupId) => {
+    try {
+      await lists.syncGroupContactList(db, groupId);
+      return undefined;
+    } catch (e) {
+      return `The group's contact list could not be refreshed: ${(e as Error).message}`;
+    }
+  },
+  payoutStats,
+  walletCap: () => getMaxWalletBalance(db),
+});
+export const searchCustomerGroups = (q: string) => cg.searchCustomerGroups(db, q);
+export const createCustomerGroup = async (input: Parameters<typeof cg.createCustomerGroup>[1], actorId: string | null) => cg.createCustomerGroup(db, input, actorId, await visible(), groupFx());
+export const addGroupMembers = async (groupId: string, userIds: string[]) => cg.addGroupMembers(db, groupId, userIds, await visible(), groupFx());
+export const removeGroupMember = async (groupId: string, userId: string) => cg.removeGroupMember(db, groupId, userId, await visible(), groupFx());
+export const giveGroupCoins = async (groupId: string, input: Parameters<typeof cg.giveGroupCoins>[2], actorId: string | null) => cg.giveGroupCoins(db, groupId, input, actorId, await visible(), groupFx());
+export const getCoinsActionMembers = async (actionId: string) => cg.getCoinsActionMembers(db, actionId, await visible());
+export const groupMembersCsv = async (groupId: string, perms: { finance: boolean }) => cg.groupMembersCsv(db, groupId, perms, await visible(), groupFx());
+export const emailGroup = (groupId: string, actorId: string | null) => lists.emailGroup(db, groupId, actorId);
+export const emailAwardedMembers = (actionId: string, actorId: string | null) => lists.emailAwardedMembers(db, actionId, actorId);
+export const staleGroupsForCampaign = (campaignId: string) => lists.staleGroupsForCampaign(db, campaignId);
+export const payoutCandidates = async (filters: Parameters<typeof listPayoutCandidates>[2]) => listPayoutCandidates(db, await visible(), filters);
+export type { PayoutCandidate, PayoutCandidateFilters } from "@/lib/services/customer-payouts.service.d1";

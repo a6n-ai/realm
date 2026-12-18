@@ -1,7 +1,7 @@
 "use server";
 
 import { ValidationError } from "@foundry/commons";
-import { suppressManually } from "@relay/engine";
+import { suppressManually } from "@/lib/notifications/engine/suppression.d1";
 import { createLogger } from "@foundry/commons/logger";
 import { and, eq, sql } from "drizzle-orm";
 import type { ActionResult } from "@/lib/actions/action-result";
@@ -9,12 +9,12 @@ import { staffAction } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { db } from "@/db/d1/client";
 import { messageSuppression } from "@/db/d1/schema";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { auditEmailBlock } from "@/lib/notifications/block-audit";
-import { clearableKind } from "@/lib/notifications/logs-query";
-import { notificationTables } from "@/lib/notifications/tables";
+import { clearableKind } from "@/lib/notifications/logs-query.d1";
+import { commit } from "@/lib/menu/batch.d1";
 import { signalOutbox } from "@/lib/notifications/outbox-signal";
-import { pushBlocks, queueBlock } from "@/lib/relay/blocks";
+import { queueBlockStmt } from "@/lib/relay/blocks.d1";
+import { pushBlocks } from "@/lib/wire/relay-runtime.d1";
 import { relayRpc } from "@/lib/relay/client";
 import { emailViaRelay } from "@/lib/runtime/env";
 
@@ -32,7 +32,7 @@ const recipients = sql`(${stored} like '%unsubscribe%' or ${stored} like '%stop%
 const staffId = async () => {
   try {
     const session = await getSession();
-    return session ? await userIdByPublicId(session.user.id) : null;
+    return session?.user.id ?? null;
   } catch {
     return null;
   }
@@ -41,7 +41,7 @@ const staffId = async () => {
 async function clearLocal(publicId: string) {
   const deleted = await db
     .delete(messageSuppression)
-    .where(and(eq(messageSuppression.publicId, publicId), sql`not ${recipients} and (${bounced} or ${stored} = 'manual')`))
+    .where(and(eq(messageSuppression.id, publicId), sql`not ${recipients} and (${bounced} or ${stored} = 'manual')`))
     .returning({ address: messageSuppression.address });
   if (!deleted.length) throw new ValidationError("This block is gone or can't be cleared here. Reload the page.");
   return deleted[0]!.address;
@@ -80,11 +80,9 @@ export async function clearSuppressionAction(publicId: string, address: string, 
 
 export async function suppressManuallyAction(address: string): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
-    await db.transaction(async (tx) => {
-      const result = await suppressManually(tx as unknown as typeof db, notificationTables, { address, channel: "email" });
-      if ("error" in result) throw new ValidationError(result.error);
-      await queueBlock(tx, { email: address, reason: "manual", stream: "marketing", source: "admin", createdAt: Date.now() });
-    });
+    const result = await suppressManually(db, { address, channel: "email" });
+    if ("error" in result) throw new ValidationError(result.error);
+    await commit(db, [queueBlockStmt({ email: address, reason: "manual", stream: "marketing", source: "admin", createdAt: Date.now() })], () => new ValidationError("The block could not be queued for Relay. Try again."));
     await signalOutbox();
     await auditEmailBlock(address, "create", "staff", await staffId());
   });

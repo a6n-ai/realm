@@ -1,17 +1,13 @@
 "use server";
 
-import { unexpired } from "@foundry/wallet";
-import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { can, requirePermission } from "@/lib/auth/guards.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { parseInput, staffAction, type Guard, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import { ValidationError } from "@foundry/commons";
-import { db } from "@/db/d1/client";
-import { users, walletLedger } from "@/db/d1/schema";
-import { searchCustomers } from "@/lib/services/customers.service";
+import { searchCustomers } from "@/lib/wire/customers.d1";
+import { walletService } from "@/lib/wire/wallet.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
 import {
   addGroupMembers,
   createCustomerGroup,
@@ -22,24 +18,16 @@ import {
   groupMembersCsv,
   removeGroupMember,
   searchCustomerGroups,
-} from "@/lib/customer-groups/customer-groups.service";
-import { listPayoutCandidates, type PayoutCandidate, type PayoutCandidateFilters } from "@/lib/services/customer-payouts.service";
-import { walletBalanceSql } from "@/lib/wallet/balance-sql";
+  payoutCandidates as listPayoutCandidates,
+  type PayoutCandidate,
+  type PayoutCandidateFilters,
+} from "@/lib/wire/groups-wallet.d1";
 
 export async function searchAccounts(query: string) {
   await requirePermission({ customer: ["manage"], wallet: ["read"] });
   const rows = await searchCustomers(query);
   if (rows.length === 0) return [];
-  const bals = await db
-    .select({
-      publicId: users.publicId,
-      walletCoins: walletBalanceSql().mapWith(Number),
-    })
-    .from(users)
-    .leftJoin(walletLedger, and(eq(walletLedger.userId, users.id), unexpired(walletLedger, Date.now())))
-    .where(inArray(users.publicId, rows.map((r) => r.publicId)))
-    .groupBy(users.publicId);
-  const byId = new Map(bals.map((b) => [b.publicId, b.walletCoins]));
+  const byId = new Map(await Promise.all(rows.map(async (r) => [r.publicId, await walletService.balance(r.publicId)] as const)));
   return rows.map((r) => ({ ...r, walletCoins: byId.get(r.publicId) ?? 0 }));
 }
 
@@ -84,9 +72,8 @@ const createGroupSchema = z.object({
 export async function createGroupAction(input: unknown): Promise<ActionResult<{ publicId: string }>> {
   return staffAction(GROUPS, async () => {
     const data = parseInput(createGroupSchema, input);
-    const rows = await db.select({ id: users.id }).from(users).where(inArray(users.publicId, data.userPublicIds));
     return createCustomerGroup(
-      { name: data.name, filters: data.filters, userIds: rows.map((r) => r.id) },
+      { name: data.name, filters: data.filters, userIds: data.userPublicIds },
       await currentUserId(),
     );
   });
@@ -96,9 +83,7 @@ const idSchema = z.string().trim().min(1);
 
 export async function addGroupMemberAction(groupPublicId: string, userPublicId: string): Promise<ActionResult> {
   return staffAction(GROUPS, async () => {
-    const userId = await userIdByPublicId(parseInput(idSchema, userPublicId));
-    if (!userId) throw new ValidationError("Customer not found");
-    await addGroupMembers(parseInput(idSchema, groupPublicId), [userId]);
+    await addGroupMembers(parseInput(idSchema, groupPublicId), [parseInput(idSchema, userPublicId)]);
   });
 }
 

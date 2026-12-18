@@ -15,7 +15,7 @@ export async function signalOutbox(): Promise<void> {
   // Fast path: hand due relay_outbox rows to Relay now, after the response. The claim is SKIP LOCKED with a lease
   // and Relay dedupes on idempotencyKey, so a race with the tick sends once; anything left waits for the tick.
   if (emailViaRelay()) {
-    runInBackground(async () => (await import("@/lib/relay/forward")).forwardRelayOutbox(), "relay fast path");
+    runInBackground(async () => (await import("@/lib/wire/relay-runtime.d1")).forwardRelayOutbox(), "relay fast path");
   }
   try {
     await cfEnv().OUTBOX.send({ at: Date.now() });
