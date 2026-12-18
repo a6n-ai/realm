@@ -100,3 +100,23 @@ test("typing on an allowed channel publishes under the session's identity", asyn
   await expect.poll(() => events).toEqual([{ type: "typing", userId: asha.userId, role: "customer", typing: true }]);
   unsubscribe();
 });
+
+test("typing and token answer 429 past the per-minute limit, keyed by the session user", async () => {
+  Object.assign(env, { REALTIME_URL: "https://rt.test", REALTIME_SECRET: "s".repeat(40) });
+  try {
+    const cookie = await asAsha();
+    const seed = (kind: string, count: number) =>
+      env.DB.prepare("insert or replace into rate_limits (id, key, count, last_request) values (?, ?, ?, ?)")
+        .bind(`rlm_${freshId()}`, `rt:${kind}:${asha.userId}`, count, Date.now() + 60_000)
+        .run();
+    await seed("typing", 120);
+    await seed("token", 60);
+    const channel = `ticket:${ashaTicket}`;
+    expect((await typing(cookie, JSON.stringify({ channel, typing: true, userId: "usr_other" }))).status).toBe(429);
+    expect((await get(`/token?channel=${channel}`, cookie)).status).toBe(429);
+    expect((await get(`/token?channel=ticket:${belaTicket}`, cookie)).status).toBe(403);
+  } finally {
+    Object.assign(env, { REALTIME_URL: undefined, REALTIME_SECRET: undefined });
+    await env.DB.prepare("delete from rate_limits where key like 'rt:%'").run();
+  }
+});
