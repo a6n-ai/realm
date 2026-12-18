@@ -28,6 +28,10 @@ TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
 
 Customer email goes through `relay_outbox`; `emailStmt` writes the row in the caller's batch. Queue `gharka-outbox` is only a wake-up signal (a send after each POST, delayed retries, DLQ `gharka-outbox-dlq`); the claim statement in `forwardOutbox` keeps delivery exactly once, and the cron is the sweeper. Both queues must exist in the account before a deploy. Wording lives in `notification_templates` (built-in text and variable lists in `src/lib/notify/templates.ts`); reminders run from the cron (`queueReminders`) and are off until staff set days.
 
+## Uploaded pictures
+
+Staff upload a picture for a dish, plan or promotion (`ImageField`, `POST /api/files/upload`) into the `FILES` R2 bucket `gharka-files`. Key: `<prefix>/<nanoid>/<sanitized-name>`, with `public/` in front for public files (`src/lib/files/store.ts`). The prefix (`dishes`, `plans`, `promotions`) names the permission needed to upload. The image column stores the same-origin path `/api/files/<key>`, and `GET /api/files/$` serves it: `public/` keys to anyone with a year of cache, any other key to signed-in staff only. Schemas accept that path or an `https://` link (`src/lib/files/schemas.ts`). `pnpm images:migrate` copies old `https://` links into the bucket (dry run unless `--apply`, local unless `--remote`; an owner runs the remote one).
+
 ## Not applicable here
 
 Realm's Next rules (`proxy.ts`, `node_modules/next/dist/docs`, `transpilePackages`, `"use client"`), caching rules 1, 2 and 7, and the repo-level ReUI block do not apply: the UI uses `@foundry/ui` (ui-sdk) only; staff pages take the admin kit from `@foundry/ui/admin/*`. Staff pages (`/app/staff/*`) take the `.admin-ui` class (`ADMIN_LOOK` in `src/routes/__root.tsx`); the sign-in pages (login, forgot-password, set-password) wear the website's look with no body class, and customer and public pages never take `.admin-ui`.
