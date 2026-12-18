@@ -1,4 +1,4 @@
-import { env, SELF } from "cloudflare:test";
+import { env, SELF as WORKER } from "cloudflare:test";
 import { beforeAll, expect, test } from "vitest";
 import { getDb } from "../src/db/client";
 import { publicDish, publicDishes } from "../src/lib/catalog/public";
@@ -9,6 +9,8 @@ import { applyMigrations } from "./migrate";
 // /plan and /menu read the kitchen tables.
 beforeAll(applyMigrations);
 
+// The Worker keeps a 60 s copy of these pages; drop it so each read sees what the test just wrote.
+const SELF = { fetch: async (url: string) => (await caches.default.delete(url), WORKER.fetch(url)) };
 const get = async (url: string) => (await SELF.fetch(url)).text();
 
 test("public pages render with a canonical link and set no cookie", async () => {
