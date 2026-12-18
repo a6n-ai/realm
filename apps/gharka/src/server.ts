@@ -3,6 +3,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { getDb } from "./db/client";
 import type { Env } from "./env";
 import { refuseBody } from "./lib/body-limit";
+import { throughEdgeCache } from "./edge-cache";
 import { refusedOnPublicHost } from "./lib/hosts";
 import { type AudienceRequest, resolveAudience } from "./lib/campaigns/audience";
 import { consumeOutbox, flushOutbox, type OutboxMessage } from "./lib/notify/flush";
@@ -20,7 +21,7 @@ export default {
     if (refusedOnPublicHost(url)) return new Response("Not found", { status: 404 });
     const refused = refuseBody(request);
     if (refused) return refused;
-    const response = await handler.fetch(request);
+    const response = await throughEdgeCache(request, ctx, (inner) => handler.fetch(inner));
     // Mail queued by this request goes out now; the cron is for retries. Realtime calls (typing, presence) queue none.
     if (request.method === "POST" && !url.pathname.startsWith("/api/realtime/")) ctx.waitUntil(flushOutbox(env));
     return response;
