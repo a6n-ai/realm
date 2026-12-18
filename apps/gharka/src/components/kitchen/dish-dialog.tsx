@@ -8,10 +8,10 @@ import { Choice, Field } from "../customers/forms";
 import { ImageField } from "../files/image-field";
 import { FormDialog } from "../page/form-dialog";
 
-type Dish = { id: string; name: string; category: string | null; slot: string; veg: boolean; region: string | null; description: string | null; image: string | null; active: boolean };
+type Dish = { id: string; name: string; category: string | null; slot: string; veg: boolean; region: string | null; description: string | null; image: string | null; cycleDay: number; active: boolean };
 
 /** New dish, or edit one when `dish` is given. */
-export function DishDialog({ dish, categories, onClose, onCreated }: { dish?: Dish; categories: CategoryOption[]; onClose: () => void; onCreated?: (code: string) => void }) {
+export function DishDialog({ dish, categories, cycleDays, onClose, onCreated }: { dish?: Dish; categories: CategoryOption[]; cycleDays: number; onClose: () => void; onCreated?: (code: string) => void }) {
   const current = dish?.category ?? undefined;
   // A retired meal is not offered, except to the dish already in it.
   const offered = categories.filter((c) => c.active || c.key === current);
@@ -22,9 +22,10 @@ export function DishDialog({ dish, categories, onClose, onCreated }: { dish?: Di
     region: dish?.region ?? "",
     description: dish?.description ?? "",
     image: dish?.image ?? "",
+    cycleDay: dish?.cycleDay ? String(dish.cycleDay) : "",
     active: dish?.active ?? true,
   });
-  const set = (k: "name" | "region" | "description") => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  const set = (k: "name" | "region" | "description" | "cycleDay") => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   const fields = {
     name: form.name,
     category: form.category,
@@ -32,6 +33,7 @@ export function DishDialog({ dish, categories, onClose, onCreated }: { dish?: Di
     region: form.region || undefined,
     description: form.description || undefined,
     image: form.image.trim() || undefined,
+    cycleDay: form.cycleDay ? Number(form.cycleDay) : undefined,
   };
   const noCategory = offered.length ? null : "No category is active. Restore one in the Categories tab.";
   return (
@@ -61,6 +63,9 @@ export function DishDialog({ dish, categories, onClose, onCreated }: { dish?: Di
           <Input id="dsh-region" maxLength={32} value={form.region} onChange={set("region")} />
         </Field>
       </div>
+      <Field id="dsh-cycle-day" label={`Cycle day (optional, 1 to ${cycleDays})`}>
+        <Input id="dsh-cycle-day" type="number" inputMode="numeric" step={1} min={1} max={cycleDays} value={form.cycleDay} onChange={set("cycleDay")} />
+      </Field>
       <Field id="dsh-description" label="Description (optional)">
         <Textarea id="dsh-description" rows={3} maxLength={2000} value={form.description} onChange={set("description")} />
       </Field>

@@ -10,7 +10,7 @@ import { calorieRange, type Line, servingsOf, totals } from "../kitchen/nutritio
 import { categoryOptions } from "../kitchen/service";
 import { type DishRecipes, recipeSummary } from "./dish-recipes";
 import { createMealTimeService } from "../meal-times/service";
-import { pickRule } from "../kitchen/settings";
+import { menuCycle, pickRule } from "../kitchen/settings";
 import { pickPrice, saleHint, validPicks } from "../orders/meal-pick";
 import { activeMealSizesUsing, createPortionSizeService } from "../portion-sizes/service";
 import { mondayOf, startWindow, toIso } from "../plan-builder";
@@ -129,6 +129,8 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
   };
   const dishOf = async (id: string) =>
     (await db.all<{ veg: number; category: string | null }>(sql`SELECT veg, category FROM dishes WHERE id = ${id} AND organization_id = ${org}`))[0];
+  // 0 means no cycle day; any other day must fall inside the cycle, or it never comes up.
+  const cycleDayFits = async (day = 0) => day === 0 || day <= (await menuCycle(db, org)).menuCycleDays;
   const retiredCategory = async (key: string) => (await categoryOptions(db, org)).some((c) => c.key === key && !c.active);
   const plans = () => db.all<{ id: string; key: string; veg_only: number }>(sql`SELECT id, key, veg_only FROM plans WHERE organization_id = ${org}`);
   const list = (values: string[]) => sql`(${sql.join(values.map((v) => sql`${v}`), sql`, `)})`;
@@ -810,16 +812,16 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       });
     },
 
-    /** A dish made in the app: outside the 14-day cycle, and on no plan until it has a recipe. */
+    /** A dish made in the app: outside the cycle until given a cycle day, and on no plan until it has a recipe. */
     async createDish(input: CreateDishInput, actor: Actor): Promise<{ ok: true; id: string; code: string } | Refusal> {
-      if (!(await categoryKeys()).has(input.category) || (await retiredCategory(input.category))) return invalid;
+      if (!(await categoryKeys()).has(input.category) || (await retiredCategory(input.category)) || !(await cycleDayFits(input.cycleDay))) return invalid;
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const id = newId("dsh");
         const code = newCode();
         const at = Date.now();
         const [inserted] = await atomic(db, () => [
           sql`INSERT INTO dishes (id, created_at, created_by, updated_at, updated_by, organization_id, code, cycle_day, slot, category, option, name, veg, region, description, image)
-            VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${code}, 0, '', ${input.category}, '', ${input.name}, ${input.veg ? 1 : 0},
+            VALUES (${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${code}, ${input.cycleDay ?? 0}, '', ${input.category}, '', ${input.name}, ${input.veg ? 1 : 0},
               ${input.region || null}, ${input.description || null}, ${input.image ?? null})
             ON CONFLICT(organization_id, code) DO NOTHING`,
           { onlyIfPreviousChanged: 1 as const, query: audit(actor, "dish.create", id, { ...input, code }) },
@@ -833,7 +835,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       const dish = await dishOf(input.id);
       if (!dish) return notFound;
       // A dish already in a retired category keeps it; none moves into one.
-      if (!(await categoryKeys()).has(input.category) || (input.category !== dish.category && (await retiredCategory(input.category)))) return invalid;
+      if (!(await categoryKeys()).has(input.category) || (input.category !== dish.category && (await retiredCategory(input.category))) || !(await cycleDayFits(input.cycleDay))) return invalid;
       const [used, vegPlans] = await Promise.all([
         db.all<{ veg: number }>(sql`SELECT DISTINCT i.veg FROM recipe_lines r JOIN ingredients i ON i.id = r.ingredient_id
           WHERE r.dish_id = ${input.id} AND r.organization_id = ${org}`),
@@ -844,7 +846,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       if (!check.ok) return { ok: false, code: check.reason };
       const [upd] = await atomic(db, () => [
         sql`UPDATE dishes SET name = ${input.name}, category = ${input.category}, veg = ${input.veg ? 1 : 0}, region = ${input.region || null},
-            description = ${input.description || null}, image = ${input.image ?? null}, active = ${input.active ? 1 : 0}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
+            description = ${input.description || null}, image = ${input.image ?? null}, cycle_day = COALESCE(${input.cycleDay ?? null}, cycle_day), active = ${input.active ? 1 : 0}, updated_at = ${Date.now()}, updated_by = ${actor.userId}
           WHERE id = ${input.id} AND organization_id = ${org}`,
         { onlyIfPreviousChanged: 1 as const, query: audit(actor, "dish.update", input.id, input) },
       ]);

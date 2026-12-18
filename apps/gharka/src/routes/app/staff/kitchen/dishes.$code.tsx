@@ -263,7 +263,7 @@ function DishPage() {
           </>
         )}
 
-        {editing === "dish" ? <DishDialog dish={dish} categories={data.categories} onClose={() => setEditing(null)} /> : null}
+        {editing === "dish" ? <DishDialog dish={dish} categories={data.categories} cycleDays={data.cycleDays} onClose={() => setEditing(null)} /> : null}
         {editing === "plans" ? <PlansDialog dish={dish} plans={data.plans} onClose={() => setEditing(null)} /> : null}
         {recipe ? <RecipeDialog key={`${recipe.plan.key}-${recipe.add}`} dish={dish} plan={recipe.plan} plans={data.plans} adding={recipe.add} ingredients={data.ingredients} onClose={() => setRecipe(null)} /> : null}
       </div>

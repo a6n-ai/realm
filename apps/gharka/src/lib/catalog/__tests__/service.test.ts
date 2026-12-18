@@ -420,6 +420,18 @@ test("a vegetarian plan is never given a non-vegetarian dish", async () => {
   expect(await links("D01-LN-N1")).toEqual(["balanced"]);
 });
 
+test("a dish takes a cycle day inside the cycle, and keeps it when an edit leaves it out", async () => {
+  expect(await svc().createDish({ ...dish, cycleDay: 9999 }, owner)).toEqual({ ok: false, code: "invalid" });
+  const res = await svc().createDish({ ...dish, cycleDay: 3 }, owner);
+  const id = res.ok ? res.id : "";
+  expect(await first(`select cycle_day from dishes where id = '${id}'`)).toEqual({ cycle_day: 3 });
+  expect(await svc().updateDish({ ...dish, id, active: true, cycleDay: 99 }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().updateDish({ ...dish, id, active: true }, owner)).toEqual({ ok: true });
+  expect(await first(`select cycle_day from dishes where id = '${id}'`)).toEqual({ cycle_day: 3 });
+  expect(await svc().updateDish({ ...dish, id, active: true, cycleDay: 5 }, owner)).toEqual({ ok: true });
+  expect(await first(`select cycle_day from dishes where id = '${id}'`)).toEqual({ cycle_day: 5 });
+});
+
 test("a dish's veg flag cannot be changed into a broken rule", async () => {
   const edit = { ...dish, active: true };
   expect(await svc().updateDish({ ...edit, id: await idliDish(), veg: false }, owner)).toEqual({ ok: false, code: "veg_plan" });
