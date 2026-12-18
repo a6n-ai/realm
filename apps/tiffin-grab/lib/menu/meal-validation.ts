@@ -8,7 +8,7 @@
 import { formatTuHuman } from "./format-tu";
 import type {
   HydratedPick,
-  MealRule,
+  AnyIdMealRule,
   MealRuleCondition,
   MealRuleOperator,
 } from "./meal-rule-types";
@@ -47,7 +47,7 @@ export type CompositionContext = {
 };
 
 export type MealRuleContext = {
-  rules: MealRule[];
+  rules: AnyIdMealRule[];
   /**
    * The WHOLE proposed meal for this person/day, every category — not just the
    * category being edited. Rules like "cannot coexist" and dish-name limits span
@@ -173,7 +173,9 @@ export function maxTuViolation(
   return `This swap would exceed the maximum ${name} allowed in this meal.`;
 }
 
-export function conditionMatches(c: MealRuleCondition, pick: HydratedPick): boolean {
+type AnyIdCondition = AnyIdMealRule["conditions"][number];
+
+export function conditionMatches(c: AnyIdCondition, pick: HydratedPick): boolean {
   // An operator that is not legal for this field cannot be evaluated. Returning
   // false (rather than falling through to a lookalike branch) stops e.g.
   // `category contains "x"` from quietly behaving like `category is "x"`.
@@ -196,24 +198,25 @@ function negated(op: MealRuleOperator): boolean {
   return op === "is_not" || op === "is_not_one_of" || op === "not_contains";
 }
 
-function inIdSet(c: MealRuleCondition, value: bigint): boolean {
+// Ids are bigint on Postgres and text on D1; compare by their text so either side matches.
+function inIdSet(c: AnyIdCondition, value: bigint | string): boolean {
   // A condition with no values can never be satisfied; it is rejected at write
   // time, but a stale rule (its dish or plan deleted) must degrade to "no match"
   // rather than blocking every pick.
   const ids = c.valueIds ?? [];
   if (ids.length === 0) return false;
-  const hit = ids.some((id) => id === value);
+  const hit = ids.some((id) => String(id) === String(value));
   return negated(c.operator) ? !hit : hit;
 }
 
-function inKeySet(c: MealRuleCondition, value: string): boolean {
+function inKeySet(c: AnyIdCondition, value: string): boolean {
   const keys = c.valueKeys ?? [];
   if (keys.length === 0) return false;
   const hit = keys.includes(value);
   return negated(c.operator) ? !hit : hit;
 }
 
-function nameMatches(c: MealRuleCondition, name: string): boolean {
+function nameMatches(c: AnyIdCondition, name: string): boolean {
   const needle = (c.valueText ?? "").trim().toLowerCase();
   if (!needle) return false;
   const hay = name.toLowerCase();
@@ -239,7 +242,7 @@ function nameMatches(c: MealRuleCondition, name: string): boolean {
  * intuitive — "Diet is not Veg" marks each non-veg pick, rather than asking
  * whether the meal as a whole contains a non-veg dish.
  */
-export function pickMatchesRule(rule: MealRule, pick: HydratedPick): boolean {
+export function pickMatchesRule(rule: AnyIdMealRule, pick: HydratedPick): boolean {
   if (rule.conditions.length === 0) return false;
   return rule.matchMode === "any"
     ? rule.conditions.some((c) => conditionMatches(c, pick))
@@ -271,7 +274,7 @@ export function validateMealRules(ctx: MealRuleContext): { ok: true } | MealRule
       case "cannot_coexist": {
         // Distinct dishes: picking the same dish twice is a quantity question
         // (owned by max picks per category), not a coexistence violation.
-        const distinct = new Set(matching.map((p) => p.dishId));
+        const distinct = new Set(matching.map((p) => String(p.dishId)));
         if (distinct.size > 1) return fail();
         break;
       }

@@ -23,6 +23,9 @@ export type MealRuleCondition = {
   displayValues?: string[] | null;
 };
 
+/** A rule whose condition ids are bigint (Postgres) or text (D1): the validator compares them by their text. */
+export type AnyIdMealRule = Omit<MealRule, "conditions"> & { conditions: (Omit<MealRuleCondition, "valueIds"> & { valueIds?: (bigint | string)[] | null })[] };
+
 export type MealRule = {
   publicId: string;
   name?: string | null;
@@ -40,9 +43,9 @@ export type MealRule = {
  * order's plan — a non-veg meal size can carry a veg-tagged sabzi slot.
  */
 export type HydratedPick = {
-  dishId: bigint;
+  dishId: bigint | string;
   dishName: string;
-  dishPlanId: bigint;
+  dishPlanId: bigint | string;
   category: string;
 };
 

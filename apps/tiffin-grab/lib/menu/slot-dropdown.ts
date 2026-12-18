@@ -7,12 +7,12 @@
  */
 
 import { validateMealRules, type SwapOption } from "./meal-validation";
-import type { HydratedPick, MealRule } from "./meal-rule-types";
+import type { AnyIdMealRule, HydratedPick } from "./meal-rule-types";
 import type { GridDish } from "./grid-types";
 
 function hydrate(category: string, dish: GridDish): HydratedPick | null {
   if (!dish.ruleId || !dish.planId) return null;
-  return { dishId: BigInt(dish.ruleId), dishName: dish.name, dishPlanId: BigInt(dish.planId), category };
+  return { dishId: dish.ruleId, dishName: dish.name, dishPlanId: dish.planId, category };
 }
 
 /**
@@ -22,7 +22,7 @@ function hydrate(category: string, dish: GridDish): HydratedPick | null {
  * The current pick always stays, so a meal already over a limit still renders.
  */
 export function dishesAllowedByRules<D extends GridDish>(args: {
-  rules: MealRule[];
+  rules: AnyIdMealRule[];
   category: string;
   dishes: D[];
   selectedId: string | null;
@@ -60,7 +60,7 @@ export function liveSwapOptions(options: SwapOption[]): SwapOption[] {
  * rule question, so it is left alone.
  */
 export function swapOptionsAllowedByRules(args: {
-  rules: MealRule[];
+  rules: AnyIdMealRule[];
   options: SwapOption[];
   /** Current picks of the meal, each category in pickIndex order. */
   mealPicks: { category: string; dish: GridDish }[];

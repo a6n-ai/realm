@@ -1,4 +1,7 @@
-import type { MealRule, MealRuleCondition } from "./meal-rule-types";
+import type { AnyIdMealRule } from "./meal-rule-types";
+
+type MealRule = AnyIdMealRule;
+type MealRuleCondition = AnyIdMealRule["conditions"][number];
 
 /**
  * Turns a rule into one customer-readable sentence.
