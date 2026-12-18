@@ -10,7 +10,7 @@ import { applyMigrations } from "./migrate";
 beforeAll(applyMigrations);
 
 // The Worker keeps a 60 s copy of these pages; drop it so each read sees what the test just wrote.
-const SELF = { fetch: async (url: string) => (await caches.default.delete(url), WORKER.fetch(url)) };
+const SELF = { fetch: async (url: string) => (await (caches as unknown as { default: Cache }).default.delete(url), WORKER.fetch(url)) };
 const get = async (url: string) => (await SELF.fetch(url)).text();
 
 test("public pages render with a canonical link and set no cookie", async () => {
