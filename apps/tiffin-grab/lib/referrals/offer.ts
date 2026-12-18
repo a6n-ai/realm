@@ -1,5 +1,5 @@
 import type { CoinRate } from "@/lib/referrals/share";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getReferralSettings } from "@/lib/referrals/referral-settings";
 import { walletService } from "@/lib/wallet/wallet.service";
 import { OFFER_OFF, offerFrom, type ReferralOffer } from "./offer.pure";

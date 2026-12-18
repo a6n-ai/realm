@@ -5,7 +5,7 @@ import { db } from "@/db/client";
 import { deliveryFrequencies, trialSettings } from "@/db/schema";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { TEMPLATES, weeklyLimits } from "@/lib/catalog/templates";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { orderDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { assertTrialMax, type TrialSettings } from "@/lib/trial/schedule";
 import { SessionUpdatableService } from "../services/session-service";

@@ -10,7 +10,7 @@ import { holidaysOn } from "@/lib/wire/holidays.d1";
 import { getOptimoRouteStatus } from "@/lib/optimoroute/config";
 import { buildDispatchRows, listKnownDrivers } from "@/lib/optimoroute/drivers";
 import { buildDayLedger } from "@/lib/optimoroute/ledger";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { guard } from "./guarded";
 
 const query = (raw: unknown) => z.object({ date: z.string().optional() }).parse(raw);

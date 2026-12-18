@@ -1,6 +1,6 @@
 import { loadHealthDishes } from "@/lib/landing/health-dishes";
 import { foldPicks, popularSince } from "@/lib/menu/customer-week";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { menuService } from "@/lib/menu/menu.service";
 import { shapeHealthMenu } from "./health.shape";
 

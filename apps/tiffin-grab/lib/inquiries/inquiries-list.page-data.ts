@@ -27,7 +27,7 @@ import { RENEWAL_QUEUES, parseRenewalsFilter, renewalQueueFilter, resolveRange, 
 import { recommendedRenewals } from "@/lib/renewals/next-renewal.service";
 import { hideRenewalMoney } from "@/lib/renewals/renewals.page-data";
 import { countTrackQueues, listRenewals } from "@/lib/renewals/renewals.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { listAssignableStaff } from "@/lib/staff/assignable-staff";
 import { canReassign } from "@/lib/staff/reassign";
 

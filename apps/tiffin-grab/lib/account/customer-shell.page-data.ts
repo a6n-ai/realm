@@ -4,7 +4,7 @@ import { openModes } from "@/lib/mode/open-modes";
 import { isRenewRoute } from "@/lib/mode/resolve";
 import { mintRealtimeTokens } from "@/lib/realtime/mint";
 import { notifyChannel } from "@/lib/realtime/notify";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { ticketsService } from "@/lib/support/tickets.service";
 import { displayBalance } from "@/lib/wallet/display-balance";

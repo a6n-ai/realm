@@ -28,7 +28,7 @@ import { removeStopsBestEffort, type OptimoSyncedRow } from "@/lib/optimoroute/s
 import { ledgerService } from "@/lib/payments/ledger.service";
 import { commitCoinRedemption, settleCoinReservation, recollectLapsedCoins, reverseCoinRedemption, reverseCoinAward, awardOrderCoins } from "@/lib/wallet/wallet.service";
 import { awardReferral, reverseReferral } from "@/lib/referrals/referrals.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getPaymentConfig } from "@/lib/payments/payment-config";
 import { publishPaymentsInbox, publishUserRefresh } from "@/lib/realtime/publish-inbox";
 import { lockUser } from "@/lib/identity/lock-user";

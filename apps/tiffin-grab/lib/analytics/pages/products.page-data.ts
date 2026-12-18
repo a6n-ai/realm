@@ -1,6 +1,6 @@
 import { revenueTotals } from "@/lib/analytics/metrics/money";
 import { getAddonSales, getPaidByTier, getPaidByTierAndDiet, getPickers, getProductSales, getProductStats, getSizeSales, getTopDishes } from "@/lib/analytics/products.service";
-import { getMoneyFormatter } from "@/lib/settings";
+import { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { productsWith } from "./products-core";
 
 export const {

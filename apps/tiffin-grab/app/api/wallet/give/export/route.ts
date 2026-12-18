@@ -4,7 +4,7 @@ import { handler, problem } from "@foundry/routes";
 import { requirePermission } from "@/lib/auth/guards.d1";
 import { epochRange, withListDates } from "@/lib/wire/list-dates.d1";
 import { parseSort } from "@foundry/design-system/list-sort";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { giveHistoryCsv, type GiveSortColumn } from "@/lib/customer-groups/customer-groups.service";
 
 export const GET = handler(async (req: Request): Promise<Response> => {

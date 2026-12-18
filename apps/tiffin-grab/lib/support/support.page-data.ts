@@ -1,6 +1,6 @@
 import { AuthError, ForbiddenError, NotFoundError } from "@foundry/commons";
 import { getCustomerDashboard } from "@/lib/services/customers.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { loadSupportHoursView } from "@/lib/support/support-hours.page-data";
 import { withAttachmentViews } from "@/lib/support/ticket-attachments";
 import { ticketsService } from "@/lib/support/tickets.service";

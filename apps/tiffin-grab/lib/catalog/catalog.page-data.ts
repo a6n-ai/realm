@@ -18,7 +18,7 @@ import { requireStaffOrg } from "@/lib/auth/org-access";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { catalogFacets } from "./catalog-facets";
 import { scopedTo } from "./load";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { TEMPLATES, weeklyLimits } from "@/lib/catalog/templates";
 
 // The page guard (catalog:read) stays with the caller. No ResourceDef leaves here (it holds functions and icons): the

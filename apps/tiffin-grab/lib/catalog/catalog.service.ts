@@ -14,7 +14,7 @@ import {
   maxTuBelowBaseMessage,
   unknownPlanCategoryMessage,
 } from "@/lib/menu/admin-config-guards";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { assertFoodCategory, invalidateFoodCategories } from "@/lib/catalog/food-category-ref";
 import type { PlanType } from "@/db/schema/enums";
 import { TEMPLATES } from "@/lib/catalog/templates";

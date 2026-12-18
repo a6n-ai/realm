@@ -1,6 +1,6 @@
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { loadDetails, loadImages } from "@/lib/google/merchant/details-store";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { shapeSize } from "./size.shape";
 

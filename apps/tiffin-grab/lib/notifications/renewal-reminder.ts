@@ -8,7 +8,7 @@ import { mealSizes, notificationOutbox, orders, plans, users } from "@/db/schema
 import type { PlanType } from "@/db/schema/enums";
 import { TEMPLATES } from "@/lib/catalog/templates";
 import { formatDateOnly } from "@/lib/format/datetime";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { lastTiffinSql, laterOrderSql } from "@/lib/orders/queries";
 import { enqueueNotification } from "./enqueue";
 import { createLogger } from "@foundry/commons/logger";

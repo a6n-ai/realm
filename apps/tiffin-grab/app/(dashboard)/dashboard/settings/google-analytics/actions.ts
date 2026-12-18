@@ -1,7 +1,7 @@
 "use server";
 
 import { ValidationError } from "@foundry/commons";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";

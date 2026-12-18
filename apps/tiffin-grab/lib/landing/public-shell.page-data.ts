@@ -6,7 +6,7 @@ import { loadLandingPromos } from "@/lib/landing/promos";
 import { reviewsConnected, summaryOrNull } from "@/lib/landing/reviews";
 import { referHeadline } from "@/lib/referrals/headline";
 import { loadReferralOffer } from "@/lib/referrals/offer";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { supportHoursText } from "@/components/marketing/support-hours-line";
 
 export type PublicSite = "tiffin" | "health";

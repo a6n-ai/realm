@@ -13,7 +13,7 @@ import { splitMeals, type MealCount } from "@/lib/menu/split-meals";
 import { weekStartFor } from "@/lib/menu/week";
 import { lockOrder } from "@/lib/orders/order-lock";
 import { isQuantityOrder } from "@/lib/orders/ordering";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 type Order = typeof orders.$inferSelect;
 type Delivery = typeof deliveries.$inferSelect;

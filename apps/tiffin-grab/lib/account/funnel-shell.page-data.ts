@@ -1,4 +1,4 @@
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { shapeFunnelShell, type FunnelRequest } from "./funnel-shell.shape";
 
 /** What the subscribe and checkout layout needs. */

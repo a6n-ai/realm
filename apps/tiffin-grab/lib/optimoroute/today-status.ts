@@ -5,7 +5,7 @@ import { db } from "@/db/client";
 import { deliveries, orders } from "@/db/schema";
 import { can } from "@/lib/auth/guards";
 import { fulfillmentReadyOrder } from "@/lib/orders/fulfillment";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { requestNow } from "@/lib/dates/request-now";
 import { getOptimoRouteStatus } from "./config";
 import { nextRoutePushStatus } from "./push-status";

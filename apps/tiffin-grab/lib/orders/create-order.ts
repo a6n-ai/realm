@@ -53,7 +53,7 @@ import {
 } from "../wallet/wallet.service";
 import { awardReferral } from "../referrals/referrals.service";
 import { eatingDaysError, orderDeliveryDays, planDaysError, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { categoryRules } from "@/lib/catalog/category-rules";
 import { cleanDraftPicks } from "@/lib/menu/meal-picks.service";
 import { plannedMealDeliveries } from "@/lib/orders/ordering";

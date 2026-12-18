@@ -10,7 +10,7 @@ import { HIDDEN_EVENTS } from "@/lib/notifications/events";
 import { listSystemCampaigns } from "@/lib/notifications/lists";
 import { ensureMenuReminder } from "@/lib/notifications/menu-reminder";
 import { listTemplates, sampleMap } from "@/lib/notifications/notification-template.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 const CHANNEL_ORDER = ["email", "in_app", "sms", "whatsapp"];
 

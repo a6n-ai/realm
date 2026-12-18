@@ -1,7 +1,7 @@
 import { computeSiteNextAt } from "@/lib/landing/site-boundaries";
 import { runInBackground } from "@foundry/cloud/background";
 import { scheduleSiteRefreshWake } from "@/lib/runtime/workflow-wake";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 import { publicSiteState, revalidateSitePaths } from "@/lib/landing/site-state";
 export { publicSiteState, publicApiCache, revalidateSitePaths } from "@/lib/landing/site-state";

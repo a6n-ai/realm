@@ -18,7 +18,7 @@ import { humanDate } from "@/lib/deliveries/view";
 import { enqueueNotification } from "@/lib/notifications/enqueue";
 import { orderTemplateVars } from "@/lib/notifications/events";
 import { notificationTables } from "@/lib/notifications/tables";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { cutoffAtFor, cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
 import { getDefaultOrgId } from "../services/organizations.service";
 import { removeStopsBestEffort, type OptimoSyncedRow } from "../optimoroute/stops";

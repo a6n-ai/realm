@@ -13,7 +13,7 @@ import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { portionsAfterSwaps } from "@/lib/menu/eating-day-portions";
 import { stripeMethodAvailable } from "@/lib/payments/stripe";
 import { getClaimPaymentContextForOrder } from "@/lib/payments/verification";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { orderPaymentLocked } from "@/lib/orders/access";
 import { ordersService } from "@/lib/orders/orders.service";
 import { addressService } from "@/lib/services/addresses.service";

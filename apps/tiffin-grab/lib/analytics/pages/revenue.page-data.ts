@@ -1,6 +1,6 @@
 import { needsReviewRows } from "@/lib/analytics/metrics/needs-review";
 import { getRevenueReport } from "@/lib/analytics/revenue.service";
-import { getMoneyFormatter } from "@/lib/settings";
+import { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { revenueWith } from "./revenue-core";
 
 export const {

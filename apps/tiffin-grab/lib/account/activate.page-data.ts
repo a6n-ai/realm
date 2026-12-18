@@ -2,7 +2,7 @@ import { loadActivation } from "@/lib/account/order-access";
 import { activationLocation, activationState, ownedPaymentId } from "./activate.shape";
 import { stripeMethodAvailable } from "@/lib/payments/stripe";
 import { getClaimPaymentContext } from "@/lib/payments/verification";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 /** The activation page of one order; null when it is missing or not the viewer's to see, so ids cannot be probed. */
 export async function activatePageData(deploymentId: string, session: Parameters<typeof loadActivation>[1]) {

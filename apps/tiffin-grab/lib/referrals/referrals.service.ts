@@ -14,7 +14,7 @@ import { orderActivities, orders, referrals, users } from "@/db/schema";
 import type { OrderPricingSnapshot } from "@/lib/pricing";
 import { referralCoins } from "@/lib/referrals/reward";
 import { earnsOrderCoins } from "@/lib/wallet/earn-coins";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getReferralSettings, type ReferralSettings } from "@/lib/referrals/referral-settings";
 import { creditCoins, reverseCoinAward, walletService, type AwardableOrder } from "../wallet/wallet.service";
 import { normalizeReferralCode, readReferralCookie } from "@/lib/referrals/cookie";

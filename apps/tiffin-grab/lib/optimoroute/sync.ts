@@ -1,5 +1,5 @@
 import { appTodayIso } from "@/lib/dates/today";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getOptimoRouteConfig, optimoRouteApiKey } from "./config";
 import { pushDay, type PushResult } from "./push";
 import { pullRoutes, type PullResult } from "./pull";

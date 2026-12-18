@@ -17,7 +17,7 @@ import { weekStartFor } from "@/lib/menu/week";
 import { assertFoodCategory, templateFor } from "@/lib/catalog/food-category-ref";
 import { dishCategories, dishes, mealSelections, mealSizeItems, mealSizes, menuItems, menuWeeks, organization, plans, deliveries, deliveryDishPicks, orders } from "@/db/schema";
 import { requireCategoryIds } from "@/lib/menu/category-ids";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { cutoffAtFor, cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
 import { getMealTypes } from "@/lib/menu/meal-types-settings";
 import { dishCategoriesService } from "./dish-categories.service";

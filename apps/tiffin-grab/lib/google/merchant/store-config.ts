@@ -1,6 +1,6 @@
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { getBrandOrganizationAddress } from "@/lib/services/organizations.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { googleMerchant } from "./config";
 import { storeWith } from "./store-config-core";

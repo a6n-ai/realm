@@ -4,7 +4,7 @@ import { customerListQuery } from "@/app/(dashboard)/dashboard/customers/list-qu
 import { can, requirePermission } from "@/lib/auth/guards.d1";
 import { appTodayIso } from "@/lib/dates/today";
 import { customerExportRows, parseCustomerExportColumns } from "@/lib/customers/customer-export";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { listCustomersPage } from "@/lib/services/customers.service";
 
 // shortcut: one query capped at 10k customers; page through listCustomersPage if the book outgrows it.

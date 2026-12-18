@@ -6,7 +6,7 @@ import { summaryOrNull } from "@/lib/landing/reviews";
 import { foldPicks, popularSince } from "@/lib/menu/customer-week";
 import { menuService } from "@/lib/menu/menu.service";
 import { loadReferralOffer } from "@/lib/referrals/offer";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { homeBusinessLdFrom, homeText, shapeHome } from "./home.shape";
 

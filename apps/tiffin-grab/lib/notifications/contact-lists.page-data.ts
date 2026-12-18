@@ -7,7 +7,7 @@ import { db } from "@/db/client";
 import { contactList } from "@/db/schema";
 import { withListDates } from "@/lib/list/default-month";
 import { campaignDeps } from "@/lib/notifications/deps";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { CONTACT_LISTS_SPEC } from "./list-specs";
 import { CONTACT_LIST_SORT_COLUMNS, listContactLists, type ContactListSortColumn } from "./lists";
 

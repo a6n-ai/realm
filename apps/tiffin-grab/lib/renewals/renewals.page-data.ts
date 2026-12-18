@@ -9,7 +9,7 @@ import { withListDates } from "@/lib/list/default-month";
 import { loadOwnerOptions } from "@/lib/list/facet-options";
 import { resolveOwnerParam } from "@/lib/list/presets";
 import { appOrigin } from "@/lib/runtime/env";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { hideUnpaidStatus, parseRenewalsFilter, resolveRange, type RenewalsFilter } from "./filters";
 import { renewalFacets } from "./renewals-facets";
 import { countRenewals, getCustomerRenewal, listRenewals, listRenewedCustomers, type CustomerRenewal, type RenewalCounts, type RenewalRow, type RenewedCustomerRow } from "./renewals.service";

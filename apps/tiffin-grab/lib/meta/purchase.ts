@@ -1,4 +1,4 @@
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { asc, eq } from "drizzle-orm";
 import { inStatuses, PAID } from "@/lib/payments/status";
 import { createLogger } from "@foundry/commons/logger";

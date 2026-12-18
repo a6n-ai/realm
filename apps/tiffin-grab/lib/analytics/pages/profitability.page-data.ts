@@ -1,6 +1,6 @@
 import { getOrderCostReport } from "@/lib/analytics/order-weeks.service";
 import { getProfitabilityReport } from "@/lib/analytics/profitability.service";
-import { getMoneyFormatter } from "@/lib/settings";
+import { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { profitabilityWith } from "./profitability-core";
 
 export const {

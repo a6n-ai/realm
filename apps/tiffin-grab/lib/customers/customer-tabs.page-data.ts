@@ -20,7 +20,7 @@ import {
   upcomingAddressChanges,
   walletTimeline,
 } from "@/lib/services/customers.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { shapeActivity, shapeOrdersData, shapePaymentCards, shapeReferrals, shapeWalletCards, shapeWalletRows } from "./customer-tabs.shape";
 import { customerWalletStats } from "@/lib/wallet/wallet-balances.service";
 import { walletLedgerRows, type WalletSortColumn } from "@/lib/wallet/wallet-ledger.service";

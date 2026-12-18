@@ -30,7 +30,7 @@ import { invalidateMealSizeFacts } from "@/lib/menu/meal-size-facts";
 import { invalidatePausePackages } from "@/lib/deliveries/pause-package-cache";
 import { invalidateFilterOptions } from "@/lib/list/filter-options-cache";
 import { formatTuHuman } from "@/lib/menu/format-tu";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { TEMPLATES } from "./templates";
 import { WAIVER_KINDS, type CatalogSnapshot, type WaiverKind } from "./types";
 import { revalidatePublicSite } from "@/lib/landing/revalidate-site";

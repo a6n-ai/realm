@@ -1,4 +1,4 @@
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 // The allowance day is the app-settings timezone's calendar day; the `ist_date` column holds that date despite its
 // name.

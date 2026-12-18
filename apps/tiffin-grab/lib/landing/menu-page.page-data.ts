@@ -1,6 +1,6 @@
 import { foldPicks, popularSince } from "@/lib/menu/customer-week";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { menuService } from "@/lib/menu/menu.service";
 import { shapeMenuPage } from "./menu-page.shape";
 

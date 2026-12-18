@@ -8,7 +8,7 @@ import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { requestNow } from "@/lib/dates/request-now";
 import { xlsxResponse } from "@/lib/files/export-response";
 import { inquiriesService } from "@/lib/wire/inquiries.d1";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 // xlsx, not CSV: cells stay text, so "+1647..." keeps its plus and user text never runs as a formula.
 export const GET = handler(async (request: Request): Promise<Response> => {

@@ -4,7 +4,7 @@ import { googleConnection } from "@/lib/google/config";
 import { integrationsKeyStore } from "@/lib/payments/integrations-config";
 import { publicOrigin } from "@/lib/routing/apex";
 import { acquireLease, releaseLease } from "@/lib/runtime/lease";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { loadDetails, loadImages } from "./details-store";
 import { createMerchantSlice } from "./connection";

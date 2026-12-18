@@ -6,7 +6,7 @@ import type { Country as CountryCode } from "react-phone-number-input";
 import { db } from "@/db/d1/client";
 import { deliveryZones } from "@/db/d1/schema";
 import { requirePermission } from "@/lib/auth/guards.d1";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { listActiveLeadSources } from "@/lib/inquiries/lead-sources.service";
 import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";

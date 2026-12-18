@@ -1,4 +1,4 @@
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { couponsService, type AvailableCoupon } from "@/lib/coupons/coupons.service";
 import { promotionsService, type Promotion } from "@/lib/promotions/promotions.service";

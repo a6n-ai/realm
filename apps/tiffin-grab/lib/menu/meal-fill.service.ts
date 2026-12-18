@@ -3,7 +3,7 @@ import { createLogger } from "@foundry/commons/logger";
 import { db } from "@/db/client";
 import { deliveries, deliveryDishPicks, orders } from "@/db/schema";
 import { appTodayIso } from "@/lib/dates/today";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope";
 import { nextLocalMidnightMs } from "@/lib/landing/site-boundaries";
 import { eligibleDishes, fillDelivery, openQuantityDeliveryWhere } from "./meal-picks.service";

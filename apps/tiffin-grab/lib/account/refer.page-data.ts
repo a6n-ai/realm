@@ -1,6 +1,6 @@
 import { activeCoinRate } from "@/lib/referrals/offer";
 import { getReferralSummary } from "@/lib/referrals/referrals.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { displayBalance } from "@/lib/wallet/display-balance";
 import { walletService } from "@/lib/wallet/wallet.service";
 

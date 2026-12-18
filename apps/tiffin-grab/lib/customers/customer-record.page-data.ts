@@ -7,7 +7,7 @@ import { can } from "@/lib/auth/guards";
 import { overviewAddress, shapeCustomerHeader } from "./customer-record.shape";
 import { addressScopeFor, addressService } from "@/lib/services/addresses.service";
 import { getCustomerInquiries, getCustomerOrders, getCustomerPayments, getCustomerProfile, getCustomerSpend } from "@/lib/services/customers.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { currentRate } from "@/lib/wallet/wallet-balances.service";
 import { walletService } from "@/lib/wallet/wallet.service";
 

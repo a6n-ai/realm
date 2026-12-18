@@ -1,4 +1,4 @@
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import type { WithUrlDates } from "@/lib/dates/range-params";
 import { explicitDates, fillDefaultMonth, type Dated } from "./default-month.pure";
 

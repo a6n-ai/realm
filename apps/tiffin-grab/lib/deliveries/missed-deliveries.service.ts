@@ -11,7 +11,7 @@ import { and, asc, desc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
 import { db } from "@/db/client";
 import { deliveries, orderActivities, orders, plans } from "@/db/schema";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { pullCompletions } from "@/lib/optimoroute/completions";
 import { isInstalled } from "@/lib/payments/integrations-config";
 import { rescheduleDelivery } from "@/lib/deliveries/deliveries.service";

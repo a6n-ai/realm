@@ -10,7 +10,7 @@ import { carryTripDateIso } from "@/lib/deliveries/schedule/carry-trip";
 import { coveredDates, dateCounts } from "@/lib/deliveries/schedule/coverage";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { loadExtraDates } from "./delivery-extras";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { cutoffAtFor } from "@/lib/settings/cutoff-hour";
 import { holidayForOrderDate } from "./holiday-dates";
 import { isWeeklyOrder, loadPlanDays, rescheduleDelivery } from "./deliveries.service";

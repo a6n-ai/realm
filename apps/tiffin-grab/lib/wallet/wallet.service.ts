@@ -16,7 +16,7 @@ import { db, type Tx } from "@/db/client";
 import { coinRate, eventPayout, ledgerEntries, orderActivities, orders, users, walletLedger } from "@/db/schema";
 import type { OrderPricingSnapshot } from "@/lib/pricing";
 import { coinsUnderCap, earnCoins, earnsOrderCoins } from "@/lib/wallet/earn-coins";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { coinRateCache } from "@/lib/wallet/coin-rate-cache";
 import { getCoinEarnPct, getMaxWalletBalance } from "@/lib/wallet/wallet-settings";
 import { lockUser } from "@/lib/identity/lock-user";

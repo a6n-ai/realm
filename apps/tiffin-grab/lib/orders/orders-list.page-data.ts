@@ -13,7 +13,7 @@ import { countMigratedWaiting, listOrdersPage } from "@/lib/orders/orders.servic
 import { getFreeTiffinStats, getLookOutStats, getOrdersOverview, getPaymentReviewStats } from "@/lib/orders/orders-stats.service";
 import { countFreeTiffinOrders, countPaymentReviewOrders } from "@/lib/orders/queries";
 import { planCostsForOrders } from "@/lib/pricing/meal-cost";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { ordersListWith } from "./orders-list-core";
 
 export type { OrderStat, OrderStatIcon } from "./orders-list-core";

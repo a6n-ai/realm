@@ -6,7 +6,7 @@ import { browsePublishedWeek } from "@/lib/menu/browse-published-week";
 import { foldPicks, popularSince, weekEnd } from "@/lib/menu/customer-week";
 import { menuService } from "@/lib/menu/menu.service";
 import { customerFoodCategory } from "@/lib/mode/customer-modes";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { shapeCustomerMenu } from "./menu.shape";
 
 /** The customer's weekly menu for the given user; their delivery rows stay here, only the built days travel. */

@@ -5,7 +5,7 @@ import { db } from "@/db/client";
 import { orders, organization, payments } from "@/db/schema";
 import { PENDING } from "@/lib/payments/status";
 import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { countMissedDeliveries, listMissedDeliveries } from "@/lib/deliveries/missed-deliveries.service";
 import { inquiriesService } from "@/lib/inquiries/inquiries.service";
 import { listOrdersPage } from "@/lib/orders/orders.service";

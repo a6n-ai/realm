@@ -13,7 +13,7 @@ import { can, requirePermission } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { withListDates } from "@/lib/wire/list-dates.d1";
 import { hideUnpaidStatus, parseRenewalsFilter, resolveRange } from "@/lib/renewals/filters";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { resolveOwnerParam } from "@/lib/list/presets";
 import {

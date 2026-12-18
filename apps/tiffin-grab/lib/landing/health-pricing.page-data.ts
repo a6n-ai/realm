@@ -1,5 +1,5 @@
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { shapeHealthPricing } from "./health.shape";
 
 export async function healthPricingPageData(organizationId: string | null) {

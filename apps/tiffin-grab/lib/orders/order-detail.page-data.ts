@@ -41,7 +41,7 @@ import { getClaimPaymentContext, type ClaimPaymentContext } from "@/lib/payments
 import type { OrderPricingSnapshot } from "@/lib/pricing/types";
 import { deliveryStateLabel, overviewOrder, withoutInternalIds, type OrderDeliveries, type OverviewOrder } from "./order-detail.page-data.pure";
 import { findUnpaidRenewal } from "@/lib/renewals/quick-renew.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { listAssignableStaff } from "@/lib/staff/assignable-staff";
 import { canReassign } from "@/lib/staff/reassign";
 import { earliestTrialIso } from "@/lib/trial/schedule";

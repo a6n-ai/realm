@@ -3,7 +3,7 @@ import { drizzleReviewNudgeStore } from "@foundry/google-reviews/db";
 import { db } from "@/db/client";
 import { deliveries, orders } from "@/db/schema";
 import { appTodayIso } from "@/lib/dates/today";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 export const reviewNudgeStore = drizzleReviewNudgeStore(db);
 

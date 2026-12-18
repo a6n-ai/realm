@@ -2,7 +2,7 @@ import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { catalogForCategory } from "@/lib/catalog/category-rules";
 import { loadImages } from "@/lib/google/merchant/details-store";
 import type { PageText } from "@/lib/landing/meta";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { pricingText, shapePricing } from "./pricing.shape";
 

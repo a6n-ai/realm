@@ -25,7 +25,7 @@ import { ledgerService } from "./ledger.service";
 import { PAY_IN_PROGRESS, withCustomerPayLock } from "./customer-pay-lock";
 import { enqueueStaffNotification } from "@/lib/notifications/enqueue";
 import { enqueueOrderNotice } from "@/lib/notifications/order-notice";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { settleAddonPayment } from "../orders/order-addons.service";
 import { notifyPaidNotStarted } from "../orders/start-paid-order";
 import { chargedCents, tryChargeLock } from "./stripe-charge";

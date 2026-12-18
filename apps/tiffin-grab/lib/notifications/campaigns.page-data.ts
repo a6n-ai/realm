@@ -14,7 +14,7 @@ import { campaignConfig } from "@/lib/notifications/campaign-config";
 import { campaignSender } from "@/lib/notifications/campaign-sender";
 import { notificationTables } from "@/lib/notifications/tables";
 import { awsRegion } from "@/lib/runtime/env";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { CAMPAIGNS_SPEC } from "./list-specs";
 import { CAMPAIGN_SORT_COLUMNS, listCampaigns, listContactListChoices, type CampaignSortColumn } from "./lists";
 

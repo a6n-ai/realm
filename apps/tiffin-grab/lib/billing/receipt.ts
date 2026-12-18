@@ -9,7 +9,7 @@ import { deliveries, ledgerEntries, mealSizes, orders, payments, plans, users } 
 import { payPageLines, type Line } from "@/lib/billing/pay-lines";
 import { paymentMethodDisplay } from "./payment-labels";
 import { getBrandOrganizationAddress } from "@/lib/services/organizations.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { BRANDS, siteForPlanType, type Brand } from "@/lib/brand";
 
 

@@ -12,7 +12,7 @@ import { customersListHref } from "@/lib/list/customers-drill";
 import { epochBoundsWhere, withDefaultMonth } from "@/lib/list/default-month";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { countPendingInvites, listCustomersPage } from "@/lib/services/customers.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 type Search = Record<string, string | undefined>;
 

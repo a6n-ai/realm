@@ -1,5 +1,5 @@
 import type { TaxLine } from "@foundry/payments";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getProvinceTaxes } from "@/lib/tax/province-taxes";
 import { calculateTax, type TaxAddress, type TaxQuote } from "@foundry/payments/stripe";
 import { createLogger } from "@foundry/commons/logger";

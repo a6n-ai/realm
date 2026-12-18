@@ -17,7 +17,7 @@ import type { SubStatus } from "@/lib/inquiries/status";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { describeActivityActor } from "@/lib/order-activity/order-activity-describe";
 import { findExistingByContact } from "@/lib/services/customers.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { listAssignableStaff } from "@/lib/staff/assignable-staff";
 import { canReassign } from "@/lib/staff/reassign";
 

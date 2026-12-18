@@ -1,7 +1,7 @@
 // Usage analytics for one customer: every query is scoped to one userId and optionally a [from, to]
 // epoch-ms window. Staff-facing business-wide aggregates live elsewhere.
 import { netSpendSql } from "@/lib/payments/net-spend-sql";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { zonedDateIso } from "@foundry/commons";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db/client";

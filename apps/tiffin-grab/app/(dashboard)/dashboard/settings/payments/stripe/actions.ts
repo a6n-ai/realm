@@ -13,7 +13,7 @@ import {
 import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";
 import { clearStripeCustomers, stripeDeps, stripeRuntime, webhookUrl } from "@/lib/payments/stripe";
 import { ensurePaymentCatalog, getPaymentConfigFresh, setPaymentConfig } from "@/lib/payments/payment-config";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 const READ: Guard = { settings: ["read"] };
 const WRITE: Guard = { finance: ["manage"] };

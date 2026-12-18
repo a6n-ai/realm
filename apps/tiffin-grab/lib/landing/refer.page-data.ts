@@ -4,7 +4,7 @@ import { menuService } from "@/lib/menu/menu.service";
 import { isReferralCodeShape, normalizeReferralCode } from "@/lib/referrals/cookie";
 import { loadReferralOffer } from "@/lib/referrals/offer";
 import { findReferrerByCode } from "@/lib/referrals/referrals.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { shapeExtras, shapeFriend } from "./refer.shape";
 
 async function loadExtras(organizationId: string | null) {

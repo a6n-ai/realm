@@ -57,7 +57,7 @@ import { awardReferral, reverseReferral } from "../referrals/referrals.service";
 import { assertReassignAllowed, resolveAssignableOwner } from "../staff/reassign";
 import { eatingDaysError, orderDeliveryDays, planDaysError, planDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { mealSizeAllowedDays, mealSizeServesWeekends } from "../deliveries/weekend-dish";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { cutoffAtFor, cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
 import { lockOrder, withOrderLock } from "./order-lock";
 import { enqueueOrderNotice } from "@/lib/notifications/order-notice";

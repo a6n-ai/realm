@@ -6,7 +6,7 @@ import { db } from "@/db/client";
 import { runInBackground } from "@foundry/cloud/background";
 import { deliveries, deliveryCategorySwaps, deliveryFrequencies, orders, plans } from "@/db/schema";
 import { assertCanManageOrder } from "@/lib/orders/access";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { buildMealsGrid } from "@/lib/menu/meals-grid";
 import type { GridCell } from "@/lib/menu/grid-types";

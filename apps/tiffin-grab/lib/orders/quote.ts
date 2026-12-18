@@ -1,7 +1,7 @@
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import type { PricingSelections } from "@/lib/pricing";
 import { quoteTrial } from "@/lib/trial/quote";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getMaxCoinPctOfSubtotal, getMaxCoinRedeemPctOfBalance } from "@/lib/wallet/wallet-settings";
 import { walletService } from "@/lib/wallet/wallet.service";
 import { priceCartWith } from "./quote-core";

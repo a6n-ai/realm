@@ -1,6 +1,6 @@
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { paidDropOff } from "@/lib/landing/live-figures";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 
 export async function deliveryPolicyPageData() {

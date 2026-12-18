@@ -2,7 +2,7 @@ import { ImageResponse } from "@cf-wasm/og";
 import { referCardAssets } from "@/lib/referrals/card-assets";
 import { parseReferralCode } from "@/lib/referrals/cookie";
 import { friendOfferParts } from "@/lib/referrals/share";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getReferralSettings } from "@/lib/referrals/referral-settings";
 import { findReferrerByCode } from "@/lib/referrals/referrals.service";
 import { activeCoinRate } from "@/lib/referrals/offer";

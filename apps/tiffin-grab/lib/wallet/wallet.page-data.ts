@@ -9,7 +9,7 @@ import { settleStaleOnView } from "@/lib/payments/payment-stripe";
 import { stripeMethodAvailable } from "@/lib/payments/stripe";
 import { myBillsPage, myCouponsPage, myCouponTotals, myMoneyLedgerPage } from "@/lib/services/customer-finances.service";
 import { getCustomerUsage } from "@/lib/services/customer-usage.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { displayBalance } from "@/lib/wallet/display-balance";
 import { getCoinEarnPct } from "@/lib/wallet/wallet-settings";
 import { walletService } from "@/lib/wallet/wallet.service";

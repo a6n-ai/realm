@@ -4,7 +4,7 @@ import { createLogger } from "@foundry/commons/logger";
 import { db } from "@/db/client";
 import { deliveries } from "@/db/schema";
 import { acquireLease, readLeaseValue, renewLease, writeLeaseValue } from "@/lib/runtime/lease";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { loadDayDeliveries, type DayDeliveryRow } from "@/lib/deliveries/day-deliveries";
 import { getCompletionDetails, getEvents, OptimoRouteError, type OptimoCompletionDetail, type OptimoEvent } from "./client";
 import { applyCompletion, movedSourceIds, tiffinsMoved, type ApplyResult } from "./completions";

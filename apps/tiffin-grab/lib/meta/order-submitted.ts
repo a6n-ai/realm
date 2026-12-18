@@ -1,4 +1,4 @@
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { eq } from "drizzle-orm";
 import { createLogger } from "@foundry/commons/logger";
 import type { MetaEventName } from "@foundry/meta-pixel";

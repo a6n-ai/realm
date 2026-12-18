@@ -13,7 +13,7 @@ import { countOrders } from "../analytics/metrics/orders";
 import { buildAnalyticsScope } from "../analytics/metrics/scope";
 import { shapeOverviewSeries, type OverviewSeries } from "./overview-series.shape";
 import { getOrdersOverview } from "../orders/orders-stats.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { dayStartMs } from "../today/today.service";
 import { addDaysIso, DAY_MS } from "@foundry/commons/util/dates";
 

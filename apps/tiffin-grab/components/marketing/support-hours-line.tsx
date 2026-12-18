@@ -1,4 +1,4 @@
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { publicHoursText } from "@/lib/support/support-hours";
 import { getSupportHours } from "@/lib/support/support-hours-settings";
 

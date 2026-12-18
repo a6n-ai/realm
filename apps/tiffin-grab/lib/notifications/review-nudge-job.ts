@@ -4,7 +4,7 @@ import { dispatchReviewNudge, getGoogleReviewsConfig } from "@foundry/google-rev
 import { db } from "@/db/client";
 import { deliveries, orders, reviewNudges, users } from "@/db/schema";
 import { appOrigin, authSecret } from "@/lib/runtime/env";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { integrationsConfigStore } from "@/lib/payments/integrations-config";
 import { reviewNudgeStore } from "@/lib/notifications/review-nudge.service";
 import { renderEmailTemplate } from "@relay/email";

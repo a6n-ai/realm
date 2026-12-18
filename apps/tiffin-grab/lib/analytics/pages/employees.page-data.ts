@@ -1,5 +1,5 @@
 import { getEmployeeRollup } from "@/lib/analytics/employees.service";
-import { getMoneyFormatter } from "@/lib/settings";
+import { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { employeesWith } from "./employees-core";
 
 export const {

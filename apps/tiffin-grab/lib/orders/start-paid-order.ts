@@ -11,7 +11,7 @@ import { assertStartable, planFoodCategory } from "@/lib/orders/order-window";
 import { paidStartDate } from "@/lib/orders/paid-start";
 import { appToday, frequencyStartDays } from "@/lib/dates/start-date";
 import { ENDED, inOrderStatuses } from "@/lib/orders/status";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { orderToday } from "@/lib/dates/order-today";
 
 /** Staff alert for money taken on an order that cannot start; one alert per order. */

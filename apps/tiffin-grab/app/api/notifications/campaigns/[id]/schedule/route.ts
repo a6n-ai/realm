@@ -5,7 +5,7 @@ import { assertCampaignOldEngineOpen, footerConfigured, scheduleCampaign } from 
 import { staleGroupsForCampaign } from "@/lib/wire/groups-wallet.d1";
 import { adminIdRoute } from "@/lib/notifications/admin-route";
 import { scheduleCampaignWake } from "@/lib/runtime/workflow-wake";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 /** `{ localDateTime: "YYYY-MM-DDTHH:mm" | null }` in the app-settings timezone; null unschedules. */
 export const POST = adminIdRoute(async (req, id) => {

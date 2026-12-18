@@ -7,7 +7,7 @@ import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 import { withListDates } from "@/lib/wire/list-dates.d1";
 import { StaffCodes, StaffCodesSkeleton, type IssuedCode } from "./staff-codes";
 import { requestNow } from "@/lib/dates/request-now";
-import { getMoneyFormatter } from "@/lib/settings";
+import { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { listCodeIssuers, listStaffCodes, STAFF_CODE_SORT_COLUMNS, type StaffCodeKind, type StaffCodeSortColumn } from "@/lib/wire/discounts.d1";
 import { setDateParams } from "@/lib/dates/range-params";
 

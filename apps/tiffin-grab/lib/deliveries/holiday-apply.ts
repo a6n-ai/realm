@@ -8,7 +8,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, ne, not, or, sql } from "driz
 import { deliveries, deliveryCategorySwaps, deliveryDishPicks, deliveryExtraTiffins, deliveryMoves, orderActivities, orders } from "@/db/schema";
 import { openPlanDays } from "@/lib/deliveries/next-open-day";
 import { humanDate } from "@/lib/deliveries/view";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { cutoffAtFor, cutoffSettingsFor, type CutoffSettings } from "@/lib/settings/cutoff-hour";
 import type { Tx } from "@/db/client";
 import { loadPlanDays, materializeDeliveries } from "./deliveries.service";

@@ -7,7 +7,7 @@ import { menuService } from "@/lib/menu/menu.service";
 import { getOptimoRouteStatus } from "@/lib/optimoroute/config";
 import { nextRoutePushStatus } from "@/lib/optimoroute/push-status";
 import { getDriverLanes, getKitchenWeek, getKitchenWeekDishes, getOverviewSeries, staffFirstName } from "@/lib/overview/overview.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { coversAllOrgs, getTodayCounts, getTodayQueue, listReviewPayments } from "@/lib/today/today.service";
 import { overviewWith } from "./overview-core";
 

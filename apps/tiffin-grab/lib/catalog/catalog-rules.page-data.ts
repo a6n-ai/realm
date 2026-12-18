@@ -12,7 +12,7 @@ import { requestNow } from "@/lib/dates/request-now";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { generateDescription, type RuleLabels } from "@/lib/menu/meal-rule-text";
 import { mealRulesService, type BuilderRule } from "@/lib/menu/meal-rules.service";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 // The page guard (catalog:read) stays with the caller.
 const COUPON_LIMIT = 25;

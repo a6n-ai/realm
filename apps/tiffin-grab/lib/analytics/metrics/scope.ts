@@ -4,7 +4,7 @@ import { and, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import type { AnyColumn } from "drizzle-orm";
 import { deliveryZones, mealSizes, orders, payments, plans } from "@/db/schema";
 import { PAID } from "@/lib/payments/status";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
 import { isoDateInZone } from "@foundry/commons/util/dates";
 import type { AnalyticsScope } from "@/lib/analytics/scope-types";

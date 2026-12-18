@@ -10,7 +10,7 @@ import { parseFilterState, type FacetDef } from "@/components/ds";
 import { ALL_KINDS, KIND_LABELS } from "@/lib/coupons/kind-labels";
 import { epochBoundsWhere, withListDates } from "@/lib/wire/list-dates.d1";
 import { DiscountLogs, DiscountLogsSkeleton } from "./discount-logs";
-import { getMoneyFormatter } from "@/lib/settings";
+import { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { can, requirePagePermission } from "@/lib/auth/guards.d1";
 import { setDateParams } from "@/lib/dates/range-params";
 
