@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { countAudience } from "@/lib/relay/audience";
-import { audienceOptions } from "@/lib/relay/audience-options";
-import { campaignBrand } from "@/lib/relay/campaign-brand";
+import { db } from "@/db/d1/client";
+import { countAudience as countAudienceD1 } from "@/lib/relay/audience.d1";
+import { audienceOptions as audienceOptionsD1 } from "@/lib/relay/audience-options.d1";
+import { campaignBrand as campaignBrandD1 } from "@/lib/relay/campaign-brand.d1";
 import { campaignPage } from "@/lib/relay/campaign-page";
 import { relayFailure } from "@/lib/relay/campaign-errors";
 import { campaignFilter } from "@/lib/relay/campaign-list";
@@ -47,7 +48,7 @@ export const loadRelayCampaignPage = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ notification: ["read"] });
     const mode = campaignsMode(data.site, cfEnv());
-    return campaignPage(data.id, mode, { relay: () => relayRpc(mode.brand), isOld: async (id) => (await campaignBrand(id)) !== null });
+    return campaignPage(data.id, mode, { relay: () => relayRpc(mode.brand), isOld: async (id) => (await campaignBrandD1(db, id)) !== null });
   });
 
 /** The editor's data: the brand's Relay lists, TiffinGrab's own audiences, and the campaign when editing one. */
@@ -60,7 +61,7 @@ export const loadRelayCampaignEditor = createServerFn({ method: "GET" })
     const relay = relayRpc(mode.brand);
     const [lists, audiences, senders, footer, campaign] = await Promise.all([
       relay.listLists(),
-      audienceOptions(),
+      audienceOptionsD1(db),
       // Without them the editor asks for the address, which still works.
       relay.campaignSenders().catch(() => [] as string[]),
       relay.campaignFooter().catch(() => undefined),
@@ -79,7 +80,7 @@ export const countRelayAudience = createServerFn({ method: "POST" })
   .validator((raw: unknown) => z.object({ value: z.string().max(1000) }).parse(raw))
   .handler(async ({ data }) => {
     await guard({ notification: ["read"] });
-    return countAudience(data.value);
+    return countAudienceD1(db, data.value);
   });
 
 /** A refusal is a value: a thrown error loses its message crossing the server function boundary. */
