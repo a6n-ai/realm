@@ -5,7 +5,15 @@ import { z } from "zod";
 import { ValidationError } from "@foundry/commons";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { parseInput, staffAction } from "@/lib/actions/staff-action.d1";
-import { mealRulesService } from "@/lib/menu/meal-rules.service";
+import { db } from "@/db/d1/client";
+import { configCache } from "@/lib/cache";
+import { deleteRule, saveRule } from "@/lib/menu/meal-rules.d1";
+
+const fx = { evict: () => configCache("meal-rules").evictAll() };
+const mealRulesService = {
+  saveRule: (rule: Parameters<typeof saveRule>[1], publicId?: string) => saveRule(db, rule, publicId, fx),
+  deleteRule: (publicId: string) => deleteRule(db, publicId, fx),
+};
 
 const PATH = "/dashboard/catalog/meal-rules";
 

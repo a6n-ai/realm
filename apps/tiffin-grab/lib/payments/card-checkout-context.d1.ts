@@ -5,7 +5,7 @@ import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { billingAddress, e164, type AddressInput } from "./billing-address";
 import type { CardCheckoutContext } from "./card-checkout-context";
 import { listSavedCards } from "./payment-stripe.d1";
-import { stripeRuntime } from "./stripe.d1";
+import { customerStore, stripeRuntime } from "./stripe.d1";
 
 export async function cardCheckoutContext(db: Db, userId: string, province: string | null, address: AddressInput | null = null): Promise<CardCheckoutContext> {
   const [rt, savedCards, [u], { defaultCountry }] = await Promise.all([
@@ -29,4 +29,25 @@ export async function cardCheckoutContext(db: Db, userId: string, province: stri
     },
     feeNote: fee ? `+${sc.ratePct}% fee on credit cards` : null,
   };
+}
+
+/** A fresh saved-cards session (about 30 min) for the card form: minted when it opens, never at page render. Null for a customer Stripe does not know yet. */
+export async function customerSessionSecret(userId: string): Promise<string | null> {
+  const [rt, customer] = await Promise.all([stripeRuntime(), customerStore.get(userId)]);
+  if (!rt || !customer) return null;
+  try {
+    const session = await rt.stripe.customerSessions.create({
+      customer,
+      components: {
+        payment_element: {
+          enabled: true,
+          features: { payment_method_redisplay: "enabled", payment_method_save: "enabled", payment_method_save_usage: "off_session", payment_method_remove: "enabled" },
+        },
+      },
+    });
+    return session.client_secret;
+  } catch {
+    // The saved-card list is a convenience; a stale customer id or Stripe hiccup must not block paying with a new card.
+    return null;
+  }
 }

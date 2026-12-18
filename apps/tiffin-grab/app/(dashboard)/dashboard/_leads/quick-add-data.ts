@@ -9,7 +9,7 @@ import { requirePermission } from "@/lib/auth/guards.d1";
 import { getAppSettings } from "@/lib/wire/settings.d1";
 import { listActiveLeadSources } from "@/lib/wire/config-modules.d1";
 import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
-import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
+import { enabledCategories, planKeysByCategoryKey } from "@/lib/menu/dish-categories.d1";
 import type { ZoneLike } from "@/lib/catalog/postal";
 
 export type QuickAddSource = { key: string; label: string; subs: { key: string; label: string }[] };
@@ -37,8 +37,8 @@ export async function loadQuickAddData(): Promise<QuickAddData> {
       .from(deliveryZones)
       .where(eq(deliveryZones.active, true)),
     loadCatalogSnapshot(),
-    dishCategoriesService.enabledCategories(),
-    dishCategoriesService.planKeysByCategoryKey(),
+    enabledCategories(db),
+    planKeysByCategoryKey(db),
   ]);
 
   return {

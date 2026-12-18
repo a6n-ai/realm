@@ -6,7 +6,8 @@ import { db } from "@/db/d1/client";
 import { assertFoodCategory as assertFoodCategoryD1 } from "@/lib/catalog/food-category-ref.d1";
 
 const assertFoodCategory = (key: string) => assertFoodCategoryD1(db, key);
-import { setTrialSettings } from "@/lib/trial/trial-settings.service";
+import { setTrialSettingsD1 } from "@/lib/trial/trial-settings.d1";
+import { currentUserId } from "@/lib/services/session-user.d1";
 import { requireStaffOrg } from "@/lib/auth/org-access.d1";
 
 export async function saveTrialSettings(
@@ -15,6 +16,6 @@ export async function saveTrialSettings(
 ): Promise<ActionResult> {
   return staffAction({ guard: { catalog: ["write"] }, revalidate: ["/dashboard/catalog/meal-sizes"] }, async () => {
     await assertFoodCategory(foodCategory);
-    await setTrialSettings(input, await requireStaffOrg(), foodCategory);
+    await setTrialSettingsD1(db, input, await requireStaffOrg(), foodCategory, await currentUserId());
   });
 }

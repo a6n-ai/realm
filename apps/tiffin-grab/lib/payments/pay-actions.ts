@@ -5,7 +5,7 @@ import { ownsPayment, requireCustomer } from "@/lib/account/customer.d1";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
 import { abandonCardAttempt, chargedReceipt, payByCard, settleStripePayment, type CardReceipt, type CardSource, type PayByCardResult } from "@/lib/payments/payment-stripe.d1";
 import { appBaseUrl } from "@/lib/payments/stripe.d1";
-import { customerSessionSecret } from "@/lib/payments/card-checkout-context";
+import { customerSessionSecret } from "@/lib/payments/card-checkout-context.d1";
 import { withCustomerPayLock } from "@/lib/payments/customer-pay-lock.d1";
 
 export async function submitCardPayment(
