@@ -88,4 +88,12 @@ export async function uploadPaymentProof(paymentId: string, orig: FormDataEntryV
   return uploadPaymentProofD1(db, paymentId, orig, thumb);
 }
 
+/** Staff store the proof of an add-on top-up before its payment row exists: the folder is the order's, and the order must be one they see. */
+export async function uploadOrderProof(orderId: string, orig: FormDataEntryValue | null, thumb: FormDataEntryValue | null) {
+  const who = await staffPayer();
+  const [o] = await db.select({ organizationId: s.orders.organizationId }).from(s.orders).where(eq(s.orders.id, orderId)).limit(1);
+  if (!o || !o.organizationId || !sees(who.visible, o.organizationId)) throw new NotFoundError("Order not found");
+  return uploadPaymentProofD1(db, orderId, orig, thumb);
+}
+
 export { stripePayLink };

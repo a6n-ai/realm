@@ -10,7 +10,7 @@ import { requirePermission } from "@/lib/auth/guards.d1";
 import { ordersService } from "@/lib/wire/orders.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";
 import { addOrderAddons, addonLinkShare, adminSetDeliveryStatus, cancelAddonPayment, cancelOrderAndOpenPayments, grantComplimentaryTiffin, isAdminDeliveryStatus, quoteOrderAddons, redeliverTrip, regenerateAddonPayment, setOrderLookOut, type AddonLinkShare, type AddonQuote, type AddonSelection } from "@/lib/wire/order-admin.d1";
-import { uploadPaymentProof } from "@/lib/wire/payments.d1";
+import { uploadOrderProof } from "@/lib/wire/payments.d1";
 import { ActionResult } from "@/lib/actions/action-result";
 import { orderAction } from "@/lib/orders/order-action.d1";
 import { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
@@ -88,7 +88,7 @@ export async function addOrderAddonsAction(orderId: string, form: FormData): Pro
     }
     const actorId = await currentUserId();
     // The first argument only names the storage folder; the payment row does not exist yet.
-    const proof = await uploadPaymentProof(orderId, form.get("proof"), form.get("proof_thumb"));
+    const proof = await uploadOrderProof(orderId, form.get("proof"), form.get("proof_thumb"));
     const ref = form.get("reference");
     const { paymentPublicId } = await addOrderAddons(
       orderId,
