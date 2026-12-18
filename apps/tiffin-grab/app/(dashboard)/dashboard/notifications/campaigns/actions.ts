@@ -2,7 +2,7 @@
 
 import { redirect } from "@/lib/web/navigation";
 import { createCampaign } from "@relay/engine";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { campaignDeps } from "@/lib/notifications/deps";
 import { assertOldEngineOpen } from "@/lib/relay/old-engine-gate";
 

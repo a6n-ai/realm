@@ -4,7 +4,7 @@ import { createLogger } from "@foundry/commons/logger";
 import { ValidationError } from "@foundry/commons";
 import { sesEventSettings } from "@relay/email";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { emailStreams } from "@/lib/email/provider";
 import { parseRoutingInput } from "@/lib/email/routing-input";
 import { setTrackedEmailEvents } from "@/lib/notifications/tracked-email-events";

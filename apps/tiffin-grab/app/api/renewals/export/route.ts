@@ -9,7 +9,7 @@ import {
   parseExportColumns,
   planRowToExcelRecord,
 } from "@/lib/renewals/export-columns";
-import { can, requirePermission } from "@/lib/auth/guards";
+import { can, requirePermission } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { withListDates } from "@/lib/wire/list-dates.d1";
 import { hideUnpaidStatus, parseRenewalsFilter, resolveRange } from "@/lib/renewals/filters";

@@ -8,7 +8,7 @@ import { methodLabel } from "@/lib/payments/facets";
 import { paymentStatusLabel } from "@/lib/payments/status";
 import { orders } from "@/db/schema";
 import { emailByPublicId, userIdByPublicId } from "@/lib/identity/user-ids";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { appTodayIso } from "@/lib/dates/today";
 import { formatEpoch } from "@/lib/format/datetime";
 import { getAppSettings } from "@/lib/settings";

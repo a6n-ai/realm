@@ -1,6 +1,6 @@
 import { isStaffRole } from "@/lib/roles";
 import { NotFoundError } from "@foundry/commons";
-import { can } from "@/lib/auth/guards";
+import { can } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { loadReceipt } from "@/lib/billing/receipt";
 import { renderReceiptPdf } from "@/lib/billing/receipt-pdf";

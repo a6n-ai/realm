@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { leadSources } from "@/db/schema";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { setMembership } from "@/lib/staff/owner-pool.service";
 import { getLeadAssignment, setLeadAssignment } from "@/lib/staff/lead-assignment-settings";

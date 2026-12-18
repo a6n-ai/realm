@@ -4,7 +4,7 @@ import { z } from "zod";
 import { sanitizeEmailHtml } from "@relay/email/sanitize";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { ValidationError } from "@foundry/commons";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { PROMO_PLACEMENTS } from "@/db/schema/promotions";
 import { promotionsService } from "@/lib/promotions/promotions.service";
 import { parseSite } from "@/lib/brand";

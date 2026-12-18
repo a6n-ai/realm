@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { parseInput, staffAction } from "@/lib/actions/staff-action";
+import { parseInput, staffAction } from "@/lib/actions/staff-action.d1";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import { currentUserId } from "@/lib/services/session-service";
 

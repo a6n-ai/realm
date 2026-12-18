@@ -4,7 +4,7 @@ import { ValidationError } from "@foundry/commons";
 import { currentUserId } from "@/lib/services/session-service";
 import { isRunnable, runCronJob } from "@/lib/cron/run";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 
 export async function runCronJobAction(job: string, input: { date?: string; mode?: string } = {}): Promise<ActionResult> {
   return staffAction({ guard: { settings: ["write"] }, revalidate: [["/dashboard/settings/scheduled-jobs", "layout"]] }, async () => {

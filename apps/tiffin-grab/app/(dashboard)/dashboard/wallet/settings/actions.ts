@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { parseInput, staffAction, type StaffActionOpts } from "@/lib/actions/staff-action";
+import { parseInput, staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { saveCoinRate as saveCoinRateValue } from "@/lib/wire/wallet.d1";
 import { setCoinEarnPct, setMaxCoinPctOfSubtotal, setMaxCoinRedeemPctOfBalance, setMaxWalletBalance } from "@/lib/wire/wallet.d1";

@@ -4,7 +4,7 @@ import { ValidationError, NotFoundError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { getContactListMember } from "@relay/engine";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { createCustomer, findExistingByContact, sendCustomerInvite } from "@/lib/services/customers.service";
 import { campaignDeps } from "@/lib/notifications/deps";

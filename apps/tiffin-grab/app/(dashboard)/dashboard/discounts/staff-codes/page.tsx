@@ -1,4 +1,4 @@
-import { can, requirePagePermission } from "@/lib/auth/guards";
+import { can, requirePagePermission } from "@/lib/auth/guards.d1";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { couponStatus } from "@/lib/coupons/status";
 import { Suspense } from "react";

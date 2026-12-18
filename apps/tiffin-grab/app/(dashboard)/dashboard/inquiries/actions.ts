@@ -12,7 +12,7 @@ import { ValidationError } from "@foundry/commons";
 import { z } from "zod";
 import { isBulkSettable, type SubStatus } from "@/lib/inquiries/status";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction, type Guard } from "@/lib/actions/staff-action";
+import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";
 import { QUICK_ADD_MAX, parsePastedPhones } from "./quick-add/parse-phones";
 
 const LIST = "/dashboard/inquiries";

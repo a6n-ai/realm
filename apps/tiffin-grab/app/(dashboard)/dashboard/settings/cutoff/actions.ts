@@ -1,7 +1,7 @@
 "use server";
 
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action";
+import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import { currentUserId } from "@/lib/services/session-service";
 import { setCategoryCutoff } from "@/lib/settings/category-cutoff.service";
 import { cancelCutoffChange, createCutoffChange, type CutoffChangeInput } from "@/lib/settings/cutoff-changes.service";

@@ -1,7 +1,7 @@
 import { xlsxResponse } from "@/lib/files/export-response";
 import { handler } from "@foundry/routes";
 import { customerListQuery } from "@/app/(dashboard)/dashboard/customers/list-query";
-import { can, requirePermission } from "@/lib/auth/guards";
+import { can, requirePermission } from "@/lib/auth/guards.d1";
 import { appTodayIso } from "@/lib/dates/today";
 import { customerExportRows, parseCustomerExportColumns } from "@/lib/customers/customer-export";
 import { getAppSettings } from "@/lib/settings";

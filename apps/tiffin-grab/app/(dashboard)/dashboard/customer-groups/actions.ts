@@ -3,9 +3,9 @@
 import { unexpired } from "@foundry/wallet";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { can, requirePermission } from "@/lib/auth/guards";
+import { can, requirePermission } from "@/lib/auth/guards.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { parseInput, staffAction, type Guard, type StaffActionOpts } from "@/lib/actions/staff-action";
+import { parseInput, staffAction, type Guard, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import { ValidationError } from "@foundry/commons";
 import { db } from "@/db/client";
 import { users, walletLedger } from "@/db/schema";

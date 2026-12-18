@@ -2,7 +2,7 @@
 
 import { setSupportHours } from "@/lib/support/support-hours-settings";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action";
+import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import {
   ticketsService,
   type TicketPriority,

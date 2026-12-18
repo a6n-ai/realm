@@ -1,5 +1,5 @@
 import { parseIsoDate } from "@/lib/dates/iso-date";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { dailyLabelSheet } from "@/lib/wire/kitchen.d1";
 import { foodCategoryRef } from "@/lib/wire/kitchen.d1";
 import { renderDailyLabelsPdf } from "@/lib/menu/labels-pdf";

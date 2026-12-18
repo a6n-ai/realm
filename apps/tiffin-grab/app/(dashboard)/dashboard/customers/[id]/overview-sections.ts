@@ -1,4 +1,4 @@
-import type { can } from "@/lib/auth/guards";
+import type { can } from "@/lib/auth/guards.d1";
 
 type Perms = Parameters<typeof can>[0];
 

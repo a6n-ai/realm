@@ -3,7 +3,7 @@
 import { ValidationError } from "@foundry/commons";
 import { setAppSettings } from "@/lib/deliveries/set-app-settings";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { CURRENCIES, PHONE_COUNTRIES } from "./options";
 
 // timezone, country and currency show on the public pages and feed the catalog snapshot

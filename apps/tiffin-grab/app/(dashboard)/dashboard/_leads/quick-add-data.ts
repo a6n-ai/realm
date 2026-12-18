@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import type { Country as CountryCode } from "react-phone-number-input";
 import { db } from "@/db/client";
 import { deliveryZones } from "@/db/schema";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { getAppSettings } from "@/lib/settings";
 import { listActiveLeadSources } from "@/lib/inquiries/lead-sources.service";
 import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";

@@ -10,7 +10,7 @@ import {
   taxReadiness,
   type StripePluginConfig,
 } from "@foundry/payments/stripe";
-import { staffAction, type Guard } from "@/lib/actions/staff-action";
+import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";
 import { clearStripeCustomers, stripeDeps, stripeRuntime, webhookUrl } from "@/lib/payments/stripe";
 import { ensurePaymentCatalog, getPaymentConfigFresh, setPaymentConfig } from "@/lib/payments/payment-config";
 import { getAppSettings } from "@/lib/settings";

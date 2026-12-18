@@ -11,7 +11,7 @@ import { ALL_KINDS, KIND_LABELS } from "@/lib/coupons/kind-labels";
 import { epochBoundsWhere, withListDates } from "@/lib/wire/list-dates.d1";
 import { DiscountLogs, DiscountLogsSkeleton } from "./discount-logs";
 import { getMoneyFormatter } from "@/lib/settings";
-import { can, requirePagePermission } from "@/lib/auth/guards";
+import { can, requirePagePermission } from "@/lib/auth/guards.d1";
 import { setDateParams } from "@/lib/dates/range-params";
 
 const customer = alias(users, "customer");

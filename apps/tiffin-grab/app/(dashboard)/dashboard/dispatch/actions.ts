@@ -9,7 +9,7 @@ import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { createLogger } from "@foundry/commons/logger";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { currentUserId } from "@/lib/services/session-service";
 import {
   pushDay,

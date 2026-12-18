@@ -4,7 +4,7 @@ import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
-import { parseInput, staffAction } from "@/lib/actions/staff-action";
+import { parseInput, staffAction } from "@/lib/actions/staff-action.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { currentUserId } from "@/lib/services/session-service";
 import { awardCustomerBroadcast } from "@/lib/services/customer-payouts.service";

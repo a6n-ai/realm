@@ -1,7 +1,7 @@
 "use server";
 
 import type { AddressInput, SavedAddress } from "@foundry/address";
-import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action";
+import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import { addressScopeFor, addressService } from "@/lib/services/addresses.service";
 import { assertAddressServiceable } from "@/lib/catalog/zone-match";
 import type { ActionResult } from "@/lib/actions/action-result";

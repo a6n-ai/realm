@@ -20,8 +20,8 @@ import {
 } from "@/lib/payments/payment-stripe";
 import { refundStripePayment } from "@/lib/payments/stripe-charge";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction, type Guard } from "@/lib/actions/staff-action";
-import { orderAction } from "@/lib/orders/order-action";
+import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";
+import { orderAction } from "@/lib/orders/order-action.d1";
 
 const OUTCOME_TEXT: Record<SettleOutcome, string> = {
   paid: "Settled: payment marked paid",

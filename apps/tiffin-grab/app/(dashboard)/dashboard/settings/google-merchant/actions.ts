@@ -2,7 +2,7 @@
 
 import { ValidationError } from "@foundry/commons";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { googleMerchant, merchantDeps, runMerchantSync } from "@/lib/google/merchant/config";
 import { auditMerchant } from "@/lib/google/merchant/audit";
 import { cleanDetails } from "@/lib/google/merchant/details";

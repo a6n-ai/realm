@@ -1,11 +1,11 @@
 "use server";
 
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action";
-import { getSession } from "@/lib/auth/session";
+import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
+import { getSession } from "@/lib/auth/session.d1";
 import { humanDate } from "@/lib/deliveries/view";
 import { createHoliday, dismissHolidayDay, placeHolidayDay, reapplyHoliday, removeHoliday, renameHoliday, type HolidayPreview, type HolidayRun } from "@/lib/deliveries/holidays.service";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { currentUserId } from "@/lib/services/session-service";
 
 const OPTS: StaffActionOpts = { guard: { holiday: ["write"] }, revalidate: [["/dashboard/settings/holidays", "layout"]] };

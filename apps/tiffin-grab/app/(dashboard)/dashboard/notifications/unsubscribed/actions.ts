@@ -5,7 +5,7 @@ import { suppressManually } from "@relay/engine";
 import { createLogger } from "@foundry/commons/logger";
 import { and, eq, sql } from "drizzle-orm";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { db } from "@/db/client";
 import { messageSuppression } from "@/db/schema";

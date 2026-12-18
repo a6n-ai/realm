@@ -7,7 +7,7 @@ import { inquiriesService } from "@/lib/wire/inquiries.d1";
 import { createCustomer, customerInviteUrl, invitePendingCustomers, sendCustomerInvite } from "@/lib/services/customers.service";
 import { sendMenuRemindersToCustomer } from "@/lib/notifications/menu-reminder";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction, type Guard } from "@/lib/actions/staff-action";
+import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";
 import { linkCustomer } from "@/lib/inquiries/inquiry-links.service";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 

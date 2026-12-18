@@ -8,7 +8,7 @@ import { coupons, customerGroups } from "@/db/schema";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { findCustomerGroup } from "@/lib/wire/groups-wallet.d1";
 import { getPaymentConfig } from "@/lib/wire/discounts.d1";
-import { can, requirePagePermission } from "@/lib/auth/guards";
+import { can, requirePagePermission } from "@/lib/auth/guards.d1";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 import { epochBoundsWhere, withDefaultMonth } from "@/lib/wire/list-dates.d1";
 import { CREATABLE_KINDS, KIND_LABELS } from "@/lib/coupons/kind-labels";

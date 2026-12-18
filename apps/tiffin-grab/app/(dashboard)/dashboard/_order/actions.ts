@@ -3,15 +3,15 @@
 import { appTodayIso } from "@/lib/dates/today";
 import { and, eq, inArray } from "drizzle-orm";
 import { emailSchema, phoneSchema } from "@foundry/commons";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
-import { getSession } from "@/lib/auth/session";
+import { staffAction } from "@/lib/actions/staff-action.d1";
+import { getSession } from "@/lib/auth/session.d1";
 import { getDefaultOrgId } from "@/lib/services/organizations.service";
 import { db } from "@/db/client";
 import { coupons, orders } from "@/db/schema";
 import { assertInquiriesVisible, inquiriesService } from "@/lib/inquiries/inquiries.service";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import type { CreateOrderInput } from "@/lib/orders/create-order";
 import { couponsService, type AvailableCoupon } from "@/lib/coupons/coupons.service";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
@@ -31,7 +31,7 @@ import { priceWithTax } from "@/lib/tax/checkout-taxes";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { earliestNewPlanStart, runningPlans, type RunningPlan } from "@/lib/orders/order-window";
 import { matchCustomerAccounts } from "@/lib/services/customers.service";
-import { requireStaffOrg } from "@/lib/auth/org-access";
+import { requireStaffOrg } from "@/lib/auth/org-access.d1";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { toClientCatalog } from "@/lib/catalog/types";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
@@ -44,7 +44,7 @@ import { currentUserId } from "@/lib/services/session-service";
 import { findUnpaidPayment } from "@/lib/payments/payment-settle";
 import { sendPaymentReminder } from "@/lib/payments/payment-reminder";
 import { coinQuote, loadCoinConfig, priceCart } from "@/lib/orders/quote";
-import { orderAction } from "@/lib/orders/order-action";
+import { orderAction } from "@/lib/orders/order-action.d1";
 
 
 // Resolve the acting staff member's public_id to its internal bigint — the

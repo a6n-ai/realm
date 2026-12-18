@@ -5,7 +5,7 @@ import {
   consumeCloverOAuthState,
   persistCloverOAuthConnection,
 } from "@foundry/clover";
-import { can } from "@/lib/auth/guards";
+import { can } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { cookies } from "@/lib/web/headers";
 import { integrationsConfigStore } from "@/lib/wire/settings-misc.d1";

@@ -1,6 +1,6 @@
 import type { AccessRow, ChipContext, PermissionMap } from "@foundry/crm";
-import { can, canIn } from "@/lib/auth/guards";
-import { effectivePermissions, getOrgAccess } from "@/lib/auth/org-access";
+import { can, canIn } from "@/lib/auth/guards.d1";
+import { effectivePermissions, getOrgAccess } from "@/lib/auth/org-access.d1";
 import { getRoleChoices, getRoleChoicesFor, type RoleChoice, type RoleOption } from "@/lib/auth/role-options";
 import { getSession } from "@/lib/auth/session.d1";
 import { getOrgAccessMatrix } from "@/lib/services/org-access-matrix";

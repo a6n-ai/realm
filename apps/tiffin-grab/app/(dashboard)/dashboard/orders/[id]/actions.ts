@@ -6,7 +6,7 @@ import { formatMoney, ValidationError } from "@foundry/commons";
 import { db } from "@/db/client";
 import { deliveries, orders } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { setOrderLookOut } from "@/lib/orders/look-out";
 import { ordersService } from "@/lib/wire/orders.d1";
 import { currentUserId } from "@/lib/services/session-service";
@@ -17,7 +17,7 @@ import { adminSetDeliveryStatus, grantComplimentaryTiffin, isAdminDeliveryStatus
 import { pushOneDelivery, removeOneDelivery } from "@/lib/optimoroute/push";
 import { assertOptimoInstalled } from "@/lib/optimoroute/config";
 import { ActionResult } from "@/lib/actions/action-result";
-import { orderAction } from "@/lib/orders/order-action";
+import { orderAction } from "@/lib/orders/order-action.d1";
 import { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 
 // Staff of one organization must not act on another's order: every action goes through

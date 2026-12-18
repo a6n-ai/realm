@@ -2,7 +2,7 @@ import { zonedDateIso } from "@foundry/commons";
 import { dayRange } from "@foundry/commons/util/dates";
 import { handler } from "@foundry/routes";
 import { inquiryListQuery } from "@/app/(dashboard)/dashboard/inquiries/list-query";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { requestNow } from "@/lib/dates/request-now";

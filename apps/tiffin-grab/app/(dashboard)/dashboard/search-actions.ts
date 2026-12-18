@@ -6,7 +6,7 @@ import { and, desc, eq, ilike, or, type Column } from "drizzle-orm";
 import { Role } from "@foundry/commons";
 import { db } from "@/db/client";
 import { inquiries, orders, tickets, users } from "@/db/schema";
-import { can } from "@/lib/auth/guards";
+import { can } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 

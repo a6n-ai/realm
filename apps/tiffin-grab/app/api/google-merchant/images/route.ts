@@ -1,6 +1,6 @@
 import { handler, problem } from "@foundry/routes";
 import { ValidationError } from "@foundry/commons";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { auditMerchant } from "@/lib/google/merchant/audit";
 import { loadImages } from "@/lib/google/merchant/details-store";
 import { imageDeps } from "@/lib/google/merchant/image-deps";

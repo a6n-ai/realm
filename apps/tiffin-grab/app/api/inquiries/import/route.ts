@@ -1,6 +1,6 @@
 import { handler, problem } from "@foundry/routes";
 import { phoneSchema, emailSchema, ValidationError } from "@foundry/commons";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { getAppSettings } from "@/lib/settings";
 import { inquiriesService } from "@/lib/wire/inquiries.d1";
 import { loadLeadSourceAliases } from "@/lib/inquiries/lead-sources.service";

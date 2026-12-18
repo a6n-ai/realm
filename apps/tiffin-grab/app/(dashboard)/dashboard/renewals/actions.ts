@@ -6,9 +6,9 @@ import { addTrackNote, logTrackActivity, setTrackStatus } from "@/lib/renewals/r
 import { TRACK_STATUSES, type TrackStatus } from "@/lib/renewals/status";
 import { LOST_REASON_OPTIONS, type LostReason } from "@/lib/inquiries/lost-reason";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { parseInput, type Guard } from "@/lib/actions/staff-action";
+import { parseInput, type Guard } from "@/lib/actions/staff-action.d1";
 import { createLogger } from "@foundry/commons/logger";
-import { orderAction } from "@/lib/orders/order-action";
+import { orderAction } from "@/lib/orders/order-action.d1";
 
 const logger = createLogger("renewals:actions");
 

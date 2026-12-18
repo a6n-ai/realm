@@ -7,7 +7,7 @@ import type { PermissionMap } from "@foundry/crm";
 import { db } from "@/db/client";
 import { organizationRole } from "@/db/schema";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { authApi, orgRoleApi } from "@/lib/auth/org-role-api";
 import { orgRoles } from "@/lib/auth/permissions";
 import { getSession } from "@/lib/auth/session.d1";

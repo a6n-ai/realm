@@ -3,7 +3,7 @@
 import { ValidationError } from "@foundry/commons";
 import { getAppSettings } from "@/lib/settings";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { currentUserId } from "@/lib/services/session-service";
 import { recordAudit } from "@/lib/identity/audit";
 import { GA_ID_RE, sendGaEvent } from "@foundry/google-analytics";

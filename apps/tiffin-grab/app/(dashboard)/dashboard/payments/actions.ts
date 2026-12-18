@@ -1,11 +1,11 @@
 "use server";
 
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { rejectPayment, updatePaymentReference, verifyPayment } from "@/lib/payments/verification";
 import { currentUserId } from "@/lib/services/session-service";
 import { sendPaymentReminder } from "@/lib/payments/payment-reminder";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { orderAction } from "@/lib/orders/order-action";
+import { orderAction } from "@/lib/orders/order-action.d1";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { orders, users } from "@/db/schema";

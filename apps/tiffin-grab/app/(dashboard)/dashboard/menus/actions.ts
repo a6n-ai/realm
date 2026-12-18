@@ -5,7 +5,7 @@ import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import { menuService, type DraftMenuItem } from "@/lib/menu/menu.service";
 import { dishesService } from "@/lib/menu/dishes.service";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { sendMenuReminderForWeek } from "@/lib/notifications/menu-reminder";
 import { menuSidesService, type DaySideValue, type SideRole } from "@/lib/menu/menu-sides.service";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";

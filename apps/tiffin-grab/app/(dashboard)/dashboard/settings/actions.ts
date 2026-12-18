@@ -1,6 +1,6 @@
 "use server";
 
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { setMealTypes } from "@/lib/menu/meal-types-settings";
 import { menuService } from "@/lib/menu/menu.service";

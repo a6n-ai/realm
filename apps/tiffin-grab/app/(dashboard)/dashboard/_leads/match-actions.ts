@@ -1,6 +1,6 @@
 "use server";
 
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { inquiriesService } from "@/lib/wire/inquiries.d1";
 import { searchCustomers as searchCustomersQuery, findExistingByContact } from "@/lib/services/customers.service";
 

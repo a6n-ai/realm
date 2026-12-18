@@ -1,7 +1,7 @@
 "use server";
 
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { assertFoodCategory } from "@/lib/catalog/food-category-ref";
 import { setTrialSettings } from "@/lib/trial/trial-settings.service";
 import { requireStaffOrg } from "@/lib/auth/org-access.d1";

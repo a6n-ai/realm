@@ -1,5 +1,5 @@
 import { handler } from "@foundry/routes";
-import { requirePermission } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { googleMerchant } from "@/lib/google/merchant/config";
 
 export const dynamic = "force-dynamic";

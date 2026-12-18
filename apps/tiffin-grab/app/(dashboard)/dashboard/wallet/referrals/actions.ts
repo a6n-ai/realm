@@ -1,7 +1,7 @@
 "use server";
 
 import type { ActionResult } from "@/lib/actions/action-result";
-import { staffAction } from "@/lib/actions/staff-action";
+import { staffAction } from "@/lib/actions/staff-action.d1";
 import { setReferralSettings } from "@/lib/referrals/referral-settings";
 
 // Validated again in the service; this is the admin gate.

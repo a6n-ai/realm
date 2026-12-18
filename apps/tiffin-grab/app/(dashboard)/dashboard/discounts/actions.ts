@@ -4,7 +4,7 @@ import { activeStaffWhere } from "@/lib/staff/staff-roster";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ValidationError } from "@foundry/commons";
-import { parseInput, staffAction } from "@/lib/actions/staff-action";
+import { parseInput, staffAction } from "@/lib/actions/staff-action.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { db } from "@/db/client";
 import { coupons, customerGroups, users } from "@/db/schema";
