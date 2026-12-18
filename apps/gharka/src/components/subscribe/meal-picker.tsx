@@ -16,18 +16,17 @@ const SKIES: Record<Sky, { top: string; bottom: string; orb: string; word: strin
 };
 
 const STARS = [["56%", "30%", "0s"], ["70%", "14%", ".6s"], ["82%", "42%", "1.1s"], ["46%", "58%", "1.5s"]] as const;
-const MOON_PATH = "M22 5 A14 14 0 1 0 22 29 A17 17 0 0 1 22 5 Z";
-const STAR_PATH = "M28 9 l1.2 2.7 2.9.3-2.2 1.9.7 2.8-2.6-1.5-2.6 1.5.7-2.8-2.2-1.9 2.9-.3z";
+// A slim Eid crescent: an r11 disc minus an r10 disc one and a half units to the right; its horns open to the right.
+const MOON_PATH = "M19.75 7.08 A11 11 0 1 0 19.75 26.92 A10 10 0 1 1 19.75 7.08 Z";
 
-/** The sky behind a meal card: a sun, or a crescent moon with stars at night. Its motion lives in styles.css (data-meal-*). */
+/** The sky behind a meal card: a sun, or a slim crescent moon with stars at night. Its motion lives in styles.css (data-meal-*). */
 function SkyArt({ sky }: { sky: Sky }) {
   const { orb } = SKIES[sky];
   if (sky === "night") {
     return (
       <>
         <svg data-meal-moon viewBox="0 0 34 34" className="absolute top-2 left-2 size-8.5">
-          <path d={MOON_PATH} fill={orb} transform="rotate(-18 17 17)" />
-          <path d={STAR_PATH} fill={orb} />
+          <path d={MOON_PATH} fill={orb} transform="translate(3 0) rotate(-40 12 17)" />
         </svg>
         {STARS.map(([left, top, delay]) => (
           <i key={left} data-meal-star className="absolute block size-[3px] rounded-full bg-white" style={{ left, top, animationDelay: delay }} />
