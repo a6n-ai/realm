@@ -1,6 +1,6 @@
 import { Document, Page, Path, renderToBuffer, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import type { Line } from "@/lib/billing/pay-lines";
-import { planCountLabel, type Receipt } from "./receipt";
+import { planCountLabel, type Receipt } from "./receipt.d1";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 import { STRIPE_MARK_PATH } from "@/lib/payments/stripe-mark-path";
 import { formatMoney } from "@foundry/commons";

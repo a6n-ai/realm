@@ -5,7 +5,8 @@ import { requirePermission } from "@/lib/auth/guards.d1";
 import { epochRange, withListDates } from "@/lib/wire/list-dates.d1";
 import { parseSort } from "@foundry/design-system/list-sort";
 import { getAppSettings } from "@/lib/wire/settings.d1";
-import { giveHistoryCsv, type GiveSortColumn } from "@/lib/customer-groups/customer-groups.service";
+import { giveHistoryCsv } from "@/lib/wire/api-routes.d1";
+import type { GiveSortColumn } from "@/lib/customer-groups/customer-groups.service.d1";
 
 export const GET = handler(async (req: Request): Promise<Response> => {
   await requirePermission({ wallet: ["give"] });

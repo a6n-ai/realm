@@ -19,7 +19,7 @@ import { resolveOwnerParam } from "@/lib/list/presets";
 import {
   listRenewalsForExport,
   listRenewedCustomersForExport,
-} from "@/lib/renewals/renewals.service";
+} from "@/lib/wire/api-routes.d1";
 
 export const GET = handler(async (request: Request): Promise<Response> => {
   await requirePermission({ order: ["read"] });

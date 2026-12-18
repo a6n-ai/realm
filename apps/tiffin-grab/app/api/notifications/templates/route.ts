@@ -3,7 +3,7 @@ import { problem } from "@foundry/routes";
 import { saveEmailTemplateSchema } from "@relay/engine";
 import { adminRoute } from "@/lib/notifications/admin-route";
 import type { AppEvent } from "@/lib/notifications/event-entities";
-import { listTemplates, saveTemplateEmail, upsertTemplate, type UpsertInput } from "@/lib/notifications/notification-template.service";
+import { listTemplates, saveTemplateEmail, upsertTemplate, type UpsertInput } from "@/lib/wire/api-routes.d1";
 
 export const GET = adminRoute(listTemplates);
 

@@ -1,5 +1,5 @@
 import { withCronAuth } from "@/lib/cron/auth";
-import { resolveAudiencePage } from "@/lib/relay/audience";
+import { resolveAudiencePage } from "@/lib/wire/api-routes.d1";
 
 export const dynamic = "force-dynamic";
 

@@ -5,8 +5,8 @@ import { friendOfferParts } from "@/lib/referrals/share";
 import { getAppSettings } from "@/lib/wire/settings.d1";
 import { db } from "@/db/d1/client";
 import { getReferralSettingsD1 } from "@/lib/settings/config.d1";
-import { findReferrerByCode } from "@/lib/referrals/referrals.service";
-import { activeCoinRate } from "@/lib/referrals/offer";
+import { findReferrerByCode } from "@/lib/wire/groups-wallet.d1";
+import { activeCoinRate } from "@/lib/wire/api-routes.d1"
 import { siteOrigin } from "@/lib/runtime/env";
 
 // Public (see PUBLIC_API in proxy.ts): WhatsApp and other link-preview crawlers fetch it with no cookie.

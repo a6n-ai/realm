@@ -2,10 +2,9 @@ import { isStaffRole } from "@/lib/roles";
 import { NotFoundError } from "@foundry/commons";
 import { can } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
-import { loadReceipt } from "@/lib/billing/receipt";
+import { loadOrderOwnership, loadReceipt, ownsOrder, staffSeesOrder } from "@/lib/wire/api-routes.d1";
 import { renderReceiptPdf } from "@/lib/billing/receipt-pdf";
 import { verifyReceiptSignature } from "@/lib/billing/receipt-link";
-import { loadOrderOwnership, ownsOrder, staffSeesOrder } from "@/lib/account/order-access";
 
 // A signed link (the emailed attachment) opens without a session. Otherwise staff see orders in
 // their own organizations only (the PDF carries name, address and payment references), and a
@@ -13,7 +12,8 @@ import { loadOrderOwnership, ownsOrder, staffSeesOrder } from "@/lib/account/ord
 export async function GET(request: Request, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   const url = new URL(request.url);
-  if (!verifyReceiptSignature(orderId, url.searchParams.get("exp"), url.searchParams.get("sig"))) {
+  const signed = verifyReceiptSignature(orderId, url.searchParams.get("exp"), url.searchParams.get("sig"));
+  if (!signed) {
     try {
       const session = await getSession();
       if (!session) return new Response("Not found", { status: 404 });
@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ orde
     }
   }
 
-  const receipt = await loadReceipt(orderId);
+  const receipt = await loadReceipt(orderId, { signed });
   if (!receipt) return new Response("Not found", { status: 404 });
   const bytes = await renderReceiptPdf(receipt);
   return new Response(bytes as BodyInit, {
