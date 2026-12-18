@@ -1,10 +1,14 @@
 import type { AccessRow, ChipContext, PermissionMap } from "@foundry/crm";
 import { can, canIn } from "@/lib/auth/guards.d1";
 import { effectivePermissions, getOrgAccess } from "@/lib/auth/org-access.d1";
-import { getRoleChoices, getRoleChoicesFor, type RoleChoice, type RoleOption } from "@/lib/auth/role-options";
+import { db } from "@/db/d1/client";
+import { getRoleChoicesD1, getRoleChoicesForD1 } from "@/lib/auth/role-options.d1";
+import type { RoleChoice, RoleOption } from "@/lib/auth/role-options";
 import { getSession } from "@/lib/auth/session.d1";
-import { getOrgAccessMatrix } from "@/lib/services/org-access-matrix";
-import { listMembershipsForUser, listOrganizations } from "@/lib/services/organizations.service";
+import { getOrgAccessMatrix as getOrgAccessMatrixD1 } from "@/lib/services/org-access-matrix.d1";
+import { listMembershipsForUser as listMembershipsD1, listOrganizations as listOrganizationsD1 } from "@/lib/services/organizations.service.d1";
+import { visible as visibleOrgs } from "@/lib/wire/viewer.d1";
+import { requirePermissionIn } from "@/lib/auth/guards.d1";
 import { getMembersForOrgs, type MemberRow } from "./members-query";
 
 export type MemberPanelData = {
@@ -34,12 +38,12 @@ export async function loadMemberPanel(memberId: string): Promise<MemberPanelData
   if (!member) return null;
 
   const [matrix, choices, viewer, canCreateRole, memberships, orgs] = await Promise.all([
-    getOrgAccessMatrix(orgId),
-    getRoleChoices(),
+    visibleOrgs().then((v) => getOrgAccessMatrixD1(db, v, orgId, requirePermissionIn)),
+    visibleOrgs().then((v) => getRoleChoicesD1(db, v)),
     getOrgAccess(),
     can({ ac: ["create"] }),
-    listMembershipsForUser(member.id),
-    listOrganizations(),
+    visibleOrgs().then((v) => listMembershipsD1(db, v, member.id)),
+    visibleOrgs().then((v) => listOrganizationsD1(db, v)),
   ]);
   const access = matrix.rows.find((r) => r.id === memberId);
   if (!access) return null;
@@ -55,7 +59,7 @@ export async function loadMemberPanel(memberId: string): Promise<MemberPanelData
     addable.map(async (o) => ({
       id: o.id,
       name: o.name,
-      roles: (await getRoleChoicesFor(o.id)).filter((r) => !r.locked),
+      roles: (await getRoleChoicesForD1(db, await visibleOrgs(), o.id)).filter((r) => !r.locked),
     })),
   );
 

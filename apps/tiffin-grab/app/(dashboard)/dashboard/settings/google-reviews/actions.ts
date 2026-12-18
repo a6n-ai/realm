@@ -11,7 +11,10 @@ import { parseSite } from "@/lib/brand";
 import { currentUserId } from "@/lib/services/session-user.d1";
 import { recordAudit } from "@/lib/wire/site-audit.d1";
 import { revalidatePublicSite } from "@/lib/wire/site-audit.d1";
-import { storeReviewsSummary } from "@/lib/landing/reviews";
+import { db } from "@/db/d1/client";
+import { reviewsD1 } from "@/lib/landing/reviews.d1";
+
+const storeReviewsSummary = (placeId: string, summary: Parameters<ReturnType<typeof reviewsD1>["storeReviewsSummary"]>[1]) => reviewsD1(db).storeReviewsSummary(placeId, summary);
 
 export async function saveGoogleReviewsPlaceId(placeId: string, siteKey?: string): Promise<ActionResult<{ rating: number; total: number }>> {
   return staffAction(

@@ -5,7 +5,10 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";
 import { recordAudit } from "@/lib/wire/site-audit.d1";
-import { googleConnection } from "@/lib/google/config";
+import { db } from "@/db/d1/client";
+import { googleConnectionD1 } from "@/lib/google/config.d1";
+
+const googleConnection = googleConnectionD1(db);
 import { GOOGLE_SETTINGS_HREF } from "@/lib/google/plugin";
 import { fetchAccessToken } from "@/lib/google/token";
 import { readKeyUpload } from "@/lib/google/upload";

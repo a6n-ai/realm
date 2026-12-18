@@ -6,7 +6,18 @@ import { staffAction } from "@/lib/actions/staff-action.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { db } from "@/db/d1/client";
 import { leadSources } from "@/db/d1/schema";
-import { leadSourceService, leadSubsourceService } from "@/lib/inquiries/lead-sources.service";
+import { createLeadSource, createLeadSubsource, updateLeadSource, updateLeadSubsource } from "@/lib/inquiries/lead-sources.service.d1";
+import { currentUserId } from "@/lib/services/session-user.d1";
+
+const fx = async () => ({ actorId: await currentUserId() });
+const leadSourceService = {
+  create: async (v: Parameters<typeof createLeadSource>[1]) => createLeadSource(db, v, await fx()),
+  update: async (id: string, p: Parameters<typeof updateLeadSource>[2]) => updateLeadSource(db, id, p, await fx()),
+};
+const leadSubsourceService = {
+  create: async (v: Parameters<typeof createLeadSubsource>[1]) => createLeadSubsource(db, v, await fx()),
+  update: async (id: string, p: Parameters<typeof updateLeadSubsource>[2]) => updateLeadSubsource(db, id, p, await fx()),
+};
 
 const OPTS = { guard: { settings: ["write"] }, revalidate: ["/dashboard/settings/lead-sources"] } as const;
 
