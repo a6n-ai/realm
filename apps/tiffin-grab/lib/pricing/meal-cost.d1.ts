@@ -60,3 +60,10 @@ export async function planCostsForOrders(db: Db, orderPublicIds: string[]): Prom
     }),
   );
 }
+
+/** Plan cost, the below-cost floor and the target-margin price for a quote. Null when no cost is known. */
+export async function loadOrderCostingD1(db: Db, mealSizePublicId: string, tiffinCount: number) {
+  const [foods, a] = await Promise.all([foodPerTiffinByMealSize(db, [mealSizePublicId]), getProfitabilityAssumptions(db)]);
+  const food = [...foods.values()][0]?.food ?? null;
+  return food == null ? null : orderCosting(food, tiffinCount, a);
+}

@@ -1,21 +1,19 @@
 "use server";
-import { noVisibleOrgs } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs } from "@/lib/tenant/org-scope.d1";
 
 import { ValidationError } from "@foundry/commons";
-import { createShortLink } from "@foundry/shortlinks";
+import { createShortLinkD1 } from "@/lib/links/short-links.d1";
 import { db } from "@/db/d1/client";
 import { can, requirePermission } from "@/lib/auth/guards.d1";
-import { walletService } from "@/lib/wallet/wallet.service";
+import { walletService } from "@/lib/wire/wallet.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { quoteQuery } from "@/lib/wizard/selections";
-import { loadCatalogSnapshot } from "@/lib/catalog/load";
-import { getAppSettings } from "@/lib/settings";
-import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
-import { assertOrderVisible } from "@/lib/orders/orders.service";
+import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
+import { getAppSettings } from "@/lib/wire/settings.d1";
+import { dishCategoriesService } from "@/lib/wire/menu-pages.d1";
+import { assertOrderVisible, findRenewableOrder, readOrderPrefill } from "@/lib/wire/order-prefill.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
-import { findRenewableOrder, readOrderPrefill } from "@/lib/orders/order-prefill.service";
 import { isQuantityOrder } from "@/lib/orders/ordering";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { orderFormCatalog } from "./order-form-catalog";
@@ -41,8 +39,7 @@ export async function estimateFormData() {
 export async function customerCoinBalance(customerPublicId: string): Promise<number | null> {
   await requirePermission({ order: ["read"] });
   if (!(await can({ wallet: ["read"] }))) return null;
-  const userId = await userIdByPublicId(customerPublicId);
-  return userId == null ? null : walletService.balance(userId);
+  return walletService.balance(customerPublicId);
 }
 
 // The short /q/ link for an estimate. Only the quote params are kept, so the stored target is
@@ -52,8 +49,7 @@ export async function createQuoteLink(query: string): Promise<ActionResult<{ cod
     const qs = quoteQuery(new URLSearchParams(query));
     if (!qs) throw new ValidationError("Nothing to link to yet");
     const publicId = (await getSession())?.user?.id;
-    const staffId = publicId ? await userIdByPublicId(publicId) : null;
-    return { code: await createShortLink(db, { target: `/subscribe${qs}`, createdBy: staffId }) };
+    return { code: await createShortLinkD1(db, { target: `/subscribe${qs}`, createdBy: publicId ?? null }) };
   });
 }
 

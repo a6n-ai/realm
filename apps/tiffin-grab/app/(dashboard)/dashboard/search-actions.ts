@@ -1,8 +1,9 @@
 "use server";
 
+import { customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { orgScope } from "@/lib/tenant/org-scope.d1";
 import { isStaffRole } from "@/lib/roles";
-import { and, desc, eq, like, or, type Column } from "drizzle-orm";
+import { and, desc, eq, like, or, sql, type Column } from "drizzle-orm";
 import { Role } from "@foundry/commons";
 import { db } from "@/db/d1/client";
 import { inquiries, orders, tickets, users } from "@/db/d1/schema";
@@ -43,7 +44,7 @@ export async function globalSearch(query: string): Promise<SearchResults> {
     can({ inquiry: ["read"] }),
     can({ ticket: ["read"] }),
   ]);
-  // Customers are global: the Customers listing applies no org scope, so neither does this group.
+  // Customers are limited to the clients the viewer sees, the same rule as the Customers listing.
   const [ord, cust, inq, tkt] = await Promise.all([
     !canOrders ? [] : db
       .select({ publicId: orders.publicId, fullName: orders.fullName, deploymentId: orders.deploymentId, status: orders.status })
@@ -54,7 +55,7 @@ export async function globalSearch(query: string): Promise<SearchResults> {
     !canCustomers ? [] : db
       .select({ publicId: users.publicId, email: users.email, phone: users.phone, name: users.name })
       .from(users)
-      .where(and(eq(users.role, Role.USER), or(idMatch(users.publicId, q), like(users.email, pattern), like(users.phone, pattern), like(users.name, pattern))))
+      .where(and(eq(users.role, Role.USER), customerVisible(sql`${users.id}`, visible), or(idMatch(users.publicId, q), like(users.email, pattern), like(users.phone, pattern), like(users.name, pattern))))
       .limit(5),
     !canInquiries ? [] : db
       .select({ publicId: inquiries.publicId, fullName: inquiries.fullName, phone: inquiries.phone, stage: inquiries.stage })

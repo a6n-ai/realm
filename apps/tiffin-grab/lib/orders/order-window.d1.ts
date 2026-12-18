@@ -93,3 +93,43 @@ export async function assertStartable(
   if (a.holiday !== false) await assertStartNotHoliday(db, a.organizationId, a.startDate);
   if (a.userId != null) await assertNoPlanOverlap(db, { userId: a.userId, foodCategory: a.foodCategory, startDate: a.startDate, durationWeeks: a.durationWeeks, excludeOrderId: a.excludeOrderId });
 }
+
+export type RunningPlan = {
+  publicId: string;
+  deploymentId: string;
+  status: string;
+  mealSize: string;
+  startDate: string;
+  /** Last day this plan holds: what a new plan must start after. */
+  lastDay: string;
+  /** Last scheduled delivery; can be earlier than lastDay (a held or paused row still holds its day). */
+  lastDelivery: string | null;
+  tiffinCount: number;
+  organizationId: string | null;
+  foodCategory: string;
+};
+
+/** The customer's running plans in one food category, with the last day each holds and its last scheduled delivery. */
+export async function runningPlans(db: Db, userId: string, foodCategory: string): Promise<RunningPlan[]> {
+  const live = await db
+    .select({
+      id: s.orders.id, publicId: s.orders.id, deploymentId: s.orders.deploymentId, status: s.orders.status,
+      mealSize: s.mealSizes.name, startDate: s.orders.startDate, durationWeeks: s.orders.durationWeeks,
+      tiffinCount: s.orders.tiffinCount, organizationId: s.orders.organizationId, foodCategory: s.plans.foodCategory,
+    })
+    .from(s.orders)
+    .innerJoin(s.mealSizes, eq(s.mealSizes.id, s.orders.mealSizeId))
+    .innerJoin(s.plans, eq(s.plans.id, s.orders.planId))
+    .where(and(eq(s.orders.userId, userId), eq(s.plans.foodCategory, foodCategory), sql`${s.orders.status} in (${sql.join(RUNNING.map((x) => sql`${x}`), sql`, `)})`))
+    .orderBy(s.orders.startDate);
+  const ends = await reservedEndDatesExclusive(db, live);
+  const lasts = live.length === 0 ? [] : await db.all<{ order_id: string; last: string }>(sql`
+    select order_id, max(delivery_date) as last from deliveries
+    where status = 'scheduled' and order_id in (select value from json_each(${JSON.stringify(live.map((o) => o.id))})) group by order_id`);
+  const lastById = new Map(lasts.map((r) => [r.order_id, r.last]));
+  return live.map(({ id, durationWeeks: _weeks, ...plan }) => {
+    const lastDay = new Date(ends.get(id)!);
+    lastDay.setUTCDate(lastDay.getUTCDate() - 1);
+    return { ...plan, lastDay: utcIso(lastDay), lastDelivery: lastById.get(id) ?? null } as RunningPlan;
+  });
+}

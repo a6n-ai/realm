@@ -7,52 +7,37 @@ import { requirePermission } from "@/lib/auth/guards.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
-import { getDefaultOrgId } from "@/lib/services/organizations.service";
 import { db } from "@/db/d1/client";
 import { coupons, orders } from "@/db/d1/schema";
-import { assertInquiriesVisible, inquiriesService } from "@/lib/inquiries/inquiries.service";
+import { inquiriesService } from "@/lib/wire/inquiries.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import type { CreateOrderInput } from "@/lib/orders/create-order";
-import { couponsService, type AvailableCoupon } from "@/lib/coupons/coupons.service";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { postCatalogSubtotal } from "@/lib/pricing/discounts";
 import { maxDiscountAboveCost } from "@/lib/pricing/cost-floor";
-import { loadOrderCosting } from "@/lib/pricing/meal-cost";
 import type { AppliedCoupon } from "@/lib/wizard/actions";
-import { getDiscountPolicy } from "@/lib/coupons/discount-policy-settings";
-import { getPaymentConfig } from "@/lib/payments/payment-config";
+import { couponsService, getDiscountPolicy, getPaymentConfig, repAllowanceZone } from "@/lib/wire/discounts.d1";
 import { coinCapMessage } from "@/lib/pricing/coin-cap";
-import { applyDiscountLane } from "@/lib/coupons/discount-lane";
 import { round2 } from "@foundry/commons/util/money";
-import { walletService } from "@/lib/wallet/wallet.service";
-import { repAllowanceZone } from "@/lib/coupons/rep-allowance";
+import { walletService } from "@/lib/wire/wallet.d1";
 import { findMethod } from "@foundry/payments";
-import { priceWithTax } from "@/lib/tax/checkout-taxes";
-import { getTrialSettings } from "@/lib/trial/trial-settings.service";
-import { earliestNewPlanStart, runningPlans, type RunningPlan } from "@/lib/orders/order-window";
-import { matchCustomerAccounts } from "@/lib/services/customers.service";
+import { applyDiscountLane, assertInquiriesVisible, dropOffsFor, earliestNewPlanStart, getDefaultOrgId, getTrialSettings, listAvailable, listSavedAddresses, loadOrderCosting, priceWithTax, runningPlans, type AvailableCoupon, type RunningPlan } from "@/lib/wire/order-form.d1";
+import { matchCustomerAccounts } from "@/lib/wire/customers.d1";
 import { requireStaffOrg } from "@/lib/auth/org-access.d1";
-import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
 import { toClientCatalog } from "@/lib/catalog/types";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
 import type { SavedAddress } from "@foundry/address";
-import { stripePayLink } from "@/lib/payments/stripe";
-import { addressService } from "@/lib/services/addresses.service";
-import { dropOffsFor } from "@/lib/deliveries/address-drop-off.service";
 import { type PricingLine, type PricingResult } from "@/lib/pricing";
 import { currentUserId } from "@/lib/services/session-user.d1";
-import { findUnpaidPayment } from "@/lib/payments/payment-settle";
-import { sendPaymentReminder } from "@/lib/payments/payment-reminder";
-import { coinQuote, loadCoinConfig, priceCart } from "@/lib/orders/quote";
+import { findUnpaid as findUnpaidPayment, stripePayLink } from "@/lib/wire/payments.d1";
+import { sendPaymentReminder } from "@/lib/wire/payments-admin.d1";
+import { coinQuote, loadCoinConfig, priceCart } from "@/lib/wire/checkout.d1";
 import { orderAction } from "@/lib/orders/order-action.d1";
 
 
-// Resolve the acting staff member's public_id to its internal bigint — the
-// rep coupon's owner is matched against this, never a client-sent id.
-async function actingStaffId(): Promise<bigint | null> {
-  const publicId = (await getSession())?.user?.id;
-  if (!publicId) return null;
-  return userIdByPublicId(publicId);
+// The acting staff member's id (the session's, never a client-sent one): the rep coupon's owner is matched against it.
+async function actingStaffId(): Promise<string | null> {
+  return (await getSession())?.user?.id ?? null;
 }
 
 export type RepCouponInfo =
@@ -132,7 +117,7 @@ async function knownCustomerAccounts(email: string, phone: string) {
   const parsedEmail = emailSchema.safeParse(email.trim());
   const parsedPhone = phoneSchema().safeParse(phone);
   if (!parsedEmail.success && !parsedPhone.success) return { known: [], visible };
-  const matches = await matchCustomerAccounts(db, parsedPhone.success ? parsedPhone.data : "", parsedEmail.success ? parsedEmail.data : "");
+  const matches = await matchCustomerAccounts(parsedPhone.success ? parsedPhone.data : "", parsedEmail.success ? parsedEmail.data : "");
   // Only reveal anything about an account, even that one exists, to staff who can already
   // see one of its orders. An account they cannot see is dropped here, so it answers exactly
   // as a phone or email that matches nobody would: no conflict flag, and no change to what
@@ -151,9 +136,9 @@ export async function customerOrderContext(email: string, phone = "", foodCatego
   const userId = known[0];
   if (!userId) return NO_CONTEXT;
   const [renewFrom, plans, saved] = await Promise.all([
-    earliestNewPlanStart(db, userId, foodCategory),
-    runningPlans(db, userId, foodCategory),
-    addressService.list({ userId, orgId: await requireStaffOrg() }),
+    earliestNewPlanStart(userId, foodCategory),
+    runningPlans(userId, foodCategory),
+    listSavedAddresses(userId, await requireStaffOrg()),
   ]);
   const dropOffs = await dropOffsFor(saved.map((a) => a.publicId));
   return {
@@ -225,7 +210,7 @@ export type StaffPricePreview = {
 // first-order coupons are judged against it; no match leaves those gates to createOrder. An
 // account this staff member cannot see counts as no match, or a coupon's rejection reason
 // would say that it exists.
-async function previewCustomerId(contact: CreateOrderInput["contact"]): Promise<bigint | null> {
+async function previewCustomerId(contact: CreateOrderInput["contact"]): Promise<string | null> {
   const { known } = await knownCustomerAccounts(contact.email, contact.phone);
   return known.length === 1 ? known[0]! : null;
 }
@@ -317,7 +302,7 @@ async function quotePrice(
       error,
       codeErrors: best.manualErrors,
       notApplied: best.notApplied,
-      available: (await couponsService.listAvailable(customerId)).filter((c) => !c.autoApply),
+      available: (await listAvailable(customerId)).filter((c) => !c.autoApply),
     },
   };
 }
@@ -329,7 +314,7 @@ export async function convertInquiry(
   const revalidate = ["/dashboard/orders", "/dashboard/inquiries", `/dashboard/inquiries/${inquiryId}`];
   return staffAction({ guard: { order: ["write"] }, revalidate }, async () => {
     await assertInquiriesVisible([inquiryId], await resolveSessionVisibleOrgIds(await getSession()));
-    const result = await inquiriesService.convert(inquiryId, input);
+    const result = await inquiriesService.convert(inquiryId, { ...input });
     return { ...result, payUrl: await stripePayLink(result.paymentPublicId) };
   });
 }
