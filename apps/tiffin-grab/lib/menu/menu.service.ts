@@ -8,7 +8,7 @@ import { db } from "@/db/client";
 import { enqueueMany } from "@relay/engine";
 import { activeCustomers } from "@/lib/notifications/active-customers";
 import { EVENTS } from "@/lib/notifications/events";
-import { markOutboxDirty } from "@/lib/notifications/outbox-dirty";
+import { markOutboxDirty } from "@/lib/notifications/outbox-dirty.d1";
 import { enqueueViaRelay } from "@/lib/relay/enqueue";
 import { emailViaRelay } from "@/lib/runtime/env";
 import { notificationTables, usersRef } from "@/lib/notifications/tables";

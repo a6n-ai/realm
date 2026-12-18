@@ -3,7 +3,7 @@ import { problem } from "@foundry/routes";
 import { createCampaignSchema } from "@relay/engine";
 import { createCampaign, listCampaigns } from "@/lib/wire/campaign-routes.d1";
 import { adminRoute } from "@/lib/notifications/admin-route";
-import { assertOldEngineOpen } from "@/lib/relay/old-engine-gate";
+import { assertOldEngineOpen } from "@/lib/relay/old-engine-gate.d1";
 const schema = createCampaignSchema(["email", "in_app", "sms", "whatsapp"]);
 
 export const GET = adminRoute(() => listCampaigns());

@@ -2,7 +2,7 @@ import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { notificationOutbox } from "@/db/schema";
-import { notificationOutcomeWhere } from "@/lib/notifications/outcome";
+import { notificationOutcomeWhere } from "@/lib/notifications/outcome.d1";
 import { intCount } from "./metrics/scope";
 
 export type NotificationBuckets = { total: number; sent: number; skipped: number; failed: number; inFlight: number };

@@ -3,7 +3,7 @@ import { cloverPlugin } from "@foundry/clover/server";
 import { paymentsPlugin } from "@foundry/payments/server";
 import { stripePlugin } from "@foundry/payments/stripe";
 import { googleReviewsPlugin } from "@foundry/google-reviews/server";
-import { stripeDeps } from "@/lib/payments/stripe";
+import { stripeDeps } from "@/lib/payments/stripe.d1";
 import { googlePlugin } from "./google/plugin.server";
 import { merchantPlugin } from "./google/merchant/plugin.server";
 import { optimoRoutePlugin } from "./optimoroute/plugin.server";

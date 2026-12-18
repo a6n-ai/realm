@@ -1,5 +1,5 @@
 import { parseFilterState } from "@/components/ds";
-import { inquiryBucketWhere, type QueueTab } from "@/lib/inquiries/inquiries.service";
+import { inquiryBucketWhere, type QueueTab } from "@/lib/inquiries/inquiries.service.d1";
 import { inquirySpec } from "@/lib/inquiries/inquiry-facets";
 import { withListDates } from "@/lib/wire/list-dates.d1";
 import { parseInquiryBucket } from "@/lib/list/inquiries-drill";

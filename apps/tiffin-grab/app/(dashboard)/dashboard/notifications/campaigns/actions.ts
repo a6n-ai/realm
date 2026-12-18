@@ -3,7 +3,7 @@
 import { redirect } from "@/lib/web/navigation";
 import { createCampaign } from "@/lib/wire/campaign-routes.d1";
 import { requirePermission } from "@/lib/auth/guards.d1";
-import { assertOldEngineOpen } from "@/lib/relay/old-engine-gate";
+import { assertOldEngineOpen } from "@/lib/relay/old-engine-gate.d1";
 
 /** Draft-first: the campaign exists from the first click, so autosave has somewhere to write. */
 export async function createDraftCampaign(formData: FormData): Promise<void> {

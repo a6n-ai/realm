@@ -4,7 +4,7 @@ import { setCampaignBrandSchema } from "@relay/engine";
 import { deleteCampaign, renameCampaign, setCampaignBrand } from "@/lib/wire/campaign-routes.d1";
 import { SITES } from "@/lib/brand";
 import { adminIdRoute } from "@/lib/notifications/admin-route";
-import { assertOldEngineOpen } from "@/lib/relay/old-engine-gate";
+import { assertOldEngineOpen } from "@/lib/relay/old-engine-gate.d1";
 
 export const DELETE = adminIdRoute((_req, id) => deleteCampaign(id));
 

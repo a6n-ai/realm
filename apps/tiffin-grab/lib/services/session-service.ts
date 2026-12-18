@@ -1,6 +1,6 @@
 import { BaseService, UpdatableService, stripManaged } from "@foundry/database";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { AUDIT_REPEAT_WINDOW_MS, diffChanges, recordAudit } from "@/lib/identity/audit";
 import { AUDIT_UPDATE_SKIP } from "./audit-config";

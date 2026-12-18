@@ -1,6 +1,6 @@
 import { renderEmailTemplate } from "@relay/email";
 import { adminRoute } from "@/lib/notifications/admin-route";
-import { sampleVars } from "@/lib/notifications/notification-template.service";
+import { sampleVars } from "@/lib/notifications/notification-template.service.d1";
 
 export const POST = adminRoute(async (req) => {
   const { event, subject, body } = await req.json();

@@ -1,6 +1,6 @@
 import { redirect } from "@/lib/web/navigation";
-import { requireActiveUser } from "@/lib/account/current-user";
-import { getSession } from "@/lib/auth/session";
+import { requireActiveUser } from "@/lib/account/current-user.d1";
+import { getSession } from "@/lib/auth/session.d1";
 import { usersService } from "@/lib/services/users.service";
 
 // For accounts that have no password yet: provisioned customers landing here from the checkout verification

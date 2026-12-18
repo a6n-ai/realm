@@ -8,9 +8,9 @@ import { currentUserId } from "@/lib/services/session-user.d1";
 import { recordAudit } from "@/lib/wire/site-audit.d1";
 import { GA_ID_RE, sendGaEvent } from "@foundry/google-analytics";
 import { GA_SETTINGS_HREF } from "@foundry/google-analytics/plugin";
-import { forSite } from "@/lib/services/google-analytics/config";
+import { forSite } from "@/lib/services/google-analytics/config.d1";
 import { parseSite } from "@/lib/brand";
-import { requestBrowser } from "@/lib/services/tracking";
+import { requestBrowser } from "@/lib/services/tracking.d1";
 
 const OPTS = { guard: { settings: ["write"] }, revalidate: [GA_SETTINGS_HREF, "/dashboard/settings/integrations"] } as const;
 

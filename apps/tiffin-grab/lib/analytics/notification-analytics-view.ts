@@ -2,7 +2,7 @@ import { notificationOutbox } from "@/db/schema";
 import type { AnalyticsStatCardItem } from "@/components/dashboard/stat-cards";
 import { requirePagePermission } from "@/lib/auth/guards";
 import { epochBoundsWhere, withDefaultMonth } from "@/lib/list/default-month";
-import { notificationLogsHref } from "@/lib/notifications/outcome";
+import { notificationLogsHref } from "@/lib/notifications/outcome.d1";
 import { getChannelCounts, getNotificationBuckets, getStatusCounts, type NotificationBuckets } from "./notifications.service";
 
 /** The card fields the page uses, as plain data so a server function can send them. */

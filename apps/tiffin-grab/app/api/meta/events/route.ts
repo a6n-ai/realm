@@ -1,5 +1,5 @@
 import { isRateLimited } from "@foundry/commons";
-import { sendMetaEvent } from "@/lib/meta/capi";
+import { sendMetaEvent } from "@/lib/meta/capi.d1";
 import { parseSite } from "@/lib/brand";
 import { requestHasAnalyticsConsent } from "@/lib/consent.server";
 import { liveMetaRequestContext } from "@/lib/meta/request-context";

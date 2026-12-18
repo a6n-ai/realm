@@ -1,6 +1,6 @@
 "use server";
 
-import { requireCustomer } from "@/lib/account/customer";
+import { requireCustomer } from "@/lib/account/customer.d1";
 import { revalidateAccount } from "@/lib/account/revalidate";
 import { filesService } from "@/lib/files";
 import { usersService } from "@/lib/services/users.service";

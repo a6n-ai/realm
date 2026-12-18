@@ -13,7 +13,7 @@ import { getIntegrationsConfig, installedPlugins, integrationsConfigStore } from
 import { ensurePaymentCatalog, getPaymentConfig } from "@/lib/payments/payment-config";
 import { stripeRuntime } from "@/lib/wire/payments-pages.d1";
 import { PLUGINS } from "@/lib/plugins.server";
-import { forSite } from "@/lib/services/meta-pixel/config";
+import { forSite } from "@/lib/services/meta-pixel/config.d1";
 import { getProvinceTaxes } from "@/lib/tax/province-taxes";
 import { guard } from "./guarded";
 

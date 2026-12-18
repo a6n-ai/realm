@@ -5,7 +5,7 @@ import { calculateTax, type TaxAddress, type TaxQuote } from "@foundry/payments/
 import { createLogger } from "@foundry/commons/logger";
 import { sharedCache } from "@/lib/cache";
 import type { PricingCatalog, PricingLine, PricingResult, PricingSelections } from "@/lib/pricing/types";
-import { stripeRuntime } from "@/lib/payments/stripe";
+import { stripeRuntime } from "@/lib/payments/stripe.d1";
 import type { Province } from "./canada";
 import { priceWithTaxUsing, resolveCheckoutTaxesWith, type TaxMeta } from "./checkout-taxes-core";
 

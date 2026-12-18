@@ -4,7 +4,7 @@ import { HealthFaqView } from "@/components/landing/health/faq-view";
 import { loadFaqGroups } from "@/lib/wire/public-site.d1";
 import { FAQ_PAGE } from "@/lib/landing/faq-meta";
 import { pageMeta } from "@/lib/landing/meta";
-import { siteOrgId } from "@/lib/tenant/site-org";
+import { siteOrgId } from "@/lib/tenant/site-org.d1";
 
 export const metadata: Metadata = pageMeta(FAQ_PAGE.health.title, FAQ_PAGE.health.description, FAQ_PAGE.health.path);
 export const revalidate = 3600;

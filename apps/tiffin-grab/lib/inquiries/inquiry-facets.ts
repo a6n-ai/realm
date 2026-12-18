@@ -1,5 +1,5 @@
 import type { FacetDef } from "@/components/ds";
-import { LOST_REASON_LABELS } from "@/lib/inquiries/lost-reason";
+import { LOST_REASON_LABELS } from "@/lib/inquiries/lost-reason.d1";
 import { SUB_STATUSES, SUB_STATUS_META } from "@/lib/inquiries/status";
 import { ALL_OWNERS, ME } from "@/lib/list/presets";
 

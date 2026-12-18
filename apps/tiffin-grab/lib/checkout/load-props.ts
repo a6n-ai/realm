@@ -14,7 +14,7 @@ import { myRenewalWindows } from "@/lib/deliveries/customer-deliveries.service";
 import { pendingFriendGift } from "@/lib/referrals/referrals.service";
 import { loadReferralOffer } from "@/lib/referrals/offer";
 import type { Checkout } from "@/components/checkout/checkout";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { currentUserId } from "@/lib/services/session-service";
 import { isProduction } from "@/lib/runtime/env";
 

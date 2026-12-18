@@ -1,4 +1,4 @@
-import { handleStripeWebhook } from "@/lib/payments/stripe-webhook";
+import { handleStripeWebhook } from "@/lib/payments/stripe-webhook.d1";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -1,4 +1,4 @@
-import { acquireLease } from "@/lib/runtime/lease";
+import { acquireLease } from "@/lib/runtime/lease.d1";
 import { googleMerchant, runMerchantSync } from "./config";
 
 // The site refresh wakes at midnight and at every promotion edge; one sync a day is enough to beat Google's 30 day expiry.

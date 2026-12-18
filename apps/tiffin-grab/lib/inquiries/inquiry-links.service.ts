@@ -5,7 +5,7 @@ import { db } from "@/db/client";
 import { inquiries, inquiryActivities, orders, users } from "@/db/schema";
 import { stageFor } from "@/lib/inquiries/status";
 import { roundLabel } from "@/lib/inquiries/display";
-import { laterOrderSql } from "@/lib/orders/queries";
+import { laterOrderSql } from "@/lib/orders/queries.d1";
 import { addActivity, fillEmpty, findMatch, inquiryRows, resolveOwner, resolveSource, type InquiryRow } from "./inquiry-core";
 import { getDefaultOrgId } from "@/lib/services/organizations.service";
 

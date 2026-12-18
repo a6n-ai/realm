@@ -1,5 +1,5 @@
 import { verifyLeadgenChallenge } from "@foundry/meta-pixel";
-import { ingestMetaLeadgenWebhook, leadgenConnection } from "@/lib/meta/leadgen-ingest";
+import { ingestMetaLeadgenWebhook, leadgenConnection } from "@/lib/meta/leadgen-ingest.d1";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

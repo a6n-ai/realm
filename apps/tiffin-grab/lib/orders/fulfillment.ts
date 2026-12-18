@@ -3,7 +3,7 @@ import { wordpressImportSql } from "./wordpress-import-sql";
 import { db } from "@/db/client";
 import { orders, payments } from "@/db/schema";
 import { PAID, PENDING } from "@/lib/payments/status";
-import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql";
+import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql.d1";
 
 /**
  * Labels, kitchen packing, and OptimoRoute: only active (or since completed) orders whose money is

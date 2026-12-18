@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "@/lib/web/cache";
 import { AuthError } from "@foundry/commons";
-import { getSession } from "@/lib/auth/session";
-import { removeSavedCard as removeCard } from "@/lib/payments/payment-stripe";
+import { getSession } from "@/lib/auth/session.d1";
+import { removeSavedCard as removeCard } from "@/lib/payments/payment-stripe.d1";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
 
 export async function removeSavedCard(paymentMethodId: string): Promise<ActionResult> {

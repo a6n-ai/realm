@@ -11,7 +11,7 @@ import type { RenewalsFilter } from "@/lib/renewals/filters";
 import type { listRenewals } from "@/lib/renewals/renewals.service";
 import type { ticketsService } from "@/lib/support/tickets.service";
 import { categoryLabel } from "@/lib/support/ticket-taxonomy";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 import { OVERVIEW_KINDS, TODAY_LIMIT, type TodayItem, type TodayKind } from "@/lib/today/types";
 
 /** What the Today queue reads, so one body of logic serves both the Postgres and the D1 store. */

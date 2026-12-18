@@ -23,7 +23,7 @@ import { provisionCustomerByEmail } from "@/lib/services/customers.service";
 import { findReferrerByCode } from "@/lib/referrals/referrals.service";
 import { REFERRAL_COOKIE, normalizeReferralCode, setReferralCookie } from "@/lib/referrals/cookie";
 import { cookies } from "@/lib/web/headers";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { publicWriteRefusal } from "@/lib/auth/public-write-guard";
 import { checkoutPaymentMethods, type CheckoutPaymentMethod } from "@/lib/checkout/payment-methods";
 import { db } from "@/db/client";

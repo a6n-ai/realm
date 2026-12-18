@@ -17,7 +17,7 @@ import {
   type SavedCardPreview,
   type ReconcileRow,
   type SettleOutcome,
-} from "@/lib/payments/payment-stripe";
+} from "@/lib/payments/payment-stripe.d1";
 import { refundStripePayment } from "@/lib/payments/stripe-charge.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";

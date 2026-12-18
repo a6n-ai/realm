@@ -1,6 +1,6 @@
 import { zonedDateIso } from "@foundry/commons";
 import { rowStatus, statusLabel, type RenewalsTab } from "@/lib/renewals/filters";
-import { LOST_REASON_LABELS } from "@/lib/inquiries/lost-reason";
+import { LOST_REASON_LABELS } from "@/lib/inquiries/lost-reason.d1";
 import { trackLabel } from "@/lib/renewals/status";
 import type { RenewalRow, RenewedCustomerRow } from "@/lib/renewals/renewals.service";
 

@@ -7,9 +7,9 @@ import { currentUserId } from "@/lib/services/session-user.d1";
 import { recordAudit } from "@/lib/wire/site-audit.d1";
 import { normalizePixelId, postMetaEvent, TEST_CODE_RE } from "@foundry/meta-pixel";
 import { META_PIXEL_SETTINGS_HREF } from "@foundry/meta-pixel/plugin";
-import { forSite } from "@/lib/services/meta-pixel/config";
+import { forSite } from "@/lib/services/meta-pixel/config.d1";
 import { parseSite } from "@/lib/brand";
-import { requestBrowser } from "@/lib/services/tracking";
+import { requestBrowser } from "@/lib/services/tracking.d1";
 
 const OPTS = { guard: { settings: ["write"] }, revalidate: [META_PIXEL_SETTINGS_HREF, "/dashboard/settings/integrations"] } as const;
 

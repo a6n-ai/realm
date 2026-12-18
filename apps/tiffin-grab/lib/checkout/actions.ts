@@ -4,7 +4,7 @@ import { toCents } from "@/lib/money";
 import { ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { resolveAndPersist } from "@foundry/places";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { currentUserId } from "@/lib/services/session-service";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { getContactOnFile } from "@/lib/services/contact-on-file";

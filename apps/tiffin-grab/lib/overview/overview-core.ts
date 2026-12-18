@@ -19,7 +19,7 @@ import type { KitchenWeekRow } from "@/lib/overview/kitchen-week";
 import type { OverviewSeries } from "@/lib/overview/overview-series.shape";
 import { inStatuses, PENDING } from "@/lib/payments/status";
 import type { getAppSettings } from "@/lib/settings";
-import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope";
+import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 import type { KitchenCount } from "@/lib/menu/daily-labels.pure";
 import type { coversAllOrgs, getTodayCounts, getTodayQueue, TodayCounts } from "@/lib/today/today.service";
 import type { ReviewPayment } from "@/lib/today/today-core";

@@ -2,11 +2,11 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, orders, payments, users } from "@/db/schema";
 import { PENDING } from "@/lib/payments/status";
-import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql";
+import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql.d1";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { loadDayDeliveries } from "@/lib/deliveries/day-deliveries";
 import { loadTripDetails, stopNotes } from "./trip-notes";
-import { effectiveAddress } from "@/lib/deliveries/row-state";
+import { effectiveAddress } from "@/lib/deliveries/row-state.d1";
 
 // OptimoRoute exposes no driver-roster endpoint: a driver's serial/name pair only exists on a route it has already
 // planned (pull.ts stores it on deliveries), so it is read back rather than kept in a stale-cache table.

@@ -1,4 +1,4 @@
-import { MOVED_AWAY, hasAddressOverride } from "@/lib/deliveries/row-state";
+import { MOVED_AWAY, hasAddressOverride } from "@/lib/deliveries/row-state.d1";
 import { appTodayIso } from "@/lib/dates/today";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { RUNNING, inOrderStatuses } from "@/lib/orders/status";

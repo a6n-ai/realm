@@ -8,7 +8,7 @@ import { paymentMethodLabel, type PaymentMethod } from "@/lib/payments/method-la
 import { STATUS_OPTIONS } from "@/lib/support/complaint-filters";
 import { PRIORITY_OPTIONS } from "@/lib/support/ticket-priority";
 import { categoryLabel, SUBCATEGORIES, TICKET_CATEGORIES } from "@/lib/support/ticket-taxonomy";
-import { type Visible, noVisibleOrgs } from "@/lib/tenant/org-scope";
+import { type Visible, noVisibleOrgs } from "@/lib/tenant/org-scope.d1";
 
 
 /** What the Analytics shell reads, so one body of logic serves both the Postgres and the D1 store. */

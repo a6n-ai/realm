@@ -3,7 +3,7 @@ import { inArray } from "drizzle-orm";
 import { createLogger } from "@foundry/commons/logger";
 import { db } from "@/db/client";
 import { deliveries } from "@/db/schema";
-import { acquireLease, readLeaseValue, renewLease, writeLeaseValue } from "@/lib/runtime/lease";
+import { acquireLease, readLeaseValue, renewLease, writeLeaseValue } from "@/lib/runtime/lease.d1";
 import { getAppSettings } from "@/lib/wire/settings.d1";
 import { loadDayDeliveries, type DayDeliveryRow } from "@/lib/deliveries/day-deliveries";
 import { getCompletionDetails, getEvents, OptimoRouteError, type OptimoCompletionDetail, type OptimoEvent } from "./client";

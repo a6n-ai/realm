@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { deliveryZones, mealSizes, orders, plans, tickets } from "@/db/schema";
-import { orgScope } from "@/lib/tenant/org-scope";
+import { orgScope } from "@/lib/tenant/org-scope.d1";
 import { type AnalyticsScope } from "@/lib/analytics/scope-types";
 import {
   COMPLAINT_CATEGORIES,

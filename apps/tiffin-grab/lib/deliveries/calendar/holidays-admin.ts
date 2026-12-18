@@ -10,7 +10,7 @@ import { humanDate } from "@/lib/deliveries/view";
 import { ONGOING } from "@/lib/orders/status";
 import { withOrderLock } from "@/lib/orders/order-lock.d1";
 import { cutoffAtFor, type CutoffSettings } from "@/lib/settings/cutoff-hour";
-import { orgScope, type Visible } from "@/lib/tenant/org-scope";
+import { orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { Calendar } from "./calendar";
 import type { CalendarDeps, SyncedStop } from "./deps";
 import { applyHolidays, placeHolidayExtras, undoHoliday, type HolidayApplied, type HolidayUndone } from "./holiday-apply";

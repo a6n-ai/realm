@@ -1,10 +1,10 @@
-import { sees as seesOrg, type Visible } from "@/lib/tenant/org-scope";
+import { sees as seesOrg, type Visible } from "@/lib/tenant/org-scope.d1";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, orderActivities, orders } from "@/db/schema";
 import { labelDeliveryStatus } from "@/lib/deliveries/label-status";
 import { loadDayDeliveries, STATUS_DAY_STATUSES } from "@/lib/deliveries/day-deliveries";
-import { effectiveAddress } from "@/lib/deliveries/row-state";
+import { effectiveAddress } from "@/lib/deliveries/row-state.d1";
 import { loadExtraDates } from "@/lib/deliveries/delivery-extras";
 import { missedPublicIdsOn } from "@/lib/deliveries/missed-where";
 import { getCompletionDetails, searchOrdersForDate } from "./client";
