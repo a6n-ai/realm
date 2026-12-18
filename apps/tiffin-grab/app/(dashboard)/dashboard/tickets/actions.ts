@@ -8,7 +8,7 @@ import {
   type TicketPriority,
   type TicketStatus,
 } from "@/lib/wire/tickets.d1";
-import { uploadAttachments } from "@/lib/support/ticket-attachments";
+import { uploadAttachments } from "@/lib/wire/attachments.d1";
 import type { TicketCategoryValue } from "@/lib/support/ticket-taxonomy";
 
 const TICKET_WRITE = { ticket: ["write"] };

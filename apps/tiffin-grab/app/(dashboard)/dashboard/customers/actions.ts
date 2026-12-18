@@ -4,7 +4,7 @@ import { createLogger } from "@foundry/commons/logger";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { inquiriesService } from "@/lib/wire/inquiries.d1";
-import { createCustomer, customerInviteUrl, invitePendingCustomers, sendCustomerInvite } from "@/lib/services/customers.service";
+import { createCustomer, customerInviteUrl, invitePendingCustomers, sendCustomerInvite } from "@/lib/wire/customers.d1";
 import { sendMenuRemindersToCustomer } from "@/lib/notifications/menu-reminder";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";

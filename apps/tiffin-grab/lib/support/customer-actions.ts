@@ -6,7 +6,7 @@ import { ValidationError } from "@foundry/commons";
 import { currentUserId } from "@/lib/services/session-service";
 import { ownedOrderId } from "@/lib/account/customer";
 import { ticketsService, type TicketCategory } from "@/lib/support/tickets.service";
-import { uploadAttachments } from "@/lib/support/ticket-attachments";
+import { uploadAttachments } from "@/lib/wire/attachments.d1";
 import { isTicketCategory, isValidPair } from "@/lib/support/ticket-taxonomy";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
 

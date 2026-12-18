@@ -1,7 +1,7 @@
 import { ValidationError } from "@foundry/commons";
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { filesPublicBaseUrl } from "@/lib/runtime/env";
-import { getTrialSettings } from "@/lib/trial/trial-settings.service";
+import { getTrialSettings } from "@/lib/wire/order-form.d1";
 import type { ImageDeps } from "./image-save";
 import { saveImage } from "./details-store";
 import { listedSizes } from "./products";

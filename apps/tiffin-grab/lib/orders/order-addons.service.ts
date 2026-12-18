@@ -22,7 +22,7 @@ import type { OrderPricingSnapshot } from "@/lib/pricing/types";
 import { publishUserRefresh } from "@/lib/realtime/publish-inbox";
 import { resolveCheckoutTaxes, stripeTaxFor, taxLinesFromQuote } from "@/lib/tax/checkout-taxes";
 import { getAppSettings } from "@/lib/wire/settings.d1";
-import { getPaymentConfig } from "@/lib/payments/payment-config";
+import { getPaymentConfig } from "@/lib/wire/discounts.d1";
 import { chargedCents, refundStripePayment, tryChargeLock } from "../payments/stripe-charge";
 import { cancelOpenIntent } from "../payments/stripe-expiry";
 import { openTiffinCount } from "../deliveries/tiffin-counts";

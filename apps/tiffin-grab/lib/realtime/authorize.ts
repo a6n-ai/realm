@@ -3,7 +3,7 @@ import { can } from "@/lib/auth/guards";
 import { type RoleValue } from "@foundry/commons";
 import type { RealtimeRole } from "@foundry/realtime";
 import { getSession } from "@/lib/auth/session.d1";
-import { ticketsService } from "@/lib/support/tickets.service";
+import { ticketsService } from "@/lib/wire/tickets.d1";
 import { PAYMENTS_INBOX, TICKETS_INBOX } from "./inbox";
 import { notifyChannel } from "./notify";
 

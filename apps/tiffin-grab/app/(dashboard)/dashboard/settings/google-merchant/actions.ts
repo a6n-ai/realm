@@ -16,7 +16,7 @@ import { MERCHANT_SETTINGS_HREF } from "@/lib/google/merchant/plugin";
 import { listedSizes } from "@/lib/google/merchant/products";
 import { clearSyncLog, connectMerchant, disconnectMerchant, merchantClient } from "@/lib/google/merchant/sync";
 import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
-import { getTrialSettings } from "@/lib/trial/trial-settings.service";
+import { getTrialSettings } from "@/lib/wire/order-form.d1";
 import { filesPublicBaseUrl } from "@/lib/runtime/env";
 import { publicOrigin } from "@/lib/routing/apex";
 

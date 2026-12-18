@@ -6,7 +6,7 @@ import { HEALTH_PAGES, healthOrigin, planTypeForHost, publicOrigin, sizePath } f
 import { PUBLIC_PAGES } from "@/lib/routing/public-pages";
 import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
 import { listedSizes } from "@/lib/google/merchant/products";
-import { getTrialSettings } from "@/lib/trial/trial-settings.service";
+import { getTrialSettings } from "@/lib/wire/order-form.d1";
 import { TEMPLATES } from "@/lib/catalog/templates";
 
 // Per request: /reviews is listed only while Google Reviews is connected, and each host lists its own pages.

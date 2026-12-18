@@ -1,7 +1,7 @@
 import { redirect } from "@/lib/web/navigation";
 import { requireActiveUser } from "@/lib/account/current-user.d1";
 import { getSession } from "@/lib/auth/session.d1";
-import { usersService } from "@/lib/services/users.service";
+import { usersService } from "@/lib/wire/users.d1";
 
 // For accounts that have no password yet: provisioned customers landing here from the checkout verification
 // link, and staff still on a seeded credential. Anyone who has a password of their own is bounced, so this

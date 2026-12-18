@@ -1,5 +1,5 @@
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
-import { getTrialSettings } from "@/lib/trial/trial-settings.service";
+import { getTrialSettings } from "@/lib/wire/order-form.d1";
 import { quoteTrialWith, type QuoteTrialFn } from "./quote-core";
 
 export type { TrialQuote } from "./quote-core";

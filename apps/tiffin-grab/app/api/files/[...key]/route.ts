@@ -1,30 +1,8 @@
-import { filesSecuredAccess, filesService, isSecured } from "@/lib/files";
+import { db } from "@/db/d1/client";
+import { serveFileD1 } from "@/lib/files/serve.d1";
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ key: string[] }> },
-): Promise<Response> {
+// A secured path is served only with a valid access key, checked against the D1 file registry the uploads write to.
+export async function GET(request: Request, { params }: { params: Promise<{ key: string[] }> }): Promise<Response> {
   const { key } = await params;
-  const path = key.join("/");
-
-  const secured = await isSecured(path);
-
-  if (secured) {
-    const ak = new URL(request.url).searchParams.get("ak");
-    const result = ak ? await filesSecuredAccess.validate(ak, path) : ({ ok: false } as const);
-    if (!result.ok) return new Response("Forbidden", { status: 403 });
-  }
-
-  try {
-    const obj = await filesService().get(path);
-    return new Response(obj.body as BodyInit, {
-      status: 200,
-      headers: {
-        "Content-Type": obj.contentType ?? "application/octet-stream",
-        "Cache-Control": secured ? "private, no-store" : "public, max-age=31536000, immutable",
-      },
-    });
-  } catch {
-    return new Response("Not found", { status: 404 });
-  }
+  return serveFileD1(db, request, key);
 }

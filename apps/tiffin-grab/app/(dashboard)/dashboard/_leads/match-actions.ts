@@ -2,7 +2,7 @@
 
 import { requirePermission } from "@/lib/auth/guards.d1";
 import { inquiriesService } from "@/lib/wire/inquiries.d1";
-import { searchCustomers as searchCustomersQuery, findExistingByContact } from "@/lib/services/customers.service";
+import { searchCustomers as searchCustomersQuery, findExistingByContact } from "@/lib/wire/customers.d1";
 
 export async function findInquiryMatches(phone: string) {
   await requirePermission({ inquiry: ["read"] });
