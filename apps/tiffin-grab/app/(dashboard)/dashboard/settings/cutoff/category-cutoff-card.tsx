@@ -11,6 +11,7 @@ import { WEEK_DAYS, type DayOfWeek } from "@/db/schema/enums";
 import { cutoffTime } from "@/lib/deliveries/view/cutoff";
 import type { CategoryCutoff } from "@/lib/settings/category-cutoff.service";
 import { saveCategoryCutoffAction } from "./actions";
+import { NotifySwitch } from "./notify-switch";
 
 const DAILY = "daily";
 const DAY_NAME: Record<DayOfWeek, string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
@@ -19,7 +20,7 @@ export function CategoryCutoffCard({ categories }: { categories: CategoryCutoff[
   return (
     <SectionCard
       title="Cutoff by category"
-      subtitle="Day before closes each delivery on its own. Weekly closes a Monday to Sunday delivery week on a day of the week before. A week already past that time locks as soon as you save."
+      subtitle="Day before closes each delivery on its own. Weekly closes a Monday to Sunday delivery week on a day of the week before. A week already past that time locks as soon as you save, so the switch emails the category's customers."
     >
       <ul className="divide-y">
         {categories.map((c) => <CategoryRow key={c.key} category={c} />)}
@@ -33,6 +34,7 @@ function CategoryRow({ category }: { category: CategoryCutoff }) {
   const [day, setDay] = useState<string>(category.weekday ?? DAILY);
   const [hour, setHour] = useState(category.hour == null ? "18" : String(category.hour));
   const [error, setError] = useState<string | null>(null);
+  const [notify, setNotify] = useState(true);
   const [pending, start] = useTransition();
 
   const weekly = day !== DAILY;
@@ -43,7 +45,7 @@ function CategoryRow({ category }: { category: CategoryCutoff }) {
   const save = () =>
     start(async () => {
       setError(null);
-      const res = await saveCategoryCutoffAction({ key: category.key, weekday: weekly ? (day as DayOfWeek) : null, hour: weekly ? parsed : null });
+      const res = await saveCategoryCutoffAction({ key: category.key, weekday: weekly ? (day as DayOfWeek) : null, hour: weekly ? parsed : null, notify });
       if ("error" in res) return setError(res.error);
       toast.success(res.message ?? "Cutoff saved");
       router.refresh();
@@ -67,6 +69,7 @@ function CategoryRow({ category }: { category: CategoryCutoff }) {
           <span className="text-muted-foreground text-xs">{hourOk ? cutoffTime(parsed) : "0–23"}</span>
         </>
       ) : null}
+      <NotifySwitch id={`notify-${category.key}`} checked={notify} onCheckedChange={setNotify} />
       <Button size="sm" variant="outline" disabled={pending || !changed || (weekly && !hourOk)} onClick={save}>{pending ? "Saving…" : "Save"}</Button>
       {error ? <p role="alert" className="text-destructive w-full text-xs">{error}</p> : null}
     </li>

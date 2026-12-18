@@ -15,7 +15,7 @@ type Request = { host: string | null; cookies: Parameters<typeof resolveMode>[1]
 
 export async function customerShellData(user: User, { host, cookies, route = "/me" }: Request) {
   const notify = notifyChannel(user.publicId);
-  const [{ timezone, cutoffHour, currency }, coinBalance, staffReplies, realtimeTokens, modes] = await Promise.all([
+  const [{ timezone, cutoffHour, currency, weeklyCutoffs }, coinBalance, staffReplies, realtimeTokens, modes] = await Promise.all([
     getAppSettings(),
     displayBalance(user.id),
     ticketsService.latestStaffReplies(user.id),
@@ -23,9 +23,12 @@ export async function customerShellData(user: User, { host, cookies, route = "/m
     customerModes(user.id),
   ]);
   const open = isRenewRoute(route) ? await openModes(await resolveRequestOrg()) : undefined;
+  const mode = resolveMode(host, cookies, modes, route, open);
   return {
     timezone,
     cutoffHour,
+    // Health closes a whole week on one weekday; the header counts down to that, not to the daily hour.
+    weekly: weeklyCutoffs[mode] ?? null,
     currency,
     coinBalance,
     coinValue: await walletService.moneyValue(coinBalance, currency),
@@ -34,7 +37,7 @@ export async function customerShellData(user: User, { host, cookies, route = "/m
     userImage: user.image ?? null,
     staffReplies,
     notifyBootstrap: realtimeTokens[notify],
-    mode: resolveMode(host, cookies, modes, route, open),
+    mode,
     showModeSwitch: modes.length > 1,
   };
 }

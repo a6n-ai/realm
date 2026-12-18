@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "@/lib/web/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ChevronDown, Clock, Ellipsis, Gift, LifeBuoy, Plus, RefreshCw, Wallet, User, UtensilsCrossed } from "lucide-react";
 import { useTheme } from "@foundry/themes";
-import { cutoffNote, cutoffTime, formatCountdown, nextCutoff } from "@/lib/deliveries/view/cutoff";
+import { cutoffNote, cutoffTime, formatCountdown, nextCutoff, nextWeeklyCutoff, weeklyCutoffLabel, weeklyCutoffNote, type WeeklyCutoffView } from "@/lib/deliveries/view/cutoff";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { AnimatedIcon, CoinChip, IconTile, ListRow, MenuSection, NavPill, Segmented, Sheet, type IconTint } from "@/components/kit";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
@@ -103,10 +103,11 @@ function AccountAvatar({ name, image, active }: { name: string | null; image: st
   );
 }
 
-function CutoffChip({ cutoffHour }: { cutoffHour: number }) {
+function CutoffChip({ cutoffHour, weekly }: { cutoffHour: number; weekly: WeeklyCutoffView | null }) {
   const tz = useTimezone();
   const now = useNow(30_000);
-  const next = now === null ? null : nextCutoff(now, cutoffHour, tz);
+  const next = now === null ? null : weekly ? nextWeeklyCutoff(now, weekly, tz) : nextCutoff(now, cutoffHour, tz);
+  const note = weekly ? weeklyCutoffNote(weekly) : cutoffNote(cutoffHour);
   const urgent = next !== null && next.ms < 2 * 3600_000;
   const chip = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
@@ -128,7 +129,7 @@ function CutoffChip({ cutoffHour }: { cutoffHour: number }) {
         type="button"
         popoverTarget="cutoff-info"
         data-testid="cutoff-chip"
-        aria-label={next ? `Cutoff in ${formatCountdown(next.ms)}. ${cutoffNote(cutoffHour)}` : cutoffNote(cutoffHour)}
+        aria-label={next ? `Cutoff in ${formatCountdown(next.ms)}. ${note}` : note}
         data-urgent={urgent || undefined}
         className={cn(
           FOCUS,
@@ -159,16 +160,27 @@ function CutoffChip({ cutoffHour }: { cutoffHour: number }) {
         className={cn(FONT, "fixed inset-auto m-0 w-[min(17rem,calc(100vw-2rem))] overflow-visible rounded-2xl border border-border bg-card p-4 text-foreground shadow-lg transition-[opacity,translate] duration-200 ease-soft starting:-translate-y-1 starting:opacity-0 motion-reduce:transition-none")}
       >
         <span aria-hidden className="absolute -top-1.5 right-[var(--caret,24px)] size-3 rotate-45 border-l border-t border-border bg-card" />
-        <p className="text-subhead font-semibold">Next cutoff {cutoffTime(cutoffHour)} {next && !next.today ? "tomorrow" : "today"}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Pick meals, swap, hold or move a delivery until {cutoffTime(cutoffHour)} the day before. After that, the day is locked.
-        </p>
+        {weekly ? (
+          <>
+            <p className="text-subhead font-semibold">Next cutoff {weeklyCutoffLabel(weekly)}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Pick meals, swap, hold or move a delivery until {weeklyCutoffLabel(weekly)} before that delivery week. After that, the week is locked.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-subhead font-semibold">Next cutoff {cutoffTime(cutoffHour)} {next && !next.today ? "tomorrow" : "today"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Pick meals, swap, hold or move a delivery until {cutoffTime(cutoffHour)} the day before. After that, the day is locked.
+            </p>
+          </>
+        )}
       </div>
     </>
   );
 }
 
-export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userPublicId, userName = null, userImage = null, staffReplies = {}, notifyBootstrap, mode = "tiffin", showModeSwitch = false, children }: { mode?: PlanType; showModeSwitch?: boolean;  coinBalance: number; coinValue?: number | null; cutoffHour: number; userPublicId: string; userName?: string | null; userImage?: string | null; staffReplies?: Record<string, number>; notifyBootstrap?: RealtimeBootstrap; children: ReactNode }) {
+export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, weekly = null, userPublicId, userName = null, userImage = null, staffReplies = {}, notifyBootstrap, mode = "tiffin", showModeSwitch = false, children }: { mode?: PlanType; showModeSwitch?: boolean;  coinBalance: number; coinValue?: number | null; cutoffHour: number; weekly?: WeeklyCutoffView | null; userPublicId: string; userName?: string | null; userImage?: string | null; staffReplies?: Record<string, number>; notifyBootstrap?: RealtimeBootstrap; children: ReactNode }) {
   const unread = useSupportUnread(staffReplies);
   const pathname = usePathname();
   const router = useRouter();
@@ -263,7 +275,7 @@ export function CustomerShell({ coinBalance, coinValue = null, cutoffHour, userP
           </nav>
           <div className="flex items-center justify-end gap-2">
             {showModeSwitch ? <ModeSwitch mode={mode} /> : null}
-            <CutoffChip cutoffHour={cutoffHour} />
+            <CutoffChip cutoffHour={cutoffHour} weekly={weekly} />
             <CoinChip href="/me/wallet" balance={coinBalance} value={coinValue} active={under(pathname, "/me/wallet")} />
             <AccountAvatar name={userName} image={userImage} active={tab === "account"} />
           </div>

@@ -129,7 +129,7 @@ export function humanDate(iso: string): string {
   return `${DOW[d.getUTCDay()]}, ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
-export { cutoffNote, cutoffTime } from "./cutoff";
+export { cutoffNote, cutoffTime, weeklyCutoffLabel, type WeeklyCutoffView } from "./cutoff";
 
 function summarize(meal: MealLike | null | undefined): string | null {
   const names = (meal ?? []).flatMap((c) => c.picks.map((p) => p.name));

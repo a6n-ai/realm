@@ -12,7 +12,7 @@ describe("customerShellData", () => {
     const data = await customerShellData(user, { host: "localhost", cookies: { get: () => undefined } });
     expect(JSON.parse(JSON.stringify(data))).toEqual(data);
     expect(data.userPublicId).toBe(user.publicId);
-    expect(Object.keys(data).sort()).toEqual(["coinBalance", "coinValue", "currency", "cutoffHour", "mode", "notifyBootstrap", "showModeSwitch", "staffReplies", "timezone", "userImage", "userName", "userPublicId"]);
+    expect(Object.keys(data).sort()).toEqual(["coinBalance", "coinValue", "currency", "cutoffHour", "mode", "notifyBootstrap", "showModeSwitch", "staffReplies", "timezone", "userImage", "userName", "userPublicId", "weekly"]);
     expect(data.staffReplies).toEqual({});
   });
 });

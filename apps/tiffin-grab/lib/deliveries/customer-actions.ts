@@ -18,9 +18,11 @@ import { listValidSwapOptionsForDelivery } from "@/lib/menu/swap-options.service
 import type { SwapOption } from "@/lib/menu/meal-validation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { deliveries, orders } from "@/db/schema";
+import { deliveries, orders, plans } from "@/db/schema";
+import { getAppSettings } from "@/lib/settings";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
 import { ordersService } from "@/lib/orders/orders.service";
+import type { WeeklyCutoff } from "@/lib/settings/cutoff-hour";
 
 // Every action gates with assertCanManage* (owner OR staff) before mutating, then stamps the
 // acting user (currentUserId) — so an admin acting on a customer's order is audited as the admin.
@@ -74,13 +76,14 @@ export async function setMyDeliveryAddress(
 
 export type PauseDayChoice = PauseDay;
 
-export async function loadMyPauseDays(orderPublicId: string): Promise<ActionResult<{ days: PauseDayChoice[]; autoMove: boolean; cutoffHour: number | null }>> {
+export async function loadMyPauseDays(orderPublicId: string): Promise<ActionResult<{ days: PauseDayChoice[]; autoMove: boolean; cutoffHour: number | null; weekly: WeeklyCutoff | null }>> {
   return runAction(async () => {
     await assertCanManageOrder(orderPublicId);
-    const [order] = await db.select({ id: orders.id }).from(orders).where(eq(orders.publicId, orderPublicId)).limit(1);
+    const [order] = await db.select({ id: orders.id, category: plans.foodCategory }).from(orders)
+      .innerJoin(plans, eq(plans.id, orders.planId)).where(eq(orders.publicId, orderPublicId)).limit(1);
     if (!order) throw new NotFoundError("Subscription not found");
-    const [days, autoMove, cutoffHour] = await Promise.all([listPauseDays(order.id), autoMovePausedOn(db, order.id), sharedCutoffHour(order.id)]);
-    return { days, autoMove, cutoffHour };
+    const [days, autoMove, cutoffHour, { weeklyCutoffs }] = await Promise.all([listPauseDays(order.id), autoMovePausedOn(db, order.id), sharedCutoffHour(order.id), getAppSettings()]);
+    return { days, autoMove, cutoffHour, weekly: weeklyCutoffs[order.category] ?? null };
   });
 }
 

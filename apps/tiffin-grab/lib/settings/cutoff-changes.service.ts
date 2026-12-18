@@ -115,19 +115,21 @@ export async function cancelCutoffChange(publicId: string, actorId: bigint | nul
  * One notice per customer. A temporary change goes to those with a scheduled delivery still to come in its range; a
  * permanent one to everyone with a running plan.
  */
-async function announce(
+export async function announce(
   tx: Tx,
   range: Range,
   { timezone, weeklyCutoffs }: CutoffRules,
   dedupe: string,
   vars: { newTime: string; fromDate: string; untilDate: string; outcome: string },
+  /** Tells one food category's customers, whatever its cutoff, instead of every daily one. */
+  category?: string,
 ): Promise<void> {
   const columns = { userId: users.id, name: users.name, planType: plans.planType };
   // Pending orders are unconfirmed payments: their deliveries follow the new time too. One with no delivery coming is
   // an unfinished checkout, so it takes a delivery to count.
   const ongoing = inArray(orders.status, [...ONGOING]);
   const weekly = Object.keys(weeklyCutoffs);
-  const daily = weekly.length ? notInArray(plans.foodCategory, weekly) : undefined;
+  const daily = category ? eq(plans.foodCategory, category) : weekly.length ? notInArray(plans.foodCategory, weekly) : undefined;
   const tomorrow = addDaysIso(appTodayIso(timezone), 1);
   const rows = range.untilDate
     ? await tx.selectDistinct(columns).from(deliveries)

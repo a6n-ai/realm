@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCountdown, nextCutoff } from "../cutoff";
+import { formatCountdown, nextCutoff, nextWeeklyCutoff, weeklyCutoffLabel } from "../cutoff";
 
 const TZ = "America/Toronto"; // UTC-4 in July
 
@@ -34,4 +34,19 @@ describe("formatCountdown", () => {
     expect(formatCountdown(40 * 60_000, true)).toBe("40m");
     expect(formatCountdown(30_000, true)).toBe("<1m");
   });
+});
+
+describe("weekly cutoff", () => {
+  const thu18 = { weekday: "thu", hour: 18 } as const;
+  // Sun Dec 13 2026 14:00 Toronto (19:00Z): the next Thursday 6 pm is 4 days and 4 hours away.
+  it("counts to the next weekday and hour", () => {
+    const { ms } = nextWeeklyCutoff(Date.UTC(2026, 11, 13, 19), thu18, "America/Toronto");
+    expect(ms).toBe((4 * 24 + 4) * 3600_000);
+    expect(formatCountdown(ms)).toBe("4d 4h");
+  });
+  it("rolls to next week once the hour has passed", () => {
+    const { ms } = nextWeeklyCutoff(Date.UTC(2026, 11, 10, 23, 30), thu18, "America/Toronto");
+    expect(ms / 3600_000).toBeCloseTo(7 * 24 - 0.5);
+  });
+  it("labels it", () => expect(weeklyCutoffLabel(thu18)).toBe("Thursday 6:00 pm"));
 });

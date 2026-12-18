@@ -3,7 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { loadMyPauseDays, pauseMyDays, releaseMyDays, setMyAutoMovePaused, type PauseDayChoice } from "@/lib/deliveries/customer-actions";
 import { NETWORK_CLIENT_ERROR, sanitizeClientError } from "@foundry/commons/util/client-error";
 import { PauseCalendar } from "./pause-calendar";
-import { cutoffTime, unitOf } from "@/lib/deliveries/view";
+import { cutoffTime, unitOf, weeklyCutoffLabel, type WeeklyCutoffView } from "@/lib/deliveries/view";
 import { RESUME_ALL_LABEL } from "../action-model";
 import { pausedLine, resumeLine } from "../pause-copy";
 import { KIT_UI } from "./sheet-ui";
@@ -24,7 +24,8 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
   const { limits, usage } = plan.pause;
   // Not plan.ctx.cutoffHour: that is tomorrow's, and a cutoff change gives other days another hour.
   const [cutoffHour, setCutoffHour] = useState<number | null>(null);
-  const cut = cutoffHour != null ? cutoffTime(cutoffHour) : null;
+  const [weekly, setWeekly] = useState<WeeklyCutoffView | null>(null);
+  const cut = weekly ? `${weeklyCutoffLabel(weekly)} before that week` : cutoffHour != null ? `${cutoffTime(cutoffHour)} the day before` : null;
   const left = limits?.maxPauses == null ? null : Math.max(limits.maxPauses - (usage?.count ?? 0), 0);
   const daysLeft = limits?.maxPauseDaysTotal == null ? null : Math.max(limits.maxPauseDaysTotal - (usage?.daysUsed ?? 0), 0);
   const stretch = limits?.maxPauseStretchDays ?? null;
@@ -37,7 +38,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
     loadMyPauseDays(plan.orderId).then((res) => {
       if (cancel) return;
       if ("error" in res) setError(sanitizeClientError(res.error));
-      else { setDays(res.days); setAutoMove(res.autoMove); setCutoffHour(res.cutoffHour); }
+      else { setDays(res.days); setAutoMove(res.autoMove); setCutoffHour(res.cutoffHour); setWeekly(res.weekly); }
     });
     return () => { cancel = true; };
   }, [open, plan.orderId]);
@@ -147,7 +148,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
     >
       <div className="space-y-5 pb-2">
         <p className={`text-subhead ${MUTED}`}>
-          {`Tap days to pause or resume${cut ? `, by ${cut} the day before` : " before the cutoff"}.`}
+          {`Tap days to pause or resume${cut ? `, by ${cut}` : " before the cutoff"}.`}
         </p>
         {autoMove != null && (
           <div className="flex items-center justify-between gap-4">
