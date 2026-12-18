@@ -1,9 +1,9 @@
 import "server-only";
 import { sql, type SQL } from "drizzle-orm";
-import { db } from "@/db/client";
-import { notificationOutbox } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { notificationOutbox } from "@/db/d1/schema";
 import { notificationOutcomeWhere } from "@/lib/notifications/outcome.d1";
-import { intCount } from "./metrics/scope";
+import { intCount } from "./metrics/scope.d1";
 
 export type NotificationBuckets = { total: number; sent: number; skipped: number; failed: number; inFlight: number };
 
@@ -14,11 +14,11 @@ export type NotificationBuckets = { total: number; sent: number; skipped: number
 export async function getNotificationBuckets(created?: SQL): Promise<NotificationBuckets> {
   const [row] = await db
     .select({
-      total: sql<number>`cast(count(*) as int)`,
-      sent: sql<number>`cast(count(*) filter (where ${notificationOutcomeWhere("delivered")}) as int)`,
-      skipped: sql<number>`cast(count(*) filter (where ${notificationOutcomeWhere("skipped")}) as int)`,
-      failed: sql<number>`cast(count(*) filter (where ${notificationOutcomeWhere("failed")}) as int)`,
-      inFlight: sql<number>`cast(count(*) filter (where ${notificationOutcomeWhere("inflight")}) as int)`,
+      total: sql<number>`cast(count(*) as integer)`,
+      sent: sql<number>`cast(count(*) filter (where ${notificationOutcomeWhere("delivered")}) as integer)`,
+      skipped: sql<number>`cast(count(*) filter (where ${notificationOutcomeWhere("skipped")}) as integer)`,
+      failed: sql<number>`cast(count(*) filter (where ${notificationOutcomeWhere("failed")}) as integer)`,
+      inFlight: sql<number>`cast(count(*) filter (where ${notificationOutcomeWhere("inflight")}) as integer)`,
     })
     .from(notificationOutbox)
     .where(created);

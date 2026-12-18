@@ -1,5 +1,5 @@
 import { isStaffRole } from "@/lib/roles";
-import { can } from "@/lib/auth/guards";
+import { can } from "@/lib/auth/guards.d1";
 import { type RoleValue } from "@foundry/commons";
 import type { RealtimeRole } from "@foundry/realtime";
 import { getSession } from "@/lib/auth/session.d1";
