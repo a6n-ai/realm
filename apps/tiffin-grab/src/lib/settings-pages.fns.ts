@@ -1,21 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, asc, eq } from "drizzle-orm";
 import type { TabState, TabStates } from "@/app/(dashboard)/dashboard/settings/owner-assignment/form";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { parseSite } from "@/lib/brand";
-import { db } from "@/db/client";
-import { leadSources, leadSubsources, users } from "@/db/schema";
-import { listAllFaqs } from "@/lib/landing/faqs.service";
-import { getLeadAssignment } from "@/lib/staff/lead-assignment-settings";
-import { listConfig } from "@/lib/staff/owner-pool.service";
-import { activeStaffWhere } from "@/lib/staff/staff-roster";
-import { getProfitabilityAssumptions } from "@/lib/analytics/profitability-settings";
-import { getMealTypes } from "@/lib/menu/meal-types-settings";
-import { getOptimoRouteConfig, getOptimoRouteStatus } from "@/lib/optimoroute/config";
-import { getAppSettings, getDefaultCountrySetting, getPauseDefaultsSetting } from "@/lib/settings";
-import { listCategoryCutoffs } from "@/lib/settings/category-cutoff.service";
-import { cutoffChangesPageData } from "@/lib/settings/cutoff-changes.service";
+import { db } from "@/db/d1/client";
+import { listAllFaqsD1 } from "@/lib/landing/faqs.service.d1";
+import { getProfitabilityAssumptions as getProfitabilityD1 } from "@/lib/analytics/profitability-settings.d1";
+import { getOptimoRouteStatusD1 } from "@/lib/optimoroute/status.d1";
+import { activeStaff, getLeadAssignment, getOptimoRouteConfig, inboundLeadSources, leadSourcesWithSubs, listConfig } from "@/lib/wire/settings-pages.d1";
+import { getMealTypes } from "@/lib/wire/kitchen.d1";
+import { cutoffChangesPageData, getAppSettings, getDefaultCountrySetting, getPauseDefaultsSetting, listCategoryCutoffs } from "@/lib/wire/settings.d1";
 import { guard } from "./guarded";
 
 export const loadGeneralSettings = createServerFn({ method: "GET" }).handler(async () => {
@@ -37,28 +31,19 @@ export const loadMealTypes = createServerFn({ method: "GET" }).handler(async () 
 
 export const loadOptimoRouteSettings = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
-  const [status, cfg] = await Promise.all([getOptimoRouteStatus(), getOptimoRouteConfig()]);
+  const [status, cfg] = await Promise.all([getOptimoRouteStatusD1(db, Boolean(process.env.OPTIMOROUTE_API_KEY?.trim())), getOptimoRouteConfig()]);
   // The config also holds server-side details.
   return { hasApiKey: status.hasApiKey, sendLoad: cfg.sendLoad, driverCodes: Object.entries(cfg.driverCodes) };
 });
 
 export const loadCosting = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
-  return getProfitabilityAssumptions();
+  return getProfitabilityD1(db);
 });
 
 export const loadLeadSources = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
-  const [srcRows, subRows] = await Promise.all([
-    db
-      .select({ id: leadSources.id, publicId: leadSources.publicId, key: leadSources.key, label: leadSources.label, isInbound: leadSources.isInbound, active: leadSources.active })
-      .from(leadSources)
-      .orderBy(asc(leadSources.label)),
-    db
-      .select({ publicId: leadSubsources.publicId, sourceId: leadSubsources.sourceId, key: leadSubsources.key, label: leadSubsources.label, active: leadSubsources.active })
-      .from(leadSubsources)
-      .orderBy(asc(leadSubsources.label)),
-  ]);
+  const { srcRows, subRows } = await leadSourcesWithSubs();
   return srcRows.map((s) => ({
     publicId: s.publicId,
     key: s.key,
@@ -73,8 +58,8 @@ export const loadOwnerAssignment = createServerFn({ method: "GET" }).handler(asy
   await guard({ settings: ["read"] });
   const [cfg, sources, staff, inquiryConfig, orderConfig, ticketConfig] = await Promise.all([
     getLeadAssignment(),
-    db.select({ key: leadSources.key, label: leadSources.label }).from(leadSources).where(and(eq(leadSources.active, true), eq(leadSources.isInbound, true))),
-    db.select({ userId: users.id, publicId: users.publicId, name: users.name }).from(users).where(activeStaffWhere()),
+    inboundLeadSources(),
+    activeStaff(),
     listConfig("inquiry"),
     listConfig("order"),
     listConfig("ticket"),
@@ -101,5 +86,5 @@ export const loadFaqs = createServerFn({ method: "GET" })
   .validator((raw: unknown) => parseSite(typeof raw === "string" ? raw : undefined))
   .handler(async ({ data: site }) => {
     await guard({ settings: ["read"] });
-    return { site, faqs: await listAllFaqs(await resolveSessionVisibleOrgIds(await getSession()), site) };
+    return { site, faqs: await listAllFaqsD1(db, await resolveSessionVisibleOrgIds(await getSession()), site) };
   });
