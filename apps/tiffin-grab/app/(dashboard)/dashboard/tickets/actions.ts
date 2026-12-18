@@ -1,6 +1,8 @@
 "use server";
 
-import { setSupportHours } from "@/lib/support/support-hours-settings";
+import { db } from "@/db/d1/client";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { setSupportHoursD1 } from "@/lib/settings/config.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import {
@@ -67,7 +69,7 @@ export async function saveSupportHours(input: unknown): Promise<ActionResult> {
   return staffAction(
     { guard: { settings: ["write"] }, revalidate: ["/dashboard/tickets", ["/me/support", "layout"]] },
     async () => {
-      await setSupportHours(input);
+      await setSupportHoursD1(db, input, await currentUserId());
     },
   );
 }

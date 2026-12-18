@@ -12,7 +12,7 @@ import { requestNow } from "@/lib/dates/request-now";
 import { hrefWithDates } from "@/lib/dates/range-params";
 import { formatEpoch } from "@/lib/format/datetime";
 import { epochRange, withDefaultMonth, withListDates } from "@/lib/wire/list-dates.d1";
-import { getReferralSettings } from "@/lib/referrals/referral-settings";
+import { getReferralSettingsD1 } from "@/lib/settings/config.d1";
 import type { ReferralFriendStatus } from "@/lib/referrals/referrals.service";
 import { REFERRAL_STATUS } from "@/lib/referrals/status";
 import { getAppSettings } from "@/lib/wire/settings.d1";
@@ -181,7 +181,7 @@ export const loadReferrals = createServerFn({ method: "GET" })
     const { page } = parseFilterState(spec, data);
     const status = statuses.find((s) => s === data.status);
     const [settings, stats, { rows, total }] = await Promise.all([
-      getReferralSettings(),
+      getReferralSettingsD1(db),
       referralStats(),
       listReferrals({ status, search: data.q, page: page.page, pageSize: page.size }),
     ]);

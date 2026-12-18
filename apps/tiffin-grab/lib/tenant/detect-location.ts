@@ -2,7 +2,10 @@
 
 import { headers } from "@/lib/web/headers";
 import { requestIp } from "@/lib/runtime/platform";
-import { listClientLocations, type ClientLocation } from "@/lib/services/organizations.service";
+import { db } from "@/db/d1/client";
+import { listClientLocations as listClientLocationsD1, type ClientLocation } from "@/lib/services/organizations.service.d1";
+
+const listClientLocations = () => listClientLocationsD1(db);
 
 // Only the edge-set header: x-forwarded-for is spoofable.
 async function clientIp(): Promise<string | null> {

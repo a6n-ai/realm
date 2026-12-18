@@ -3,7 +3,8 @@ import { referCardAssets } from "@/lib/referrals/card-assets";
 import { parseReferralCode } from "@/lib/referrals/cookie";
 import { friendOfferParts } from "@/lib/referrals/share";
 import { getAppSettings } from "@/lib/wire/settings.d1";
-import { getReferralSettings } from "@/lib/referrals/referral-settings";
+import { db } from "@/db/d1/client";
+import { getReferralSettingsD1 } from "@/lib/settings/config.d1";
 import { findReferrerByCode } from "@/lib/referrals/referrals.service";
 import { activeCoinRate } from "@/lib/referrals/offer";
 import { siteOrigin } from "@/lib/runtime/env";
@@ -56,7 +57,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
   const L = LAYOUT[og ? "og" : "phone"];
   const T = THEMES[new URL(req.url).searchParams.get("theme") === "dark" ? "dark" : "light"];
 
-  const [referrer, [bold, medium, tiffin, mark], settings, { currency }] = await Promise.all([findReferrerByCode(code), referCardAssets(req.url), getReferralSettings(), getAppSettings()]);
+  const [referrer, [bold, medium, tiffin, mark], settings, { currency }] = await Promise.all([findReferrerByCode(code), referCardAssets(req.url), getReferralSettingsD1(db), getAppSettings()]);
   // No card for codes that don't belong to an active customer.
   if (!referrer) return new Response("Not found", { status: 404 });
   const offer = friendOfferParts(settings, await activeCoinRate(currency));
