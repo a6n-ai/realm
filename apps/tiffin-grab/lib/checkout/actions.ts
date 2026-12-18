@@ -5,24 +5,24 @@ import { ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { resolveAndPersist } from "@foundry/places";
 import { getSession } from "@/lib/auth/session.d1";
-import { currentUserId } from "@/lib/services/session-service";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
-import { getContactOnFile } from "@/lib/services/contact-on-file";
-import { assertOnePerson, createOrder, type CreateOrderInput } from "@/lib/orders/create-order";
-import { usersService } from "@/lib/services/users.service";
-import { sendAccountSetupEmail } from "@/lib/services/customers.service";
-import { loadCatalogSnapshot } from "@/lib/catalog/load";
-import { db } from "@/db/client";
-import { lastRunningTiffinDate } from "@/lib/orders/order-window";
-import { findZone } from "@/lib/catalog/zone-match";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { getContactOnFile } from "@/lib/services/contact-on-file.d1";
+import { assertOnePerson } from "@/lib/orders/one-person";
+import type { CreateOrderInput } from "@/lib/orders/create-order";
+import { createOrder } from "@/lib/wire/create-order.d1";
+import { usersService } from "@/lib/wire/users.d1";
+import { sendAccountSetupEmail } from "@/lib/wire/customers.d1";
+import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
+import { db } from "@/db/d1/client";
+import { lastRunningTiffinDate } from "@/lib/orders/order-window.d1";
+import { findZone, guardPublicWrite } from "@/lib/wire/order-form.d1";
 import { parseCanadianPostalCode } from "@/lib/catalog/postal";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { siteForPlanType } from "@/lib/brand";
-import { recordWebsiteInquiry } from "@/lib/landing/inquiry-intake";
-import { guardPublicWrite } from "@/lib/auth/public-write-guard";
+import { recordWebsiteInquiry } from "@/lib/wire/contact.d1";
 import { turnstileKeys } from "@/lib/auth/captcha";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
-import type { CardSource, PayByCardResult } from "@/lib/payments/payment-stripe";
+import type { CardSource, PayByCardResult } from "@/lib/payments/payment-stripe.d1";
 import { captureMetaAttribution } from "@/lib/meta/request-context";
 
 export type ConfirmInput = CreateOrderInput & {
@@ -92,7 +92,7 @@ async function resolveContact(input: ConfirmInput): Promise<CreateOrderInput["co
   // order always has an owner who can see payment details and upload proof.
   if (!user) throw new ValidationError("Sign in to place your order.");
   const userId = await currentUserId();
-  const fullName = userId == null ? undefined : (await getContactOnFile(userId))?.fullName?.trim();
+  const fullName = userId == null ? undefined : (await getContactOnFile(db, userId))?.fullName?.trim();
   if (!user.email || !fullName) throw new ValidationError("Your account is missing a name or email. Update it from Account.");
   if (!input.contact.addressLine?.trim() || !input.contact.postalCode?.trim()) {
     throw new ValidationError("Enter your delivery address.");
@@ -124,7 +124,7 @@ export async function payCheckout(
     const session = await getSession();
     if (!session?.user) throw new ValidationError("Sign in to place your order.");
     const userPublicId = session.user.id;
-    const { withCustomerPayLock, PAY_IN_PROGRESS } = await import("@/lib/payments/customer-pay-lock");
+    const { withCustomerPayLock, PAY_IN_PROGRESS } = await import("@/lib/payments/customer-pay-lock.d1");
 
     return withCustomerPayLock(userPublicId, async () => {
       let paymentPublicId: string;
@@ -143,7 +143,7 @@ export async function payCheckout(
       if (toCents(await paymentAmount(paymentPublicId)) !== expectedAmountCents) {
         throw new TotalChangedError();
       }
-      const [{ payByCard }, { appBaseUrl }] = await Promise.all([import("@/lib/payments/payment-stripe"), import("@/lib/payments/stripe")]);
+      const [{ payByCard }, { appBaseUrl }] = await Promise.all([import("@/lib/payments/payment-stripe.d1"), import("@/lib/payments/stripe.d1")]);
       const result = await payByCard({
         paymentPublicId,
         userPublicId,
@@ -157,8 +157,8 @@ export async function payCheckout(
 }
 
 async function paymentAmount(paymentPublicId: string): Promise<string> {
-  const [{ eq }, { db }, { payments }] = await Promise.all([import("drizzle-orm"), import("@/db/client"), import("@/db/schema")]);
-  const [p] = await db.select({ amount: payments.amount }).from(payments).where(eq(payments.publicId, paymentPublicId)).limit(1);
+  const [{ eq }, { payments }] = await Promise.all([import("drizzle-orm"), import("@/db/d1/schema")]);
+  const [p] = await db.select({ amount: payments.amount }).from(payments).where(eq(payments.id, paymentPublicId)).limit(1);
   return p?.amount ?? "NaN";
 }
 
@@ -167,11 +167,15 @@ async function paymentAmount(paymentPublicId: string): Promise<string> {
  * Otherwise cancels the customer's unpaid card orders, which releases the coins they hold for the new order.
  */
 async function replaceUnpaidCheckouts(userPublicId: string): Promise<boolean> {
-  const [{ hasChargeInFlight }, { cancelUnpaidCheckouts }] = await Promise.all([import("@/lib/payments/stripe-expiry"), import("@/lib/orders/unpaid-checkouts")]);
-  const userId = await userIdByPublicId(userPublicId);
-  if (!userId) return false;
-  if (await hasChargeInFlight(userId)) return true;
-  await cancelUnpaidCheckouts(userId);
+  const [{ hasChargeInFlight }, { cancelUnpaidCheckouts }, { stripeRuntime }, { createOrderOutside }] = await Promise.all([
+    import("@/lib/payments/stripe-expiry.d1"),
+    import("@/lib/orders/unpaid-checkouts.d1"),
+    import("@/lib/payments/stripe.d1"),
+    import("@/lib/wire/create-order.d1"),
+  ]);
+  const stripe = (await stripeRuntime())?.stripe;
+  if (await hasChargeInFlight(db, stripe ? { retrieve: (id) => stripe.paymentIntents.retrieve(id), cancel: (id) => stripe.paymentIntents.cancel(id) } : null, userPublicId)) return true;
+  await cancelUnpaidCheckouts(db, createOrderOutside().unpaid, userPublicId);
   return false;
 }
 
@@ -192,18 +196,19 @@ async function inputsFingerprint(input: ConfirmInput): Promise<string> {
 }
 
 async function stampInputsFingerprint(paymentPublicId: string, input: ConfirmInput) {
-  const [{ eq, sql }, { db }, { orders, payments }] = await Promise.all([import("drizzle-orm"), import("@/db/client"), import("@/db/schema")]);
+  const [{ eq, sql }, { orders, payments }] = await Promise.all([import("drizzle-orm"), import("@/db/d1/schema")]);
   const checkoutInputs = await inputsFingerprint(input);
+  // json_patch merges the fingerprint into the stored receipt without rewriting the rest of it.
   await db
     .update(orders)
-    .set({ pricingSnapshot: sql`${orders.pricingSnapshot} || ${JSON.stringify({ checkoutInputs })}::jsonb` })
-    .where(eq(orders.id, sql`(select ${payments.orderId} from ${payments} where ${payments.publicId} = ${paymentPublicId})`));
+    .set({ pricingSnapshot: sql`json_patch(coalesce(${orders.pricingSnapshot}, '{}'), ${JSON.stringify({ checkoutInputs })})` as never })
+    .where(eq(orders.id, sql`(select ${payments.orderId} from ${payments} where ${payments.id} = ${paymentPublicId})`));
 }
 
 async function findReusableCheckout(paymentPublicId: string, userPublicId: string, input: CreateOrderInput & { paymentMethodId?: string | null }) {
   // Lazy: keeps the confirm-only path (and its tests) free of the db and Stripe module graph.
-  const [{ findOpenCardCheckout }, { reprice }] = await Promise.all([import("@/lib/orders/unpaid-checkouts"), import("@/lib/wizard/actions")]);
-  const row = await findOpenCardCheckout(paymentPublicId, userPublicId);
+  const [{ findOpenCardCheckout }, { reprice }] = await Promise.all([import("@/lib/orders/unpaid-checkouts.d1"), import("@/lib/wizard/actions")]);
+  const row = await findOpenCardCheckout(db, paymentPublicId, userPublicId);
   if (!row) return null;
 
   const { order } = row;

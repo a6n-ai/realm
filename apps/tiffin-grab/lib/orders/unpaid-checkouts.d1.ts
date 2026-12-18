@@ -1,4 +1,7 @@
-import { sql } from "drizzle-orm";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import * as s from "@/db/d1/schema";
+import { UNPAID } from "@/lib/payments/status";
+import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql.d1";
 import { ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import type { Db } from "@/db/d1/client";
@@ -105,4 +108,23 @@ export async function cancelOrderAndOpenPayments(db: Db, deps: UnpaidDeps, order
       await db.run(sql`INSERT INTO order_activities (id, created_at, order_id, type, note, created_by, organization_id) SELECT ${newActivityId()}, ${Date.now()}, ${orderId}, 'note', ${text}, ${actorId}, ${p.organization_id} WHERE NOT EXISTS (SELECT 1 FROM order_activities WHERE order_id = ${orderId} AND note = ${text})`);
     }
   }
+}
+
+/** The customer's own open card checkout: unpaid, plan payment (not an add-on), not expired, order still pending. Null otherwise. */
+export async function findOpenCardCheckout(db: Db, paymentId: string, userId: string) {
+  const [row] = await db
+    .select({ order: s.orders, amount: s.payments.amount })
+    .from(s.payments)
+    .innerJoin(s.orders, eq(s.orders.id, s.payments.orderId))
+    .where(and(
+      eq(s.payments.id, paymentId),
+      eq(s.payments.method, "stripe"),
+      paymentStatusIn(UNPAID),
+      planPaymentSql,
+      or(isNull(s.payments.expiresAt), gt(s.payments.expiresAt, Date.now())),
+      eq(s.orders.status, "pending"),
+      eq(s.orders.userId, userId),
+    ))
+    .limit(1);
+  return row ?? null;
 }

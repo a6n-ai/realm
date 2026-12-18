@@ -6,28 +6,26 @@ import { round2 } from "@foundry/commons/util/money";
 import { eq } from "drizzle-orm";
 import { findMethod } from "@foundry/payments";
 import { emailSchema, ValidationError } from "@foundry/commons";
-import { findZone } from "@/lib/catalog/zone-match";
-import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { findZone } from "@/lib/wire/order-form.d1";
+import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { type PricingResult, type PricingSelections } from "@/lib/pricing";
-import { applyDiscountLane } from "@/lib/coupons/discount-lane";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
-import { getCoinEarnPct, getMaxWalletBalance } from "@/lib/wallet/wallet-settings";
-import { getPaymentConfig } from "@/lib/payments/payment-config";
+import { applyDiscountLane, priceWithTax } from "@/lib/wire/order-form.d1";
+import { getCoinEarnPct, getMaxWalletBalance, walletService } from "@/lib/wire/wallet.d1";
+import { getPaymentConfig } from "@/lib/wire/discounts.d1";
 import { coinsUnderCap, earnCoins } from "@/lib/wallet/earn-coins";
 import { coinCapMessage } from "@/lib/pricing/coin-cap";
-import { priceWithTax } from "@/lib/tax/checkout-taxes";
-import { walletService } from "@/lib/wallet/wallet.service";
-import { coinQuote, loadCoinConfig, priceCart } from "@/lib/orders/quote";
-import { provisionCustomerByEmail } from "@/lib/services/customers.service";
-import { findReferrerByCode } from "@/lib/referrals/referrals.service";
+import { coinQuote, loadCoinConfig, priceCart } from "@/lib/wire/checkout.d1";
+import { provisionCustomerByEmail } from "@/lib/wire/customers.d1";
+import { findReferrerByCode } from "@/lib/wire/groups-wallet.d1";
 import { REFERRAL_COOKIE, normalizeReferralCode, setReferralCookie } from "@/lib/referrals/cookie";
 import { cookies } from "@/lib/web/headers";
 import { getSession } from "@/lib/auth/session.d1";
-import { publicWriteRefusal } from "@/lib/auth/public-write-guard";
-import { checkoutPaymentMethods, type CheckoutPaymentMethod } from "@/lib/checkout/payment-methods";
-import { db } from "@/db/client";
-import { users } from "@/db/schema";
+import { publicWriteRefusal } from "@/lib/wire/order-form.d1";
+import { checkoutPaymentMethods } from "@/lib/wire/checkout.d1";
+import type { CheckoutPaymentMethod } from "@/lib/checkout/payment-methods";
+import { db } from "@/db/d1/client";
+import { users } from "@/db/d1/schema";
 
 // An applied discount line, projected for the wizard's breakdown. `auto` is true
 // for coupons that auto-applied (festival/launch promos), false for a manually
@@ -117,7 +115,7 @@ async function quote(
   const { catalog, pricedSelections, base, postCatalog } = await priceCart(snapshot, selections);
 
   const paymentCfg = await getPaymentConfig();
-  const paymentMethods = await checkoutPaymentMethods(paymentCfg);
+  const paymentMethods = await checkoutPaymentMethods();
   const methodId = paymentMethodId?.trim() || "simulated";
   const method = methodId !== "simulated" ? findMethod(paymentCfg, methodId) : undefined;
   const methodTaxes = method?.enabled ? method.taxes : [];
@@ -131,7 +129,7 @@ async function quote(
   // The member's id, so the preview applies the same userId-gated eligibility as createOrder (first_order, maxPerUser);
   // else a returning customer sees a discount the order drops.
   const session = await getSession();
-  const userId = session?.user?.id ? await userIdByPublicId(session.user.id) : null;
+  const userId = session?.user?.id ?? null;
 
   const lane = await applyDiscountLane({
     postCatalog,
@@ -233,7 +231,7 @@ export async function validatePostal(postalCode: string): Promise<{ served: bool
   const snapshot = await loadCatalogSnapshot(orgId);
   const zone = await findZone(snapshot.zones, { postalCode }, orgId);
   if (!zone) return { served: false };
-  return { served: true, zone: { publicId: zone.publicId, name: zone.name, slotWindow: zone.slotWindow } };
+  return { served: true, zone: { publicId: zone.publicId ?? String(zone.id), name: zone.name, slotWindow: zone.slotWindow } };
 }
 
 // Identity-gate lookup for the /subscribe entry step. The response shape is the security boundary: `{ status }` only,

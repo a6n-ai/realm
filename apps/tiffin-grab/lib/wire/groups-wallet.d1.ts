@@ -59,3 +59,4 @@ export const emailAwardedMembers = (actionId: string, actorId: string | null) =>
 export const staleGroupsForCampaign = (campaignId: string) => lists.staleGroupsForCampaign(db, campaignId);
 export const payoutCandidates = async (filters: Parameters<typeof listPayoutCandidates>[2]) => listPayoutCandidates(db, await visible(), filters);
 export type { PayoutCandidate, PayoutCandidateFilters } from "@/lib/services/customer-payouts.service.d1";
+export const findReferrerByCode = (raw: string) => ref.findReferrerByCode(db, raw);

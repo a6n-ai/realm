@@ -15,6 +15,11 @@ import { priceWithTaxUsing } from "@/lib/tax/checkout-taxes-core";
 import { taxDepsD1 } from "@/lib/tax/tax-deps.d1";
 import { getTrialSettingsD1 } from "@/lib/trial/trial-settings.d1";
 import { stripeRuntime } from "@/lib/payments/stripe.d1";
+import { publicWriteRefusalD1 } from "@/lib/auth/public-write-guard.d1";
+import { findZoneWith } from "@/lib/catalog/zone-match.d1";
+import { geocodeAddress } from "@/lib/catalog/serviceable.d1";
+import { zoneEnvD1 } from "@/lib/orders/create-order.wiring.d1";
+import { ValidationError } from "@foundry/commons";
 
 export type { AvailableCoupon, RunningPlan };
 export const getDefaultOrgId = () => getDefaultOrgIdD1(db);
@@ -32,3 +37,9 @@ export const listAvailable = (userId: string | null) => listAvailableCoupons(db,
 export const priceWithTax = (args: Omit<Parameters<typeof priceWithTaxUsing>[1], "cache"> & { cache?: boolean }) => priceWithTaxUsing(taxDepsD1(db, { runtime: stripeRuntime }), args as never);
 export const settingsTimezone = async () => (await getAppSettingsD1(db)).timezone;
 export const assertInquiriesVisible = (ids: readonly string[], visible: Visible) => assertInquiriesVisibleD1(db, ids, visible);
+export const findZone = (zones: Parameters<typeof findZoneWith>[1], at: Parameters<typeof findZoneWith>[2], orgId?: string | null) => findZoneWith(zoneEnvD1(db, geocodeAddress), zones as never, at, orgId);
+export const publicWriteRefusal = (bucket: string, captchaToken: string | null | undefined, perHour: number) => publicWriteRefusalD1(db, bucket, captchaToken, perHour);
+export const guardPublicWrite = async (bucket: string, captchaToken: string | null | undefined, perHour: number) => {
+  const refusal = await publicWriteRefusal(bucket, captchaToken, perHour);
+  if (refusal) throw new ValidationError(refusal);
+};
