@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { PlanType } from "@/db/schema/enums";
 import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
-import { formatMenuWeekRange } from "@/lib/format/datetime";
-import { subscriptionTrips, tripsByWeek, type DatedTrip } from "@/lib/deliveries/schedule/delivery-dates";
+import { formatDateOnly, formatMenuWeekRange } from "@/lib/format/datetime";
+import { placeHolidays, subscriptionTrips, tripsByWeek, type DatedTrip } from "@/lib/deliveries/schedule/delivery-dates";
 import { orderDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { trialDeliveryDates } from "@/lib/trial/schedule";
 import { TripTimeline } from "../kit/trip-timeline";
@@ -42,7 +42,8 @@ export function plannedSchedule(
 
 const H = "text-muted-foreground text-footnote font-semibold tracking-[0.02em]";
 
-export function ScheduleCard({ trips, shifted, planType }: { trips: DatedTrip[]; shifted: boolean; planType: PlanType }) {
+export function ScheduleCard({ trips: planned, shifted, planType, holidays }: { trips: DatedTrip[]; shifted: boolean; planType: PlanType; holidays?: Record<string, string> }) {
+  const { trips, closures } = useMemo(() => placeHolidays(planned, holidays), [planned, holidays]);
   const weeks = tripsByWeek(trips, planType);
   const [page, setPage] = useState(0);
   // A new start or duration reshapes the weeks.
@@ -78,6 +79,17 @@ export function ScheduleCard({ trips, shifted, planType }: { trips: DatedTrip[];
           </div>
         )}
       </div>
+      {closures.length > 0 && (
+        <ul aria-label="Holidays in your plan" className="mt-4 grid gap-2">
+          {closures.map((c) => (
+            <li key={c.dateIso} className="rounded-2xl bg-warn/15 px-3 py-2 text-xs text-pretty">
+              <strong>{c.name}, {formatDateOnly(c.dateIso, { mode: "short" })}.</strong>{" "}
+              We are closed, so there is no delivery that day.{" "}
+              {c.movedTo ? "You still get every tiffin." : "We will place this tiffin on a new day."}
+            </li>
+          ))}
+        </ul>
+      )}
       <div ref={ref} {...bind} className="[touch-action:pan-y] motion-reduce:!transform-none">
         <TripTimeline trips={w.trips} weekStart={w.weekStart} compact />
       </div>

@@ -76,6 +76,7 @@ function PlanWizard({
   exitHref,
   trial = null,
   holidayDates = [],
+  holidayNames,
   popular = {},
   quote = null,
   promoCodes = [],
@@ -114,6 +115,8 @@ function PlanWizard({
   exitHref?: string;
   /** The start date cannot be one. */
   holidayDates?: string[];
+  /** Date to holiday name, for the calendar and the plan preview. */
+  holidayNames?: Record<string, string>;
   popular?: Record<string, string[]>;
   /** Trial sizes skip Schedule. */
   trial?: { maxDays: number; weekdays: string[] } | null;
@@ -361,6 +364,7 @@ function PlanWizard({
               currentPlan={pickedWindow && !pickedWindow.earliestStart ? null : currentPlan}
               minStartDate={startBound}
               holidayDates={holidayDates}
+              holidayNames={holidayNames}
               lastTiffin={lastRunning}
               trial={trialSelected && trial ? { ...trial, weekdays: trialSendDays(trial.weekdays, servesWeekends(catalog, selections), mealAllowedDays(catalog, selections)) } : null}
             />

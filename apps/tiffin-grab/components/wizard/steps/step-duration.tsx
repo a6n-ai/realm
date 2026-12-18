@@ -25,6 +25,7 @@ export function StepDuration({
   lastTiffin = null,
   trial = null,
   holidayDates = [],
+  holidayNames,
 }: {
   catalog: ClientCatalogSnapshot;
   selections: WizardSelections;
@@ -38,6 +39,7 @@ export function StepDuration({
   trial?: { maxDays: number; weekdays: string[] } | null;
   /** YYYY-MM-DD. */
   holidayDates?: string[];
+  holidayNames?: Record<string, string>;
 }) {
   const [startDateError, setStartDateError] = useState<string | null>(null);
   const plan = catalog.plans.find((p) => p.key === selections.planKey);
@@ -101,7 +103,7 @@ export function StepDuration({
       }
       if (closed.has(v)) {
         set({ startDate: "" });
-        setStartDateError("We are closed that day. Pick another start date");
+        setStartDateError(`${holidayNames?.[v] ? `${holidayNames[v]}: we` : "We"} are closed that day. Pick another start date`);
         return;
       }
       const wk = weekdayKey(parseIsoDateUtc(v));
@@ -153,6 +155,7 @@ export function StepDuration({
           minDate={minDate}
           allowedDays={allowed}
           closedDates={holidayDates}
+          holidayNames={holidayNames}
         />
         <p className="mt-1 text-xs text-muted-foreground">
           {trial ? "Sent " : ""}
@@ -180,7 +183,7 @@ export function StepDuration({
         </div>
       </div>
       )}
-      {schedule && <ScheduleCard trips={schedule.trips} shifted={schedule.shifted} planType={schedule.planType} />}
+      {schedule && <ScheduleCard trips={schedule.trips} shifted={schedule.shifted} planType={schedule.planType} holidays={trial ? undefined : holidayNames} />}
     </div>
   );
 }

@@ -508,11 +508,16 @@ export async function holidayNamesForUser(userId: bigint, from: string): Promise
   return Object.fromEntries(rows.map((r) => [r.date, r.name]));
 }
 
-/** Dates a new checkout cannot start on. New orders are stamped with the default client. */
-export async function checkoutHolidayDates(from: string): Promise<string[]> {
+/** Date to name of the days a new checkout is closed. New orders are stamped with the default client. */
+export async function checkoutHolidays(from: string): Promise<Record<string, string>> {
   const defaultId = await getDefaultOrgId();
-  if (!defaultId) return [];
-  const rows = await db.select({ date: holidays.date }).from(holidays)
+  if (!defaultId) return {};
+  const rows = await db.select({ date: holidays.date, name: holidays.name }).from(holidays)
     .where(and(eq(holidays.organizationId, defaultId), gte(holidays.date, from)));
-  return rows.map((r) => r.date);
+  return Object.fromEntries(rows.map((r) => [r.date, r.name]));
+}
+
+/** Dates a new checkout cannot start on. */
+export async function checkoutHolidayDates(from: string): Promise<string[]> {
+  return Object.keys(await checkoutHolidays(from));
 }

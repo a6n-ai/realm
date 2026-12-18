@@ -14,6 +14,7 @@ export type QuickRenewData = {
   minStartDate: string | null;
   lastTiffin: string | null;
   holidayDates: string[];
+  holidayNames?: Record<string, string>;
   savedAddresses: SavedAddress[];
   addressDropOffs: Record<string, DropOffValue>;
   defaultAddressPublicId: string | null;
