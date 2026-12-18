@@ -25,22 +25,22 @@ const query = (raw: unknown) => z.object({ date: z.string().optional() }).parse(
 // still lists the holidays that close the day. The ledger and driver roster return when a planner is wired in.
 export const loadDispatchDay = createServerFn({ method: "GET" })
   .validator(query)
-  .handler(async ({ data }): Promise<DayResult> => {
+  .handler(async ({ data }) => {
     await guard({ delivery: ["read"] });
     const { timezone } = await getAppSettings();
     const today = zonedDateIso(requestNow(), timezone);
     const date = parseIsoDate(data.date) ?? today;
     const visible = await resolveSessionVisibleOrgIds(await getSession());
     const closed = (await holidaysOn(date, visible)).map((h) => ({ name: h.name, organizationName: h.organizationName }));
-    return { state: "unconfigured" as const, date, today, closed };
+    return { state: "unconfigured", date, today, closed } as DayResult;
   });
 
 export const loadDispatchDrivers = createServerFn({ method: "GET" })
   .validator(query)
-  .handler(async ({ data }): Promise<DriversResult> => {
+  .handler(async ({ data }) => {
     await guard({ delivery: ["read"] });
     const { timezone } = await getAppSettings();
     const today = zonedDateIso(requestNow(), timezone);
     const date = parseIsoDate(data.date) ?? today;
-    return { state: "unavailable" as const, date, today, message: "OptimoRoute is switched off. Routes are planned outside the app for now." };
+    return { state: "unavailable", date, today, message: "OptimoRoute is switched off. Routes are planned outside the app for now." } as DriversResult;
   });
