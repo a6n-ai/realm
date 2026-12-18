@@ -3,7 +3,7 @@ import { phoneSchema, emailSchema, ValidationError } from "@foundry/commons";
 import { requirePermission } from "@/lib/auth/guards.d1";
 import { getAppSettings } from "@/lib/wire/settings.d1";
 import { inquiriesService } from "@/lib/wire/inquiries.d1";
-import { loadLeadSourceAliases } from "@/lib/inquiries/lead-sources.service";
+import { loadLeadSourceAliases } from "@/lib/wire/config-modules.d1";
 import { STAGE_MAP, type ImportMapping } from "@/lib/inquiries/import-columns";
 
 type RawRow = Record<string, unknown>;

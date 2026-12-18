@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { parseInput, staffAction } from "@/lib/actions/staff-action.d1";
-import { setProfitabilityAssumptions } from "@/lib/analytics/profitability-settings";
+import { setProfitabilityAssumptions } from "@/lib/wire/config-modules.d1";
 
 const PATH = "/dashboard/analytics/profitability";
 const SETTINGS_PATH = "/dashboard/settings/costing";

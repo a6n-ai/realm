@@ -7,7 +7,7 @@ import { db } from "@/db/d1/client";
 import { deliveryZones } from "@/db/d1/schema";
 import { requirePermission } from "@/lib/auth/guards.d1";
 import { getAppSettings } from "@/lib/wire/settings.d1";
-import { listActiveLeadSources } from "@/lib/inquiries/lead-sources.service";
+import { listActiveLeadSources } from "@/lib/wire/config-modules.d1";
 import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import type { ZoneLike } from "@/lib/catalog/postal";

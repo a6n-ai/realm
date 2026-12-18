@@ -1,6 +1,6 @@
 import { ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
-import { isInstalled } from "@/lib/payments/integrations-config";
+import { isInstalled } from "@/lib/wire/config-modules.d1";
 import { optimoRouteApiKey } from "./config";
 import { withConcurrency as runLimited } from "@foundry/commons/util/concurrency";
 

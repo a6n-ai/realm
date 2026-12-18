@@ -9,7 +9,7 @@ import { loadDayDeliveries, type DayDeliveryRow } from "@/lib/deliveries/day-del
 import { getCompletionDetails, getEvents, OptimoRouteError, type OptimoCompletionDetail, type OptimoEvent } from "./client";
 import { applyCompletion, movedSourceIds, tiffinsMoved, type ApplyResult } from "./completions";
 import { getOptimoRouteConfig } from "./config";
-import { isInstalled } from "@/lib/payments/integrations-config";
+import { isInstalled } from "@/lib/wire/config-modules.d1";
 import { dateTimeFormat } from "@foundry/commons/util/intl-format";
 
 // OptimoRoute has no webhooks. get_events is its cursor feed of driver-app events for live

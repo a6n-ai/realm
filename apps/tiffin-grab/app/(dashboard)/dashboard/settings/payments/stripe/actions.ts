@@ -12,7 +12,7 @@ import {
 } from "@foundry/payments/stripe";
 import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";
 import { clearStripeCustomers, stripeDeps, stripeRuntime, webhookUrl } from "@/lib/payments/stripe.d1";
-import { ensurePaymentCatalog, getPaymentConfigFresh, setPaymentConfig } from "@/lib/payments/payment-config";
+import { ensurePaymentCatalog, getPaymentConfigFresh, setPaymentConfig } from "@/lib/wire/config-modules.d1";
 import { getAppSettings } from "@/lib/wire/settings.d1";
 
 const READ: Guard = { settings: ["read"] };

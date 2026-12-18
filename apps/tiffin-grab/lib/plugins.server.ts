@@ -9,8 +9,8 @@ import { merchantPlugin } from "./google/merchant/plugin.server";
 import { optimoRoutePlugin } from "./optimoroute/plugin.server";
 import { metaPixelPlugin } from "./services/meta-pixel/config";
 import { googleAnalyticsPlugin } from "./services/google-analytics/config";
-import { getIntegrationsConfigFresh, setIntegrationsConfig, integrationsConfigStore } from "@/lib/payments/integrations-config";
-import { getPaymentConfig, ensurePaymentCatalog } from "@/lib/payments/payment-config";
+import { getIntegrationsConfigFresh, setIntegrationsConfig, integrationsConfigStore } from "@/lib/wire/config-modules.d1";
+import { getPaymentConfig, ensurePaymentCatalog } from "@/lib/wire/config-modules.d1";
 
 const payments = paymentsPlugin({
   integrations: { get: getIntegrationsConfigFresh, set: setIntegrationsConfig },

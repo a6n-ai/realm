@@ -9,8 +9,8 @@ import { loadEmailTypes, loadStreams, trackingAvailable } from "@/app/(dashboard
 import type { StripeView } from "@/app/(dashboard)/dashboard/settings/payments/stripe/stripe-settings-form";
 import { parseSite } from "@/lib/brand";
 import { googleConnection } from "@/lib/google/config";
-import { getIntegrationsConfig, installedPlugins, integrationsConfigStore } from "@/lib/payments/integrations-config";
-import { ensurePaymentCatalog, getPaymentConfig } from "@/lib/payments/payment-config";
+import { getIntegrationsConfig, installedPlugins, integrationsConfigStore } from "@/lib/wire/config-modules.d1";
+import { ensurePaymentCatalog, getPaymentConfig } from "@/lib/wire/config-modules.d1";
 import { stripeRuntime } from "@/lib/wire/payments-pages.d1";
 import { PLUGINS } from "@/lib/plugins.server";
 import { forSite } from "@/lib/services/meta-pixel/config.d1";

@@ -1,6 +1,6 @@
 import { ValidationError } from "@foundry/commons";
 import { integrationSlice } from "@foundry/commons/plugin-kit";
-import { integrationsConfigReadStore, integrationsConfigStore, isInstalled } from "@/lib/payments/integrations-config";
+import { integrationsConfigReadStore, integrationsConfigStore, isInstalled } from "@/lib/wire/config-modules.d1";
 import { optimoRouteConfigSchema, type OptimoRouteDuration } from "./config.schema";
 
 // Rides in integrations_config, which is z.loose() so this app-local key survives another plugin's save.
