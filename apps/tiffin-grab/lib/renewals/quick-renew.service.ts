@@ -73,7 +73,7 @@ export async function defaultPaymentMethodId(sourceMethodId: string | null): Pro
 
 async function build(userId: bigint, orgId: string | null, src: Source | null): Promise<QuickRenewData | null> {
   if (!src) return null;
-  const [{ client, today, holidayDates }, minStartDate, lastTiffin, savedAddresses] = await Promise.all([
+  const [{ client, today, holidayDates, holidayNames }, minStartDate, lastTiffin, savedAddresses] = await Promise.all([
     loadBuilderInputs(orgId),
     earliestNewPlanStart(db, userId, src.foodCategory),
     lastRunningTiffinDate(db, userId, src.foodCategory),
@@ -104,7 +104,7 @@ async function build(userId: bigint, orgId: string | null, src: Source | null): 
     organizationId: orgId,
     defaultPaymentMethodId: await defaultPaymentMethodId(null),
     catalog: client, initial, sourceOrderPublicId: src.publicId, minStartDate, lastTiffin,
-    holidayDates, savedAddresses, addressDropOffs, defaultAddressPublicId,
+    holidayDates, holidayNames, savedAddresses, addressDropOffs, defaultAddressPublicId,
     tagColor: src.tagColor, tagLabel: src.tagLabel,
   };
 }

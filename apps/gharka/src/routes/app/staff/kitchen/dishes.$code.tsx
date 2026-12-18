@@ -98,8 +98,7 @@ function DishPage() {
       </>
     );
   const offered = data.plans.filter((p) => dish.planKeys.includes(p.key));
-  // Staff see every plan: a plan can only be added once its recipe is saved.
-  const recipePlans = data.canEdit ? data.plans : offered;
+  const recipePlans = offered;
   const plan = recipePlans.find((p) => p.key === planParam) ?? recipePlans[0];
   const size = data.sizes.find((s) => s.key === data.tier);
   const sizeName = size?.name ?? data.tier;
@@ -208,7 +207,7 @@ function DishPage() {
             <EmptyState
               icon={ChefHatIcon}
               title={planLines.length ? `${dish.name} is not offered on ${plan.name}` : `No recipe for ${plan.name} yet`}
-              description={planLines.length ? "Its saved recipe is kept. Add the dish to the plan to serve it." : "Save a recipe first, then add the dish to the plan."}
+              description={planLines.length ? "Its saved recipe is kept. Add the dish to the plan to serve it." : "Add a recipe for this plan."}
               action={
                 data.canEdit ? (
                   <div className="flex flex-wrap justify-center gap-2">
@@ -263,7 +262,7 @@ function DishPage() {
           </>
         )}
 
-        {editing === "dish" ? <DishDialog dish={dish} categories={data.categories} onClose={() => setEditing(null)} /> : null}
+        {editing === "dish" ? <DishDialog dish={dish} categories={data.categories} cycleDays={data.cycleDays} onClose={() => setEditing(null)} /> : null}
         {editing === "plans" ? <PlansDialog dish={dish} plans={data.plans} onClose={() => setEditing(null)} /> : null}
         {recipe ? <RecipeDialog key={`${recipe.plan.key}-${recipe.add}`} dish={dish} plan={recipe.plan} plans={data.plans} adding={recipe.add} ingredients={data.ingredients} onClose={() => setRecipe(null)} /> : null}
       </div>
@@ -281,7 +280,7 @@ function PlansDialog({ dish, plans, onClose }: { dish: DishDetail; plans: PlanRo
     setOn(next);
   };
   return (
-    <FormDialog title={`Plans for ${dish.name}`} description="A plan needs a saved recipe before it can get the dish." run={() => setDishPlansFn({ data: { dishId: dish.id, planKeys: [...on] } })} success="Plans saved" onClose={onClose}>
+    <FormDialog title={`Plans for ${dish.name}`} description="Each plan you tick gets its own tab. Add its recipe there." run={() => setDishPlansFn({ data: { dishId: dish.id, planKeys: [...on] } })} success="Plans saved" onClose={onClose}>
       <div className="grid gap-3">
         {plans.map((p) => (
           <label key={p.key} className="flex items-center gap-2 text-sm">

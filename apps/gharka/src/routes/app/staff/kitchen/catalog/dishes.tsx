@@ -198,7 +198,7 @@ function DishList({ data }: { data: Data }) {
             Each dish has a cycle day, from 1 to {data.cycle.days}. The menu repeats every {data.cycle.days} days, counted from {startDay.format(fromIso(data.cycle.start))}, so a dish is on the menu on every date with its cycle day. Change the start date or length in Settings &gt; Kitchen. The Cycle day column shows the next date each dish comes up.
           </li>
           <li>Fill week in Weekly menus builds a draft week from these dishes, for the days you deliver. You can change it before you release it.</li>
-          <li>A dish added here has no cycle day, so Fill week skips it. Add it to a week by hand.</li>
+          <li>A dish with no cycle day, such as one added here without one, is skipped by Fill week. Give it a cycle day in its Edit dialog, or add it to a week by hand.</li>
           <li>Each plan has its own recipe for a dish. Its calories come from the ingredients in that recipe.</li>
         </ul>
       </HowItWorks>
@@ -253,8 +253,8 @@ function DishList({ data }: { data: Data }) {
         />
       </Panel>
       <Pager page={paged.page} pages={paged.pages} />
-      {editing ? <DishDialog key={editing.id} dish={editing} categories={data.options} onClose={() => setEditing(null)} /> : null}
-      {creating ? <DishDialog categories={data.options} onClose={() => setCreating(false)} onCreated={(code) => void goTo({ to: "/app/staff/kitchen/dishes/$code", params: { code }, search: { from: "dishes" } })} /> : null}
+      {editing ? <DishDialog key={editing.id} dish={editing} categories={data.options} cycleDays={data.cycle.days} onClose={() => setEditing(null)} /> : null}
+      {creating ? <DishDialog categories={data.options} cycleDays={data.cycle.days} onClose={() => setCreating(false)} onCreated={(code) => void goTo({ to: "/app/staff/kitchen/dishes/$code", params: { code }, search: { from: "dishes" } })} /> : null}
     </>
   );
 }

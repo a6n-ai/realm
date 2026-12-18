@@ -30,6 +30,8 @@ export const createDishSchema = z.object({
   region: z.string().trim().max(32).optional(),
   description: z.string().trim().max(2000).optional(),
   image: imageRef.optional(),
+  // 0 or left out: no cycle day, so Fill week skips the dish. Checked against the cycle length on save.
+  cycleDay: z.number().int().min(0).max(366).optional(),
 });
 export type CreateDishInput = z.infer<typeof createDishSchema>;
 

@@ -41,7 +41,7 @@ export async function subscribePageData(params: SubscribeParams, request: Subscr
   // The cookie wins here, but a ?mode= on this very request may not be written yet.
   const mode = parseMode(params.mode) ?? parseMode(request.modeCookie);
   const [coupons, inputs, reviews, open] = await Promise.all([couponsService.listAvailable(), loadBuilderInputs(request.orgId), summaryOrNull(siteForPlanType(mode)), openModes(request.orgId)]);
-  const { catalog, client, today, holidayDates, popular, trial } = inputs;
+  const { catalog, client, today, holidayDates, holidayNames, popular, trial } = inputs;
   // A mode with nothing to sell (Health before its plans have priced sizes) must say so: the wizard
   // only checks that the mode has a plan, not that the plan has a priced size.
   if (mode) {
@@ -93,6 +93,7 @@ export async function subscribePageData(params: SubscribeParams, request: Subscr
     quote: quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params), partial: !params.f && !params.w } : null,
     promoCodes: quoted ? [] : quoteCodes(params),
     holidayDates,
+    holidayNames,
     popular,
     trial,
     trust,

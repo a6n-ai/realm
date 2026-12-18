@@ -65,7 +65,7 @@ async function healthProps(userId: bigint, orgId: string | null, params: RenewPa
 
 // Checked with `satisfies`, not a return type: Wizard also takes JSX props, which never come from here.
 async function wizardProps(userId: bigint, orgId: string | null, params: RenewParams, full: boolean, mode: PlanType) {
-  const [{ client, today, holidayDates, popular, trial }, subs] = await Promise.all([
+  const [{ client, today, holidayDates, holidayNames, popular, trial }, subs] = await Promise.all([
     loadBuilderInputs(orgId),
     mySubscriptionsSummary(userId),
   ]);
@@ -111,6 +111,7 @@ async function wizardProps(userId: bigint, orgId: string | null, params: RenewPa
     currentPlan: current,
     renewalWindows,
     holidayDates,
+    holidayNames,
     popular,
     existingStartDates: live.map((s) => s.startDate).filter(Boolean),
     trial,

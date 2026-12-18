@@ -70,3 +70,34 @@ export function thisWeekStartIso(nowMs: number, timezone: string, planType?: Pla
 export function comingWeekStartIso(nowMs: number, timezone: string, planType?: PlanType): string {
   return addDaysIso(thisWeekStartIso(nowMs, timezone, planType), 7);
 }
+
+export type HolidayClosure = { dateIso: string; name: string; movedTo: string | null };
+
+/**
+ * The same walk applyHolidaysToOrder runs at checkout: a trip on a holiday is closed, and one
+ * ordinary trip with its units is added on the next plan weekday after the plan's last trip that
+ * is free and not a holiday. `movedTo` is null when no day is free within 120 days.
+ */
+export function placeHolidays(trips: DatedTrip[], holidays: Record<string, string> | undefined): { trips: DatedTrip[]; closures: HolidayClosure[] } {
+  const closed = holidays ? trips.filter((t) => holidays[t.dateIso]) : [];
+  if (!holidays || !closed.length) return { trips, closures: [] };
+  const weekdays = new Set(trips.map((t) => t.day));
+  const taken = new Set(trips.map((t) => t.dateIso));
+  let tail = trips.reduce((m, t) => (t.dateIso > m ? t.dateIso : m), "");
+  const kept = trips.filter((t) => !holidays[t.dateIso]);
+  const added: DatedTrip[] = [];
+  const closures = closed.map((t): HolidayClosure => {
+    let movedTo: string | null = null;
+    for (let i = 1, d = addDaysIso(tail, 1); i <= 120; i++, d = addDaysIso(d, 1)) {
+      const day = weekdayKey(parseIsoDateUtc(d));
+      if (!weekdays.has(day) || taken.has(d) || holidays[d]) continue;
+      movedTo = d;
+      taken.add(d);
+      tail = d;
+      added.push({ dateIso: d, day, units: t.units, days: [day] });
+      break;
+    }
+    return { dateIso: t.dateIso, name: holidays[t.dateIso]!, movedTo };
+  });
+  return { trips: [...kept, ...added].sort((a, b) => a.dateIso.localeCompare(b.dateIso)), closures };
+}

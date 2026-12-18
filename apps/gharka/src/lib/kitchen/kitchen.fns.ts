@@ -6,6 +6,7 @@ import { createPortionSizeService } from "../portion-sizes/service";
 import { validate } from "../schemas";
 import { dishCodeSchema, editIngredientSchema, ingredientSchema, updateIngredientSchema } from "./schemas";
 import { categoryOptions, createKitchenService, resolveSize } from "./service";
+import { menuCycle } from "./settings";
 
 const svc = (organizationId: string) => createKitchenService(depsFor(env).db, organizationId);
 
@@ -22,6 +23,7 @@ export const kitchenDishFn = createServerFn({ method: "GET" })
         plans: await k.plans(),
         dish: await k.dish(data.code, tier),
         categories: await categoryOptions(depsFor(env).db, actor.organizationId),
+        cycleDays: (await menuCycle(depsFor(env).db, actor.organizationId)).menuCycleDays,
         canEdit: actor.permissions.includes("kitchen:update"),
       };
     }),
