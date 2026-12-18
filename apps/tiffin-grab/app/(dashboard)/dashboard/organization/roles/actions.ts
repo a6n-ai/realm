@@ -8,7 +8,7 @@ import { db } from "@/db/client";
 import { organizationRole } from "@/db/schema";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { authApi, orgRoleApi } from "@/lib/auth/org-role-api";
+import { authApi, orgRoleApi } from "@/lib/auth/org-role-api.d1";
 import { orgRoles } from "@/lib/auth/permissions";
 import { getSession } from "@/lib/auth/session.d1";
 import { recordAudit } from "@/lib/identity/audit";

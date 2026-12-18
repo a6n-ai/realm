@@ -7,12 +7,12 @@ import { and, eq } from "drizzle-orm";
 import { headers } from "@/lib/web/headers";
 import { db } from "@/db/client";
 import { invitation, member, users } from "@/db/schema";
-import { auth } from "@/lib/auth";
+import { getAuthD1 } from "@/lib/auth/index.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
-import { sendStaffInviteLink, sendStaffSetupLink } from "@/lib/auth/invite-links";
+import { sendStaffInviteLink, sendStaffSetupLink } from "@/lib/auth/invite-links.d1";
 import { requireCanActOnRoles, requireCanAssignRole, requireOwnerToGrant, requirePermission, requirePermissionIn } from "@/lib/auth/guards.d1";
-import { authApi } from "@/lib/auth/org-role-api";
+import { authApi } from "@/lib/auth/org-role-api.d1";
 import { getRoleOptions } from "@/lib/auth/role-options";
 import { getSession } from "@/lib/auth/session.d1";
 import { recordAudit } from "@/lib/identity/audit";
@@ -116,7 +116,7 @@ async function writeMemberRoles(organizationId: string, memberId: string, roles:
     throw new ValidationError("An organization needs at least one owner");
   }
   await authApi(async () =>
-    auth.api.updateMemberRole({ body: { memberId, role: next, organizationId }, headers: await headers() }),
+    getAuthD1().api.updateMemberRole({ body: { memberId, role: next, organizationId }, headers: await headers() }),
   );
   await recordAudit({
     entity: "member",
@@ -172,7 +172,7 @@ export async function sendStaffAccessEmail(userId: string): Promise<ActionResult
       await sendStaffSetupLink({ email, role: u?.role ?? "member" });
       return { email, kind: "invite" };
     }
-    await auth.api.sendVerificationOTP({ body: { email, type: "forget-password" } });
+    await getAuthD1().api.sendVerificationOTP({ body: { email, type: "forget-password" } });
     return { email, kind: "reset" };
   });
 }
@@ -208,7 +208,7 @@ export async function resendInvite(userId: string, organizationId: string): Prom
       .limit(1);
     if (pending?.role) await requireCanAssignRole(organizationId, pending.role);
     const issued = await authApi(async () =>
-      auth.api.createInvitation({
+      getAuthD1().api.createInvitation({
         body: { email: u.email!, role: role as "member", organizationId, resend: true },
         headers: await headers(),
       }),
@@ -222,7 +222,7 @@ export async function resendInvite(userId: string, organizationId: string): Prom
 
 export async function cancelInvitation(invitationId: string): Promise<ActionResult> {
   return staffAction(INVITATION_CANCEL, async () => {
-    await auth.api.cancelInvitation({ body: { invitationId }, headers: await headers() });
+    await getAuthD1().api.cancelInvitation({ body: { invitationId }, headers: await headers() });
   });
 }
 

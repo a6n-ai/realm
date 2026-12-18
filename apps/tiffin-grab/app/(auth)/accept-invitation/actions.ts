@@ -1,6 +1,6 @@
 "use server";
-import { auth } from "@/lib/auth";
-import { acceptInvitationOrSignOut } from "@/lib/auth/accept-invitation";
+import { getAuthD1 } from "@/lib/auth/index.d1";
+import { acceptInvitationOrSignOut } from "@/lib/auth/accept-invitation.d1";
 import { headers } from "@/lib/web/headers";
 
 // headers() throws outside a live request (unit tests); better-auth accepts undefined headers.
@@ -23,7 +23,7 @@ export async function acceptInvitationAction(input: {
   // nextCookies() sets the session cookie by writing to Next's cookies() jar,
   // not by mutating `h` — so acceptInvitation must run with a Headers object
   // that actually carries the Set-Cookie from sign-in, not the pre-signin `h`.
-  const signInResult = await auth.api.signInEmailOTP({
+  const signInResult = await getAuthD1().api.signInEmailOTP({
     body: { email: input.email, otp: input.otp },
     headers: h,
     returnHeaders: true,

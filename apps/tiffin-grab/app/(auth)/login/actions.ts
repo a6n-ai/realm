@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "@/lib/web/headers";
-import { auth } from "@/lib/auth";
+import { getAuthD1 } from "@/lib/auth/index.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { clearLock } from "@/lib/auth/lock";
 import { usersService } from "@/lib/wire/users.d1";
@@ -16,7 +16,7 @@ export async function verifyPinAction(pin: string): Promise<{ ok: boolean; force
   }
   if (res.forcePassword) {
     await clearLock();
-    await auth.api.signOut({ headers: await headers() });
+    await getAuthD1().api.signOut({ headers: await headers() });
     return { ok: false, forcePassword: true };
   }
   return { ok: false };
