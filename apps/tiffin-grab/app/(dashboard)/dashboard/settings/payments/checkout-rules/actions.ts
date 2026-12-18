@@ -3,7 +3,9 @@
 import { z } from "zod";
 import { parseInput, staffAction } from "@/lib/actions/staff-action.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { setProvinceTaxes } from "@/lib/tax/province-taxes";
+import { db } from "@/db/d1/client";
+import { setProvinceTaxesD1 } from "@/lib/settings/config.d1";
+import { currentUserId } from "@/lib/services/session-user.d1";
 import { PROVINCES } from "@/lib/tax/canada";
 
 const taxLineSchema = z.object({
@@ -17,6 +19,6 @@ const provinceTaxesSchema = z.partialRecord(z.enum(PROVINCES), z.array(taxLineSc
 
 export async function setProvinceTaxesAction(input: unknown): Promise<ActionResult> {
   return staffAction({ guard: { finance: ["manage"] }, revalidate: ["/dashboard/settings/payments/checkout-rules"] }, async () => {
-    await setProvinceTaxes(parseInput(provinceTaxesSchema, input));
+    await setProvinceTaxesD1(db, parseInput(provinceTaxesSchema, input), await currentUserId());
   });
 }

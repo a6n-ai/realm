@@ -8,8 +8,10 @@ import { createCustomer, customerInviteUrl, invitePendingCustomers, sendCustomer
 import { sendMenuRemindersToCustomer } from "@/lib/wire/menu-pages.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";
-import { linkCustomer } from "@/lib/inquiries/inquiry-links.service";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
+import { db } from "@/db/d1/client";
+import { linkCustomer as linkCustomerD1 } from "@/lib/inquiries/inquiry-links.d1";
+
+const linkCustomer = (inquiryId: string, userId: string) => linkCustomerD1(db, inquiryId, userId);
 
 const log = createLogger("customers-actions");
 
@@ -47,8 +49,7 @@ export async function createCustomerFlow(input: {
     });
     const actorId = (await getSession())?.user?.id ?? null;
     const { publicId } = await createCustomer(input.contact, { actorId });
-    const userId = await userIdByPublicId(publicId);
-    if (userId != null) await linkCustomer(inquiryId, userId);
+    await linkCustomer(inquiryId, publicId);
     // Best-effort: an account created by staff already exists and is usable even
     // if the mail fails — "Resend invite" on their page covers a retry.
     try {
