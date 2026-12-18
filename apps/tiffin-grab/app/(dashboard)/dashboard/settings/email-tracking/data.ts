@@ -2,7 +2,7 @@ import "server-only";
 import { createLogger } from "@foundry/commons/logger";
 import { sesEventSettings } from "@relay/email";
 import { eventLabel } from "@relay/engine/ui/template-status";
-import { requirePagePermission } from "@/lib/auth/guards";
+import { requirePagePermission } from "@/lib/auth/guards.d1";
 import { emailStreams } from "@/lib/email/provider";
 import { CATEGORY_LABEL } from "@/lib/notifications/event-categories";
 import { NOTIFICATION_EVENTS, eventCategory } from "@/lib/notifications/events";

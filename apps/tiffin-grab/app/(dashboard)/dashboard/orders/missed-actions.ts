@@ -1,7 +1,7 @@
 "use server";
 
-import { getSession } from "@/lib/auth/session";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
+import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { currentUserId } from "@/lib/services/session-service";
 import { moveMissedDelivery, reconcileMissedDeliveries } from "@/lib/deliveries/missed-deliveries.service";
 import type { ActionResult } from "@/lib/actions/action-result";

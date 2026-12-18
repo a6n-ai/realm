@@ -5,7 +5,7 @@ import { getGoogleReviewsConfig, setGoogleReviewsConfig } from "@foundry/google-
 import { fetchPlaceSummary } from "@/lib/google/places";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
-import { integrationsConfigStore } from "@/lib/payments/integrations-config";
+import { integrationsConfigStore } from "@/lib/wire/settings-misc.d1";
 import { siteConfigStore } from "@/lib/payments/site-config-store";
 import { parseSite } from "@/lib/brand";
 import { currentUserId } from "@/lib/services/session-service";

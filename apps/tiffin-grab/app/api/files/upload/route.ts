@@ -1,5 +1,5 @@
 import { handler, problem } from "@foundry/routes";
-import { assertStaffSession } from "@/lib/auth/guards";
+import { assertStaffSession } from "@/lib/auth/guards.d1";
 import { filesService } from "@/lib/files";
 import { readImageUpload, sanitizeFilename, uploadKey } from "@/lib/files/upload";
 

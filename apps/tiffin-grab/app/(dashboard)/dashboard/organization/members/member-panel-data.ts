@@ -2,7 +2,7 @@ import type { AccessRow, ChipContext, PermissionMap } from "@foundry/crm";
 import { can, canIn } from "@/lib/auth/guards";
 import { effectivePermissions, getOrgAccess } from "@/lib/auth/org-access";
 import { getRoleChoices, getRoleChoicesFor, type RoleChoice, type RoleOption } from "@/lib/auth/role-options";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { getOrgAccessMatrix } from "@/lib/services/org-access-matrix";
 import { listMembershipsForUser, listOrganizations } from "@/lib/services/organizations.service";
 import { getMembersForOrgs, type MemberRow } from "./members-query";

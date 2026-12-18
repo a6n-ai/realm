@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { CoinsIcon } from "lucide-react";
-import { requirePagePermission } from "@/lib/auth/guards";
+import { requirePagePermission } from "@/lib/auth/guards.d1";
 import { PageShell, PageHeader } from "@/components/ds";
 import { WalletTabs } from "./wallet-tabs";
 

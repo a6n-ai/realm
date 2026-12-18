@@ -17,7 +17,7 @@ import {
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { cookies } from "@/lib/web/headers";
-import { integrationsConfigStore } from "@/lib/payments/integrations-config";
+import { integrationsConfigStore } from "@/lib/wire/settings-misc.d1";
 
 const OPTS = {
   guard: { settings: ["write"] },

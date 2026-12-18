@@ -2,9 +2,9 @@
 
 import { headers } from "@/lib/web/headers";
 import { auth } from "@/lib/auth";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { clearLock } from "@/lib/auth/lock";
-import { usersService } from "@/lib/services/users.service";
+import { usersService } from "@/lib/wire/users.d1";
 
 export async function verifyPinAction(pin: string): Promise<{ ok: boolean; forcePassword?: boolean }> {
   const session = await getSession();

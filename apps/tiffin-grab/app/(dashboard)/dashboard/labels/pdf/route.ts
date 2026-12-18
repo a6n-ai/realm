@@ -1,7 +1,7 @@
 import { parseIsoDate } from "@/lib/dates/iso-date";
 import { requirePermission } from "@/lib/auth/guards";
-import { dailyLabelSheet } from "@/lib/menu/daily-labels.service";
-import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
+import { dailyLabelSheet } from "@/lib/wire/kitchen.d1";
+import { foodCategoryRef } from "@/lib/wire/kitchen.d1";
 import { renderDailyLabelsPdf } from "@/lib/menu/labels-pdf";
 import { unreleasedWeekMessage } from "@/lib/menu/unreleased-week";
 

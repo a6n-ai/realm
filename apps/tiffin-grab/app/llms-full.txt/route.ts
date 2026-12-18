@@ -1,7 +1,7 @@
-import { reviewsConnected } from "@/lib/landing/reviews";
+import { reviewsConnected } from "@/lib/wire/public-site.d1";
 import { llmsFullTxt } from "@/lib/landing/llms-text";
-import { loadFaqGroups } from "@/lib/landing/faq-data";
-import { loadSiteFacts } from "@/lib/landing/site-facts";
+import { loadFaqGroups } from "@/lib/wire/public-site.d1";
+import { loadSiteFacts } from "@/lib/wire/public-site.d1";
 import { publicOrigin } from "@/lib/routing/apex";
 
 // Same live data and edge caching as /llms.txt, plus the FAQ answers and price list in full.

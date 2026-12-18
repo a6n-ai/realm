@@ -5,7 +5,7 @@ import { db } from "@/db/client";
 import { campaign, campaignTables } from "@/db/schema";
 import { adminRoute } from "@/lib/notifications/admin-route";
 import { emailByPublicId } from "@/lib/identity/user-ids";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { getEmailProvider, getMarketingEmailProvider } from "@/lib/email/provider";
 import { campaignConfig } from "@/lib/notifications/campaign-config";
 import { campaignIdFromReferer, campaignSender } from "@/lib/notifications/campaign-sender";

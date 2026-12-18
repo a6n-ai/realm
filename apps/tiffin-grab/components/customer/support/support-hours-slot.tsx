@@ -1,4 +1,4 @@
-import { loadSupportHoursView } from "@/lib/support/support-hours.page-data";
+import { loadSupportHoursView } from "@/lib/wire/customer-pages.d1";
 import { SupportHoursNote } from "./support-hours";
 
 /** Renders nothing until staff set the hours. */

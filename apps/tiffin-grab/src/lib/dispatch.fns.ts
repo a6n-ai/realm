@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { parseIsoDate } from "@/lib/dates/iso-date";
 import { requestNow } from "@/lib/dates/request-now";
-import { holidaysOn } from "@/lib/deliveries/holidays.service";
+import { holidaysOn } from "@/lib/wire/holidays.d1";
 import { getOptimoRouteStatus } from "@/lib/optimoroute/config";
 import { buildDispatchRows, listKnownDrivers } from "@/lib/optimoroute/drivers";
 import { buildDayLedger } from "@/lib/optimoroute/ledger";

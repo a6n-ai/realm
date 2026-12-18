@@ -3,8 +3,8 @@
 import { z } from "zod";
 import { parseInput, staffAction, type StaffActionOpts } from "@/lib/actions/staff-action";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { saveCoinRate as saveCoinRateValue } from "@/lib/wallet/wallet-balances.service";
-import { setCoinEarnPct, setMaxCoinPctOfSubtotal, setMaxCoinRedeemPctOfBalance, setMaxWalletBalance } from "@/lib/wallet/wallet-settings";
+import { saveCoinRate as saveCoinRateValue } from "@/lib/wire/wallet.d1";
+import { setCoinEarnPct, setMaxCoinPctOfSubtotal, setMaxCoinRedeemPctOfBalance, setMaxWalletBalance } from "@/lib/wire/wallet.d1";
 
 const WALLET: StaffActionOpts = { guard: { wallet: ["manage"] }, revalidate: [["/dashboard/wallet", "layout"]] };
 

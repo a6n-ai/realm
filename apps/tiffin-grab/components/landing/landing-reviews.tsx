@@ -1,7 +1,7 @@
 import { NavRatingView } from "@/components/landing/nav-rating-view";
 import { HeroRatingView, LandingReviewsView } from "@/components/landing/review-stars";
 import type { Brand } from "@/lib/brand";
-import { summaryOrNull } from "@/lib/landing/reviews";
+import { summaryOrNull } from "@/lib/wire/landing-pages.d1";
 
 export { ReviewCard, ReviewStars } from "@/components/landing/review-stars";
 

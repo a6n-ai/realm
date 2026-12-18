@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { SectionCard } from "@foundry/design-system";
 import { SectionDateRange } from "@/components/filters/section-date-range";
-import { requirePagePermission } from "@/lib/auth/guards";
-import { campaignButtonsData, campaignListPageData, campaignSesQuota } from "@/lib/notifications/campaigns.page-data";
+import { requirePagePermission } from "@/lib/auth/guards.d1";
+import { campaignButtonsData, campaignListPageData, campaignSesQuota } from "@/lib/wire/notification-pages.d1";
 import { CAMPAIGNS_SPEC } from "@/lib/notifications/list-specs";
 import type { CampaignSortColumn } from "@/lib/notifications/lists";
 import { CampaignsTable, CampaignsTableSkeleton } from "../campaigns-table";

@@ -1,8 +1,8 @@
-import { reviewsConnected } from "@/lib/landing/reviews";
+import { reviewsConnected } from "@/lib/wire/public-site.d1";
 import { areasMd, faqMd, tokenEstimate } from "@/lib/landing/agent-markdown";
-import { loadFaqGroups } from "@/lib/landing/faq-data";
+import { loadFaqGroups } from "@/lib/wire/public-site.d1";
 import { llmsTxt, pricingMd } from "@/lib/landing/llms-text";
-import { loadSiteFacts } from "@/lib/landing/site-facts";
+import { loadSiteFacts } from "@/lib/wire/public-site.d1";
 import { publicOrigin } from "@/lib/routing/apex";
 
 // Internal: proxy.ts rewrites a public page asked for as text/markdown here, naming it in x-md-path. Not linked,

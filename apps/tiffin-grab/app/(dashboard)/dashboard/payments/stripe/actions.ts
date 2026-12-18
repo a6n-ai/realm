@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
 import { db } from "@/db/client";
 import { orders, payments, stripeEvents } from "@/db/schema";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { currentUserId } from "@/lib/services/session-service";
 import { sendPaymentReminder } from "@/lib/payments/payment-reminder";
 import { processStripeEvent } from "@/lib/payments/stripe-webhook";

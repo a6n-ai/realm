@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { ValidationError } from "@foundry/commons";
 import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { parseSite } from "@/lib/brand";
 import { retireFaq, saveFaq } from "@/lib/landing/faqs.service";
 

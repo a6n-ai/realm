@@ -7,8 +7,8 @@ import { Role } from "@foundry/commons";
 import { db } from "@/db/client";
 import { inquiries, orders, tickets, users } from "@/db/schema";
 import { can } from "@/lib/auth/guards";
-import { getSession } from "@/lib/auth/session";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
+import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 
 export type SearchHit = { id: string; label: string; sub?: string; href: string };
 export type SearchResults = {

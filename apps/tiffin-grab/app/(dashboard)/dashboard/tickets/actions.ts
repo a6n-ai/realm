@@ -7,7 +7,7 @@ import {
   ticketsService,
   type TicketPriority,
   type TicketStatus,
-} from "@/lib/support/tickets.service";
+} from "@/lib/wire/tickets.d1";
 import { uploadAttachments } from "@/lib/support/ticket-attachments";
 import type { TicketCategoryValue } from "@/lib/support/ticket-taxonomy";
 

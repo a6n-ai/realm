@@ -1,5 +1,5 @@
 import { RouteIcon, TruckIcon } from "lucide-react";
-import { getNextPushLine, getRouteLine } from "@/lib/optimoroute/today-status";
+import { getNextPushLine, getRouteLine } from "@/lib/wire/dashboard-context.d1";
 import { RouteStatusLine } from "./route-status-line";
 
 export async function RouteStatus() {

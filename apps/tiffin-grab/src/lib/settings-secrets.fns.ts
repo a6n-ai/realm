@@ -11,7 +11,7 @@ import { parseSite } from "@/lib/brand";
 import { googleConnection } from "@/lib/google/config";
 import { getIntegrationsConfig, installedPlugins, integrationsConfigStore } from "@/lib/payments/integrations-config";
 import { ensurePaymentCatalog, getPaymentConfig } from "@/lib/payments/payment-config";
-import { stripeRuntime } from "@/lib/payments/stripe";
+import { stripeRuntime } from "@/lib/wire/payments-pages.d1";
 import { PLUGINS } from "@/lib/plugins.server";
 import { forSite } from "@/lib/services/meta-pixel/config";
 import { getProvinceTaxes } from "@/lib/tax/province-taxes";

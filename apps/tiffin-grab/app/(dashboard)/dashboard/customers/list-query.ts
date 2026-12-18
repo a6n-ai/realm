@@ -1,4 +1,4 @@
-import { withListDates } from "@/lib/list/default-month";
+import { withListDates } from "@/lib/wire/list-dates.d1";
 import { parseCustomerList } from "@/lib/customers/customer-list-query.pure";
 
 export { parseCustomerList };

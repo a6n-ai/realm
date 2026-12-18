@@ -1,10 +1,10 @@
 import type { Sitemap } from "@/lib/web/metadata";
 import { headers } from "@/lib/web/headers";
-import { healthFaqsExist } from "@/lib/landing/faq-data";
-import { reviewsConnected } from "@/lib/landing/reviews";
+import { healthFaqsExist } from "@/lib/wire/public-site.d1";
+import { reviewsConnected } from "@/lib/wire/public-site.d1";
 import { HEALTH_PAGES, healthOrigin, planTypeForHost, publicOrigin, sizePath } from "@/lib/routing/apex";
 import { PUBLIC_PAGES } from "@/lib/routing/public-pages";
-import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
 import { listedSizes } from "@/lib/google/merchant/products";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
 import { TEMPLATES } from "@/lib/catalog/templates";

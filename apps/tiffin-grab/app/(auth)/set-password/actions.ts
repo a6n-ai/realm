@@ -2,8 +2,8 @@
 
 import { ValidationError } from "@foundry/commons";
 import { passwordSchema } from "@foundry/commons";
-import { getSession } from "@/lib/auth/session";
-import { usersService } from "@/lib/services/users.service";
+import { getSession } from "@/lib/auth/session.d1";
+import { usersService } from "@/lib/wire/users.d1";
 
 // First-login: the signed-in user sets their own password, replacing the issued
 // default. Scoped to the session's own id — never a client-supplied user.

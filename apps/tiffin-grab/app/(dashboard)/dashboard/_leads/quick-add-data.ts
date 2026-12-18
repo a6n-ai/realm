@@ -8,7 +8,7 @@ import { deliveryZones } from "@/db/schema";
 import { requirePermission } from "@/lib/auth/guards";
 import { getAppSettings } from "@/lib/settings";
 import { listActiveLeadSources } from "@/lib/inquiries/lead-sources.service";
-import { loadCatalogSnapshot } from "@/lib/catalog/load";
+import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
 import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
 import type { ZoneLike } from "@/lib/catalog/postal";
 

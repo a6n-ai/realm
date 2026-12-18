@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { AnalyticsFilters } from "@/components/dashboard/analytics/analytics-filters";
 import { analyticsAccess, analyticsFilterData } from "@/lib/analytics/pages/shell.page-data";
-import { requirePagePermission } from "@/lib/auth/guards";
+import { requirePagePermission } from "@/lib/auth/guards.d1";
 import type { Visible } from "@/lib/tenant/org-scope";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { AnalyticsFrame } from "./analytics-frame";

@@ -2,7 +2,7 @@ import { handler, problem } from "@foundry/routes";
 import { phoneSchema, emailSchema, ValidationError } from "@foundry/commons";
 import { requirePermission } from "@/lib/auth/guards";
 import { getAppSettings } from "@/lib/settings";
-import { inquiriesService } from "@/lib/inquiries/inquiries.service";
+import { inquiriesService } from "@/lib/wire/inquiries.d1";
 import { loadLeadSourceAliases } from "@/lib/inquiries/lead-sources.service";
 import { STAGE_MAP, type ImportMapping } from "@/lib/inquiries/import-columns";
 

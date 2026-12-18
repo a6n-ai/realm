@@ -2,7 +2,7 @@ import type { Metadata } from "@/lib/web/metadata";
 import { DeliveryPolicyPageView } from "@/components/landing/delivery-policy-page-view";
 import { legalHoursRow } from "@/components/marketing/legal";
 import { SupportHoursLine } from "@/components/marketing/support-hours-line";
-import { deliveryPolicyPageData } from "@/lib/landing/delivery-policy.page-data";
+import { deliveryPolicyPageData } from "@/lib/wire/landing-pages.d1";
 import { pageMetaOf } from "@/lib/landing/meta";
 import { BRAND_PAGES } from "@/lib/landing/page-text";
 

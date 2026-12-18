@@ -1,4 +1,4 @@
-import { loadPublic } from "@/lib/public-api/load";
+import { loadPublic } from "@/lib/wire/public-site.d1";
 import { normalizePostal, POSTAL_HINT } from "@/lib/public-api/postal";
 import { publicError, publicJson } from "@/lib/public-api/respond";
 

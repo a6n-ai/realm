@@ -10,7 +10,7 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { authApi, orgRoleApi } from "@/lib/auth/org-role-api";
 import { orgRoles } from "@/lib/auth/permissions";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { recordAudit } from "@/lib/identity/audit";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { getRoleHolderCounts } from "@/lib/services/organizations.service";

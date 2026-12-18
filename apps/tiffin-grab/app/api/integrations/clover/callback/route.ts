@@ -6,9 +6,9 @@ import {
   persistCloverOAuthConnection,
 } from "@foundry/clover";
 import { can } from "@/lib/auth/guards";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { cookies } from "@/lib/web/headers";
-import { integrationsConfigStore } from "@/lib/payments/integrations-config";
+import { integrationsConfigStore } from "@/lib/wire/settings-misc.d1";
 
 // A plain Response: the TanStack build serves this handler too, and has no NextResponse.
 const redirectTo = (url: URL) => new Response(null, { status: 307, headers: { location: url.toString() } });

@@ -2,7 +2,7 @@ import { csvResponse } from "@/lib/files/export-response";
 import { csvCell } from "@/lib/csv-cell";
 import { problem } from "@foundry/routes";
 import { adminRoute } from "@/lib/notifications/admin-route";
-import { loadSuppressedAddresses } from "@/lib/notifications/logs-query";
+import { loadSuppressedAddresses } from "@/lib/wire/notification-pages.d1";
 
 export const GET = adminRoute(async (req) => {
   const sp = Object.fromEntries(new URL(req.url).searchParams);

@@ -1,5 +1,5 @@
 import { CheckoutPageView } from "@/components/checkout/checkout-page-view";
-import { checkoutPageData } from "@/lib/checkout/checkout.page-data";
+import { checkoutPageData } from "@/lib/wire/funnel-pages.d1";
 
 export const dynamic = "force-dynamic";
 

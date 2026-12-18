@@ -1,7 +1,7 @@
 import type { Metadata } from "@/lib/web/metadata";
 import { notFound } from "@/lib/web/navigation";
 import { HealthFaqView } from "@/components/landing/health/faq-view";
-import { loadFaqGroups } from "@/lib/landing/faq-data";
+import { loadFaqGroups } from "@/lib/wire/public-site.d1";
 import { FAQ_PAGE } from "@/lib/landing/faq-meta";
 import { pageMeta } from "@/lib/landing/meta";
 import { siteOrgId } from "@/lib/tenant/site-org";

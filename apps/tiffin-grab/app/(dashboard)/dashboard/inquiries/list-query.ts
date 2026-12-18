@@ -1,7 +1,7 @@
 import { parseFilterState } from "@/components/ds";
 import { inquiryBucketWhere, type QueueTab } from "@/lib/inquiries/inquiries.service";
 import { inquirySpec } from "@/lib/inquiries/inquiry-facets";
-import { withListDates } from "@/lib/list/default-month";
+import { withListDates } from "@/lib/wire/list-dates.d1";
 import { parseInquiryBucket } from "@/lib/list/inquiries-drill";
 import { resolveOwnerParam } from "@/lib/list/presets";
 

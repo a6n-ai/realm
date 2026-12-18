@@ -1,6 +1,6 @@
-import { reviewsConnected } from "@/lib/landing/reviews";
+import { reviewsConnected } from "@/lib/wire/public-site.d1";
 import { llmsTxt } from "@/lib/landing/llms-text";
-import { loadSiteFacts } from "@/lib/landing/site-facts";
+import { loadSiteFacts } from "@/lib/wire/public-site.d1";
 import { publicOrigin } from "@/lib/routing/apex";
 
 // Rendered per request like app/sitemap.ts: a static route would read the catalog at build time, and

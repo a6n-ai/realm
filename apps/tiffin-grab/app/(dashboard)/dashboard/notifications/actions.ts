@@ -5,7 +5,7 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { campaignBaseUrl, unsubscribeSecret } from "@/lib/runtime/env";
 
 const log = createLogger("resubscribe");

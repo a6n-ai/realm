@@ -4,7 +4,7 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
 import { assertFoodCategory } from "@/lib/catalog/food-category-ref";
 import { setTrialSettings } from "@/lib/trial/trial-settings.service";
-import { requireStaffOrg } from "@/lib/auth/org-access";
+import { requireStaffOrg } from "@/lib/auth/org-access.d1";
 
 export async function saveTrialSettings(
   foodCategory: string,

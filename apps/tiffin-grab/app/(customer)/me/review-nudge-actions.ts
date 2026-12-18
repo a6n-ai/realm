@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "@/lib/web/cache";
 import { reviewNudgeStore } from "@/lib/notifications/review-nudge.service";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 
 export async function markReviewNudgeDone(): Promise<void> {
   const session = await getSession();

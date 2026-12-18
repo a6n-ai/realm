@@ -14,11 +14,11 @@ import { sendStaffInviteLink, sendStaffSetupLink } from "@/lib/auth/invite-links
 import { requireCanActOnRoles, requireCanAssignRole, requireOwnerToGrant, requirePermission, requirePermissionIn } from "@/lib/auth/guards";
 import { authApi } from "@/lib/auth/org-role-api";
 import { getRoleOptions } from "@/lib/auth/role-options";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { recordAudit } from "@/lib/identity/audit";
 import { userIdByPublicId } from "@/lib/identity/user-ids";
 import { countOwners, getMemberInOrg, getMemberOrganizations } from "@/lib/services/organizations.service";
-import { ContactTakenError, usersService } from "@/lib/services/users.service";
+import { ContactTakenError, usersService } from "@/lib/wire/users.d1";
 import { inviteUser } from "@/lib/services/users-invite";
 
 export type UserStatusValue = "active" | "inactive" | "suspended" | "deleted";

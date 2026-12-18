@@ -3,7 +3,7 @@ import { xlsxResponse } from "@/lib/files/export-response";
 import { eq } from "drizzle-orm";
 import { NotFoundError } from "@foundry/commons";
 import { handler } from "@foundry/routes";
-import { listPayments } from "@/lib/payments/payments-list.service";
+import { listPayments } from "@/lib/wire/payments-pages.d1";
 import { methodLabel } from "@/lib/payments/facets";
 import { paymentStatusLabel } from "@/lib/payments/status";
 import { orders } from "@/db/schema";

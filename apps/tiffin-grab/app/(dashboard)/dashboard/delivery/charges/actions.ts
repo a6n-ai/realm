@@ -11,7 +11,7 @@ import {
 } from "@/lib/services/delivery.service";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
-import { requireStaffOrg } from "@/lib/auth/org-access";
+import { requireStaffOrg } from "@/lib/auth/org-access.d1";
 import { evictPublicPages } from "@/lib/landing/public-cache";
 
 const DELIVERY = { guard: { delivery: ["manage"] }, catalog: true } as const;

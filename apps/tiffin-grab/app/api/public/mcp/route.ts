@@ -1,5 +1,5 @@
 import { handleMcp } from "@/lib/public-api/mcp";
-import { loadPublic } from "@/lib/public-api/load";
+import { loadPublic } from "@/lib/wire/public-site.d1";
 
 // MCP over Streamable HTTP, stateless and read-only (lib/public-api/mcp.ts). Open to any origin: no cookies,
 // no auth and only public data, so a DNS-rebinding or cross-site caller learns nothing the site doesn't show.

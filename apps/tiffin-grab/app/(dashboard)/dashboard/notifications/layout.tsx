@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { BellIcon } from "lucide-react";
-import { requirePagePermission } from "@/lib/auth/guards";
+import { requirePagePermission } from "@/lib/auth/guards.d1";
 import { PageShell, PageHeader } from "@/components/ds";
 import { DatedTabNav } from "@/components/filters/dated-tab-nav";
 

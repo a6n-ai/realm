@@ -3,11 +3,11 @@ import { dayRange } from "@foundry/commons/util/dates";
 import { handler } from "@foundry/routes";
 import { inquiryListQuery } from "@/app/(dashboard)/dashboard/inquiries/list-query";
 import { requirePermission } from "@/lib/auth/guards";
-import { getSession } from "@/lib/auth/session";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
+import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { requestNow } from "@/lib/dates/request-now";
 import { xlsxResponse } from "@/lib/files/export-response";
-import { inquiriesService } from "@/lib/inquiries/inquiries.service";
+import { inquiriesService } from "@/lib/wire/inquiries.d1";
 import { getAppSettings } from "@/lib/settings";
 
 // xlsx, not CSV: cells stay text, so "+1647..." keeps its plus and user text never runs as a formula.

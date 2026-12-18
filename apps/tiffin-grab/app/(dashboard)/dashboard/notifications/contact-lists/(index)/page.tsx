@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { SectionCard } from "@foundry/design-system";
 import { SectionDateRange } from "@/components/filters/section-date-range";
-import { requirePagePermission } from "@/lib/auth/guards";
-import { withDefaultMonth } from "@/lib/list/default-month";
-import { contactListsPageData } from "@/lib/notifications/contact-lists.page-data";
+import { requirePagePermission } from "@/lib/auth/guards.d1";
+import { withDefaultMonth } from "@/lib/wire/list-dates.d1";
+import { contactListsPageData } from "@/lib/wire/notification-pages.d1";
 import { CONTACT_LISTS_SPEC } from "@/lib/notifications/list-specs";
 import { contactListStats, type ContactListSortColumn } from "@/lib/notifications/lists";
 import { ContactListsTable, ContactListsTableSkeleton } from "../contact-lists-table";

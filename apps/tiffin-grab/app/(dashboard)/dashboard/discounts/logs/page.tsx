@@ -8,7 +8,7 @@ import { couponRedemptions, coupons, users, orders } from "@/db/schema";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 import { parseFilterState, type FacetDef } from "@/components/ds";
 import { ALL_KINDS, KIND_LABELS } from "@/lib/coupons/kind-labels";
-import { epochBoundsWhere, withListDates } from "@/lib/list/default-month";
+import { epochBoundsWhere, withListDates } from "@/lib/wire/list-dates.d1";
 import { DiscountLogs, DiscountLogsSkeleton } from "./discount-logs";
 import { getMoneyFormatter } from "@/lib/settings";
 import { can, requirePagePermission } from "@/lib/auth/guards";

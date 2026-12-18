@@ -6,7 +6,7 @@ import { createLogger } from "@foundry/commons/logger";
 import { and, eq, sql } from "drizzle-orm";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action";
-import { getSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session.d1";
 import { db } from "@/db/client";
 import { messageSuppression } from "@/db/schema";
 import { userIdByPublicId } from "@/lib/identity/user-ids";

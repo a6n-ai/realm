@@ -3,7 +3,7 @@ import { notFound } from "@/lib/web/navigation";
 import { cache } from "react";
 import { SizePageView } from "@/components/landing/size-page-view";
 import { pageMetaOf } from "@/lib/landing/meta";
-import { sizePageData } from "@/lib/landing/size.page-data";
+import { sizePageData } from "@/lib/wire/landing-pages.d1";
 import "@/components/landing/styles/pricing.css";
 
 export const revalidate = 300;
