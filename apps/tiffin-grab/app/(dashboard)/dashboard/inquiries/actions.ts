@@ -2,12 +2,9 @@
 
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
-import {
-  assertInquiriesVisible,
-  inquiriesService,
-  type ActivityType,
-  type LostReason,
-} from "@/lib/inquiries/inquiries.service";
+import { assertInquiriesVisible } from "@/lib/wire/order-form.d1";
+import { inquiriesService } from "@/lib/wire/inquiries.d1";
+import type { ActivityType, LostReason } from "@/lib/inquiries/inquiries.service.d1";
 import { ValidationError } from "@foundry/commons";
 import { z } from "zod";
 import { isBulkSettable, type SubStatus } from "@/lib/inquiries/status";

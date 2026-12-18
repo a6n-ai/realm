@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { inquiries, leadSources, leadSubsources } from "@/db/schema";
 import { appPhoneCountry, parsePhone } from "@/lib/services/contact";
-import { inquiriesService } from "@/lib/inquiries/inquiries.service";
+import { inquiriesService } from "@/lib/wire/inquiries.d1";
 import { metaPixel } from "@/lib/services/meta-pixel/config";
 import { sendMetaCrmLeadCreated } from "./crm-lead";
 import { INSTANT_FORMS_LABEL, INSTANT_FORMS_SOURCE, INSTANT_FORMS_SUBSOURCE, POSTAL_FIELDS, formNotes, pickField } from "./leadgen-ingest.pure";

@@ -44,7 +44,9 @@ async function zoneFor(snapshot: { addressLine: string; city: string; postalCode
   const address = [snapshot.addressLine, snapshot.city, snapshot.postalCode].join(", ");
   return (await findZoneWith(zoneEnvD1(db, geocodeAddress), zones, { postalCode: snapshot.postalCode, address }, orgId))?.publicId ?? null;
 }
-const book = () => createAddressServiceD1(db, { geocode: geocodeAddress, audit: async (e) => recordAuditD1(db, { ...e, createdBy: await me() }), actor: me, zoneFor });
+/** What the address book needs outside the database: geocoding, the audit trail, the acting user and the delivery zone an address falls in. */
+export const addressDeps = () => ({ geocode: geocodeAddress, audit: async (e: Parameters<typeof recordAuditD1>[1] extends infer T ? Omit<T & object, "createdBy"> : never) => recordAuditD1(db, { ...(e as object), createdBy: await me() } as never), actor: me, zoneFor });
+const book = () => createAddressServiceD1(db, addressDeps());
 
 export async function setDeliveryAddress(
   deliveryId: string,

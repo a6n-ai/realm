@@ -4,7 +4,7 @@ import Link from "@/lib/web/link";
 import { usePathname, useSearchParams } from "@/lib/web/navigation";
 import { Badge } from "@/components/reui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
-import type { QueueTab } from "@/lib/inquiries/inquiries.service";
+import type { QueueTab } from "@/lib/inquiries/inquiries.service.d1";
 
 const TABS: { value: QueueTab; label: string }[] = [
   { value: "due", label: "Due today" },

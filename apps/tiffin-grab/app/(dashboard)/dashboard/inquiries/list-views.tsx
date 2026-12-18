@@ -4,7 +4,7 @@ import { ClipboardListIcon, InboxIcon, ListPlusIcon, PlusIcon, TrendingUpIcon, U
 import { Button } from "@foundry/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
 import { StatCards } from "@/components/dashboard/stat-cards";
-import type { QueueTab } from "@/lib/inquiries/inquiries.service";
+import type { QueueTab } from "@/lib/inquiries/inquiries.service.d1";
 import type { inquiryStats, leadQueueData, newInquiryData, nextLeadsData, nextRenewalsData } from "@/lib/inquiries/inquiries-list.page-data";
 import { inquirySpec } from "@/lib/inquiries/inquiry-facets";
 import { reassignInquiry } from "./actions";
