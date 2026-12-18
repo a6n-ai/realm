@@ -1,7 +1,7 @@
 import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { NotFoundError } from "@foundry/commons";
 import { buildPosterColumns } from "@/lib/menu/poster";
-import { menuService } from "@/lib/menu/menu.service";
+import { menuService } from "@/lib/wire/menu-pages.d1";
 
 const styles = StyleSheet.create({
   page: { padding: 36, fontSize: 11 },

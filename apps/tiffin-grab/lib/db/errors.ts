@@ -9,9 +9,11 @@ export const pgErrorLayers = (e: unknown): PgErr[] => {
 /** A Postgres unique violation (23505), optionally only on a constraint whose name matches (substring, or regex). */
 export function isUniqueViolation(e: unknown, constraint?: string | RegExp | readonly string[]): boolean {
   return pgErrorLayers(e).some((l) => {
-    if (l.code !== "23505") return false;
+    // D1 (SQLite) has no error code or constraint name: the message names the columns ("UNIQUE constraint failed: table.col").
+    const sqlite = /UNIQUE constraint failed/i.test(l.message ?? "");
+    if (l.code !== "23505" && !sqlite) return false;
     if (constraint == null) return true;
-    const name = l.constraint ?? l.constraint_name ?? "";
+    const name = sqlite ? (l.message ?? "") : (l.constraint ?? l.constraint_name ?? "");
     if (typeof constraint === "string") return name.includes(constraint);
     if (constraint instanceof RegExp) return constraint.test(name);
     return constraint.some((c) => name.includes(c));

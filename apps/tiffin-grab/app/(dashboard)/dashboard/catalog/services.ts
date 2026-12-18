@@ -1,21 +1,21 @@
+import { RESOURCES } from "@/lib/catalog/resource-config";
 import {
   addonService,
   costRateService,
   deliveryFrequencyService,
   discountService,
-  foodCategoryService,
+  dishCategoryResource,
+  dishesService,
   durationPackageService,
+  foodCategoryService,
   mealSizeService,
   planService,
-} from "@/lib/catalog/catalog.service";
-import { RESOURCES } from "@/lib/catalog/resource-config";
-import { dishesService } from "@/lib/menu/dishes.service";
-import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
+} from "@/lib/wire/catalog-admin.d1";
 // Lead sources are not a catalog resource; they are managed on /dashboard/settings/lead-sources.
 
 export const SERVICES = {
   dishes: dishesService,
-  "dish-categories": dishCategoriesService,
+  "dish-categories": dishCategoryResource,
   plans: planService,
   "meal-sizes": mealSizeService,
   "delivery-frequencies": deliveryFrequencyService,

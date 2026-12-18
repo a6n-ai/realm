@@ -5,7 +5,10 @@ import { ValidationError } from "@foundry/commons";
 import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { parseSite } from "@/lib/brand";
-import { retireFaq, saveFaq } from "@/lib/landing/faqs.service";
+import { db } from "@/db/d1/client";
+import { retireFaqD1, saveFaqD1 } from "@/lib/landing/faqs.service.d1";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { evictPublicPagesD1 } from "@/lib/landing/public-cache.d1";
 
 const faqSchema = z.object({
   publicId: z.string().nullable(),
@@ -32,13 +35,15 @@ export async function saveFaqAction(values: FaqFormValues): Promise<ActionResult
       const session = await getSession();
       values2 = { ...values2, organizationId: session?.session.activeOrganizationId ?? null, site: parseSite(v.site) };
     }
-    const faq = await saveFaq(v.publicId, values2);
+    const faq = await saveFaqD1(db, v.publicId, values2, await currentUserId());
+    await evictPublicPagesD1(db);
     return { publicId: faq.publicId };
   });
 }
 
 export async function retireFaqAction(publicId: string): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
-    await retireFaq(publicId);
+    await retireFaqD1(db, publicId, await currentUserId());
+    await evictPublicPagesD1(db);
   });
 }

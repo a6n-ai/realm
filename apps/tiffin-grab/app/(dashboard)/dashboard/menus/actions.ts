@@ -2,12 +2,10 @@
 
 import { ValidationError } from "@foundry/commons";
 import { sanitizeClientError } from "@foundry/commons/util/client-error";
-import { menuService, type DraftMenuItem } from "@/lib/menu/menu.service";
-import { dishesService } from "@/lib/menu/dishes.service";
+import { menuService, menuSidesService, sendMenuReminderForWeek, type DaySideValue, type DraftMenuItem, type SideRole } from "@/lib/wire/menu-pages.d1";
+import { dishesService } from "@/lib/wire/catalog-admin.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { sendMenuReminderForWeek } from "@/lib/notifications/menu-reminder";
-import { menuSidesService, type DaySideValue, type SideRole } from "@/lib/menu/menu-sides.service";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { revalidatePublicSite } from "@/lib/wire/site-audit.d1";
 
