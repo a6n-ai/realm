@@ -1,5 +1,5 @@
 import { headers } from "@/lib/web/headers";
-import { acceptInvitationOrSignOut } from "@/lib/auth/accept-invitation";
+import { acceptInvitationOrSignOut } from "@/lib/auth/accept-invitation.d1";
 import { appOrigin } from "@/lib/runtime/env";
 
 // A route handler, not the page: accepting can rewrite the session cookie, which a server component render can't.

@@ -4,16 +4,16 @@ import { and, eq } from "drizzle-orm";
 import { headers } from "@/lib/web/headers";
 import { ValidationError } from "@foundry/commons";
 import type { PermissionMap } from "@foundry/crm";
-import { db } from "@/db/client";
-import { organizationRole } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { organizationRole } from "@/db/d1/schema";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { authApi, orgRoleApi } from "@/lib/auth/org-role-api.d1";
 import { orgRoles } from "@/lib/auth/permissions";
 import { getSession } from "@/lib/auth/session.d1";
-import { recordAudit } from "@/lib/identity/audit";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
-import { getRoleHolderCounts } from "@/lib/services/organizations.service";
+import { recordAuditD1 } from "@/lib/identity/audit.d1";
+import { getRoleHolderCounts } from "@/lib/services/organizations.service.d1";
+import { visible } from "@/lib/wire/viewer.d1";
 
 const ROLES = "/dashboard/organization/roles";
 const ROLE_NAME = /^[a-z0-9-]{1,40}$/;
@@ -22,7 +22,7 @@ async function actingContext() {
   const session = await getSession();
   const organizationId = session?.session.activeOrganizationId;
   if (!session || !organizationId) throw new ValidationError("Select an organization first.");
-  return { organizationId, actorId: await userIdByPublicId(session.user.id) };
+  return { organizationId, actorId: session.user.id };
 }
 
 function checkName(raw: string): string {
@@ -54,7 +54,7 @@ export async function createRole(input: { name: string; permission: PermissionMa
         body: { role: name, permission: input.permission, organizationId },
       }),
     );
-    await recordAudit({
+    await recordAuditD1(db, {
       entity: "org_role",
       entityPublicId: roleData.id,
       operation: "create",
@@ -71,7 +71,7 @@ export async function updateRole(roleId: string, input: { name?: string; permiss
     const rename = input.name !== undefined && input.name.trim() !== current.role ? checkName(input.name) : undefined;
     if (rename) {
       // Better Auth renames the role row only; member rows would keep the old name and lose their access.
-      const count = (await getRoleHolderCounts(organizationId))[current.role] ?? 0;
+      const count = (await getRoleHolderCounts(db, await visible(), organizationId))[current.role] ?? 0;
       if (count > 0) throw new ValidationError(`${holders(count)} still have this role, so it can't be renamed.`);
     }
     await authApi(async () =>
@@ -80,7 +80,7 @@ export async function updateRole(roleId: string, input: { name?: string; permiss
         body: { roleId, organizationId, data: { permission: input.permission, ...(rename ? { roleName: rename } : {}) } },
       }),
     );
-    await recordAudit({
+    await recordAuditD1(db, {
       entity: "org_role",
       entityPublicId: roleId,
       operation: "update",
@@ -94,12 +94,12 @@ export async function deleteRole(roleId: string): Promise<ActionResult> {
   return staffAction({ guard: { ac: ["delete"] }, revalidate: [ROLES] }, async () => {
     const { organizationId, actorId } = await actingContext();
     const current = await findRole(organizationId, roleId);
-    const count = (await getRoleHolderCounts(organizationId))[current.role] ?? 0;
+    const count = (await getRoleHolderCounts(db, await visible(), organizationId))[current.role] ?? 0;
     if (count > 0) throw new ValidationError(`${holders(count)} still ${count === 1 ? "has" : "have"} this role`);
     await authApi(async () =>
       orgRoleApi.deleteOrgRole({ headers: await headers(), body: { roleId, organizationId } }),
     );
-    await recordAudit({
+    await recordAuditD1(db, {
       entity: "org_role",
       entityPublicId: roleId,
       operation: "delete",

@@ -5,21 +5,21 @@ import { StaffInviteError } from "@foundry/auth";
 import { ForbiddenError, ValidationError } from "@foundry/commons";
 import { and, eq } from "drizzle-orm";
 import { headers } from "@/lib/web/headers";
-import { db } from "@/db/client";
-import { invitation, member, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { invitation, member, users } from "@/db/d1/schema";
 import { getAuthD1 } from "@/lib/auth/index.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import { sendStaffInviteLink, sendStaffSetupLink } from "@/lib/auth/invite-links.d1";
 import { requireCanActOnRoles, requireCanAssignRole, requireOwnerToGrant, requirePermission, requirePermissionIn } from "@/lib/auth/guards.d1";
 import { authApi } from "@/lib/auth/org-role-api.d1";
-import { getRoleOptions } from "@/lib/auth/role-options";
+import { getRoleOptionsD1 } from "@/lib/auth/role-options.d1";
 import { getSession } from "@/lib/auth/session.d1";
-import { recordAudit } from "@/lib/identity/audit";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
-import { countOwners, getMemberInOrg, getMemberOrganizations } from "@/lib/services/organizations.service";
+import { recordAuditD1 } from "@/lib/identity/audit.d1";
+import { countOwners, getMemberInOrg, getMemberOrganizations } from "@/lib/services/organizations.service.d1";
+import { visible } from "@/lib/wire/viewer.d1";
 import { ContactTakenError, usersService } from "@/lib/wire/users.d1";
-import { inviteUser } from "@/lib/services/users-invite";
+import { inviteUser } from "@/lib/services/users-invite.d1";
 
 export type UserStatusValue = "active" | "inactive" | "suspended" | "deleted";
 
@@ -40,7 +40,7 @@ async function authorizeTarget(userPublicId: string): Promise<void> {
   const [target] = await db
     .select({ id: users.id, role: users.role, platformRole: users.platformRole })
     .from(users)
-    .where(eq(users.publicId, userPublicId))
+    .where(eq(users.id, userPublicId))
     .limit(1);
   if (!target || target.platformRole === "super_admin") throw new ForbiddenError();
   // An email change is an account takeover, so the caller needs member:update (and owner, for an
@@ -51,6 +51,7 @@ async function authorizeTarget(userPublicId: string): Promise<void> {
     .where(eq(member.userId, target.id));
   if (rows.length) {
     for (const r of rows) {
+      if (!r.organizationId) throw new ForbiddenError();
       await requirePermissionIn(r.organizationId, { member: ["update"] });
       await requireOwnerToGrant(r.organizationId, r.role);
     }
@@ -96,14 +97,14 @@ export async function setMemberRolesIn(organizationId: string, memberId: string,
 async function writeMemberRoles(organizationId: string, memberId: string, roles: string[]): Promise<void> {
   const session = await getSession();
   if (!session) throw new ValidationError("Sign in again.");
-  const target = await getMemberInOrg(organizationId, memberId);
+  const target = await getMemberInOrg(db, await visible(), organizationId, memberId);
   if (!target) throw new ValidationError("Member not found in this organization.");
-  if (target.userId === (await userIdByPublicId(session.user.id))) {
+  if (target.userId === session.user.id) {
     throw new ValidationError("You can't change your own role");
   }
   const next = [...new Set(roles)];
   if (next.length === 0) throw new ValidationError("Remove from org instead");
-  const known = new Set((await getRoleOptions(organizationId)).map((o) => o.value));
+  const known = new Set((await getRoleOptionsD1(db, await visible(), organizationId)).map((o) => o.value));
   if (next.some((r) => !known.has(r))) throw new ValidationError("Unknown role.");
   const current = target.role.split(",").map((r) => r.trim()).filter(Boolean);
   const added = next.filter((r) => !current.includes(r));
@@ -112,18 +113,18 @@ async function writeMemberRoles(organizationId: string, memberId: string, roles:
   // Nor change someone whose current roles hold more than you do (e.g. member:update demoting an admin).
   await requireCanActOnRoles(organizationId, target.role);
   const wasOwner = current.includes("owner");
-  if (wasOwner && !next.includes("owner") && (await countOwners(organizationId)) <= 1) {
+  if (wasOwner && !next.includes("owner") && (await countOwners(db, await visible(), organizationId)) <= 1) {
     throw new ValidationError("An organization needs at least one owner");
   }
   await authApi(async () =>
     getAuthD1().api.updateMemberRole({ body: { memberId, role: next, organizationId }, headers: await headers() }),
   );
-  await recordAudit({
+  await recordAuditD1(db, {
     entity: "member",
     entityPublicId: memberId,
     operation: "update",
     changes: { role: { from: target.role, to: next.join(",") }, organizationId },
-    createdBy: await userIdByPublicId(session.user.id),
+    createdBy: session.user.id,
   });
 }
 
@@ -166,7 +167,7 @@ export async function sendStaffAccessEmail(userId: string): Promise<ActionResult
     const [u] = await db
       .select({ role: users.role, passwordSet: users.passwordSet })
       .from(users)
-      .where(eq(users.publicId, userId))
+      .where(eq(users.id, userId))
       .limit(1);
     if (!u?.passwordSet) {
       await sendStaffSetupLink({ email, role: u?.role ?? "member" });
@@ -180,7 +181,7 @@ export async function sendStaffAccessEmail(userId: string): Promise<ActionResult
 // createInvitation issues a fresh invitation row: it extends the expiry, or makes the first one for an account with none.
 export async function resendInvite(userId: string, organizationId: string): Promise<ActionResult<{ email: string }>> {
   return staffAction(INVITATION_CREATE, async () => {
-    const [u] = await db.select({ id: users.id, email: users.email }).from(users).where(eq(users.publicId, userId)).limit(1);
+    const [u] = await db.select({ id: users.id, email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
     if (!u?.email) throw new ValidationError("This user has no email address to send an invite to.");
     // The invite carries the org role, not users.role (always "member" for staff).
     const [m] = await db
@@ -238,9 +239,9 @@ export async function inviteUserAction(input: { email: string; name: string; rol
     // is what createInvitation requires.
     const session = await getSession();
     const organizationId =
-      session?.session.activeOrganizationId ?? (await getMemberOrganizations(session))[0]?.id;
+      session?.session.activeOrganizationId ?? (await getMemberOrganizations(db, session?.user.id ?? null))[0]?.id;
     if (!organizationId) throw new ValidationError("You aren't a member of any organization.");
-    if (!(await getRoleOptions(organizationId)).some((o) => o.value === input.role)) {
+    if (!(await getRoleOptionsD1(db, await visible(), organizationId)).some((o) => o.value === input.role)) {
       throw new ValidationError("Unknown role.");
     }
     await requirePermissionIn(organizationId, INVITE_PERMS);
