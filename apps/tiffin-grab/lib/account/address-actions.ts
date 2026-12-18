@@ -1,20 +1,27 @@
 "use server";
 
 import { revalidatePath } from "@/lib/web/cache";
-import { requireCustomer } from "@/lib/account/customer";
+import { requireCustomer } from "@/lib/account/customer.d1";
 import { revalidateAccount } from "@/lib/account/revalidate";
 import type { AddressInput, SavedAddress } from "@foundry/address";
-import { addressScopeFor, addressService } from "@/lib/services/addresses.service";
-import { resolveDropOff, setAddressDropOff } from "@/lib/deliveries/address-drop-off.service";
+import { db } from "@/db/d1/client";
+import { createValidatedAddressServiceD1, type AddressScope } from "@/lib/services/addresses.service.d1";
+import { resolveDropOff, setAddressDropOff } from "@/lib/deliveries/address-drop-off.d1";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
-import { assertAddressServiceable } from "@/lib/catalog/zone-match";
+import { assertServiceableD1 } from "@/lib/catalog/serviceable.d1";
+import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+
+const addressService = createValidatedAddressServiceD1(db, { zoneFor: async () => null });
+// An address saved here is only checked against the delivery areas; the zone itself is found when an order is placed.
+const assertAddressServiceable = (input: AddressInput, orgId: string | null | undefined) =>
+  assertServiceableD1(db, { postalCode: input.postalCode, address: [input.addressLine, input.city, input.postalCode].filter(Boolean).join(", ") }, orgId ?? null);
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
 
 // Actions return { error } instead of throwing, so "that address is outside every zone" reaches the customer.
 
 async function scope() {
   const user = await requireCustomer();
-  return addressScopeFor(user.id);
+  return { userId: user.id, orgId: await resolveRequestOrg() } satisfies AddressScope;
 }
 
 function refresh() {
@@ -26,10 +33,10 @@ function refresh() {
 export async function createMyAddress(input: AddressInput, dropOff?: DropOffValue | null): Promise<ActionResult<SavedAddress>> {
   return runAction(async () => {
     const s = await scope();
-    await resolveDropOff(dropOff);
+    await resolveDropOff(db, dropOff);
     await assertAddressServiceable(input, s.orgId);
     const { id, ...saved } = await addressService.create(s, input);
-    if (dropOff !== undefined) await setAddressDropOff(s, { id }, dropOff);
+    if (dropOff !== undefined) await setAddressDropOff(db, s.userId, id, dropOff);
     refresh();
     return saved;
   });
@@ -38,10 +45,10 @@ export async function createMyAddress(input: AddressInput, dropOff?: DropOffValu
 export async function updateSavedAddress(publicId: string, input: AddressInput, dropOff?: DropOffValue | null): Promise<ActionResult<SavedAddress>> {
   return runAction(async () => {
     const s = await scope();
-    await resolveDropOff(dropOff);
+    await resolveDropOff(db, dropOff);
     await assertAddressServiceable(input, s.orgId);
     const saved = await addressService.update(s, publicId, input);
-    if (dropOff !== undefined) await setAddressDropOff(s, { publicId }, dropOff);
+    if (dropOff !== undefined) await setAddressDropOff(db, s.userId, publicId, dropOff);
     refresh();
     return saved;
   });

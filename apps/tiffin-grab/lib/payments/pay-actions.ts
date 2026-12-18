@@ -1,7 +1,7 @@
 "use server";
 
 import { getSession } from "@/lib/auth/session.d1";
-import { ownsPayment, requireCustomer } from "@/lib/account/customer";
+import { ownsPayment, requireCustomer } from "@/lib/account/customer.d1";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
 import { abandonCardAttempt, chargedReceipt, payByCard, settleStripePayment, type CardReceipt, type CardSource, type PayByCardResult } from "@/lib/payments/payment-stripe.d1";
 import { appBaseUrl } from "@/lib/payments/stripe.d1";

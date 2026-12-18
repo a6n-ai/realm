@@ -3,9 +3,10 @@
 import { redirect } from "@/lib/web/navigation";
 import { revalidatePath } from "@/lib/web/cache";
 import { ValidationError } from "@foundry/commons";
-import { currentUserId } from "@/lib/services/session-service";
-import { ownedOrderId } from "@/lib/account/customer";
-import { ticketsService, type TicketCategory } from "@/lib/support/tickets.service";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { ownedOrderId } from "@/lib/account/customer.d1";
+import type { TicketCategory } from "@/lib/support/tickets.service";
+import { ticketsService } from "@/lib/wire/tickets.d1";
 import { uploadAttachments } from "@/lib/wire/attachments.d1";
 import { isTicketCategory, isValidPair } from "@/lib/support/ticket-taxonomy";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
@@ -28,7 +29,7 @@ export async function createTicket(form: FormData): Promise<void> {
   const subcategory = subcategoryRaw;
 
   // Scoped to the current customer so a ticket can never be pinned to someone else's order.
-  let orderId: bigint | undefined;
+  let orderId: string | undefined;
   if (orderPublicId) {
     const userId = await currentUserId();
     if (userId != null) {

@@ -3,11 +3,11 @@
 import { revalidateOrder } from "@/lib/revalidate";
 import { NotFoundError } from "@foundry/commons";
 import { eq, inArray } from "drizzle-orm";
-import { db } from "@/db/client";
-import { menuWeeks, orders } from "@/db/schema";
-import { requireCustomerId } from "@/lib/account/customer";
-import { assertCanManageOrder, assertOrderUnlocked } from "@/lib/orders/access";
-import { selectionsService } from "@/lib/menu/selections.service";
+import { db } from "@/db/d1/client";
+import { menuWeeks, orders } from "@/db/d1/schema";
+import { requireCustomerId } from "@/lib/account/customer.d1";
+import { assertCanManageOrder, assertOrderUnlocked } from "@/lib/wire/order-access.d1";
+import { selectionsService } from "@/lib/wire/customer-actions.d1";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
 
 const me = () => requireCustomerId(new NotFoundError("Not signed in"));

@@ -3,13 +3,13 @@
 import { revalidateOrder } from "@/lib/revalidate";
 import { revalidatePath } from "@/lib/web/cache";
 import { NotFoundError } from "@foundry/commons";
-import { claimPayment, getClaimPaymentContext, type ClaimPaymentContext } from "@/lib/payments/verification";
-import { uploadPaymentProof } from "@/lib/payments/payment-proof";
-import { assertCanManageOrder, assertOwnsOrder } from "@/lib/orders/access";
-import { currentUserId } from "@/lib/services/session-service";
-import { requireCustomerId } from "@/lib/account/customer";
+import { claimPayment, getClaimPaymentContext, uploadPaymentProof } from "@/lib/wire/payments.d1";
+import type { ClaimPaymentContext } from "@/lib/payments/verification";
+import { assertCanManageOrder, assertOwnsOrder } from "@/lib/wire/order-access.d1";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { requireCustomerId } from "@/lib/account/customer.d1";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
-import { emailOrderReceipt } from "@/lib/billing/email-receipt";
+import { emailOrderReceipt } from "@/lib/wire/customer-actions.d1";
 
 export async function loadClaimPaymentContext(paymentPublicId: string): Promise<ClaimPaymentContext> {
   const ctx = await getClaimPaymentContext(paymentPublicId);
@@ -40,7 +40,7 @@ async function claimPaymentUnsafe(paymentPublicId: string, form: FormData) {
 export async function emailReceiptAction(orderPublicId: string): Promise<ActionResult> {
   return runAction(async () => {
     const userId = await requireCustomerId(new NotFoundError("Order not found"));
-    await assertOwnsOrder(userId, orderPublicId);
+    await assertOwnsOrder(orderPublicId);
     await emailOrderReceipt(orderPublicId);
   });
 }
