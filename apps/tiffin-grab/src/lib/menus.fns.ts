@@ -4,16 +4,13 @@ import { notFound } from "@/lib/web/navigation";
 import { z } from "zod";
 import type { Slot } from "@/app/(dashboard)/dashboard/menus/menu-grid";
 import { can } from "@/lib/auth/guards.d1";
-import { foodCategoryRef, templateFor } from "@/lib/catalog/food-category-ref";
 import { TEMPLATES } from "@/lib/catalog/templates";
 import { requestNow } from "@/lib/dates/request-now";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { maxQtyBySlot } from "@/lib/menu/category-hint";
-import { dishCategoriesService } from "@/lib/menu/dish-categories.service";
-import { getMealTypes } from "@/lib/menu/meal-types-settings";
-import { menuSidesService } from "@/lib/menu/menu-sides.service";
-import { menuService } from "@/lib/menu/menu.service";
-import { getAppSettings } from "@/lib/settings";
+import { foodCategoryRef, getMealTypes, templateFor } from "@/lib/wire/kitchen.d1";
+import { dishCategoriesService, menuService, menuSidesService } from "@/lib/wire/menu-pages.d1";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import { guard } from "./guarded";
 
 export const loadMenus = createServerFn({ method: "GET" })
