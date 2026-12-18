@@ -112,9 +112,13 @@ else {
 if (!(await first("select 1 from addons where key = 'e2e-extra-roti'"))) {
   const plan = (await first<{ id: string }>("select id from plans where key = 'veg'")) ?? (await first<{ id: string }>("select id from plans limit 1"));
   if (!plan) throw new Error("no plan to attach the add-on to");
+  // Only an add-on in one of the plan's offered slots is offered on its orders.
+  const slot = (await first<{ key: string }>("select dc.key from category_plans cp join dish_categories dc on dc.id = cp.category_id where cp.plan_id = ? and dc.key in ('roti', 'bread') limit 1", plan.id))
+    ?? (await first<{ key: string }>("select dc.key from category_plans cp join dish_categories dc on dc.id = cp.category_id where cp.plan_id = ? limit 1", plan.id));
+  if (!slot) throw new Error("the plan offers no slot");
   await run(
-    "insert into addons (id, created_at, updated_at, key, name, category, plan_id, price_per_tiffin, tu_amount, max_qty, organization_id) values (?,?,?, 'e2e-extra-roti', 'Extra Roti', 'roti', ?, 150, 100, 5, ?)",
-    rid("add"), now, now, plan.id, org.id,
+    "insert into addons (id, created_at, updated_at, key, name, category, plan_id, price_per_tiffin, tu_amount, max_qty, organization_id) values (?,?,?, 'e2e-extra-roti', 'Extra Roti', ?, ?, 150, 100, 5, ?)",
+    rid("add"), now, now, slot.key, plan.id, org.id,
   );
 }
 await setPayments("e2e");
