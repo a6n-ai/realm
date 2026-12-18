@@ -34,13 +34,23 @@ export function useSupportUnread(replies: Record<string, number>): number {
   return seen ? unreadCount(replies, seen) : 0;
 }
 
+/** The seen map with this ticket marked, or null when it already was. Server time only: a fast device clock would hide later replies. */
+export function markSeen(seen: Record<string, number>, ticketId: string, latestReplyAt: number): Record<string, number> | null {
+  return (seen[ticketId] ?? 0) >= latestReplyAt ? null : { ...seen, [ticketId]: latestReplyAt };
+}
+
 export function useMarkTicketSeen(ticketId: string, latestReplyAt: number): void {
   useEffect(() => {
-    const seen = readSeen();
-    if ((seen[ticketId] ?? 0) >= latestReplyAt) return;
-    // Server time only: a fast device clock would hide later replies.
-    seen[ticketId] = latestReplyAt;
-    localStore.setJson(KEY, seen);
-    window.dispatchEvent(new Event(EVENT));
+    // A thread left open in a background tab has not been read.
+    const mark = () => {
+      if (document.visibilityState !== "visible") return;
+      const next = markSeen(readSeen(), ticketId, latestReplyAt);
+      if (!next) return;
+      localStore.setJson(KEY, next);
+      window.dispatchEvent(new Event(EVENT));
+    };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => document.removeEventListener("visibilitychange", mark);
   }, [ticketId, latestReplyAt]);
 }
