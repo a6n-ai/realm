@@ -2,12 +2,11 @@
 
 import { ValidationError, NotFoundError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
-import { getContactListMember } from "@relay/engine";
+import { getContactListMember } from "@/lib/wire/campaign-routes.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
-import { createCustomer, findExistingByContact, sendCustomerInvite } from "@/lib/services/customers.service";
-import { campaignDeps } from "@/lib/notifications/deps";
+import { createCustomer, findExistingByContact, sendCustomerInvite } from "@/lib/wire/customers.d1";
 
 const log = createLogger("contact-list-actions");
 
@@ -24,7 +23,7 @@ export async function convertContactToCustomer(input: {
   phone?: string;
 }): Promise<ActionResult<{ customerPublicId: string; alreadyExisted: boolean }>> {
   return staffAction({ guard: { notification: ["write"], customer: ["manage"] }, revalidate: ["/dashboard/notifications/contact-lists", "/dashboard/customers"] }, async () => {
-    const member = await getContactListMember(campaignDeps, input.memberPublicId);
+    const member = await getContactListMember(input.memberPublicId);
     if (!member) throw new NotFoundError("Contact not found");
 
     const email = member.email ?? input.email?.trim();

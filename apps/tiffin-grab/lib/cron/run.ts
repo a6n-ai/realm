@@ -129,7 +129,7 @@ const RUNNERS: Partial<Record<CronJobKey, (opts: RunOptions) => Promise<Summary>
     const materialized = await materializeDue();
     const processed = await drainPending();
     const { emailViaRelay } = await import("@/lib/runtime/env");
-    const blocks = emailViaRelay() ? await (await import("@/lib/relay/blocks")).pushBlocks() : null;
+    const blocks = emailViaRelay() ? await (await import("@/lib/wire/relay-runtime.d1")).pushBlocks() : null;
     // The tick chains the rest.
     if (blocks?.pending) await (await import("@/lib/notifications/outbox-signal")).signalOutbox();
     return { campaignsStarted: materialized, sent: processed, ...(blocks ? { blocksPushed: blocks.pushed } : {}) };

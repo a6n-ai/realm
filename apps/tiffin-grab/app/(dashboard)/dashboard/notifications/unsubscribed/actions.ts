@@ -83,6 +83,8 @@ export async function suppressManuallyAction(address: string): Promise<ActionRes
     const result = await suppressManually(db, { address, channel: "email" });
     if ("error" in result) throw new ValidationError(result.error);
     await commit(db, [queueBlockStmt({ email: address, reason: "manual", stream: "marketing", source: "admin", createdAt: Date.now() })], () => new ValidationError("The block could not be queued for Relay. Try again."));
+    // Hand the block to Relay now; whatever Relay does not take stays queued for the next tick.
+    await pushBlocks();
     await signalOutbox();
     await auditEmailBlock(address, "create", "staff", await staffId());
   });

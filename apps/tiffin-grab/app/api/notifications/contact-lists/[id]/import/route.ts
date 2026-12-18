@@ -1,7 +1,7 @@
 import { problem } from "@foundry/routes";
-import { importContactListMembers, importMappingSchema, MAX_IMPORT_BYTES } from "@relay/engine";
+import { importMappingSchema, MAX_IMPORT_BYTES } from "@relay/engine";
+import { importContactListMembers } from "@/lib/wire/campaign-routes.d1";
 import { adminIdRoute } from "@/lib/notifications/admin-route";
-import { campaignDeps } from "@/lib/notifications/deps";
 
 export const POST = adminIdRoute(async (req, id) => {
   const form = await req.formData();
@@ -16,5 +16,5 @@ export const POST = adminIdRoute(async (req, id) => {
   }
   const mapping = importMappingSchema.safeParse(mappingInput);
   if (!mapping.success) return problem(400, "Invalid column mapping");
-  return importContactListMembers(campaignDeps, id, file, mapping.data);
+  return importContactListMembers(id, file, mapping.data);
 });

@@ -1,5 +1,4 @@
-import { resyncContactList } from "@relay/engine";
+import { resyncContactList } from "@/lib/wire/campaign-routes.d1";
 import { adminIdRoute } from "@/lib/notifications/admin-route";
-import { campaignDeps } from "@/lib/notifications/deps";
 
-export const POST = adminIdRoute((_req, id) => resyncContactList(campaignDeps, id));
+export const POST = adminIdRoute((_req, id) => resyncContactList(id));

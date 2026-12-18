@@ -1,12 +1,9 @@
 import { readJson } from "@foundry/commons/util/http";
 import { z } from "zod";
 import { problem } from "@foundry/routes";
-import { sendCampaign } from "@relay/engine";
-import { staleGroupsForCampaign } from "@/lib/customer-groups/customer-groups.service";
+import { assertCampaignOldEngineOpen, footerConfigured, sendCampaign } from "@/lib/wire/campaign-routes.d1";
+import { staleGroupsForCampaign } from "@/lib/wire/groups-wallet.d1";
 import { adminIdRoute } from "@/lib/notifications/admin-route";
-import { footerConfigured } from "@/lib/notifications/campaign-config";
-import { campaignDeps } from "@/lib/notifications/deps";
-import { assertCampaignOldEngineOpen } from "@/lib/relay/old-engine-gate";
 const schema = z.object({ confirmedCount: z.number().int().nonnegative() });
 
 export const POST = adminIdRoute(
@@ -16,7 +13,7 @@ export const POST = adminIdRoute(
     await assertCampaignOldEngineOpen(id);
     const stale = await staleGroupsForCampaign(id);
     if (stale.length) return problem(409, `Customer group list could not be refreshed (${stale.join(", ")}). Try again before sending.`);
-    const result = await sendCampaign(campaignDeps, id, parsed.data.confirmedCount, { footerConfigured: await footerConfigured() });
+    const result = await sendCampaign(id, parsed.data.confirmedCount, { footerConfigured: await footerConfigured() });
     if ("error" in result) {
       const items = result.blocking?.length ? `: ${result.blocking.map((b) => b.message).join(" ")}` : "";
       return problem(result.status, `${result.error}${items}`);

@@ -1,13 +1,11 @@
 import { readBody } from "@foundry/commons/util/http";
 import { problem } from "@foundry/routes";
-import { scheduleCampaign, zonedLocalToEpoch } from "@relay/engine";
-import { staleGroupsForCampaign } from "@/lib/customer-groups/customer-groups.service";
+import { zonedLocalToEpoch } from "@relay/engine";
+import { assertCampaignOldEngineOpen, footerConfigured, scheduleCampaign } from "@/lib/wire/campaign-routes.d1";
+import { staleGroupsForCampaign } from "@/lib/wire/groups-wallet.d1";
 import { adminIdRoute } from "@/lib/notifications/admin-route";
-import { footerConfigured } from "@/lib/notifications/campaign-config";
 import { scheduleCampaignWake } from "@/lib/runtime/workflow-wake";
 import { getAppSettings } from "@/lib/settings";
-import { campaignDeps } from "@/lib/notifications/deps";
-import { assertCampaignOldEngineOpen } from "@/lib/relay/old-engine-gate";
 
 /** `{ localDateTime: "YYYY-MM-DDTHH:mm" | null }` in the app-settings timezone; null unschedules. */
 export const POST = adminIdRoute(async (req, id) => {
@@ -23,7 +21,7 @@ export const POST = adminIdRoute(async (req, id) => {
     const stale = await staleGroupsForCampaign(id);
     if (stale.length) return problem(409, `Customer group list could not be refreshed (${stale.join(", ")}). Try again before sending.`);
   }
-  const result = await scheduleCampaign(campaignDeps, id, scheduledAt, { footerConfigured: await footerConfigured() });
+  const result = await scheduleCampaign(id, scheduledAt, { footerConfigured: await footerConfigured() });
   if ("error" in result) {
     const items = result.blocking?.length ? `: ${result.blocking.map((b) => b.message).join(" ")}` : "";
     return problem(result.status, `${result.error}${items}`);

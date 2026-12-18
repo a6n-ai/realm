@@ -1,5 +1,4 @@
-import { completeCampaign } from "@relay/engine";
+import { completeCampaign } from "@/lib/wire/campaign-routes.d1";
 import { adminIdRoute } from "@/lib/notifications/admin-route";
-import { campaignDeps } from "@/lib/notifications/deps";
 
-export const POST = adminIdRoute((_req, id) => completeCampaign(campaignDeps, id));
+export const POST = adminIdRoute((_req, id) => completeCampaign(id));

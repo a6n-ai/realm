@@ -1,8 +1,6 @@
-import { retryFailedCampaign } from "@relay/engine";
-import { db } from "@/db/d1/client";
+import { retryFailedCampaign } from "@/lib/wire/campaign-routes.d1";
 import { adminIdRoute } from "@/lib/notifications/admin-route";
-import { notificationTables } from "@/lib/notifications/tables";
 
-export const POST = adminIdRoute((_req, id) => retryFailedCampaign({ db, tables: notificationTables }, id),
+export const POST = adminIdRoute((_req, id) => retryFailedCampaign(id),
   { perm: { notification: ["send"] }, signal: (result) => result.requeued > 0 },
 );

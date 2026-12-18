@@ -1,7 +1,7 @@
 import { suppressionKind } from "@relay/engine";
 import { makePublicId } from "@foundry/database";
 import { createLogger } from "@foundry/commons/logger";
-import { asc, inArray } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { relayRpc, type RelayBlockImportRow, type RelayBlockReason, type RelayBlockSource, type RelayStream } from "./client";
@@ -49,7 +49,8 @@ export async function pushBlocks(db: Db, maxBatches = 4): Promise<{ pushed: numb
       if (distinct.size !== rejected.length || accepted + rejected.length !== batch.length) throw new Error("relay did not answer for every row");
       // A refused row would be refused again and stall the queue; the local block it came from is still in message_suppression.
       if (rejected.length) log.error({ rowIds: rejected.map((n) => String(batch[n]?.id)) }, "relay rejected block rows");
-      await db.delete(s.relayBlockQueue).where(inArray(s.relayBlockQueue.id, batch.map((row) => row.id)));
+      // One JSON list, not one bound parameter per id: a batch is up to 500 rows and D1 binds at most 100 parameters.
+      await db.delete(s.relayBlockQueue).where(sql`${s.relayBlockQueue.id} in (select value from json_each(${JSON.stringify(batch.map((row) => row.id))}))`);
       pushed += accepted;
       if (batch.length < IMPORT_BATCH) return { pushed, pending: false };
     }
