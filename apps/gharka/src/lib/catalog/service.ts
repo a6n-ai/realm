@@ -866,7 +866,6 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
         const plan = all.find((p) => p.key === key);
         if (!plan) return invalid;
         const used = lines.filter((l) => l.plan_key === key);
-        if (!used.length) return { ok: false, code: "no_recipe" };
         const check = vegCheck(Boolean(plan.veg_only), Boolean(dish.veg), used.map((l) => ({ veg: Boolean(l.veg) })));
         if (!check.ok) return { ok: false, code: check.reason };
         chosen.push(plan);

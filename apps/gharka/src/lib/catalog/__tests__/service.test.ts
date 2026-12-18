@@ -335,10 +335,12 @@ test("a taken dish code is tried again", async () => {
   expect(await audits("dish.create")).toBe(2);
 });
 
-test("a dish gets a plan only once that plan has recipe lines, and offeredTo follows", async () => {
+test("a dish gets a plan before it has recipe lines, and offeredTo follows", async () => {
   const res = await svc().createDish(dish, owner);
   const { id, code } = res.ok ? res : { id: "", code: "" };
-  expect(await svc().setDishPlans({ dishId: id, planKeys: ["balanced"] }, owner)).toEqual({ ok: false, code: "no_recipe" });
+  expect(await svc().setDishPlans({ dishId: id, planKeys: ["balanced"] }, owner)).toEqual({ ok: true });
+  expect(await links(code)).toEqual(["balanced"]);
+  await svc().setDishPlans({ dishId: id, planKeys: [] }, owner);
   await svc().saveRecipe({ dishId: id, planKey: "balanced", lines: [{ ingredientId: await idli(), role: "C", grams: 100 }] }, owner);
   expect(await links(code)).toEqual([]);
   expect(await svc().setDishPlans({ dishId: id, planKeys: ["balanced"] }, owner)).toEqual({ ok: true });
