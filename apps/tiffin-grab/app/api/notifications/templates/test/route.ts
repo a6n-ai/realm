@@ -1,13 +1,12 @@
 import { problem } from "@foundry/routes";
-import { appendUnsubscribeFooter, buildUnsubscribeUrl, campaignBrandColumn } from "@relay/engine";
+import { appendUnsubscribeFooter, buildUnsubscribeUrl } from "@relay/engine";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/d1/client";
-import { campaign, campaignTables } from "@/db/d1/schema";
+import { campaign, users } from "@/db/d1/schema";
 import { adminRoute } from "@/lib/notifications/admin-route";
-import { emailByPublicId } from "@/lib/identity/user-ids";
 import { getSession } from "@/lib/auth/session.d1";
 import { getEmailProvider, getMarketingEmailProvider } from "@/lib/email/provider";
-import { campaignConfig } from "@/lib/notifications/campaign-config";
+import { campaignConfig } from "@/lib/notifications/campaign-config.d1";
 import { campaignIdFromReferer, campaignSender } from "@/lib/notifications/campaign-sender";
 
 /**
@@ -21,7 +20,7 @@ export const POST = adminRoute(async (req) => {
 
   const publicId = (await getSession())?.user?.id;
   if (!publicId) return problem(401, "Unauthorized");
-  const adminEmail = await emailByPublicId(publicId);
+  const adminEmail = (await db.select({ email: users.email }).from(users).where(eq(users.id, publicId)).limit(1))[0]?.email ?? null;
   if (!adminEmail) return problem(422, "Acting admin has no email address");
 
   // Default to the acting admin; allow an explicit recipient for cross-client testing.
@@ -33,11 +32,11 @@ export const POST = adminRoute(async (req) => {
   // A test send should show the same footer a real recipient gets — this is
   // exactly where an admin would notice it's missing (see appendUnsubscribeFooter);
   // no config means no footer, same as a real send, rather than faking one.
-  const config = marketing === true ? await campaignConfig() : undefined;
+  const config = marketing === true ? await campaignConfig(db) : undefined;
   // shortcut: the engine's test button sends no brand, so read the campaign from the page it was pressed on; drop when campaigns move to Relay.
   const campaignId = marketing === true ? campaignIdFromReferer(req.headers.get("referer")) : null;
   const [row] = campaignId
-    ? await db.select({ brand: campaignBrandColumn(campaignTables)! }).from(campaign).where(eq(campaign.publicId, campaignId)).limit(1)
+    ? await db.select({ brand: campaign.brand }).from(campaign).where(eq(campaign.id, campaignId)).limit(1)
     : [];
   const brandFrom = campaignSender(row?.brand);
   const stamped = config

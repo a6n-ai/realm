@@ -6,20 +6,22 @@ import { handler } from "@foundry/routes";
 import { listPayments } from "@/lib/wire/payments-pages.d1";
 import { methodLabel } from "@/lib/payments/facets";
 import { paymentStatusLabel } from "@/lib/payments/status";
-import { orders } from "@/db/d1/schema";
-import { emailByPublicId, userIdByPublicId } from "@/lib/identity/user-ids";
+import { db } from "@/db/d1/client";
+import { orders, users } from "@/db/d1/schema";
 import { requirePermission } from "@/lib/auth/guards.d1";
 import { appTodayIso } from "@/lib/dates/today";
 import { formatEpoch } from "@/lib/format/datetime";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 
 const HEADERS = ["Created", "Order", "Type", "Method", "Status", "Amount", "Reference", "Card", "Paid at"];
 
 export const GET = handler(async (request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> => {
   await requirePermission({ finance: ["read"] });
   const { id } = await params;
-  const [userId, email] = await Promise.all([userIdByPublicId(id), emailByPublicId(id)]);
-  if (userId == null) throw new NotFoundError("Customer not found");
+  const [customer] = await db.select({ email: users.email }).from(users).where(eq(users.id, id)).limit(1);
+  if (!customer) throw new NotFoundError("Customer not found");
+  const userId = id;
+  const email = customer.email;
 
   const sp = Object.fromEntries(new URL(request.url).searchParams);
   const [{ rows }, { timezone }] = await Promise.all([

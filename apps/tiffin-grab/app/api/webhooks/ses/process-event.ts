@@ -1,7 +1,7 @@
-import { recordCampaignEvent } from "@relay/engine";
 import { db } from "@/db/d1/client";
-import { notificationTables } from "@/lib/notifications/tables";
-import { suppressEmailRecipient } from "@/lib/notifications/suppression";
+import { recordCampaignEvent } from "@/lib/notifications/engine/campaign-stats.d1";
+import { signalOutbox } from "@/lib/notifications/outbox-signal";
+import { suppressEmailRecipient } from "@/lib/notifications/suppression.d1";
 
 /**
  * Apply one SES feedback event: permanent bounce or complaint suppresses the
@@ -23,11 +23,11 @@ export async function processSesEvent(messageJson: string): Promise<void> {
 
   if (type === "Bounce" && event.bounce?.bounceType === "Permanent") {
     for (const r of event.bounce.bouncedRecipients ?? []) {
-      await suppressEmailRecipient(r.emailAddress, "SES hard bounce");
+      await suppressEmailRecipient(db, r.emailAddress, "SES hard bounce", { signal: signalOutbox });
     }
   } else if (type === "Complaint") {
     for (const r of event.complaint?.complainedRecipients ?? []) {
-      await suppressEmailRecipient(r.emailAddress, "SES complaint");
+      await suppressEmailRecipient(db, r.emailAddress, "SES complaint", { signal: signalOutbox });
     }
   }
 
@@ -35,7 +35,7 @@ export async function processSesEvent(messageJson: string): Promise<void> {
   // on the outbox row, so no tracking pixel of our own is needed. A
   // transactional send has no campaign and falls through as a no-op.
   const messageId = event.mail?.messageId;
-  const counted: Record<string, Parameters<typeof recordCampaignEvent>[2]> = {
+  const counted: Record<string, string> = {
     Delivery: "delivered",
     Open: "opened",
     Click: "clicked",
@@ -46,5 +46,5 @@ export async function processSesEvent(messageJson: string): Promise<void> {
     "Rendering Failure": "render_failed",
   };
   const counter = type ? counted[type] : undefined;
-  if (messageId && counter) await recordCampaignEvent({ db, tables: notificationTables }, messageId, counter);
+  if (messageId && counter) await recordCampaignEvent(db, messageId, counter);
 }
