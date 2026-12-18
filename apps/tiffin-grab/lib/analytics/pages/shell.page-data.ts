@@ -1,15 +1,11 @@
-import { resolveAnalyticsScope } from "@/lib/analytics/metrics/scope";
-import { REVENUE_METHODS } from "@/lib/analytics/revenue.service";
-import { getAnalyticsFilterOptions } from "@/lib/analytics/shared-filters";
-import { can } from "@/lib/auth/guards";
-import { getSession } from "@/lib/auth/session";
-import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs";
-import { shellWith } from "./shell-core";
+import { db } from "@/db/d1/client";
+import { analyticsPagesD1 } from "./analytics.page-data.d1";
 
-export const { analyticsScopeData, analyticsAccess, analyticsFilterData, analyticsShellData, analyticsTabScope } = shellWith({
-  visibleOrgs: async () => resolveSessionVisibleOrgIds(await getSession()),
-  resolveScope: async (sp) => resolveAnalyticsScope(sp, await getSession()),
-  can,
-  getAnalyticsFilterOptions,
-  revenueMethods: REVENUE_METHODS,
-});
+// Built per call: the D1 handle is read from the request, never at module load.
+const shell = () => analyticsPagesD1(db).shell;
+
+export const analyticsScopeData: ReturnType<typeof shell>["analyticsScopeData"] = (...a) => shell().analyticsScopeData(...a);
+export const analyticsAccess: ReturnType<typeof shell>["analyticsAccess"] = (...a) => shell().analyticsAccess(...a);
+export const analyticsFilterData: ReturnType<typeof shell>["analyticsFilterData"] = (...a) => shell().analyticsFilterData(...a);
+export const analyticsShellData: ReturnType<typeof shell>["analyticsShellData"] = (...a) => shell().analyticsShellData(...a);
+export const analyticsTabScope: ReturnType<typeof shell>["analyticsTabScope"] = (...a) => shell().analyticsTabScope(...a);

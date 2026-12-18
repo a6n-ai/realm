@@ -1,7 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { NavRating } from "@/components/landing/landing-reviews";
 import { PublicFooterView, PublicShellView } from "@/components/landing/public-shell-view";
-import { publicChromeData, publicFooterData, type PublicSite } from "@/lib/landing/public-shell.page-data";
+import { publicChromeData, publicFooterData } from "@/lib/wire/landing-pages.d1";
+import type { PublicSite } from "@/lib/landing/public-shell.page-data";
 
 export { dashless, PageIntro } from "@/components/landing/public-shell-view";
 
