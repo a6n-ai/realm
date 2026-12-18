@@ -6,8 +6,12 @@ import { requirePagePermission } from "@/lib/auth/guards.d1";
 import { emailStreams } from "@/lib/email/provider";
 import { CATEGORY_LABEL } from "@/lib/notifications/event-categories";
 import { NOTIFICATION_EVENTS, eventCategory } from "@/lib/notifications/events";
-import { emailVolumeByStream } from "@/lib/notifications/email-volume";
-import { getTrackedEmailEvents } from "@/lib/notifications/tracked-email-events";
+import { db } from "@/db/d1/client";
+import { emailVolumeByStream as emailVolumeD1 } from "@/lib/notifications/email-volume.d1";
+import { getTrackedEmailEventsD1 } from "@/lib/notifications/tracked-email-events.d1";
+
+const getTrackedEmailEvents = () => getTrackedEmailEventsD1(db);
+const emailVolumeByStream = (streams: Parameters<typeof emailVolumeD1>[1]) => emailVolumeD1(db, streams);
 import type { EmailTypeRow } from "./email-tracking-section";
 import type { StreamState } from "./ses-routing-section";
 

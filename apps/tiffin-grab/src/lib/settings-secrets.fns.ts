@@ -8,13 +8,14 @@ import { notFound, redirect } from "@/lib/web/navigation";
 import { loadEmailTypes, loadStreams, trackingAvailable } from "@/app/(dashboard)/dashboard/settings/email-tracking/data";
 import type { StripeView } from "@/app/(dashboard)/dashboard/settings/payments/stripe/stripe-settings-form";
 import { parseSite } from "@/lib/brand";
-import { googleConnection } from "@/lib/google/config";
+import { db } from "@/db/d1/client";
+import { googleConnectionD1 } from "@/lib/google/config.d1";
 import { getIntegrationsConfig, installedPlugins, integrationsConfigStore } from "@/lib/wire/config-modules.d1";
 import { ensurePaymentCatalog, getPaymentConfig } from "@/lib/wire/config-modules.d1";
 import { stripeRuntime } from "@/lib/wire/payments-pages.d1";
 import { PLUGINS } from "@/lib/plugins.server";
 import { forSite } from "@/lib/services/meta-pixel/config.d1";
-import { getProvinceTaxes } from "@/lib/tax/province-taxes";
+import { getProvinceTaxesD1 } from "@/lib/settings/config.d1";
 import { guard } from "./guarded";
 
 // Each returns named fields only: never a config blob.
@@ -29,7 +30,7 @@ export const loadMarketplace = createServerFn({ method: "GET" }).handler(async (
 export const loadPaymentsHub = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] }); // the settings layout's check
   await guard({ finance: ["manage"] });
-  const [cfg, provinceTaxes, plugins] = await Promise.all([ensurePaymentCatalog(), getProvinceTaxes(), installedPlugins()]);
+  const [cfg, provinceTaxes, plugins] = await Promise.all([ensurePaymentCatalog(), getProvinceTaxesD1(db), installedPlugins()]);
   return { methods: cfg.methods.map((m) => ({ id: m.id, label: m.label, enabled: m.enabled })), defaultMethodId: cfg.defaultMethodId, customizedProvinces: Object.keys(provinceTaxes).length, plugins };
 });
 
@@ -59,7 +60,7 @@ export const loadProviderCatalog = createServerFn({ method: "GET" }).handler(asy
 export const loadCheckoutRules = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] }); // the settings layout's check
   await guard({ finance: ["manage"] });
-  return getProvinceTaxes();
+  return getProvinceTaxesD1(db);
 });
 
 export const loadStripeSettings = createServerFn({ method: "GET" }).handler(async () => {
@@ -142,7 +143,7 @@ export const loadClover = createServerFn({ method: "GET" }).handler(async () => 
 
 export const loadGoogle = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
-  const s = await googleConnection.status();
+  const s = await googleConnectionD1(db).status();
   return { installed: s.installed, hasKey: s.hasKey, keyReadable: s.keyReadable, hasEncryptionKey: s.hasEncryptionKey, projectId: s.projectId, clientEmail: s.clientEmail };
 });
 

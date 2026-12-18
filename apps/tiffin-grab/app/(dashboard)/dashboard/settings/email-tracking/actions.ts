@@ -7,7 +7,10 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { emailStreams } from "@/lib/email/provider";
 import { parseRoutingInput } from "@/lib/email/routing-input";
-import { setTrackedEmailEvents } from "@/lib/notifications/tracked-email-events";
+import { db } from "@/db/d1/client";
+import { setTrackedEmailEventsD1 } from "@/lib/notifications/tracked-email-events.d1";
+
+const setTrackedEmailEvents = (events: string[]) => setTrackedEmailEventsD1(db, events);
 import { NOTIFICATION_EVENTS, eventCategory } from "@/lib/notifications/events";
 
 const OPTS = { guard: { settings: ["write"] }, revalidate: ["/dashboard/settings/email-tracking"] } as const;
