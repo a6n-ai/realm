@@ -40,7 +40,7 @@ export function MealCountSheet({ trip, plan, open, onDone, ui, staff = false }: 
 
   const save = () =>
     run(
-      () => saveDeliveryMeals(trip.deliveryId!, dishes.map((d, i) => ({ dishPublicId: d.dishPublicId, quantity: counts[i]! }))),
+      () => saveDeliveryMeals(trip.deliveryId!, dishes.map((d, i) => ({ dishId: d.dishPublicId, quantity: counts[i]! }))),
       () => `Meals saved for ${humanDate(trip.date)}.`,
     );
 

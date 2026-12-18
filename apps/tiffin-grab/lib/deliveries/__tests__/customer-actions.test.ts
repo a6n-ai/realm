@@ -257,7 +257,7 @@ describe("saveDeliveryMeals", () => {
     const [dish] = await db.select().from(dishes).where(eq(dishes.id, health.dishIds[0]!));
     const [other] = await db.insert(users).values({ email: `o${Math.random().toString(36).slice(2)}@test.invalid`, phone: "+16475550498", role: "user" }).returning();
     const [admin] = await db.insert(users).values({ email: `a${Math.random().toString(36).slice(2)}@test.invalid`, phone: "+16475550497", role: "admin" }).returning();
-    const save = () => saveDeliveryMeals(delivery!.publicId, [{ dishPublicId: dish!.publicId, quantity: 7 }]);
+    const save = () => saveDeliveryMeals(delivery!.publicId, [{ dishId: dish!.publicId, quantity: 7 }]);
     const saved = () => db.select().from(deliveryDishPicks).where(eq(deliveryDishPicks.deliveryId, delivery!.id));
     return { order, delivery: delivery!, owner: owner!, other: other!, admin: admin!, save, saved };
   }

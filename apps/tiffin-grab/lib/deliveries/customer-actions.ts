@@ -5,22 +5,18 @@ import type { DropOffValue } from "@/lib/catalog/drop-off";
 import { revalidatePath } from "@/lib/web/cache";
 import type { AddressInput } from "@foundry/address";
 import { NotFoundError, ValidationError } from "@foundry/commons";
-import { currentUserId } from "@/lib/services/session-service";
-import { assertCanManageDelivery, assertCanManageOrder, assertOrderUnlocked, callerIsStaff } from "@/lib/orders/access";
-import { requirePermission } from "@/lib/auth/guards";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { assertCanManageDelivery, assertCanManageOrder, assertOrderUnlocked, callerIsStaff } from "@/lib/wire/order-access.d1";
+import { requirePermission } from "@/lib/auth/guards.d1";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
-import { saveMeals, type MealPickInput } from "@/lib/menu/meal-picks.service";
-import { setDeliveryAddress, rescheduleDelivery } from "@/lib/deliveries/deliveries.service";
-import { listPauseDays, pauseDays, releasePausedDaysDetailed, sharedCutoffHour, type PauseDay, type ReclosedDay } from "@/lib/deliveries/pause-days.service";
-import { autoMovePausedOn, setAutoMovePaused } from "@/lib/deliveries/pause-auto-move";
-import { applyDeliverySwap, removeDeliverySwap } from "@/lib/menu/category-swaps.service";
-import { listValidSwapOptionsForDelivery } from "@/lib/menu/swap-options.service";
+import { applyDeliverySwap, listValidSwapOptionsForDelivery, rescheduleDelivery, removeDeliverySwap, saveMeals, setDeliveryAddress, type MealPickInput } from "@/lib/wire/deliveries.d1";
+import { autoMovePausedOn, listPauseDays, pauseDays, releasePausedDaysDetailed, setAutoMovePaused, sharedCutoffHour, type PauseDay, type ReclosedDay } from "@/lib/wire/pause.d1";
 import type { SwapOption } from "@/lib/menu/meal-validation";
 import { eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { deliveries, orders } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { deliveries, orders } from "@/db/d1/schema";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
-import { ordersService } from "@/lib/orders/orders.service";
+import { ordersService } from "@/lib/wire/orders.d1";
 
 // Every action gates with assertCanManage* (owner OR staff) before mutating, then stamps the
 // acting user (currentUserId) — so an admin acting on a customer's order is audited as the admin.
@@ -79,7 +75,7 @@ export async function loadMyPauseDays(orderPublicId: string): Promise<ActionResu
     await assertCanManageOrder(orderPublicId);
     const [order] = await db.select({ id: orders.id }).from(orders).where(eq(orders.publicId, orderPublicId)).limit(1);
     if (!order) throw new NotFoundError("Subscription not found");
-    const [days, autoMove, cutoffHour] = await Promise.all([listPauseDays(order.id), autoMovePausedOn(db, order.id), sharedCutoffHour(order.id)]);
+    const [days, autoMove, cutoffHour] = await Promise.all([listPauseDays(order.id), autoMovePausedOn(order.id), sharedCutoffHour(order.id)]);
     return { days, autoMove, cutoffHour };
   });
 }
