@@ -5,7 +5,7 @@ import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { inquiriesService } from "@/lib/wire/inquiries.d1";
 import { createCustomer, customerInviteUrl, invitePendingCustomers, sendCustomerInvite } from "@/lib/wire/customers.d1";
-import { sendMenuRemindersToCustomer } from "@/lib/notifications/menu-reminder";
+import { sendMenuRemindersToCustomer } from "@/lib/wire/menu-pages.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";
 import { linkCustomer } from "@/lib/inquiries/inquiry-links.service";

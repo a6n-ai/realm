@@ -2,7 +2,8 @@ import { handler, problem } from "@foundry/routes";
 import { ValidationError } from "@foundry/commons";
 import { requirePermission } from "@/lib/auth/guards.d1";
 import { auditMerchant } from "@/lib/google/merchant/audit";
-import { loadImages } from "@/lib/google/merchant/details-store";
+import { db } from "@/db/d1/client";
+import { loadImagesD1 } from "@/lib/google/merchant/details-store.d1";
 import { imageDeps } from "@/lib/google/merchant/image-deps";
 import { setSizeImage } from "@/lib/google/merchant/image-save";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const GET = handler(async (): Promise<Response> => {
   await requirePermission({ settings: ["read"] });
   const deps = await imageDeps();
-  return Response.json({ sizes: await deps.onSale(), images: await loadImages() });
+  return Response.json({ sizes: await deps.onSale(), images: await loadImagesD1(db) });
 });
 
 /** Saves the image of one meal size: the same rule as the Choose image button, for the seed script. The file is uploaded first through /api/files/upload. */

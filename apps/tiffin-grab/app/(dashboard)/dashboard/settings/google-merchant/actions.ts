@@ -3,18 +3,23 @@
 import { ValidationError } from "@foundry/commons";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { googleMerchant, merchantDeps, runMerchantSync } from "@/lib/google/merchant/config";
+import { db } from "@/db/d1/client";
+import { merchantDepsD1 } from "@/lib/google/merchant/config.d1";
+import { googleMerchantD1, loadStoreD1 } from "@/lib/google/merchant/store-config.d1";
 import { auditMerchant } from "@/lib/google/merchant/audit";
 import { cleanDetails } from "@/lib/google/merchant/details";
-import { saveDetails } from "@/lib/google/merchant/details-store";
+import { saveDetailsD1 } from "@/lib/google/merchant/details-store.d1";
 import { imageDeps } from "@/lib/google/merchant/image-deps";
 import { setSizeImage } from "@/lib/google/merchant/image-save";
 import { currentReturnPolicies, currentShipping, syncStore } from "@/lib/google/merchant/store-push";
-import { loadStore } from "@/lib/google/merchant/store-config";
 import { mergeSection, SECTION_KEYS, type StoreArea } from "@/lib/google/merchant/store-settings";
 import { MERCHANT_SETTINGS_HREF } from "@/lib/google/merchant/plugin";
 import { listedSizes } from "@/lib/google/merchant/products";
-import { clearSyncLog, connectMerchant, disconnectMerchant, merchantClient } from "@/lib/google/merchant/sync";
+import { clearSyncLog, connectMerchant, disconnectMerchant, merchantClient, syncMerchant } from "@/lib/google/merchant/sync";
+
+const googleMerchant = googleMerchantD1(db);
+const merchantDeps = merchantDepsD1(db);
+const runMerchantSync = () => syncMerchant(merchantDeps);
 import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
 import { getTrialSettings } from "@/lib/wire/order-form.d1";
 import { filesPublicBaseUrl } from "@/lib/runtime/env";
@@ -74,7 +79,7 @@ export async function saveMerchantDetails(mealKey: string, input: Record<string,
     const [catalog, trial] = await Promise.all([loadCatalogSnapshot(), getTrialSettings()]);
     if (!listedSizes(catalog, trial).some((s) => s.key === mealKey)) throw new ValidationError("That size is not on sale");
     const details = cleanDetails(input, publicOrigin());
-    if (!(await saveDetails(mealKey, details))) throw new ValidationError("That meal size no longer exists");
+    if (!(await saveDetailsD1(db, mealKey, details))) throw new ValidationError("That meal size no longer exists");
     await audit({ _action: "google_merchant_details_saved", mealKey, fields: Object.keys(details) });
   });
 }
@@ -111,7 +116,7 @@ export async function previewStoreSync(): Promise<ActionResult<StorePreview>> {
 /** Sends the saved store settings (not unsaved edits in the form) to Merchant Center; progress is in the sync log. */
 export async function syncStoreNow(): Promise<ActionResult<{ sent: number; failed: number; firstError: string | null }>> {
   return staffAction(OPTS, async () => {
-    const { values, ctx } = await loadStore();
+    const { values, ctx } = await loadStoreD1(db)();
     const result = await syncStore(merchantDeps, values, ctx);
     await audit({ _action: "google_merchant_store_synced", sent: result.sent, failed: result.failed });
     return { sent: result.sent, failed: result.failed, firstError: result.error };
