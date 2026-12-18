@@ -1,8 +1,6 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/d1/client";
-import { invitation, member, users } from "@/db/d1/schema";
+import { getMembersForOrgsD1 } from "@/lib/services/organization.page-data.d1";
 import type { RoleValue } from "@foundry/commons";
-import { isInviteExpired } from "../invites/invite-status";
 
 export type MemberRow = {
   id: string; // users.publicId
@@ -22,53 +20,5 @@ export type MemberRow = {
 /** Every row has a member row in one of `orgIds`. Empty `orgIds` returns [], never an unscoped query. */
 export async function getMembersForOrgs(orgIds: string[]): Promise<MemberRow[]> {
   if (orgIds.length === 0) return [];
-
-  const rows = await db
-    .selectDistinctOn([users.id], {
-      id: users.publicId,
-      name: users.name,
-      email: users.email,
-      phone: users.phone,
-      role: users.role,
-      status: users.status,
-      passwordSet: users.passwordSet,
-      invitationStatus: invitation.status,
-      invitationExpiresAt: invitation.expiresAt,
-      organizationId: member.organizationId,
-      memberId: member.id,
-      orgRole: member.role,
-      joinedAt: member.createdAt,
-    })
-    .from(member)
-    .innerJoin(users, eq(users.id, member.userId))
-    .leftJoin(
-      invitation,
-      and(eq(invitation.email, users.email), eq(invitation.organizationId, member.organizationId)),
-    )
-    .where(inArray(member.organizationId, orgIds))
-    .orderBy(users.id, desc(invitation.createdAt));
-
-  const now = Date.now();
-  return rows.map((r) => {
-    let invitationStatus: MemberRow["invitationStatus"] = "none";
-    if (r.invitationStatus === "pending") {
-      invitationStatus = isInviteExpired(r.invitationStatus, r.invitationExpiresAt, now) ? "expired" : "pending";
-    } else if (r.invitationStatus === "accepted") {
-      invitationStatus = "accepted";
-    }
-    return {
-      id: r.id,
-      name: r.name,
-      email: r.email,
-      phone: r.phone,
-      role: r.role as RoleValue,
-      status: r.status,
-      passwordSet: r.passwordSet,
-      invitationStatus,
-      organizationId: r.organizationId,
-      memberId: r.memberId,
-      orgRole: r.orgRole,
-      joinedAt: r.joinedAt,
-    };
-  });
+  return getMembersForOrgsD1(db, "all", orgIds, Date.now());
 }

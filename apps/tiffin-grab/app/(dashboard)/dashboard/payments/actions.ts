@@ -1,9 +1,9 @@
 "use server";
 
 import { getSession } from "@/lib/auth/session.d1";
-import { rejectPayment, updatePaymentReference, verifyPayment } from "@/lib/payments/verification";
+import { rejectPayment, updatePaymentReference, verifyPayment } from "@/lib/wire/payments.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";
-import { sendPaymentReminder } from "@/lib/payments/payment-reminder";
+import { sendPaymentReminder } from "@/lib/wire/payments-admin.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { orderAction } from "@/lib/orders/order-action.d1";
 import { eq } from "drizzle-orm";
@@ -30,7 +30,7 @@ export async function verifyPaymentAction(orderId: string, paymentPublicId: stri
     { guard: FINANCE_VERIFY, payment: paymentPublicId, orderPage: orderId, reach: { payments: true, wallet: true, dashboard: true, orderList: true } },
     async () => {
       const session = await getSession();
-      await verifyPayment(paymentPublicId, { actorId: session?.user?.id ?? null });
+      await verifyPayment(paymentPublicId);
     },
   );
   if ("ok" in res) await refreshCustomerOf(orderId);

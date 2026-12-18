@@ -36,7 +36,7 @@ import { noVisibleOrgs, sees, type Visible } from "@/lib/tenant/org-scope.d1";
 const scopeIds = (visible: Visible, orgIds: string[]): string[] =>
   noVisibleOrgs(visible) ? [] : visible === "all" ? orgIds : orgIds.filter((id) => visible.includes(id));
 
-async function getMembersForOrgsD1(db: Db, visible: Visible, orgIds: string[], now: number): Promise<MemberRow[]> {
+export async function getMembersForOrgsD1(db: Db, visible: Visible, orgIds: string[], now: number): Promise<MemberRow[]> {
   const scoped = scopeIds(visible, orgIds);
   if (scoped.length === 0) return [];
   const rows = await db

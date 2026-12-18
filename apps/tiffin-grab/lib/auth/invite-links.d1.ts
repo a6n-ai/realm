@@ -3,7 +3,7 @@
 import { getAuthD1 } from "@/lib/auth/index.d1";
 import { headers } from "@/lib/web/headers";
 import { linkCapture } from "./link-capture";
-import type { InviteLinkMetadata } from "./security-events";
+import type { InviteLinkMetadata, PaymentReminderVars } from "./security-events";
 
 async function issue(email: string, callbackURL: string, errorCallbackURL: string, metadata: InviteLinkMetadata) {
   await getAuthD1().api.signInMagicLink({ body: { email, callbackURL, errorCallbackURL, metadata }, headers: await headers() });
@@ -25,4 +25,8 @@ export async function createCustomerInviteUrl(email: string): Promise<string> {
   await linkCapture.run(box, () => issue(email, "/me", "/login", { kind: "customer_invite" }));
   if (!box.url) throw new Error("magic link was not issued");
   return box.url;
+}
+/** Staff-triggered payment reminder: signs the customer in and lands on the bill (or the card page). */
+export function sendPaymentReminderLink(email: string, payment: PaymentReminderVars, callbackURL = "/me/wallet?tab=bills") {
+  return issue(email, callbackURL, "/login", { kind: "payment_reminder", payment });
 }

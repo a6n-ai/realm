@@ -5,6 +5,8 @@ import { organizationDef } from "./organizations";
 
 
 
+export const PROMO_PLACEMENTS = ["sticker", "popup", "section", "bar"] as const;
+
 export const promotionsDef = defineTable(
   "promotions",
   {

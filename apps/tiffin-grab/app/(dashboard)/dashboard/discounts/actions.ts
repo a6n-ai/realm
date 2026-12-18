@@ -1,6 +1,5 @@
 "use server";
 
-import { activeStaffWhere } from "@/lib/staff/staff-roster";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ValidationError } from "@foundry/commons";
@@ -9,12 +8,10 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { db } from "@/db/d1/client";
 import { coupons, customerGroups, users } from "@/db/d1/schema";
 import { couponKind, type CouponConfig } from "@/db/d1/schema/coupons";
-import type { DiscountPolicy } from "@/db/d1/schema/types";
-import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
+import type { DiscountPolicy } from "@/db/schema/types";
+import { foodCategoryRef } from "@/lib/wire/kitchen.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";
-import { recordCouponGroupAction } from "@/lib/customer-groups/customer-groups.service";
-import { couponsService } from "@/lib/coupons/coupons.service";
-import { getDiscountPolicy, setDiscountPolicy } from "@/lib/coupons/discount-policy-settings";
+import { activeStaffWhere, couponsService, getDiscountPolicy, recordCouponGroupAction, setDiscountPolicy } from "@/lib/wire/discounts.d1";
 import { revalidatePublicSite } from "@/lib/wire/site-audit.d1";
 
 const OPTS = { guard: { discount: ["write"] }, revalidate: [["/dashboard/discounts", "layout"]] } as const;
@@ -82,7 +79,7 @@ export async function saveCoupon(publicId: string | null, patch: unknown): Promi
       if (mode === "fixed" && data.valueAmount == null) throw new ValidationError("Set the amount value");
     }
 
-    const knownCategories = new Set((await foodCategoryRef({ fresh: true })).map((c) => c.key));
+    const knownCategories = new Set((await foodCategoryRef()).map((c) => c.key));
     if (data.planTypes.some((k) => !knownCategories.has(k))) throw new ValidationError("Pick food categories from the list");
 
     if (data.customerGroupPublicId && data.autoApply) throw new ValidationError("A group-only coupon can't be auto-apply");
@@ -118,7 +115,7 @@ export async function saveCoupon(publicId: string | null, patch: unknown): Promi
 
     // Resolve the group before any write and save it with the coupon in ONE write: an unknown id or a
     // second-step failure must never leave a coupon saved as open to Everyone. Omitted = unchanged; null = Everyone.
-    let groupId: bigint | null | undefined;
+    let groupId: string | null | undefined;
     if (data.customerGroupPublicId) {
       const [g] = await db.select({ id: customerGroups.id }).from(customerGroups).where(eq(customerGroups.publicId, data.customerGroupPublicId));
       if (!g) throw new ValidationError("Group not found");

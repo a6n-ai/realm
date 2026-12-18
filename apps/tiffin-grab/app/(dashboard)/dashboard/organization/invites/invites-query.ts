@@ -15,7 +15,7 @@ export async function getInvitationsForOrgs(orgIds: string[]): Promise<InviteRow
       status: invitation.status,
       expiresAt: invitation.expiresAt,
       organizationId: invitation.organizationId,
-      userId: users.publicId,
+      userId: users.id,
     })
     .from(invitation)
     .leftJoin(users, eq(users.email, invitation.email))
@@ -29,7 +29,7 @@ export async function getInvitationsForOrgs(orgIds: string[]): Promise<InviteRow
     role: r.role ?? "member",
     status: r.status,
     expiresAt: r.expiresAt.toISOString(),
-    organizationId: r.organizationId,
+    organizationId: r.organizationId ?? "",
   }));
 }
 

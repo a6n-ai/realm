@@ -7,9 +7,8 @@ import { staffAction } from "@/lib/actions/staff-action.d1";
 import { db } from "@/db/d1/client";
 import { getSession } from "@/lib/auth/session.d1";
 import { getDiscountPolicy } from "@/lib/wire/dashboard-context.d1";
-import { couponsService } from "@/lib/coupons/coupons.service";
-import { userIdByPublicId } from "@/lib/identity/user-ids";
-import { repAllowanceFor, repAllowanceZone } from "@/lib/coupons/rep-allowance";
+import { couponsService, repAllowanceZone } from "@/lib/wire/discounts.d1";
+import { repAllowanceFor } from "@/lib/coupons/rep-allowance-for";
 
 export type RepCodeAllowance = { capAmount: number; capPct: number; left: number; total: number; validityHours: number };
 
@@ -17,7 +16,7 @@ export type RepCodeAllowance = { capAmount: number; capPct: number; left: number
 // account: a code is issued on the account of whoever is signed in, never a client-sent id.
 async function ownAllowance() {
   const publicId = (await getSession())?.user?.id;
-  const staffId = publicId ? await userIdByPublicId(publicId) : null;
+  const staffId = publicId ?? null;
   const allowance = publicId ? repAllowanceFor(await getDiscountPolicy(), publicId) : null;
   if (!staffId || !allowance) throw new ValidationError("Staff discounts are not enabled for your account");
   const istDate = appTodayIso(await repAllowanceZone());

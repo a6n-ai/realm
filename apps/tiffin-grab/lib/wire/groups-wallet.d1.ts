@@ -1,7 +1,8 @@
 import { db } from "@/db/d1/client";
 import * as cg from "@/lib/customer-groups/customer-groups.service.d1";
 import * as ref from "@/lib/referrals/referrals.service.d1";
-import { listOrderCities as listOrderCitiesD1, listPayoutCandidates, MAX_REVIEW_ROWS } from "@/lib/services/customer-payouts.service.d1";
+import { awardCustomerBroadcast as broadcastD1, listOrderCities as listOrderCitiesD1, listPayoutCandidates, MAX_REVIEW_ROWS } from "@/lib/services/customer-payouts.service.d1";
+import { getMaxWalletBalance } from "@/lib/wallet/wallet-settings.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { loadAwardConfigsD1 } from "@/lib/settings/settings.d1";
 import { visible } from "@/lib/wire/viewer.d1";
@@ -28,3 +29,6 @@ export const getCustomerGroup = async (id: string, perms: { wallet: boolean; fin
 /** Staff add a code a customer forgot at checkout; pays both sides now if their first order is paid. The actor comes from the session. */
 export const staffAttachReferral = async (customerId: string, rawCode: string, _actor?: unknown) =>
   ref.staffAttachReferral(db, { id: (await getSession())?.user.id ?? null, visible: await visible() }, customerId, rawCode, { config: async () => (await loadAwardConfigsD1(db)).referral });
+export const recordCouponGroupAction = async (groupId: string, couponCode: string, actorId: string | null) => cg.recordCouponGroupAction(db, groupId, couponCode, actorId);
+export const awardCustomerBroadcast = async (userIds: string[], coins: number, memo: string | undefined, actorId: string | null, fx: { requestId?: string } = {}) =>
+  broadcastD1(db, await visible(), userIds, coins, memo, actorId, { ...fx, walletCap: () => getMaxWalletBalance(db) });

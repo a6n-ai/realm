@@ -155,3 +155,31 @@ export async function listAvailableCoupons(db: Db, deps: CouponDeps, userId?: st
     planTypes: c.planTypes, allowedPaymentMethods: c.allowedPaymentMethods, autoApply: c.autoApply, expiresAt: c.expiresAt,
   }));
 }
+
+export type CouponWriteValues = Partial<Omit<typeof s.coupons.$inferInsert, "id" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy">>;
+
+const uniqueCode = (e: unknown) => /UNIQUE|constraint/i.test(String((e as Error)?.message ?? e));
+
+/** A coupon from the admin form. The code is unique; a taken one is a refusal, not a server error. The actor is stamped by the caller. */
+export async function createCoupon(db: Db, values: CouponWriteValues & { code: string; kind: NonNullable<CouponWriteValues["kind"]>; name: string }, actorId: string | null, deps: Pick<CouponDeps, "audit"> = {}): Promise<D1Coupon> {
+  try {
+    const [row] = await db.insert(s.coupons).values({ ...values, createdBy: actorId, updatedBy: actorId } as never).returning();
+    await deps.audit?.({ entity: "coupons", entityPublicId: row!.id, operation: "create", changes: { code: values.code, kind: values.kind } });
+    return row as D1Coupon;
+  } catch (e) {
+    if (uniqueCode(e)) throw new ValidationError("A coupon with this code already exists");
+    throw e;
+  }
+}
+
+export async function updateCoupon(db: Db, publicId: string, values: CouponWriteValues, actorId: string | null, deps: Pick<CouponDeps, "audit"> = {}): Promise<D1Coupon> {
+  try {
+    const [row] = await db.update(s.coupons).set({ ...values, updatedBy: actorId, updatedAt: Date.now() } as never).where(eq(s.coupons.id, publicId)).returning();
+    if (!row) throw new NotFoundError("Coupon not found");
+    await deps.audit?.({ entity: "coupons", entityPublicId: publicId, operation: "update", changes: values as Record<string, unknown> });
+    return row as D1Coupon;
+  } catch (e) {
+    if (uniqueCode(e)) throw new ValidationError("A coupon with this code already exists");
+    throw e;
+  }
+}

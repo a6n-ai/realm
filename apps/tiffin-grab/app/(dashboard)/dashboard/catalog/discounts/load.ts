@@ -1,10 +1,10 @@
 import { asc, desc, eq } from "drizzle-orm";
-import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
+import { foodCategoryRef } from "@/lib/wire/kitchen.d1";
 import { TEMPLATES } from "@/lib/catalog/templates";
 import { zonedDateIso } from "@foundry/commons";
 import { db } from "@/db/d1/client";
 import { deliveryFrequencies, deliveryStrategies, deliveryStrategyGroups, discounts, durationPackages, mealSizes, plans } from "@/db/d1/schema";
-import { getAppSettings } from "@/lib/settings";
+import { getAppSettings } from "@/lib/wire/settings.d1";
 import type { DiscountDto, FoodCategoryOption } from "./build-rows";
 
 export async function loadDiscountData() {
@@ -19,7 +19,7 @@ export async function loadDiscountData() {
       .orderBy(asc(deliveryStrategyGroups.name), asc(deliveryStrategies.name)),
     db.select().from(discounts).orderBy(asc(discounts.kind), desc(discounts.createdAt)),
     // Inactive categories included: staff set Health up before it goes live.
-    foodCategoryRef({ fresh: true }),
+    foodCategoryRef(),
   ]);
   // Target ids are per-table sequences, so key by kind too.
   const publicById = new Map<string, string>([

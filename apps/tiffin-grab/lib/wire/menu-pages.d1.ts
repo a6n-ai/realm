@@ -12,5 +12,12 @@ export const menuService = {
   releaseProblems: (weekId: string) => menu.releaseProblems(db, weekId),
   dishPublicIds: () => menu.dishPublicIds(db),
 };
-export const dishCategoriesService = { enabledCategories: () => dc.enabledCategories(db) };
+type PgSwapOpts = { exchangeOverrides?: { giveTu: number; receiveTu: number }[]; naturalFallback?: boolean; receivesMissing?: boolean; mealSizePublicId?: string | null; actorId?: string | null };
+const swapOpts = ({ mealSizePublicId, ...o }: PgSwapOpts) => ({ ...o, mealSizeId: mealSizePublicId });
+export const dishCategoriesService = {
+  enabledCategories: () => dc.enabledCategories(db),
+  addSwapPair: (from: string, to: string, planId?: string | null, opts: PgSwapOpts = {}) => dc.addSwapPair(db, from, to, planId, swapOpts(opts)),
+  editSwapPair: (id: string, from: string, to: string, planId?: string | null, opts: PgSwapOpts = {}) => dc.editSwapPair(db, id, from, to, planId, swapOpts(opts)),
+  removeSwapPair: (id: string) => dc.removeSwapPair(db, id),
+};
 export const menuSidesService = { sideSlots: () => sides.sideSlots(db), daySides: (weekId: string) => sides.daySides(db, weekId) };

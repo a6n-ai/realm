@@ -6,8 +6,8 @@ import { db } from "@/db/d1/client";
 import { orders, payments, stripeEvents } from "@/db/d1/schema";
 import { getSession } from "@/lib/auth/session.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";
-import { sendPaymentReminder } from "@/lib/payments/payment-reminder";
-import { processStripeEvent } from "@/lib/payments/stripe-webhook";
+import { sendPaymentReminder } from "@/lib/wire/payments-admin.d1";
+import { processStripeEvent } from "@/lib/payments/stripe-webhook.d1";
 import {
   chargeSavedCardForPayment,
   previewSavedCardCharge,
@@ -18,7 +18,7 @@ import {
   type ReconcileRow,
   type SettleOutcome,
 } from "@/lib/payments/payment-stripe";
-import { refundStripePayment } from "@/lib/payments/stripe-charge";
+import { refundStripePayment } from "@/lib/payments/stripe-charge.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction, type Guard } from "@/lib/actions/staff-action.d1";
 import { orderAction } from "@/lib/orders/order-action.d1";

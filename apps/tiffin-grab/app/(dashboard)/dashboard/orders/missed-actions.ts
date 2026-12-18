@@ -3,7 +3,7 @@
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";
-import { moveMissedDelivery, reconcileMissedDeliveries } from "@/lib/deliveries/missed-deliveries.service";
+import { moveMissedDelivery, reconcileMissedDeliveries } from "@/lib/wire/payments-admin.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { orderAction } from "@/lib/orders/order-action.d1";

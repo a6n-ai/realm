@@ -1,6 +1,6 @@
 "use server";
 
-import { orgScope } from "@/lib/tenant/org-scope";
+import { orgScope } from "@/lib/tenant/org-scope.d1";
 import { isStaffRole } from "@/lib/roles";
 import { and, desc, eq, like, or, type Column } from "drizzle-orm";
 import { Role } from "@foundry/commons";
@@ -36,7 +36,7 @@ export async function globalSearch(query: string): Promise<SearchResults> {
   if (!isStaffRole(role)) return EMPTY;
 
   const visible = await resolveSessionVisibleOrgIds(session);
-  const like = `%${q}%`;
+  const pattern = `%${q}%`;
   const [canOrders, canCustomers, canInquiries, canTickets] = await Promise.all([
     can({ order: ["read"] }),
     can({ customer: ["read"] }),
@@ -48,25 +48,25 @@ export async function globalSearch(query: string): Promise<SearchResults> {
     !canOrders ? [] : db
       .select({ publicId: orders.publicId, fullName: orders.fullName, deploymentId: orders.deploymentId, status: orders.status })
       .from(orders)
-      .where(and(orgScope(orders.organizationId, visible), or(idMatch(orders.publicId, q), like(orders.fullName, like), like(orders.deploymentId, like), like(orders.city, like))))
+      .where(and(orgScope(orders.organizationId, visible), or(idMatch(orders.publicId, q), like(orders.fullName, pattern), like(orders.deploymentId, pattern), like(orders.city, pattern))))
       .orderBy(desc(orders.createdAt))
       .limit(5),
     !canCustomers ? [] : db
       .select({ publicId: users.publicId, email: users.email, phone: users.phone, name: users.name })
       .from(users)
-      .where(and(eq(users.role, Role.USER), or(idMatch(users.publicId, q), like(users.email, like), like(users.phone, like), like(users.name, like))))
+      .where(and(eq(users.role, Role.USER), or(idMatch(users.publicId, q), like(users.email, pattern), like(users.phone, pattern), like(users.name, pattern))))
       .limit(5),
     !canInquiries ? [] : db
       .select({ publicId: inquiries.publicId, fullName: inquiries.fullName, phone: inquiries.phone, stage: inquiries.stage })
       .from(inquiries)
-      .where(and(orgScope(inquiries.organizationId, visible), or(idMatch(inquiries.publicId, q), like(inquiries.fullName, like), like(inquiries.phone, like), like(inquiries.email, like))))
+      .where(and(orgScope(inquiries.organizationId, visible), or(idMatch(inquiries.publicId, q), like(inquiries.fullName, pattern), like(inquiries.phone, pattern), like(inquiries.email, pattern))))
       .orderBy(desc(inquiries.createdAt))
       .limit(5),
     !canTickets ? [] : db
       .select({ publicId: tickets.publicId, subject: tickets.subject, status: tickets.status, category: tickets.category, raiser: users.name })
       .from(tickets)
       .leftJoin(users, eq(users.id, tickets.raisedBy))
-      .where(and(orgScope(tickets.organizationId, visible), or(idMatch(tickets.publicId, q), like(tickets.subject, like))))
+      .where(and(orgScope(tickets.organizationId, visible), or(idMatch(tickets.publicId, q), like(tickets.subject, pattern))))
       .orderBy(desc(tickets.createdAt))
       .limit(5),
   ]);

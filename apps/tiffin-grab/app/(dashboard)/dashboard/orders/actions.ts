@@ -14,9 +14,7 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { orderAction } from "@/lib/orders/order-action.d1";
 import { parseInput, staffAction, type Guard } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
-import { uploadPaymentProof } from "@/lib/wire/payments.d1";
-import { stripePayLink } from "@/lib/wire/payments.d1";
-import { findUnpaidPayment, settleWithStaffProof } from "@/lib/payments/payment-settle";
+import { findUnpaid, settleWithProof, stripePayLink, uploadPaymentProof } from "@/lib/wire/payments.d1";
 
 type Source = { sourceKey: string; subSourceKey?: string };
 type Contact = { fullName: string; phone: string; email: string };
@@ -104,16 +102,11 @@ export async function createOrderFlow(input: {
 // FormData: proof (image), proof_thumb (image), reference (optional).
 export async function settleNewOrderWithProofAction(orderPublicId: string, form: FormData): Promise<ActionResult> {
   return orderAction({ guard: ORDER_WRITE, order: orderPublicId, orderPage: orderPublicId, reach: { orderList: true, payments: true } }, async () => {
-    const [internalId, session] = await Promise.all([currentUserId(), getSession()]);
-    const paymentPublicId = await findUnpaidPayment(orderPublicId);
+    const paymentPublicId = await findUnpaid(orderPublicId);
     const proof = await uploadPaymentProof(paymentPublicId, form.get("proof"), form.get("proof_thumb"));
     if (!proof) throw new ValidationError("Attach the payment screenshot");
     const ref = form.get("reference");
-    await settleWithStaffProof(
-      paymentPublicId,
-      { proof, reference: typeof ref === "string" ? ref.trim() || null : null },
-      { internalId, publicId: session?.user?.id ?? null },
-    );
+    await settleWithProof(paymentPublicId, { proof, reference: typeof ref === "string" ? ref.trim() || null : null });
   });
 }
 
