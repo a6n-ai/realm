@@ -1,5 +1,6 @@
 import { handleReviewUnsubscribe } from "@foundry/google-reviews";
-import { reviewNudgeStore } from "@/lib/notifications/review-nudge.service";
+import { db } from "@/db/d1/client";
+import { reviewNudgeStoreD1 } from "@/lib/notifications/review-nudge.service.d1";
 import { authSecret } from "@/lib/runtime/env";
 
 // Unauthenticated by design — the guest email inbox is the only "session" this
@@ -16,7 +17,7 @@ async function handle(request: Request): Promise<Response> {
       email: url.searchParams.get("email"),
       token: url.searchParams.get("token"),
       secret,
-      nudgeStore: reviewNudgeStore,
+      nudgeStore: reviewNudgeStoreD1(db),
     });
   }
 

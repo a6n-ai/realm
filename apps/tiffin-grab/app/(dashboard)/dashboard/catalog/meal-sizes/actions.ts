@@ -2,7 +2,10 @@
 
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
-import { assertFoodCategory } from "@/lib/catalog/food-category-ref";
+import { db } from "@/db/d1/client";
+import { assertFoodCategory as assertFoodCategoryD1 } from "@/lib/catalog/food-category-ref.d1";
+
+const assertFoodCategory = (key: string) => assertFoodCategoryD1(db, key);
 import { setTrialSettings } from "@/lib/trial/trial-settings.service";
 import { requireStaffOrg } from "@/lib/auth/org-access.d1";
 

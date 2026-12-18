@@ -1,6 +1,6 @@
 import type { SendMetaEventArgs } from "@foundry/meta-pixel";
 import type { SubStatus } from "@/lib/inquiries/status";
-import { sendMetaEvent } from "./capi";
+import { sendMetaEvent } from "./capi.d1";
 import { crmLeadCreatedArgs, crmLeadEventArgs, crmLeadStatusArgs, crmQualifiedLeadArgs, type MetaCrmInquiry } from "./crm-lead.pure";
 
 export { META_CRM_LEAD_EVENT_SOURCE, META_CRM_QUALIFIED_EVENT, type MetaCrmInquiry } from "./crm-lead.pure";

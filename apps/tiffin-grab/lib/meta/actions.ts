@@ -2,7 +2,7 @@
 
 import { getSession } from "@/lib/auth/session.d1";
 import { requestHasAnalyticsConsent } from "@/lib/consent.server";
-import { sendMetaEvent } from "./capi";
+import { sendMetaEvent } from "./capi.d1";
 import { parseSite } from "@/lib/brand";
 import { liveMetaRequestContext } from "./request-context";
 import type { MetaCustomData, MetaEventName } from "./types";

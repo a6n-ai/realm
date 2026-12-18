@@ -2,8 +2,8 @@ import "@/app/styles/app.css";
 import { Suspense, type ReactNode } from "react";
 import { cookies, headers } from "@/lib/web/headers";
 import { CustomerLayoutView } from "@/components/customer/shell/customer-layout-view";
-import { customerGate } from "@/lib/account/customer-gate";
-import { customerShellData } from "@/lib/account/customer-shell.page-data";
+import { customerGate } from "@/lib/account/customer-gate.d1";
+import { customerShellData } from "@/lib/wire/customer-shell.d1";
 import { ReviewNudge } from "./me/review-nudge";
 
 // Every page under here is auth-gated (getSession() reads headers()), so none can
