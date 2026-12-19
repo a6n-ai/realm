@@ -13,6 +13,7 @@ import { parseSort, sortRows } from "@foundry/design-system/list-sort";
 import type { HolidayClosedRow, HolidayOutcome, HolidayRow, NeedsPlacingRow } from "@/lib/deliveries/holidays.service";
 import { HolidayRowActions } from "./holiday-row-actions";
 import { PlacingActions } from "./placing-actions";
+import { PlacingWhy } from "./placing-why";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 export type HolidayListRow = HolidayRow & { needsPlacing: number };
@@ -159,7 +160,7 @@ export function NeedsPlacingTable({ rows, today }: { rows: NeedsPlacingRow[]; to
           <TableCell numeric className="text-right tabular-nums">{w.tiffins}</TableCell>
           <TableCell><MailPill mail={w.mail} /></TableCell>
           <TableCell><CanGo row={w} /></TableCell>
-          <TableCell className="text-muted-foreground max-w-80 whitespace-normal text-sm">{w.why}</TableCell>
+          <TableCell><PlacingWhy row={w} /></TableCell>
           <TableCell><PlacingActions deliveryPublicId={w.deliveryPublicId} orderPublicId={w.orderPublicId} label={`${w.customerName} · ${w.orderCode}`} date={w.date} today={w.minDate} /></TableCell>
         </>
       )}
