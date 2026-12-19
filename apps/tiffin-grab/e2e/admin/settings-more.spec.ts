@@ -96,8 +96,9 @@ test("promotions: a new promotion is saved and listed", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "New promotion" })).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
   await page.getByLabel("Title", { exact: true }).fill(title);
-  const [answer] = await Promise.all([page.waitForResponse((r) => r.request().method() === "POST" && !r.url().includes("/api/"), { timeout: 30_000 }), page.getByRole("button", { name: /^(save|create)/i }).first().click()]);
-  expect(answer.ok()).toBe(true);
+  // The header also has a "Create coupon" button, so the name is spelled out; the save ends on the new promotion's own page.
+  await page.getByRole("button", { name: "Save promotion" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/settings\/promotions\/prm_/, { timeout: 30_000 });
   await hydrated(page, "/dashboard/settings/promotions", "Promotions");
   await page.getByRole("link", { name: title }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 30_000 });

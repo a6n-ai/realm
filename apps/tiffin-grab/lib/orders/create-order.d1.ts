@@ -52,7 +52,7 @@ type Notice = { event: "order_created" | "wallet_redeemed"; recipientId: string;
 type PaymentConfig = Parameters<typeof enabledMethods>[0];
 type PaymentMethodValue = (typeof paymentMethod.enumValues)[number];
 
-/** What createOrder needs from services that are not ported yet or that read settings; the real wiring replaces each. */
+/** What createOrder needs from services that read settings or call out; the caller supplies each. */
 export type CreateOrderDeps = {
   loadSnapshot(orgId: string | null): Promise<CatalogSnapshot>;
   findZone<Z extends { postalPrefixes: string[] }>(zones: Z[], at: { postalCode: string; lat?: number | null; lng?: number | null; address?: string | null }, orgId: string | null): Promise<Z | null>;

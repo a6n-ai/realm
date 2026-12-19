@@ -434,7 +434,7 @@ export type CustomerRenewal = {
 };
 
 export type CustomerRenewalEffects = {
-  /** Optional Relay delivery state overlay (lib/relay/delivery-state is not ported to D1). */
+  /** Optional Relay delivery state overlay; the caller supplies it from the Relay API. */
   deliveryState?: (keys: string[]) => Promise<Map<string, { status: string; deliveredAt: number | null; error: string | null }>>;
   /** Optional Relay suppression lookup (D1 has no message_suppression table). */
   emailSuppressionReason?: (email: string) => Promise<"bounce" | "complaint" | "other" | null>;
