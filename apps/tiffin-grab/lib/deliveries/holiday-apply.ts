@@ -21,6 +21,7 @@ import { isQuantityOrder } from "@/lib/orders/ordering";
 import { carryPicks } from "@/lib/menu/meal-picks.service";
 
 type Order = typeof orders.$inferSelect;
+type Q = Parameters<typeof upcomingHolidays>[0];
 type Delivery = typeof deliveries.$inferSelect;
 
 export type HolidayApplied = {
@@ -43,7 +44,7 @@ export type HolidayUndone = { restored: string[]; left: string[]; owed: string[]
  * cancelled, held or paused row keeps its date), not a holiday, cutoff still ahead. Null when the
  * plan's weekdays cannot supply them.
  */
-async function freePlanDays(tx: Tx, order: Order, after: string, n: number, holidays: ReadonlyMap<string, HolidayDay>, cut: CutoffSettings): Promise<string[] | null> {
+async function freePlanDays(tx: Q, order: Order, after: string, n: number, holidays: ReadonlyMap<string, HolidayDay>, cut: CutoffSettings): Promise<string[] | null> {
   const weekdays = await loadPlanDays(tx, order, { trial: "sendDays", weekdaysOnly: true });
   const taken = new Set((await tx.select({ date: deliveries.deliveryDate }).from(deliveries).where(eq(deliveries.orderId, order.id))).map((r) => r.date));
   const now = Date.now();
@@ -136,6 +137,44 @@ export async function applyHolidaysToOrder(tx: Tx, order: Order, actorId: bigint
     applied.push({ deliveryPublicId: row.publicId, routeSyncedAt: row.routeSyncedAt, date: row.deliveryDate, holidayId: holiday.id, holidayName: holiday.name, extraDates, needsPlacing });
   }
   return applied;
+}
+
+export type PlacementPreview = {
+  /** Why the system did not place the day itself. */
+  why: string;
+  /** Days Place would use from the date asked; null when the plan's weekdays supply none. */
+  days: string[] | null;
+  /** Those days that another plan of the customer already holds, with that plan's start date. */
+  clash: { date: string; planStart: string }[];
+};
+
+/**
+ * What the automatic pass saw for a closed day, and where staff Place would put it: the same rules as
+ * `applyHolidaysToOrder` and `placeHolidayExtras`, read-only. The auto pass looks after the plan's last
+ * delivery, Place looks from `fromDate`.
+ */
+export async function previewPlacement(tx: Q, order: Order, tiffinUnits: number, fromDate: string): Promise<PlacementPreview> {
+  const cut = cutoffSettingsFor(await getAppSettings(), await planFoodCategory(tx, order.planId));
+  const holidays = await upcomingHolidays(tx, order.organizationId, zonedDateIso(Date.now(), cut.timezone));
+  const per = unitsPerExtra(order, tiffinUnits);
+  if (tiffinUnits % per !== 0) return { why: "The tiffin count does not divide by persons, so it cannot be placed automatically.", days: null, clash: [] };
+  const n = tiffinUnits / per;
+  const others = order.userId == null ? null : await otherPlanDays(tx, { userId: order.userId, foodCategory: await planFoodCategory(tx, order.planId), excludeOrderId: order.id });
+  const clashOf = (days: string[]) => days.flatMap((date) => { const planStart = others?.onTrip(date); return planStart ? [{ date, planStart }] : []; });
+
+  const days = await freePlanDays(tx, order, addDaysIso(fromDate, -1), n, holidays, cut);
+  const clash = days ? clashOf(days) : [];
+  if (order.trialLength != null) return { why: "Trial: never placed automatically.", days, clash };
+
+  const [{ tail }] = await tx.select({ tail: sql<string>`max(${deliveries.deliveryDate})` }).from(deliveries)
+    .where(and(eq(deliveries.orderId, order.id), ne(deliveries.status, "cancelled")));
+  const auto = await freePlanDays(tx, order, tail, n, holidays, cut);
+  if (!auto) return { why: `No free delivery day after the plan's last delivery (${humanDate(tail)}).`, days, clash };
+  const blocked = clashOf(auto);
+  if (blocked.length > 0) {
+    return { why: `The plan's next free days (${auto.map(humanDate).join(", ")}) fall on another plan of this customer that starts ${humanDate(blocked[0]!.planStart)}.`, days, clash };
+  }
+  return { why: "Nothing blocks it now; Place will add it.", days, clash };
 }
 
 /** An added day is "as the holiday left it" only while nothing about it changed: any doubt keeps it. */

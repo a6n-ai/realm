@@ -9,11 +9,11 @@ import { createLogger } from "@foundry/commons/logger";
 import { alias } from "drizzle-orm/pg-core";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
 import { dedupeKeyStartsWith } from "@/lib/notifications/dedupe-prefix";
-import { sentKeysWithPrefix } from "@/lib/relay/delivery-state";
+import { deliveryState, engineStatus, sentKeysWithPrefix } from "@/lib/relay/delivery-state";
 import { HOLIDAY_MAX_DAYS } from "@/lib/deliveries/holiday-limits";
 import { emailViaRelay } from "@/lib/runtime/env";
 import { db, type Tx } from "@/db/client";
-import { deliveries, holidays, orderActivities, orders, organization, users } from "@/db/schema";
+import { deliveries, holidays, notificationOutbox, orderActivities, orders, organization, plans, relayOutbox, users } from "@/db/schema";
 import { humanDate } from "@/lib/deliveries/view";
 import { enqueueNotification } from "@/lib/notifications/enqueue";
 import { orderTemplateVars } from "@/lib/notifications/events";
@@ -22,7 +22,7 @@ import { getAppSettings } from "@/lib/settings";
 import { cutoffAtFor, cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
 import { getDefaultOrgId } from "../services/organizations.service";
 import { removeStopsBestEffort, type OptimoSyncedRow } from "../optimoroute/stops";
-import { applyHolidaysToOrder, placeHolidayExtras, undoHolidayForOrder, type HolidayApplied, type HolidayUndone } from "./holiday-apply";
+import { applyHolidaysToOrder, placeHolidayExtras, previewPlacement, undoHolidayForOrder, type HolidayApplied, type HolidayUndone } from "./holiday-apply";
 import { HOLIDAY_DISMISSED, HOLIDAY_DISMISSED_NOTE } from "./pause-state";
 import { addDaysIso, daysBetween, isRealDate } from "@foundry/commons/util/dates";
 import { lockOrder } from "../orders/order-lock";
@@ -44,6 +44,16 @@ export type NeedsPlacingRow = {
   trial: boolean;
   /** A hold tagged after the fact (the day already passed). */
   held: boolean;
+  /** Why the automatic pass left it. */
+  why: string;
+  /** Where Place would put it from `minDate`; null when the plan has no free weekday in reach. */
+  canGo: string[] | null;
+  /** Days of `canGo` that another plan of the customer already holds. */
+  clash: string[];
+  /** First day the customer's cutoff still allows; the Place picker starts here. */
+  minDate: string;
+  /** The closure notice sent to this customer for this day; null when none was queued. */
+  mail: { status: string; error: string | null } | null;
 };
 
 function cleanName(raw: string): string {
@@ -473,15 +483,62 @@ export async function listNeedsPlacing(visible: Visible): Promise<NeedsPlacingRo
     deliveryPublicId: deliveries.publicId, date: deliveries.deliveryDate, status: deliveries.status, tiffins: deliveries.tiffinUnits,
     holidayPublicId: holidays.publicId, holidayName: holidays.name,
     orderPublicId: orders.publicId, orderCode: orders.deploymentId, customerName: orders.fullName, trialLength: orders.trialLength,
+    userId: orders.userId, foodCategory: plans.foodCategory, order: orders,
   }).from(deliveries)
     .innerJoin(holidays, eq(holidays.id, deliveries.holidayId))
     .innerJoin(orders, eq(orders.id, deliveries.orderId))
+    .innerJoin(plans, eq(plans.id, orders.planId))
     .where(and(
       inArray(deliveries.status, ["paused", "skipped"]), gt(deliveries.tiffinUnits, 0), not(MOVED_AWAY), not(HOLIDAY_DISMISSED),
       orderStatusIn(RUNNING), scope(visible),
     ))
     .orderBy(desc(holidays.date), asc(orders.deploymentId));
-  return rows.map(({ status, trialLength, ...r }) => ({ ...r, trial: trialLength != null, held: status === "skipped" }));
+  const [settings, now, todayIso] = [await getAppSettings(), Date.now(), await today()];
+  const notices = await closureNotices(rows.flatMap((r) => (r.userId == null ? [] : [r.userId])));
+  return Promise.all(rows.map(async ({ status, trialLength, userId, foodCategory, order, ...r }) => {
+    const minDate = firstOpenDay(todayIso, cutoffSettingsFor(settings, foodCategory), now);
+    const plan = await previewPlacement(db, order, r.tiffins, minDate).catch((err) => {
+      log.error({ err, order: r.orderCode }, "placement preview failed");
+      return { why: "Could not work out where it can go.", days: null, clash: [] };
+    });
+    return {
+      ...r, minDate, trial: trialLength != null, held: status === "skipped",
+      why: status === "skipped" && trialLength == null ? "Kitchen was closed that day; the tiffin is still held." : plan.why,
+      canGo: plan.days, clash: plan.clash.map((c) => c.date),
+      mail: notices.filter((n) => n.userId === userId).find((n) => noticeCovers(n.key, r.orderPublicId, r.holidayPublicId, r.date)) ?? null,
+    };
+  }));
+}
+
+/** `placeHolidayExtras` skips a day whose cutoff passed, so the picker must not offer one (a weekly cutoff can close a whole week). */
+function firstOpenDay(from: string, cut: ReturnType<typeof cutoffSettingsFor>, now: number): string {
+  let date = from;
+  for (let i = 0; i < 28 && isCutoffPassed(cutoffAtFor(date, cut), now); i++) date = addDaysIso(date, 1);
+  return date;
+}
+
+/** Closure notices to these customers with their delivery state: Relay's view wins over the local row, like the renewal reminders. */
+async function closureNotices(userIds: bigint[]): Promise<{ userId: bigint; key: string; status: string; error: string | null }[]> {
+  if (userIds.length === 0) return [];
+  const engine = await db.select({ userId: notificationOutbox.recipientId, key: notificationOutbox.dedupeKey, status: notificationOutbox.status, error: notificationOutbox.lastError })
+    .from(notificationOutbox).where(and(eq(notificationOutbox.event, "holiday_declared"), inArray(notificationOutbox.recipientId, userIds)));
+  const local = await db.select({ userId: relayOutbox.recipientId, key: relayOutbox.idempotencyKey, status: relayOutbox.status, error: relayOutbox.lastError })
+    .from(relayOutbox).where(and(eq(relayOutbox.event, "holiday_declared"), inArray(relayOutbox.recipientId, userIds)));
+  const state = await deliveryState(local.map((r) => r.key));
+  return [
+    ...engine.flatMap((r) => (r.userId == null || r.key == null ? [] : [{ ...r, userId: r.userId, key: r.key }])),
+    ...local.flatMap((r) => {
+      if (r.userId == null) return [];
+      const s = state.get(r.key);
+      return [{ userId: r.userId, key: r.key, status: engineStatus(s?.status ?? r.status), error: s?.error ?? r.error }];
+    }),
+  ];
+}
+
+/** Keys: `holiday:<holiday>:<order>[:email]` for one day, `holiday:<order>:<holiday>:<first>:<last>[:email]` for several. */
+function noticeCovers(key: string, orderPublicId: string, holidayPublicId: string, date: string): boolean {
+  const [, a, b, first, last] = key.split(":");
+  return a === orderPublicId ? first! <= date && date <= last! : a === holidayPublicId && b === orderPublicId;
 }
 
 /** Exactly the organizations createHoliday accepts for this caller; the default client first. */

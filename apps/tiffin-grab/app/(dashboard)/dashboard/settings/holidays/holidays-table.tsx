@@ -110,17 +110,35 @@ export function HolidaysTableSkeleton() {
   return <TableRowsSkeleton columns={COLUMNS} search="Search holiday, organization, staff…" filters={[]} />;
 }
 
-const PLACING_COLUMNS: readonly Column<"closedDay" | "order" | "customer" | "tiffins" | "why" | "actions">[] = [
+const PLACING_COLUMNS: readonly Column<"closedDay" | "order" | "customer" | "tiffins" | "email" | "canGo" | "why" | "actions">[] = [
   { key: "closedDay", label: "Closed day" },
   { key: "order", label: "Order" },
   { key: "customer", label: "Customer" },
   { key: "tiffins", label: "Tiffins", align: "right" },
-  { key: "why", label: "Why" },
+  { key: "email", label: "Email" },
+  { key: "canGo", label: "Can go on" },
+  { key: "why", label: "Why it was not placed" },
   { key: "actions", label: "", align: "right", width: "w-32" },
 ];
 
-const reasonFor = (w: NeedsPlacingRow) =>
-  w.trial ? "Trial: never placed automatically." : w.held ? "Kitchen was closed that day; the tiffin is still held." : "No free day, or another plan is in the way.";
+const MAIL_TONE: Record<string, Tone> = { sent: "ok", delivered: "ok", opened: "ok", pending: "warn", failed: "bad", bounced: "bad", complained: "bad", rejected: "bad" };
+
+function MailPill({ mail }: { mail: NeedsPlacingRow["mail"] }) {
+  if (!mail) return <TonePill tone="faint">Not sent</TonePill>;
+  const pill = <TonePill tone={MAIL_TONE[mail.status] ?? "neutral"}>{mail.status[0]!.toUpperCase() + mail.status.slice(1)}</TonePill>;
+  return <HoverHint text={mail.error}><span>{pill}</span></HoverHint>;
+}
+
+function CanGo({ row }: { row: NeedsPlacingRow }) {
+  if (!row.canGo) return <span className="text-muted-foreground text-sm">No free weekday found</span>;
+  const days = row.canGo.map(humanDate).join(", ");
+  return (
+    <div className="flex flex-col gap-1 whitespace-normal">
+      <span className="text-sm">{days}</span>
+      {row.clash.length > 0 && <TonePill tone="warn">Another plan runs on {row.clash.length > 1 ? "these days" : "that day"}</TonePill>}
+    </div>
+  );
+}
 
 export function NeedsPlacingTable({ rows, today }: { rows: NeedsPlacingRow[]; today: string }) {
   return (
@@ -139,8 +157,10 @@ export function NeedsPlacingTable({ rows, today }: { rows: NeedsPlacingRow[]; to
           </TableCell>
           <TableCell>{w.customerName}</TableCell>
           <TableCell numeric className="text-right tabular-nums">{w.tiffins}</TableCell>
-          <TableCell className="text-muted-foreground text-sm">{reasonFor(w)}</TableCell>
-          <TableCell><PlacingActions deliveryPublicId={w.deliveryPublicId} orderPublicId={w.orderPublicId} label={`${w.customerName} · ${w.orderCode}`} date={w.date} today={today} /></TableCell>
+          <TableCell><MailPill mail={w.mail} /></TableCell>
+          <TableCell><CanGo row={w} /></TableCell>
+          <TableCell className="text-muted-foreground max-w-80 whitespace-normal text-sm">{w.why}</TableCell>
+          <TableCell><PlacingActions deliveryPublicId={w.deliveryPublicId} orderPublicId={w.orderPublicId} label={`${w.customerName} · ${w.orderCode}`} date={w.date} today={w.minDate} /></TableCell>
         </>
       )}
     />
