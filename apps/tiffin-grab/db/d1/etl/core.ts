@@ -59,7 +59,7 @@ const POLYMORPHIC: Record<string, (row: Record<string, unknown>) => string | nul
 };
 
 /** Tables that exist only in D1 (new in the port): nothing to import, they start empty. */
-const D1_ONLY = new Set(["payment_effects"]);
+const D1_ONLY = new Set(["payment_effects", "phone_verification"]);
 
 export type Plan = { tables: TablePlan[]; problems: string[]; missingTables: string[]; droppedColumns: Record<string, string[]> };
 
@@ -274,6 +274,34 @@ export function sqlLiteral(v: SqlValue): string {
 const MAX_STATEMENT_BYTES = 60_000;
 const MAX_ROWS_PER_STATEMENT = 100;
 
+const CHUNK_CHARS = 20_000;
+
+/** One row too big for a statement (a campaign's HTML): insert it with its long text empty, then append the text in pieces. */
+function oversizedRow(table: string, columns: string[], row: SqlValue[], idAt: number): string[] {
+  const id = row[idAt];
+  if (idAt < 0 || typeof id !== "string") throw new Error(`${table}: a row is over the statement limit and has no text id to append to`);
+  const long = new Set<number>();
+  const slim = row.map((v, i) => {
+    if (typeof v === "string" && v.length > CHUNK_CHARS) {
+      long.add(i);
+      return "";
+    }
+    return v;
+  });
+  const out = insertStatements(table, columns, [slim]);
+  for (const i of long) {
+    const text = row[i] as string;
+    for (let at = 0; at < text.length; ) {
+      let end = Math.min(at + CHUNK_CHARS, text.length);
+      const last = text.charCodeAt(end - 1);
+      if (end < text.length && last >= 0xd800 && last <= 0xdbff) end--;
+      out.push(`UPDATE "${table}" SET "${columns[i]}" = "${columns[i]}" || ${sqlLiteral(text.slice(at, end))} WHERE "id" = ${sqlLiteral(id)};`);
+      at = end;
+    }
+  }
+  return out;
+}
+
 /** Multi-row INSERT statements, each under D1's statement size limit. */
 export function insertStatements(table: string, columns: string[], rows: SqlValue[][]): string[] {
   const head = `INSERT INTO "${table}" (${columns.map((c) => `"${c}"`).join(", ")}) VALUES `;
@@ -285,8 +313,14 @@ export function insertStatements(table: string, columns: string[], rows: SqlValu
     buf = [];
     size = head.length;
   };
+  const idAt = columns.indexOf("id");
   for (const row of rows) {
     const tuple = `(${row.map(sqlLiteral).join(", ")})`;
+    if (tuple.length > MAX_STATEMENT_BYTES) {
+      flush();
+      out.push(...oversizedRow(table, columns, row, idAt));
+      continue;
+    }
     if (buf.length && (buf.length >= MAX_ROWS_PER_STATEMENT || size + tuple.length > MAX_STATEMENT_BYTES)) flush();
     buf.push(tuple);
     size += tuple.length + 2;

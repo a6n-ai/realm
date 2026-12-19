@@ -27,7 +27,7 @@ let statements = 0;
 const failures: string[] = [];
 for (const f of files) {
   const text = readFileSync(join(dir, f), "utf8");
-  const list = text.split(/;\n(?=INSERT INTO ")/).map((s) => s.trim()).filter(Boolean).map((s) => (s.endsWith(";") ? s : `${s};`));
+  const list = text.split(/;\n(?=(?:INSERT INTO|UPDATE) ")/).map((s) => s.trim()).filter(Boolean).map((s) => (s.endsWith(";") ? s : `${s};`));
   for (const st of list) {
     try {
       await d1.prepare(st).run();

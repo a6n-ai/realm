@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AnyCol, TableDef } from "@foundry/database/factory";
 import { openD1 } from "../spike/harness";
 import { tableDefs } from "../schema/index";
-import { buildPlan, compareTotals, convertValue, rewriteJsonIds, d1Totals, decimalToInt, exportAll, sourceTotals, type PgColumn, type Source } from "./core";
+import { insertStatements, buildPlan, compareTotals, convertValue, rewriteJsonIds, d1Totals, decimalToInt, exportAll, sourceTotals, type PgColumn, type Source } from "./core";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -107,8 +107,19 @@ describe("postgres to D1 import", () => {
     const plan = await buildPlan(source, tableDefs as Record<string, TableDef>);
     expect(plan.problems).toEqual([]);
     expect(plan.missingTables).toEqual([]);
-    expect(plan.tables).toHaveLength(all.length - 1);
+    expect(plan.tables).toHaveLength(all.length - 2);
     expect(plan.tables.map((t) => t.name)).not.toContain("payment_effects");
+    expect(plan.tables.map((t) => t.name)).not.toContain("phone_verification");
+  });
+
+  it("splits a row over the statement limit and loads it back whole", async () => {
+    await h.d1.exec("CREATE TABLE big_text (id TEXT PRIMARY KEY, name TEXT, html TEXT)");
+    const html = `<p>${"é😀x'".repeat(60_000)}</p>`;
+    const statements = insertStatements("big_text", ["id", "name", "html"], [["a", "small", "tiny"], ["b", "big", html]]);
+    expect(statements.every((s) => s.length < 61_000)).toBe(true);
+    for (const st of statements) await h.d1.prepare(st).run();
+    const rows = await h.d1.prepare("SELECT id, html FROM big_text ORDER BY id").all<{ id: string; html: string }>().then((r: { results: { id: string; html: string }[] }) => r.results);
+    expect(rows).toEqual([{ id: "a", html: "tiny" }, { id: "b", html }]);
   });
 
   it("rewrites internal ids inside JSON and leaves everything else", () => {
