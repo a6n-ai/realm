@@ -124,6 +124,12 @@ const toGroupDto = (g: typeof s.deliveryStrategyGroups.$inferSelect) => ({
   sortOrder: g.sortOrder,
 });
 
+/** A set with fewer than two strategies connects nothing: free its last member and drop the set. */
+const PRUNE_SET_STMTS: Stmt[] = [
+  { sql: "UPDATE delivery_strategies SET connection_id = NULL WHERE connection_id IS NOT NULL AND connection_id IN (SELECT connection_id FROM delivery_strategies WHERE connection_id IS NOT NULL GROUP BY connection_id HAVING count(*) < 2)", params: [] },
+  { sql: "DELETE FROM delivery_strategy_connections WHERE id NOT IN (SELECT DISTINCT connection_id FROM delivery_strategies WHERE connection_id IS NOT NULL)", params: [] },
+];
+
 const toRuleDto = (
   r: typeof s.addressTags.$inferSelect | typeof s.deliveryStrategies.$inferSelect,
   grouped: boolean,
@@ -281,18 +287,7 @@ export function createDeliveryServiceD1(db: Db, deps: DeliveryDeps = {}) {
       const rows = await db.select().from(s.deliveryStrategies)
         .where(and(orgWhere(s.deliveryStrategies.organizationId, opts.orgId), opts.includeInactive ? undefined : eq(s.deliveryStrategies.active, true)))
         .orderBy(asc(s.deliveryStrategies.sortOrder), asc(s.deliveryStrategies.name));
-      return rows.map((r) => ({
-        publicId: r.id,
-        name: r.name,
-        description: r.description,
-        chargeType: r.chargeType,
-        chargeValue: Number(r.chargeValue),
-        active: r.active,
-        sortOrder: r.sortOrder,
-        groupPublicId: r.groupId,
-        connectionPublicId: r.connectionId,
-        chargeBasis: r.chargeBasis,
-      })) as unknown as DeliveryChargeRuleDto[];
+      return rows.map((r) => toRuleDto(r, true));
     },
 
     async listDeliveryStrategyGroups(opts: { includeInactive?: boolean; orgId?: string | null } = {}) {
@@ -310,7 +305,7 @@ export function createDeliveryServiceD1(db: Db, deps: DeliveryDeps = {}) {
         await db.update(s.deliveryStrategies).set({ active: false, updatedAt: now(), updatedBy: deps.actorId ?? null }).where(eq(s.deliveryStrategies.id, id));
         return { retired: true };
       }
-      await db.delete(s.deliveryStrategies).where(eq(s.deliveryStrategies.id, id));
+      await commit(db, [db.delete(s.deliveryStrategies).where(eq(s.deliveryStrategies.id, id)), ...PRUNE_SET_STMTS], () => new NotFoundError("Delivery strategy not found"));
       return { retired: false };
     },
 
@@ -586,18 +581,7 @@ export function createDeliveryServiceD1(db: Db, deps: DeliveryDeps = {}) {
       const id = current ? current.id : newStrategyId();
 
       if (current) {
-        const pruneStmts: Stmt[] = leavesSet
-          ? [
-              {
-                sql: "UPDATE delivery_strategies SET connection_id = NULL WHERE connection_id IS NOT NULL AND connection_id IN (SELECT connection_id FROM delivery_strategies WHERE connection_id IS NOT NULL GROUP BY connection_id HAVING count(*) < 2)",
-                params: [],
-              },
-              {
-                sql: "DELETE FROM delivery_strategy_connections WHERE id NOT IN (SELECT DISTINCT connection_id FROM delivery_strategies WHERE connection_id IS NOT NULL)",
-                params: [],
-              },
-            ]
-          : [];
+        const pruneStmts: Stmt[] = leavesSet ? PRUNE_SET_STMTS : [];
         await commit(
           db,
           [

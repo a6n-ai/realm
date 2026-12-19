@@ -39,6 +39,17 @@ describe("delivery pages on D1", () => {
     expect((await deliveryTypesPageDataD1(h.db)).types).toBeDefined();
   });
 
+  it("lists a strategy under its tag with the keys the charges editor reads", async () => {
+    // The default client's rows carry no organization.
+    const now = Date.now();
+    await h.db.insert(s.deliveryStrategyGroups).values({ id: "dsg_page", name: "Page tag", active: true, sortOrder: 0, organizationId: null, createdAt: now, updatedAt: now } as never);
+    await h.db.insert(s.deliveryStrategies).values({ id: "dsp_page", name: "Page lobby", chargeType: "none", chargeValue: "0", active: true, sortOrder: 0, organizationId: null, groupId: "dsg_page", createdAt: now, updatedAt: now } as never);
+    const { deliveryStrategies, strategyGroups } = await deliveryChargesPageDataD1(h.db);
+    const found = deliveryStrategies.find((o) => o.name === "Page lobby") as unknown as { id: string; groupId: string };
+    expect(found).toMatchObject({ id: "dsp_page", groupId: "dsg_page" });
+    expect(strategyGroups.some((g) => g.id === found.groupId)).toBe(true);
+  });
+
   it("refuses a staff member with no client picked", async () => {
     const before = current;
     current = { user: { id: userId, role: "admin", platformRole: null }, session: { activeOrganizationId: null } };

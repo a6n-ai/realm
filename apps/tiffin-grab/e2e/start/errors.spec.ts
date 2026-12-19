@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // A database error must not reach the browser with its SQL: Next's production build hid it, TanStack sends the message.
 const GENERIC = "Something went wrong. Please try again.";
-const LEAK = /Failed query|does not exist|e2e_gone|from "|select "|not a list of action arguments/;
+const LEAK = /Failed query|does not exist|no such (table|column)|SQLITE_|D1_ERROR|e2e_gone|from "|select "|not a list of action arguments/;
 
 // This project signs in as the admin; the address is named here because the other projects default to the same preview.
 test.use({ baseURL: "http://localhost:8788", storageState: path.join(process.cwd(), "e2e/.auth/admin.json") });
@@ -21,6 +21,13 @@ async function breakColumn(table: string, column: string) {
   const sql = openDb();
   await sql`alter table ${sql(table)} rename column ${sql(column)} to e2e_gone`;
   restore = () => sql`alter table ${sql(table)} rename column e2e_gone to ${sql(column)}`.then(() => sql.end());
+}
+
+// SQLite reads an unknown double-quoted name in a single-table select as a string, so a renamed column can answer instead of failing; a missing table always fails.
+async function breakTable(table: string) {
+  const sql = openDb();
+  await sql`alter table ${sql(table)} rename to e2e_gone`;
+  restore = () => sql`alter table e2e_gone rename to ${sql(table)}`.then(() => sql.end());
 }
 
 // A bridged action is a POST server function.
@@ -43,7 +50,7 @@ test("a failed action and a refused input answer with the generic sentence", asy
     await page.keyboard.press("ControlOrMeta+k");
     await expect(add).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
-  await breakColumn("delivery_zones", "slot_window");
+  await breakTable("delivery_zones");
   const [reply] = await Promise.all([actionReply(page), add.click()]);
   const body = await reply.text();
   expect(body).toContain(GENERIC);

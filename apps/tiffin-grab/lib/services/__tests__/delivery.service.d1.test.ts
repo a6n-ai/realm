@@ -84,6 +84,21 @@ describe("delivery.service.d1", () => {
     expect(rows.map((r) => r.id).sort()).toEqual([a1!.id, a2!.id].sort());
   });
 
+  it("deleting the strategies of a connected set lets its tag be deleted", async () => {
+    const svc = createDeliveryServiceD1(h.db);
+    const [grp] = await h.db.insert(s.deliveryStrategyGroups).values({ name: "Prune tag" } as never).returning();
+    const [a, b] = await h.db.insert(s.deliveryStrategies).values([
+      { name: "prune a", groupId: grp!.id },
+      { name: "prune b", groupId: grp!.id },
+    ] as never).returning();
+    await svc.connectDeliveryStrategy(a!.id, [b!.id], null);
+    expect(await svc.deleteDeliveryStrategy(a!.id, null)).toEqual({ retired: false });
+    const [left] = await h.db.select().from(s.deliveryStrategies).where(eq(s.deliveryStrategies.id, b!.id));
+    expect(left!.connectionId).toBeNull();
+    expect(await svc.deleteDeliveryStrategy(b!.id, null)).toEqual({ retired: false });
+    expect(await svc.deleteDeliveryStrategyGroup(grp!.id, null)).toEqual({ retired: false });
+  });
+
   it("saveZone creates, updates with zone-type links without re-geocoding, and rejects cross-client id", async () => {
     const [orgA, orgB] = await h.db.insert(s.organization).values([
       { name: "ZA", clientCode: "ZA_SAVE" },

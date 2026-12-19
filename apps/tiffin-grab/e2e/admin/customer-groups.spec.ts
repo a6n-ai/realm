@@ -40,7 +40,8 @@ test("an old /new link opens the wizard on the list, and a saved group opens its
   await expect(dialog.getByRole("button", { name: "Find customers" })).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
   await dialog.getByRole("button", { name: "Find customers" }).click();
-  await dialog.getByRole("button", { name: "Next", exact: true }).click({ timeout: 30_000 });
+  // With many customers the result list has its own paging "Next"; the wizard's is the last one.
+  await dialog.getByRole("button", { name: "Next", exact: true }).last().click({ timeout: 30_000 });
   await dialog.getByLabel("Group name").fill(name);
   await dialog.getByRole("button", { name: "Save group" }).click();
   await expect(page).toHaveURL(/\/dashboard\/customer-groups\/[^/?]+$/, { timeout: 30_000 });
@@ -54,9 +55,11 @@ test("a group page: removing a member updates the list without a reload", async 
   await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
   const removes = page.getByRole("button", { name: /^Remove / });
   await expect(removes.first()).toBeVisible({ timeout: 30_000 });
-  const before = await removes.count();
-  await removes.first().click();
-  await expect(removes).toHaveCount(before - 1, { timeout: 30_000 });
+  // A big group pages at 25, so the count can stay put after a removal: check that the removed member is gone.
+  const first = removes.first();
+  const label = (await first.getAttribute("aria-label")) ?? (await first.innerText());
+  await first.click();
+  await expect(page.getByRole("button", { name: label, exact: true })).toHaveCount(0, { timeout: 30_000 });
 });
 
 test("the list finds the group by name; closing the wizard clears its flag", async ({ page }) => {

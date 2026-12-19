@@ -9,7 +9,8 @@ test.describe("dashboard shell on the TanStack Worker", () => {
   test("an admin gets the sidebar, breadcrumbs and clock around the page", async ({ page }) => {
     await page.goto(`${START}${PAGE}`);
     const sidebar = page.locator('[data-sidebar="sidebar"]').locator("visible=true").first();
-    for (const name of [/^Overview/, /^Orders/, /^Inquiries/, /^Settings/]) await expect(sidebar.getByRole("link", { name })).toBeVisible({ timeout: 30_000 });
+    // Notifications sits in the Engage group, so the sidebar shows that group and Settings, not the top-level pages.
+    for (const name of [/^Notifications/, /^Customer groups/, /^Settings/]) await expect(sidebar.getByRole("link", { name })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("navigation", { name: "breadcrumb" })).toContainText(/Notifications/);
     await expect(sidebar.getByText("Cutoff", { exact: false }).first()).toBeVisible();
     await expect(page.getByText("Total queued").first()).toBeVisible();
