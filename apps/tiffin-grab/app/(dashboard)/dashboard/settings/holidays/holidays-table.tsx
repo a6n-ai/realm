@@ -155,7 +155,7 @@ export function NeedsPlacingTable({ rows, today }: { rows: NeedsPlacingRow[]; to
           <TableCell mono className="font-mono text-xs">
             <Link className="hover:underline" href={`/dashboard/orders/${w.orderPublicId}`}>{w.orderCode}</Link>
           </TableCell>
-          <TableCell>{w.customerName}</TableCell>
+          <TableCell><Link className="hover:underline" href={`/dashboard/orders/${w.orderPublicId}`}>{w.customerName}</Link></TableCell>
           <TableCell numeric className="text-right tabular-nums">{w.tiffins}</TableCell>
           <TableCell><MailPill mail={w.mail} /></TableCell>
           <TableCell><CanGo row={w} /></TableCell>
@@ -201,8 +201,8 @@ export function ClosedDaysTable({ rows }: { rows: HolidayClosedRow[] }) {
         const { text, tone } = outcomeLabel(r.outcome);
         return (
           <>
-            <TableCell className="font-medium">{r.customerName}</TableCell>
-            <TableCell mono className="font-mono text-xs"><Link className="hover:underline" href={`/dashboard/orders/${r.orderPublicId}`}>{r.orderCode}</Link></TableCell>
+            <TableCell className="font-medium"><Link className="hover:underline" href={`/dashboard/orders/${r.orderPublicId}`}>{r.customerName}</Link></TableCell>
+            <TableCell mono className="font-mono text-xs"><Link className="underline-offset-2 hover:underline" href={`/dashboard/orders/${r.orderPublicId}`}>{r.orderCode}</Link></TableCell>
             <TableCell numeric className="text-right tabular-nums">{r.tiffins}</TableCell>
             <TableCell><TonePill tone={tone}>{text}</TonePill></TableCell>
           </>
