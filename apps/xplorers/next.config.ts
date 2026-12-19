@@ -30,9 +30,10 @@ const nextConfig: NextConfig = {
   ],
   turbopack: { root: monorepoRoot },
   allowedDevOrigins: ["*.ngrok-free.app", "*.ngrok.app", "*.ngrok.io"],
-  // Caddy compresses (encode zstd gzip) and skips already-encoded bodies, so Next
-  // gzipping on the single Node event loop was pure CPU cost.
-  compress: false,
+  // Cloudflare compresses at the edge, so Next gzipping is pure CPU cost.
+  // NEXT_COMPRESS=1 turns it on for local production runs with no Cloudflare in front (audits,
+  // Lighthouse), so they measure compressed bytes the way visitors receive them.
+  compress: process.env.NEXT_COMPRESS === "1",
   experimental: {
     // Barrel packages: tree-shake their re-exports instead of pulling whole
     // packages into every page that imports one symbol.

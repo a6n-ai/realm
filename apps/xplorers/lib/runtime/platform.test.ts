@@ -1,15 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { trustedIpHeaders } from "./platform";
 
 describe("trustedIpHeaders", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("trusts only Caddy's x-real-ip on Node", () => {
-    expect(trustedIpHeaders()).toEqual(["x-real-ip"]);
-  });
-
-  it("trusts only cf-connecting-ip on Workers", () => {
-    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+  it("trusts only cf-connecting-ip", () => {
     expect(trustedIpHeaders()).toEqual(["cf-connecting-ip"]);
   });
 });
