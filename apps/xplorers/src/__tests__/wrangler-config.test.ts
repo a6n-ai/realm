@@ -9,21 +9,15 @@ const parseJsonc = (file: string) =>
       .replace(/,(\s*[}\]])/g, "$1"),
   );
 
-const next = parseJsonc("wrangler.jsonc");
 const start = parseJsonc("wrangler.production.jsonc");
 
 describe("wrangler.production.jsonc", () => {
-  it.each(["name", "routes", "compatibility_date", "compatibility_flags", "placement", "vars", "workers_dev", "preview_urls"])("keeps %s from wrangler.jsonc", (key) => {
-    expect(start[key]).toEqual(next[key]);
+  it("is the xplorers Worker", () => {
+    expect(start.name).toBe("xplorers");
   });
-  it("binds the same Hyperdrive", () => {
-    expect(start.hyperdrive[0].id).toBe(next.hyperdrive[0].id);
+  it("binds Hyperdrive as HYPERDRIVE", () => {
     expect(start.hyperdrive[0].binding).toBe("HYPERDRIVE");
-  });
-  it("keeps the self reference, observability and cron reset", () => {
-    expect(start.services).toEqual(next.services);
-    expect(start.observability).toEqual(next.observability);
-    expect(start.triggers).toEqual(next.triggers);
+    expect(start.hyperdrive[0].id).toBeTruthy();
   });
   it("runs the Start entry with the Vite-managed assets binding", () => {
     expect(start.main).toBe("src/server.ts");

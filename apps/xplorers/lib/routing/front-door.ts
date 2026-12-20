@@ -1,4 +1,4 @@
-// proxy.ts, ported as a function on Request. proxy.ts stays until the Next build is deleted (PR 2).
+// The Next proxy.ts (deleted), ported as a function on Request.
 const SESSION_COOKIES = ["better-auth.session_token", "__Secure-better-auth.session_token"];
 
 const RESOLUTION_EXEMPT = ["/api", "/dashboard", "/me", "/no-access", "/login", "/signup", "/forgot-password", "/set-password"];
