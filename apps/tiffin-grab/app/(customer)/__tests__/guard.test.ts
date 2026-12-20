@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/settings", () => ({
-  getAppSettings: vi.fn().mockResolvedValue({ timezone: "Asia/Kolkata", cutoffHour: 18, currency: "INR" }),
+  getAppSettings: vi.fn().mockResolvedValue({ timezone: "Asia/Kolkata", cutoffHour: 18, currency: "INR", weeklyCutoffs: {} }),
 }));
 vi.mock("@/lib/payments/integrations-config", () => ({
   getIntegrationsConfigFresh: vi.fn().mockResolvedValue({}),
