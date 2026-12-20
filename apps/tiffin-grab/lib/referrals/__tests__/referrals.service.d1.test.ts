@@ -140,6 +140,15 @@ describe("staffAttachReferral", () => {
 });
 
 describe("readers", () => {
+  it("a customer with no order or membership opens for any staff, one tied to another organization does not", async () => {
+    const [bare] = await h.db.insert(schema.users).values({ email: `bare${k++}@example.com`, bauthCreatedAt: new Date(), bauthUpdatedAt: new Date() } as never).returning();
+    const tied = await seedOrder(h.db);
+    for (const visible of [[(await seedOrder(h.db)).org.id], []]) {
+      expect((await svc.getReferralInfo(h.db, visible, bare!.id)).friends).toEqual([]);
+      await expect(svc.getReferralInfo(h.db, visible, tied.user.id)).rejects.toThrow(NotFoundError);
+    }
+  });
+
   it("codes are made once and unique; the referrer lookup needs an active customer", async () => {
     const f = await friend();
     const code = await svc.getOrCreateReferralCode(h.db, f.user.id);

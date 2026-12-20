@@ -16,7 +16,7 @@ import { awardReferral, type ReferralConfig } from "@/lib/referrals/referrals.d1
 import { normalizeReferralCode, readReferralCookie } from "@/lib/referrals/cookie";
 import type { ReferralSettings } from "@/lib/referrals/referral-settings";
 import { isCustomerRole } from "@/lib/roles";
-import { assertCustomerVisible, customerVisible } from "@/lib/tenant/customer-scope.d1";
+import { assertCustomerReachable, assertCustomerVisible, customerReachable, customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 import type { AwardableOrder } from "@/lib/wallet/wallet.d1";
 
@@ -302,13 +302,13 @@ export async function getReferralInfo(db: Db, visible: Visible, userId: string):
   code: string | null;
   friends: ReferralFriendRow[];
 }> {
-  await assertCustomerVisible(db, userId, visible);
+  await assertCustomerReachable(db, userId, visible);
   const [[by], [own], rows] = await Promise.all([
-    db.all<{ publicId: string; name: string | null }>(sql`select r.id as publicId, r.name from users u join users r on r.id = u.referred_by_user_id where u.id = ${userId} and ${customerVisible(sql`r.id`, visible)}`),
+    db.all<{ publicId: string; name: string | null }>(sql`select r.id as publicId, r.name from users u join users r on r.id = u.referred_by_user_id where u.id = ${userId} and ${customerReachable(sql`r.id`, visible)}`),
     db.all<{ code: string | null }>(sql`select referral_code as code from users where id = ${userId}`),
     db.all<ReferralFriendRow>(sql`
       select u.id as publicId, u.name, r.status, r.referrer_coins as referrerCoins, r.friend_coins as friendCoins, r.created_at as joinedAt
-      from referrals r join users u on u.id = r.referred_user_id where r.referrer_user_id = ${userId} and ${customerVisible(sql`u.id`, visible)} order by r.created_at desc`),
+      from referrals r join users u on u.id = r.referred_user_id where r.referrer_user_id = ${userId} and ${customerReachable(sql`u.id`, visible)} order by r.created_at desc`),
   ]);
   const friends = rows.map((r) => ({ ...r, joinedAt: Number(r.joinedAt) }));
   return { referredBy: by ?? null, referredCount: friends.length, code: own?.code ?? null, friends };

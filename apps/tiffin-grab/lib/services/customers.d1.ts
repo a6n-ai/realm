@@ -23,7 +23,7 @@ import { inStatuses, PAID, PENDING, UNPAID } from "@/lib/payments/status";
 import type { DeliveryState } from "@/lib/relay/delivery-state";
 import { isCustomerRole } from "@/lib/roles";
 import { parseCustomerContact, requireEmail } from "@/lib/services/contact";
-import { customerVisible } from "@/lib/tenant/customer-scope.d1";
+import { customerReachable, customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { noVisibleOrgs, orgScope, sees, type Visible } from "@/lib/tenant/org-scope.d1";
 import { walletEntryLabel } from "@/lib/wallet/source-labels";
 import { STAFF_ACCOUNT_MESSAGE } from "./customer-messages";
@@ -202,8 +202,7 @@ export async function searchCustomers(db: Db, visible: Visible, query: string) {
 
 // ---- customer list, customer dashboard, and staff 360 customer reads ----
 
-const reachableUsers = (visible: Visible) =>
-  sql`(${customerVisible(sql`${s.users.id}`, visible)} or (not exists (select 1 from orders uo where uo.user_id = ${s.users.id}) and not exists (select 1 from member um where um.user_id = ${s.users.id})))`;
+const reachableUsers = (visible: Visible) => customerReachable(sql`${s.users.id}`, visible);
 
 const orderOrgSql = (aliasName: string, visible: Visible): SQL =>
   visible === "all"
