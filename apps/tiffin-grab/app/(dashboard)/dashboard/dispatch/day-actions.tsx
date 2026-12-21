@@ -7,14 +7,19 @@ import { CheckCircle2Icon, DownloadIcon, SendIcon, TruckIcon } from "lucide-reac
 import { Button } from "@foundry/ui/button";
 import { Badge } from "@/components/reui/badge";
 import { ListCard, ListCardRow } from "./list-card";
-import { pullCompletionsAction, pullRoutesAction, pushDayAction, pushEarlyAction, pushUnassignedAction, sendToCaravanAction, undoEarlyAction } from "./actions";
+import { pullCompletionsAction, pullRoutesAction, pushDayAction, pushDaysAction, pushUnassignedAction, sendToCaravanAction, undoEarlyAction } from "./actions";
 import type { PushResult } from "@/lib/optimoroute/push.pure";
 import type { PullResult } from "@/lib/optimoroute/pull.pure";
 import type { PullCompletionsResult } from "@/lib/optimoroute/completions.pure";
 import type { SyncResult } from "@/lib/caravan/sync";
 
-const nextDay = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-const dayName = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const dayName = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+/** Monday to Sunday of the week holding `iso`. */
+const weekOf = (iso: string) => {
+  const sinceMonday = (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => addDays(iso, i - sinceMonday));
+};
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -26,6 +31,11 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
   const [routes, setRoutes] = useState<PullResult | null>(null);
   const [done, setDone] = useState<PullCompletionsResult | null>(null);
   const [caravan, setCaravan] = useState<SyncResult | null>(null);
+  // Which days ride this route; this day alone until the dispatcher picks more. Keyed by date so changing the date resets it.
+  const [picked, setPicked] = useState<{ date: string; days: string[] }>({ date, days: [date] });
+  const days = picked.date === date ? picked.days : [date];
+  const week = weekOf(date);
+  const toggle = (d: string) => setPicked({ date, days: days.includes(d) ? days.filter((x) => x !== d) : [...days, d] });
 
   function act<T extends object>(call: () => Promise<T | { error: string }>, onOk: (r: T) => void, failMsg: string) {
     startTransition(async () => {
@@ -54,13 +64,12 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
       "Push failed",
     );
 
-  const early = nextDay(date);
-  const sendEarly = () =>
+  const sendDays = () =>
     act<PushResult>(
-      () => pushEarlyAction(early, date),
+      () => pushDaysAction(date, days),
       (r) => {
         setPush(r);
-        if (r.failed === 0) toast.success(`Sent ${plural(r.pushed, "stop")} for ${dayName(early)} with this route`);
+        if (r.failed === 0) toast.success(`Sent ${plural(r.pushed, "stop")} for ${days.map(dayName).join(", ")} on this route`);
         else toast.error(`${r.failed} of ${r.pushed + r.failed} stops failed`);
       },
       "Push failed",
@@ -112,22 +121,42 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
         <Step
           n={1}
           title="Send stops"
-          help={`Creates and updates the day's stops on OptimoRoute. Never deletes. "Also send ${dayName(early)}" puts ${dayName(early)}'s deliveries on this route; they stay on ${dayName(early)} everywhere else.`}
+          help="Creates and updates stops on OptimoRoute. Never deletes. Tick the days to put on this route: a later day's deliveries ride it but stay on their own day everywhere else. Untick this day to leave its own stops out."
           action={
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => send()} disabled={pending || labelsCount === 0}>
-                <SendIcon data-icon="inline-start" />
-                {pending ? "Working…" : `Send ${plural(labelsCount, "stop")}`}
-              </Button>
-              <Button variant="outline" onClick={() => send(unassigned)} disabled={pending || unassigned.length === 0}>
-                Push {unassigned.length} unassigned
-              </Button>
-              <Button variant="outline" onClick={sendEarly} disabled={pending}>
-                Also send {dayName(early)}
-              </Button>
-              <Button variant="ghost" onClick={undoEarly} disabled={pending}>
-                Undo early
-              </Button>
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Days on this route">
+                {week.map((d) => (
+                  <Button
+                    key={d}
+                    size="sm"
+                    variant={days.includes(d) ? "default" : "outline"}
+                    aria-pressed={days.includes(d)}
+                    disabled={pending || d < date}
+                    onClick={() => toggle(d)}
+                  >
+                    {dayName(d)} {Number(d.slice(8))}
+                  </Button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {days.length === 1 && days[0] === date ? (
+                  <Button onClick={() => send()} disabled={pending || labelsCount === 0}>
+                    <SendIcon data-icon="inline-start" />
+                    {pending ? "Working…" : `Send ${plural(labelsCount, "stop")}`}
+                  </Button>
+                ) : (
+                  <Button onClick={sendDays} disabled={pending || days.length === 0}>
+                    <SendIcon data-icon="inline-start" />
+                    {pending ? "Working…" : `Send ${days.map(dayName).join(" + ") || "days"}`}
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => send(unassigned)} disabled={pending || unassigned.length === 0}>
+                  Push {unassigned.length} unassigned
+                </Button>
+                <Button variant="ghost" onClick={undoEarly} disabled={pending}>
+                  Undo early
+                </Button>
+              </div>
             </div>
           }
         >

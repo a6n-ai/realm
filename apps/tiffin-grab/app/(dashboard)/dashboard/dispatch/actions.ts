@@ -98,6 +98,36 @@ export async function pushEarlyAction(fromDate: string, routeDate: string): Prom
   });
 }
 
+/**
+ * Sends the chosen days on `routeDate`'s route. A later day goes out early (see pushEarly); `routeDate` itself is optional, so a day can
+ * carry other days' deliveries without re-sending its own.
+ */
+export async function pushDaysAction(routeDate: string, days: string[]): Promise<ActionResult<PushResult>> {
+  return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH, ["/dashboard", "layout"]] }, async () => {
+    requireDate(routeDate);
+    days.forEach(requireDate);
+    const chosen = [...new Set(days)].sort();
+    if (chosen.length === 0) throw new ValidationError("Pick at least one day to send");
+    if (chosen.length > 7 || chosen.some((d) => d < routeDate)) throw new ValidationError("Only this day and later days of the week can go on this route");
+    await assertOptimoInstalled();
+    const deps = d1CalendarDeps(db);
+    const actor = await currentUserId();
+    const visible = await resolveSessionVisibleOrgIds(await getSession());
+    const sent: PushResult[] = [];
+    for (const day of chosen) {
+      sent.push(day === routeDate ? await pushDay(db, deps, routeDate, actor, await ownDeliveriesOn(routeDate)) : await pushEarly(db, deps, day, routeDate, actor, visible));
+    }
+    await pullAfter(routeDate);
+    return {
+      date: routeDate,
+      pushed: sent.reduce((n, r) => n + r.pushed, 0),
+      failed: sent.reduce((n, r) => n + r.failed, 0),
+      staleCount: Math.max(0, ...sent.map((r) => r.staleCount)),
+      outcomes: sent.flatMap((r) => r.outcomes),
+    };
+  });
+}
+
 /** Takes early-sent deliveries off `routeDate`'s route; they go out on their own day again. */
 export async function undoEarlyAction(routeDate: string): Promise<ActionResult<{ released: number; failed: number }>> {
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH, ["/dashboard", "layout"]] }, async () => {
