@@ -3,6 +3,7 @@
 // replays events, and applyCompletion leaves rows that are already settled, so a replay changes nothing.
 import { inArray } from "drizzle-orm";
 import { createLogger } from "@foundry/commons/logger";
+import { makePublicId } from "@foundry/database";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
@@ -21,8 +22,9 @@ const log = createLogger("optimoroute.events");
 const TAG_KEY = "optimo:events:tag";
 const LOCK_KEY = "optimo:events:lock";
 // Workers refuse random values in global scope, and this module loads with the app: the id is made on first use.
+const newOwnerId = makePublicId("opt");
 let owner: string | undefined;
-const ownerId = () => (owner ??= crypto.randomUUID());
+const ownerId = () => (owner ??= newOwnerId());
 const LOCK_MS = 90_000;
 const ACTIONABLE = new Set(["success", "failed"]);
 
