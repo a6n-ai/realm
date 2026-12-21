@@ -20,7 +20,9 @@ import { inWindow, shouldResetTag } from "./events.pure";
 const log = createLogger("optimoroute.events");
 const TAG_KEY = "optimo:events:tag";
 const LOCK_KEY = "optimo:events:lock";
-const OWNER = crypto.randomUUID();
+// Workers refuse random values in global scope, and this module loads with the app: the id is made on first use.
+let owner: string | undefined;
+const ownerId = () => (owner ??= crypto.randomUUID());
 const LOCK_MS = 90_000;
 const ACTIONABLE = new Set(["success", "failed"]);
 
@@ -92,7 +94,7 @@ export async function handleEvents(events: OptimoEvent[], deps: HandleDeps): Pro
 export async function pollOnce(db: Db): Promise<"off" | "locked" | "outside" | { applied: number; ignored: number }> {
   if (!(await isInstalled("optimoroute"))) return "off";
   // Not released after a poll: the next tick of this process renews its own lease, others wait out the TTL.
-  if (!(await acquireLease(LOCK_KEY, OWNER, LOCK_MS)) && !(await renewLease(LOCK_KEY, OWNER, LOCK_MS))) return "locked";
+  if (!(await acquireLease(LOCK_KEY, ownerId(), LOCK_MS)) && !(await renewLease(LOCK_KEY, ownerId(), LOCK_MS))) return "locked";
 
   const [{ timezone }, cfg] = await Promise.all([getAppSettings(), getOptimoRouteConfig()]);
   if (!inWindow(Date.now(), timezone, cfg.eventsWindow)) return "outside";
