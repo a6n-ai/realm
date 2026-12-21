@@ -1,6 +1,7 @@
 name: cron-tiffin-grab
 
-# Scheduler for tiffin-grab's protected cron routes.
+# Manual runs of tiffin-grab's protected cron routes. The schedule moved into the Worker on 2026-12-21: the CompletePlansWake
+# (02:00 UTC) and RenewalRemindersWake (13:00 UTC) Workflows, see apps/tiffin-grab/cloudflare/workflows.js.
 # No abandoned-order sweep: unpaid orders stay open until staff cancel them
 # (they send payment reminders instead).
 #
@@ -14,13 +15,6 @@ name: cron-tiffin-grab
 # rather than as silence.
 
 on:
-  schedule:
-    # Nightly OptimoRoute completion pull, after drivers close their stops:
-    # 02:00 UTC = 22:00 Toronto (EDT) / 21:00 (EST). The route pulls the app-timezone today.
-    - cron: "0 2 * * *"
-    # Morning renewal reminders, so the email lands in the day:
-    # 13:00 UTC = 09:00 Toronto (EDT) / 08:00 (EST).
-    - cron: "0 13 * * *"
   workflow_dispatch:
     inputs:
       job:

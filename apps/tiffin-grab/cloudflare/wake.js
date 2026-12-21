@@ -11,3 +11,17 @@ export async function createWake(workflow, prefix, at) {
     if (!ALREADY_EXISTS.test(String(err?.message ?? err))) console.error(`${prefix} wake create failed`, err);
   }
 }
+
+const DAY_MS = 86_400_000;
+
+/** 02:00 UTC (22:00 Toronto in summer): closes the plans that are over. */
+export const COMPLETE_PLANS_HOUR_UTC = 2;
+/** 13:00 UTC (09:00 Toronto in summer): the morning renewal reminders, so the email lands in the day. */
+export const RENEWAL_REMINDERS_HOUR_UTC = 13;
+
+/** The next `hourUtc`:00 UTC strictly after `after` (epoch ms). */
+export function nextDailyAt(hourUtc, after) {
+  const d = new Date(after);
+  d.setUTCHours(hourUtc, 0, 0, 0);
+  return d.getTime() > after ? d.getTime() : d.getTime() + DAY_MS;
+}

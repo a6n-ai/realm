@@ -1,4 +1,4 @@
-import { createWake } from "./wake.js";
+import { COMPLETE_PLANS_HOUR_UTC, RENEWAL_REMINDERS_HOUR_UTC, createWake, nextDailyAt } from "./wake.js";
 
 let booted = false;
 const TTL_S = 30 * 24 * 3600;
@@ -27,6 +27,9 @@ export function bootOnce(env, ctx, armPoller) {
           guard(createWake(env.SITE_REFRESH_WAKE, "site", now + 3600_000)),
           guard(createWake(env.CAMPAIGN_WAKE, "wake", now + 60_000)),
           guard(createWake(env.MEAL_FILL_WAKE, "meal", now + 5 * 60_000)),
+          // Off where DAILY_WAKES is "off" (staging runs the same build without mail or Stripe keys).
+          env.DAILY_WAKES === "off" ? undefined : guard(createWake(env.COMPLETE_PLANS_WAKE, "plans", nextDailyAt(COMPLETE_PLANS_HOUR_UTC, now))),
+          env.DAILY_WAKES === "off" ? undefined : guard(createWake(env.RENEWAL_REMINDERS_WAKE, "renewals", nextDailyAt(RENEWAL_REMINDERS_HOUR_UTC, now))),
           guard(Promise.resolve().then(() => armPoller(env))),
         ]);
       })(),

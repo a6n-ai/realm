@@ -35,7 +35,7 @@ describe("TanStack skeleton config", () => {
       !config || typeof config !== "object" ? [] : Object.entries(config).flatMap(([k, v]) => (k === "binding" && typeof v === "string" ? [v] : names(v)));
     const waiting = [
       // Production only.
-      "CAMPAIGN_WAKE", "SITE_REFRESH_WAKE", "MEAL_FILL_WAKE", "OPTIMO_POLLER", "CF_VERSION_METADATA",
+      "CAMPAIGN_WAKE", "SITE_REFRESH_WAKE", "MEAL_FILL_WAKE", "COMPLETE_PLANS_WAKE", "RENEWAL_REMINDERS_WAKE", "OPTIMO_POLLER", "CF_VERSION_METADATA",
     ];
     const all = [...names(production), ...production.durable_objects.bindings.map((b: { name: string }) => b.name)];
     expect(all.filter((b) => !waiting.includes(b) && !names(start).includes(b))).toEqual([]);

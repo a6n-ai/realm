@@ -1,5 +1,5 @@
 import { WorkflowEntrypoint } from "cloudflare:workers";
-import { createWake } from "./wake.js";
+import { COMPLETE_PLANS_HOUR_UTC, RENEWAL_REMINDERS_HOUR_UTC, createWake, nextDailyAt } from "./wake.js";
 
 // These jobs need the app's DB and runtime, so a Workflow only sleeps and re-enters over the service binding.
 async function postSelf(env, path) {
@@ -38,5 +38,29 @@ export class MealFillWake extends WorkflowEntrypoint {
 export class SiteRefreshWake extends WorkflowEntrypoint {
   run(event, step) {
     return sleepThenPost(event, step, this.env, "/api/cron/public-site", "SITE_REFRESH_WAKE", "site");
+  }
+}
+
+// A daily pass: the retries cover a failed run, and the next day is booked either way, so the chain only ever ends if the
+// Worker is not deployed. The routes are idempotent and windowed, so a late or repeated run costs a delay, never a duplicate.
+async function dailyPass(event, step, env, path, binding, prefix, hourUtc) {
+  await step.sleepUntil("wait", new Date(event.payload.at));
+  try {
+    await step.do("run", RETRY, () => postSelf(env, path));
+  } catch (err) {
+    console.error(`${prefix} daily pass failed after retries`, err);
+  }
+  await step.do("next", () => createWake(env[binding], prefix, nextDailyAt(hourUtc, event.payload.at + 60_000)));
+}
+
+export class CompletePlansWake extends WorkflowEntrypoint {
+  run(event, step) {
+    return dailyPass(event, step, this.env, "/api/cron/complete-plans", "COMPLETE_PLANS_WAKE", "plans", COMPLETE_PLANS_HOUR_UTC);
+  }
+}
+
+export class RenewalRemindersWake extends WorkflowEntrypoint {
+  run(event, step) {
+    return dailyPass(event, step, this.env, "/api/cron/renewal-reminders", "RENEWAL_REMINDERS_WAKE", "renewals", RENEWAL_REMINDERS_HOUR_UTC);
   }
 }

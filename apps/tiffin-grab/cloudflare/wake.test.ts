@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createWake, wakeId } from "./wake.js";
+import { createWake, nextDailyAt, wakeId } from "./wake.js";
 import { bootOnce, resetBootForTest } from "./bootstrap.js";
 
 vi.mock("cloudflare:workers", () => ({ WorkflowEntrypoint: class { env: unknown; constructor(_c: unknown, env: unknown) { this.env = env; } } }));
@@ -26,8 +26,44 @@ describe("createWake", () => {
   });
 });
 
+describe("nextDailyAt", () => {
+  it("is the next hour of the day in UTC, never the current instant", () => {
+    const t = (iso: string) => new Date(iso).getTime();
+    expect(nextDailyAt(2, t("2026-12-21T18:00:00Z"))).toBe(t("2026-12-22T02:00:00Z"));
+    expect(nextDailyAt(13, t("2026-12-21T18:00:00Z"))).toBe(t("2026-12-22T13:00:00Z"));
+    expect(nextDailyAt(13, t("2026-12-21T05:30:00Z"))).toBe(t("2026-12-21T13:00:00Z"));
+    expect(nextDailyAt(2, t("2026-12-22T02:00:00Z"))).toBe(t("2026-12-23T02:00:00Z"));
+  });
+});
+
+describe("daily workflows", () => {
+  const go = async (cls: string, binding: string, status: number) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const mod = (await import("./workflows.js")) as any;
+    const create = vi.fn();
+    const fetch = vi.fn(async () => new Response("{}", { status }));
+    const env = { WORKER_SELF_REFERENCE: { fetch }, CRON_SECRET: "s", [binding]: { create } };
+    const step = { sleepUntil: vi.fn(), do: (_n: string, ...rest: any[]) => rest.at(-1)() };
+    const at = new Date("2026-12-22T02:00:00Z").getTime();
+    await new mod[cls]({}, env).run({ payload: { at } }, step);
+    return { create, fetch, at };
+  };
+
+  it("CompletePlansWake posts its route and books the same hour the next day", async () => {
+    const { create, fetch } = await go("CompletePlansWake", "COMPLETE_PLANS_WAKE", 200);
+    expect((fetch.mock.calls[0] as unknown[])[0]).toBe("https://internal/api/cron/complete-plans");
+    expect(create).toHaveBeenCalledWith({ id: wakeId("plans", new Date("2026-12-23T02:00:00Z").getTime()), params: { at: new Date("2026-12-23T02:00:00Z").getTime() } });
+  });
+
+  it("RenewalRemindersWake books tomorrow even when the route keeps failing", async () => {
+    const { create } = await go("RenewalRemindersWake", "RENEWAL_REMINDERS_WAKE", 500);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect((create.mock.calls[0] as any[])[0].params.at).toBe(new Date("2026-12-22T13:00:00Z").getTime());
+  });
+});
+
 describe("workflows", () => {
-  const run = async (cls: "CampaignWake" | "SiteRefreshWake" | "MealFillWake", at: number) => {
+  const run = async (cls: "CampaignWake" | "SiteRefreshWake" | "MealFillWake" | "CompletePlansWake" | "RenewalRemindersWake", at: number) => {
     const mod = (await import("./workflows.js")) as any;
     const fetch = vi.fn(async () => new Response("{}"));
     const steps: string[] = [];
@@ -87,7 +123,7 @@ describe("bootOnce", () => {
       }),
       put: vi.fn(async (k: string, v: string) => void store.set(k, v)),
     };
-    const env = { SITE_REFRESH_WAKE: wf(), CAMPAIGN_WAKE: wf(), MEAL_FILL_WAKE: wf(), CACHE, CF_VERSION_METADATA: { id: "v1" } };
+    const env = { SITE_REFRESH_WAKE: wf(), CAMPAIGN_WAKE: wf(), MEAL_FILL_WAKE: wf(), COMPLETE_PLANS_WAKE: wf(), RENEWAL_REMINDERS_WAKE: wf(), CACHE, CF_VERSION_METADATA: { id: "v1" } };
     const waits: Promise<unknown>[] = [];
     const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) };
     return { env, ctx, waits, arm: vi.fn() };
@@ -105,7 +141,18 @@ describe("bootOnce", () => {
     expect(t.env.CAMPAIGN_WAKE.create).toHaveBeenCalledTimes(1);
     expect(t.env.MEAL_FILL_WAKE.create).toHaveBeenCalledTimes(1);
     expect((t.env.MEAL_FILL_WAKE.create.mock.calls[0] as any[])[0].id).toMatch(/^meal-/);
+    expect((t.env.COMPLETE_PLANS_WAKE.create.mock.calls[0] as any[])[0].id).toMatch(/^plans-/);
+    expect((t.env.RENEWAL_REMINDERS_WAKE.create.mock.calls[0] as any[])[0].id).toMatch(/^renewals-/);
     expect(t.arm).toHaveBeenCalledTimes(1);
+  });
+
+  it("books no daily pass where DAILY_WAKES is off", async () => {
+    const t = setup(new Map());
+    bootOnce({ ...t.env, DAILY_WAKES: "off" } as any, t.ctx, t.arm);
+    await Promise.all(t.waits);
+    expect(t.env.CAMPAIGN_WAKE.create).toHaveBeenCalledTimes(1);
+    expect(t.env.COMPLETE_PLANS_WAKE.create).not.toHaveBeenCalled();
+    expect(t.env.RENEWAL_REMINDERS_WAKE.create).not.toHaveBeenCalled();
   });
 
   it("does nothing when this deployment already bootstrapped", async () => {

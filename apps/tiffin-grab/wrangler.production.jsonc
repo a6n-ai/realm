@@ -62,7 +62,10 @@
   "workflows": [
     { "name": "tiffin-campaign-wake", "binding": "CAMPAIGN_WAKE", "class_name": "CampaignWake" },
     { "name": "tiffin-site-refresh-wake", "binding": "SITE_REFRESH_WAKE", "class_name": "SiteRefreshWake" },
-    { "name": "tiffin-meal-fill-wake", "binding": "MEAL_FILL_WAKE", "class_name": "MealFillWake" }
+    { "name": "tiffin-meal-fill-wake", "binding": "MEAL_FILL_WAKE", "class_name": "MealFillWake" },
+    // Daily passes that GitHub's cron used to start: 02:00 UTC closes plans, 13:00 UTC sends renewal reminders.
+    { "name": "tiffin-complete-plans-wake", "binding": "COMPLETE_PLANS_WAKE", "class_name": "CompletePlansWake" },
+    { "name": "tiffin-renewal-reminders-wake", "binding": "RENEWAL_REMINDERS_WAKE", "class_name": "RenewalRemindersWake" }
   ],
   "durable_objects": { "bindings": [{ "name": "OPTIMO_POLLER", "class_name": "OptimoPoller" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OptimoPoller"] }, { "tag": "v2", "new_sqlite_classes": ["DOQueueHandler"] }, { "tag": "v3", "deleted_classes": ["DOQueueHandler"] }],

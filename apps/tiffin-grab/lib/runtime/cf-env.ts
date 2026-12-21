@@ -35,6 +35,8 @@ export type CfEnv = {
   CAMPAIGN_WAKE: Workflow;
   SITE_REFRESH_WAKE: Workflow;
   MEAL_FILL_WAKE: Workflow;
+  COMPLETE_PLANS_WAKE: Workflow;
+  RENEWAL_REMINDERS_WAKE: Workflow;
   RELAY?: Record<string, (...args: unknown[]) => Promise<unknown>>;
   /** Worker secret, not a wrangler binding. */
   RELAY_API_KEY?: string;
