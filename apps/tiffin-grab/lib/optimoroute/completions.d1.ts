@@ -6,6 +6,7 @@ import * as s from "@/db/d1/schema";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
 import { loadDayDeliveries, type DayDeliveryRow } from "@/lib/deliveries/day-deliveries.d1";
 import { skipDelivery } from "@/lib/deliveries/skip.d1";
+import type { Visible } from "@/lib/tenant/org-scope.d1";
 import { getCompletionDetails, getOrderDetails, getRoutes, type OptimoCompletionDetail, type OptimoStop } from "./client";
 import { completionAction, leaveReason, phoneMatches, reportsUnmatched, tiffinsMoved, type ApplyResult, type CompletionAmbiguous, type PullCompletionsResult } from "./completions.pure";
 import { normalisePhone } from "./push.pure";
@@ -70,8 +71,9 @@ export async function applyCompletion(db: Db, row: DayDeliveryRow, completion: O
   return { kind: "outcome", outcome: { deliveryPublicId: row.delivery.publicId, customerName: row.order.fullName, optimoStatus, action: skipped ? "skipped" : "skip_failed", skipError, tiffinUnits: trip.units, coverage: trip.coverage } };
 }
 
-export async function pullCompletions(db: Db, date: string, actorId: string | null = null): Promise<PullCompletionsResult> {
-  const rows = await loadDayDeliveries(db, date, "all", ["scheduled", "skipped"]);
+/** `visible` limits the pull, and so the names it reports, to the viewer's clients; the schedule and the poller pull every client. */
+export async function pullCompletions(db: Db, date: string, actorId: string | null = null, visible: Visible = "all"): Promise<PullCompletionsResult> {
+  const rows = await loadDayDeliveries(db, date, visible, ["scheduled", "skipped"]);
   const movedIds = await movedSourceIds(db, rows.map((row) => row.delivery.id));
 
   const routes = await getRoutes(date);

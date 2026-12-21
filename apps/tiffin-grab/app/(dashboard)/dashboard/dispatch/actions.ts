@@ -70,7 +70,7 @@ async function ownDeliveriesOn(date: string): Promise<string[] | undefined> {
 /** Best effort: the work already succeeded on OptimoRoute, so a failed pull only leaves stale driver fields until the next pull. */
 async function pullAfter(date: string): Promise<void> {
   try {
-    await pullRoutes(db, date);
+    await pullRoutes(db, date, await resolveSessionVisibleOrgIds(await getSession()));
   } catch (e) {
     log.error({ err: e, date }, "pullRoutes after dispatch action failed");
   }
@@ -127,7 +127,7 @@ export async function pullRoutesAction(date: string): Promise<ActionResult<PullR
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH, "/dashboard/labels"] }, async () => {
     requireDate(date);
     await assertOptimoInstalled();
-    return pullRoutes(db, date);
+    return pullRoutes(db, date, await resolveSessionVisibleOrgIds(await getSession()));
   });
 }
 
@@ -139,7 +139,7 @@ export async function pullCompletionsAction(date: string): Promise<ActionResult<
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH, "/dashboard/orders", ["/me", "layout"]] }, async () => {
     requireDate(date);
     await assertOptimoInstalled();
-    return pullCompletions(db, date, await currentUserId());
+    return pullCompletions(db, date, await currentUserId(), await resolveSessionVisibleOrgIds(await getSession()));
   });
 }
 

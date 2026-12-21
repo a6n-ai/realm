@@ -101,6 +101,26 @@ describe("OptimoRoute pull on D1", () => {
   });
 });
 
+describe("OptimoRoute pulls for a viewer who sees some clients", () => {
+  it("writes and reports only their deliveries, and hides foreign stops", async () => {
+    const mine = await paidDelivery("Mo");
+    const theirs = await paidDelivery("Ned", { routeSyncedAt: 5, routeDriverName: "Keep", routeDriverSerial: "S8", routeStopNumber: 4 });
+    client.getRoutes.mockResolvedValue([{ driverSerial: "S1", driverName: "Sam", stops: [{ orderNo: mine.delivery.id, stopNumber: 1 }, { orderNo: theirs.delivery.id, stopNumber: 2 }, { orderNo: "elsewhere-2", stopNumber: 3 }] }]);
+
+    const res = await pullRoutes(h.db, DATE, [mine.org.id]);
+    expect(res.stops.map((x) => x.deliveryPublicId)).toEqual([mine.delivery.id]);
+    expect(res.unknownOrderNos).toEqual([]);
+    const [other] = await h.db.select().from(s.deliveries).where(eq(s.deliveries.id, theirs.delivery.id));
+    expect(other).toMatchObject({ routeDriverName: "Keep", routeStopNumber: 4, routeSyncedAt: 5 });
+
+    client.getRoutes.mockResolvedValue([{ driverSerial: "S1", stops: [{ orderNo: mine.delivery.id, id: "s1" }, { orderNo: theirs.delivery.id, id: "s2" }] }]);
+    client.getCompletionDetails.mockResolvedValue(new Map([["s1", { status: "success" }], ["s2", { status: "success" }]]));
+    const { pullCompletions } = await import("../completions.d1");
+    const done = await pullCompletions(h.db, DATE, null, [mine.org.id]);
+    expect(done.outcomes.map((o) => o.deliveryPublicId)).toEqual([mine.delivery.id]);
+  });
+});
+
 describe("OptimoRoute completions on D1", () => {
   async function rowOf(deliveryId: string) {
     return (await loadDayDeliveries(h.db, DATE, "all", ["scheduled", "skipped"])).find((r) => r.delivery.id === deliveryId)!;
