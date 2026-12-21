@@ -1,3 +1,4 @@
+import type { PlanBadgeData } from "../catalog/plan-badge";
 import { isValidPick, pickKey } from "../orders/meal-pick";
 import { defaultPick, type OrderPeriod, parseIso, type PeriodPick, resolvePick, SET_PATTERN } from "../order-periods/period";
 import { firstDeliveryFrom, isDeliveryDay, startWindow, toIso } from "../plan-builder";
@@ -9,7 +10,7 @@ import type { SellableMealSize } from "../orders/service";
 export type Offer = {
   /** `kcal` is per pickKey, like `prices`. */
   sizes: (SellableMealSize & { kcal: Record<string, [number, number]> })[];
-  plans: { key: string; image: string | null }[];
+  plans: ({ key: string; image: string | null } & PlanBadgeData)[];
   /** The periods on sale. */
   periods: OrderPeriod[];
   rules: BusinessRules;
@@ -91,18 +92,26 @@ export function missingStep(c: ChoiceSearch, offer: Offer): 1 | 2 | 3 | null {
   return null;
 }
 
+/** The plan, portion and meals the customer's choices come to on this plan: what they kept, else the plan's default size with every meal. */
+function planChoices(sizes: Offer["sizes"], c: ChoiceSearch): Pick<Choices, "plan" | "portion" | "meals"> | null {
+  const plan = c.plan && sizes.some((s) => s.planKey === c.plan) ? c.plan : sizes[0]?.planKey;
+  if (!plan) return null;
+  const size = sizeOf(sizes, { plan, portion: c.portion }) ?? defaultSize(sizes.filter((s) => s.planKey === plan))!;
+  // Checked before pickKey, which would silently drop a key this size does not have.
+  const picked = c.meals?.split(",") ?? [];
+  return { plan, portion: size.tier, meals: isValidPick(size.times, picked, size.rule) ? pickKey(size.times, picked) : allMeals(size) };
+}
+
+/** What a plan costs and gives a day with the customer's current portion and meals, as far as that plan sells them. */
+export const sizeForPlan = (sizes: Offer["sizes"], c: ChoiceSearch, plan: string) => {
+  const kept = planChoices(sizes, { ...c, plan });
+  return kept ? sizeFor(sizes, kept) : undefined;
+};
+
 export function withDefaults(c: ChoiceSearch, offer: Offer): ChoiceSearch {
   const out: ChoiceSearch = {};
 
-  const plan = c.plan && offer.sizes.some((s) => s.planKey === c.plan) ? c.plan : offer.sizes[0]?.planKey;
-  if (plan) {
-    out.plan = plan;
-    const size = sizeOf(offer.sizes, { plan, portion: c.portion }) ?? defaultSize(offer.sizes.filter((s) => s.planKey === plan))!;
-    out.portion = size.tier;
-    // Checked before pickKey, which would silently drop a key this size does not have.
-    const picked = c.meals?.split(",") ?? [];
-    out.meals = isValidPick(size.times, picked) ? pickKey(size.times, picked) : allMeals(size);
-  }
+  Object.assign(out, planChoices(offer.sizes, c));
 
   let start = parseIso(c.start);
   let period: PeriodPick | null = defaultPick(offer.periods, c);

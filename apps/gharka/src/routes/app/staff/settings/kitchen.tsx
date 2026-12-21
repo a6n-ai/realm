@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Field } from "../../../../components/customers/forms";
 import { useSubmit } from "../../../../components/page/form-dialog";
 import { errorText } from "../../../../lib/error-copy";
-import { kitchenSettingsFn, saveCostsFn, saveMenuCycleFn } from "../../../../lib/meal-times/meal-times.fns";
+import { kitchenSettingsFn, saveCostsFn, saveMenuCycleFn, savePickRuleFn } from "../../../../lib/meal-times/meal-times.fns";
 import type { KitchenSettings } from "../../../../lib/meal-times/service";
 
 export const Route = createFileRoute("/app/staff/settings/kitchen")({
@@ -29,6 +29,7 @@ function KitchenSettingsPage() {
     <>
       <CostsCard settings={data.settings} canEdit={data.canEdit} />
       <CycleCard settings={data.settings} canEdit={data.canEdit} />
+      <PicksCard settings={data.settings} canEdit={data.canEdit} />
     </>
   );
 }
@@ -54,7 +55,7 @@ function CostsCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
     <form onSubmit={submit}>
       <SettingsCard
         title="Daily fixed costs"
-        description="Charged in full each delivery day, however many meals are picked. Only the food part of a price follows the pick."
+        description="What a delivery day costs to pack, deliver and cook, for costing. They do not change what a customer pays."
         footer={<FormError error={error} />}
         action={canEdit ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
@@ -96,6 +97,38 @@ function CycleCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
           </Field>
           <Field id="cycle-days" label="Cycle length, days">
             <Input id="cycle-days" type="number" inputMode="numeric" step={1} min={1} max={max || undefined} required disabled={!canEdit} value={days} onChange={(e) => setDays(e.target.value)} />
+          </Field>
+        </div>
+      </SettingsCard>
+    </form>
+  );
+}
+
+function PicksCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: boolean }) {
+  const [minMeals, setMinMeals] = useState(String(settings.minMeals));
+  const { activeTimes } = settings;
+  const { submit, error, pending } = useSubmit(
+    async () => {
+      const rule = { minMeals: Number(minMeals) };
+      const refuse = (message: string) => ({ ok: false as const, code: "invalid", message });
+      if (!Number.isInteger(rule.minMeals) || rule.minMeals < 1) return refuse("Use a whole number, 1 or more.");
+      if (rule.minMeals > activeTimes) return refuse(`Only ${activeTimes} meal ${activeTimes === 1 ? "time is" : "times are"} active, so customers cannot be asked to pick ${rule.minMeals}.`);
+      return savePickRuleFn({ data: rule });
+    },
+    "Meal picks saved",
+    () => {},
+  );
+  return (
+    <form onSubmit={submit}>
+      <SettingsCard
+        title="Meal picks"
+        description={`What a customer must pick for each delivery day. There are ${activeTimes} active meal times. Orders already placed keep what they have.`}
+        footer={<FormError error={error} />}
+        action={canEdit ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="min-meals" label="Fewest meals to pick">
+            <Input id="min-meals" type="number" inputMode="numeric" step={1} min={1} max={activeTimes || undefined} required disabled={!canEdit} value={minMeals} onChange={(e) => setMinMeals(e.target.value)} />
           </Field>
         </div>
       </SettingsCard>

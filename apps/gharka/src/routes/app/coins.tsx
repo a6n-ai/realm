@@ -9,20 +9,20 @@ import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { myCoinsFn } from "../../lib/coins/coins.fns";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn } from "../../lib/subscribe/me.fns";
+import { CoinsPending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/coins")({
-  beforeLoad: async () => {
-    const shell = await getShell();
-    if (shell?.organization) throw redirect({ to: "/app/staff" });
-  },
   loader: async () => {
     // meFn links the account first, and tells signed out from an account that cannot be set up.
-    const [me, urls, config] = await Promise.all([meFn(), getSiteUrls(), getSignUpConfigFn()]);
-    if (me.state === "staff") throw redirect({ to: "/app/staff" });
+    const [shell, me, urls, config] = await Promise.all([getShell(), meFn(), getSiteUrls(), getSignUpConfigFn()]);
+    if (shell?.organization || me.state === "staff") throw redirect({ to: "/app/staff" });
     const coins = me.state === "ok" ? await myCoinsFn() : null;
     return { me, coins, ...urls, siteKey: config.siteKey };
   },
+  // Opens from the cache; a save or a refresh reloads it.
+  staleTime: 60_000,
   head: () => ({ meta: [{ title: "Refer a friend - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: CoinsPending,
   component: CoinsPage,
 });
 

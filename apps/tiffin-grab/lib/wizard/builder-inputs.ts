@@ -1,6 +1,6 @@
 import { loadCatalogSnapshot } from "@/lib/catalog/load";
 import { toClientCatalog } from "@/lib/catalog/types";
-import { checkoutHolidayDates } from "@/lib/deliveries/holidays.service";
+import { checkoutHolidays } from "@/lib/deliveries/holidays.service";
 import { popularMealSizesByPlan } from "@/lib/catalog/popular-meal-sizes.service";
 import { appToday } from "@/lib/dates/start-date";
 import { getTrialSettings } from "@/lib/trial/trial-settings.service";
@@ -14,7 +14,8 @@ export async function loadBuilderInputs(orgId: string | null) {
   const [catalog, trialSettings, popular] = await Promise.all([loadCatalogSnapshot(orgId), getTrialSettings(orgId), popularMealSizesByPlan(orgId)]);
   const client = toClientCatalog(catalog);
   const today = appToday(client.timezone, client.cutoffHour);
-  const holidayDates = await checkoutHolidayDates(today.toISOString().slice(0, 10));
+  const holidayNames = await checkoutHolidays(today.toISOString().slice(0, 10));
+  const holidayDates = Object.keys(holidayNames);
   const trial = trialFrom(trialSettings);
-  return { catalog, client, today, holidayDates, popular, trial };
+  return { catalog, client, today, holidayDates, holidayNames, popular, trial };
 }

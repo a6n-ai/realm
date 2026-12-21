@@ -1,8 +1,13 @@
 "use server";
 
 import { ValidationError } from "@foundry/commons";
+import { db } from "@/db/d1/client";
+import { parseIsoDate } from "@/lib/dates/iso-date";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
+import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
+import { syncDay, type SyncResult } from "@/lib/caravan/sync.d1";
 import type { DeliveryActivity, PushResult, RemoveResult } from "@/lib/optimoroute/push";
 import type { PullResult } from "@/lib/optimoroute/pull";
 import type { PullCompletionsResult } from "@/lib/optimoroute/completions";
@@ -49,4 +54,18 @@ export async function getDeliveryActivitiesAction(_orderNo: string): Promise<Act
 
 export async function removeDeliveryAction(_orderNo: string, _date: string): Promise<ActionResult> {
   return staffAction(WRITE, off);
+}
+
+const DISPATCH = "/dashboard/dispatch";
+
+function requireDate(date: string): void {
+  if (parseIsoDate(date) == null) throw new ValidationError("A YYYY-MM-DD date is required");
+}
+
+/** Sends the day's stops to Caravan and removes TiffinGrab ones no longer scheduled; safe to repeat. */
+export async function sendToCaravanAction(date: string): Promise<ActionResult<SyncResult>> {
+  return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH] }, async () => {
+    requireDate(date);
+    return syncDay(db, date, await resolveSessionVisibleOrgIds(await getSession()));
+  });
 }

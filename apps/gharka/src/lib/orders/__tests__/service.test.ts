@@ -96,12 +96,12 @@ test("tabs split running, upcoming and ended orders", async () => {
   expect(await svc(Date.parse("2026-12-20T06:00:00Z")).counts()).toMatchObject({ ended: 1 });
 });
 
-test("the best active duration discount is priced on the server and kept on the order", async () => {
+test("the active order period discount is priced on the server and kept on the order", async () => {
   await env.DB.batch([
-    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_m', ?, ?, ?, 'Month', 26, 1000)").bind(NOW, NOW, TEST_ORG),
-    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct, active) values ('dsc_off', ?, ?, ?, 'Old', 6, 5000, 0)").bind(NOW, NOW, TEST_ORG),
+    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_m', ?, ?, ?, 'Daily', 'delivery', 'dur_day', 0, 1000)").bind(NOW, NOW, TEST_ORG),
+    env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct, active) values ('dsc_off', ?, ?, ?, 'Old', 'delivery', 'dur_day', 0, 5000, 0)").bind(NOW, NOW, TEST_ORG),
   ]);
-  expect((await svc().get(await create()))?.totalAed).toBe(540);
+  expect((await svc().get(await create()))?.totalAed).toBe(486);
   const month = await svc().get(await create({ ...days(26), startDate: "2026-12-21" }));
   expect(month).toMatchObject({ totalAed: 2106, discountAed: 234, discountPct: 1000 });
 });
@@ -128,8 +128,8 @@ test("an inactive, unknown or other kitchen's meal size is refused", async () =>
   await env.DB.batch([
     env.DB.prepare(`insert into plans (id, created_at, updated_at, organization_id, key, name)
       values ('pln_o', ?, ?, ?, 'balanced', 'Balanced')`).bind(NOW, NOW, other),
-    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, kcal_min, kcal_max, base_price, composition_key)
-      values ('msz_other', ?, ?, ?, 'x', 'X', 'pln_o', 'medium', 0, 0, 100, 'full')`).bind(NOW, NOW, other),
+    env.DB.prepare(`insert into meal_sizes (id, created_at, updated_at, organization_id, key, name, plan_id, tier, base_price, composition_key)
+      values ('msz_other', ?, ?, ?, 'x', 'X', 'pln_o', 'medium', 100, 'full')`).bind(NOW, NOW, other),
   ]);
   for (const mealSizeId of ["msz_off", "msz_other", "msz_none"]) {
     expect(await svc().create({ ...base, mealSizeId }, owner), mealSizeId).toEqual({ ok: false, code: "invalid" });
@@ -194,9 +194,9 @@ test("delivery dates follow the set and skip holidays", async () => {
   await env.DB.prepare("delete from holidays").run();
 });
 
-test("a duration discount applies by the resulting day count", async () => {
+test("an order period discount applies to the days that period gives", async () => {
   await period("dur_month", "Monthly", 4, "weeks", [[...MON_FRI, "sat"]], 6);
-  await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_24', ?, ?, ?, 'Month', 24, 1000)").bind(NOW, NOW, TEST_ORG).run();
+  await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_24', ?, ?, ?, 'Month', 'delivery', 'dur_month', 0, 1000)").bind(NOW, NOW, TEST_ORG).run();
   const id = await create({ periodId: "dur_month", weekdays: [...MON_FRI, "sat"], count: 1 });
   expect((await stored(id))?.days).toBe(24);
   expect((await svc().get(id))?.totalAed).toBe(1944);
@@ -245,7 +245,8 @@ test("a size sells every valid pick of its meal times, priced by share", async (
   expect(size.priceAed).toBe(90);
   expect(size.prices["lunch,dinner"]).toBe(45);
   expect(size.prices["breakfast,lunch,dinner"]).toBe(68);
-  expect(size.prices["breakfast,mid_morning"]).toBeUndefined();
+  expect(size.prices["breakfast,mid_morning"]).toBe(34);
+  expect(size.prices.breakfast).toBeUndefined();
 });
 
 test("an order stores the picked meal times in their own order and costs the pick", async () => {
@@ -276,15 +277,52 @@ test("a pick the size cannot sell is refused", async () => {
   expect(await svc().create({ ...base, meals: ["lunch", "dinner"] }, owner)).toEqual({ ok: false, code: "invalid" });
 });
 
-test("a size whose items have no meal time is not sold", async () => {
-  await env.DB.prepare("update meal_size_items set meal_time_id = null").run();
+const saveRule = (rule: { minMeals: number }) =>
+  env.DB.prepare("insert into kitchen_settings (id, created_at, updated_at, organization_id, data) values ('kst_r', ?, ?, ?, ?)").bind(NOW, NOW, TEST_ORG, JSON.stringify(rule)).run();
+
+test("with no saved minimums a size carries the default rule of 2 meals", async () => {
+  expect((await svc().mealSizes())[0].rule).toEqual({ minMeals: 2 });
+});
+
+test("the saved minimums decide which picks are sold, priced and accepted", async () => {
+  await saveRule({ minMeals: 1 });
+  const [size] = await svc().mealSizes();
+  expect(size.rule).toEqual({ minMeals: 1 });
+  expect(size.prices.lunch).toBe(23);
+  expect(size.prices.breakfast).toBeGreaterThan(0);
+  expect(await svc().quote("msz_full", dayPick(6), ["lunch"])).not.toBeNull();
+  expect((await svc().get(await create({ meals: ["lunch"] })))?.meals).toBe("lunch");
+});
+
+test("the server refuses a pick below the saved minimums, whatever the client sends", async () => {
+  await saveRule({ minMeals: 3 });
+  const [size] = await svc().mealSizes();
+  expect(Object.keys(size.prices)).toHaveLength(16);
+  for (const meals of [["lunch", "dinner"], ["breakfast", "lunch"], ["lunch"]]) {
+    expect(await svc().create({ ...base, meals }, owner), meals.join()).toEqual({ ok: false, code: "invalid" });
+    expect(await svc().quote("msz_full", dayPick(6), meals), meals.join()).toBeNull();
+  }
+  expect(await svc().create({ ...base, meals: ["breakfast", "lunch", "dinner"] }, owner)).toMatchObject({ ok: true });
+  const asked = (meals: string) => svc().prices([{ plan: "balanced", portion: "medium", meals, ...dayPick(6) }]);
+  expect(await asked("breakfast,lunch,dinner")).not.toEqual([null]);
+  expect(await asked("lunch,dinner")).toEqual([null]);
+});
+
+test("minimums the kitchen cannot meet leave nothing on sale", async () => {
+  await saveRule({ minMeals: 6 });
+  expect(await svc().mealSizes()).toEqual([]);
+  expect(await svc().create(base, owner)).toEqual({ ok: false, code: "invalid" });
+});
+
+test("a size whose meal times are all switched off is not sold", async () => {
+  await env.DB.prepare("update meal_times set active = 0").run();
   expect(await svc().mealSizes()).toEqual([]);
 });
 
-test("the fixed daily cost does not scale with the pick", async () => {
+test("a pick costs its share of the base price, whatever the kitchen costs are", async () => {
   await env.DB.prepare("insert into kitchen_settings (id, created_at, updated_at, organization_id, data) values ('kst_1', ?, ?, ?, ?)")
     .bind(NOW, NOW, TEST_ORG, JSON.stringify({ packagingPerDay: 5, deliveryPerDay: 10, labourPerDay: 5 })).run();
-  expect((await svc().mealSizes())[0].prices).toMatchObject({ "lunch,dinner": 55, "breakfast,lunch,dinner": 73 });
+  expect((await svc().mealSizes())[0].prices).toMatchObject({ "lunch,dinner": 45, "breakfast,lunch,dinner": 68 });
 });
 
 test("plan and payment filters narrow rows and pages, and a page past the end shows the last", async () => {
@@ -359,14 +397,44 @@ test("a custom pick is refused below the fewest days, backwards, without an end 
   expect(await svc().create({ ...range, startDate: "2026-12-07" }, owner)).toEqual({ ok: false, code: "start_too_soon" });
 });
 
-test("the price shown for custom dates counts holidays out and discounts by the counted days", async () => {
+test("the price shown for custom dates counts holidays out of the discounted total", async () => {
   await customStmt().run();
   await env.DB.batch([
-    env.DB.prepare(`insert into discounts (id, created_at, updated_at, organization_id, label, min_days, pct) values ('dsc_7', 0, 0, ?, 'Long plan', 7, 1000)`).bind(TEST_ORG),
+    env.DB.prepare(`insert into discounts (id, created_at, updated_at, organization_id, label, kind, target_id, min_days, pct) values ('dsc_7', 0, 0, ?, 'Custom off', 'delivery', 'dur_custom', 0, 1000)`).bind(TEST_ORG),
   ]);
   const pick = { period: "dur_custom", set: "mon,tue,wed,thu,fri,sat", count: 1, start: "2026-12-09", end: "2026-12-16" };
   expect(await svc().quote("msz_full", pick, ALL_MEALS)).toMatchObject({ discount: 6300, total: 56700 });
   await createSettingsService(getDb(env), TEST_ORG, () => NOW).addHoliday({ date: "2026-12-14", name: "Off" }, owner);
-  expect(await svc().quote("msz_full", pick, ALL_MEALS)).toMatchObject({ discount: 0, total: 54000 });
+  expect(await svc().quote("msz_full", pick, ALL_MEALS)).toMatchObject({ discount: 5400, total: 48600 });
   expect(await svc().quote("msz_full", { ...pick, start: "2026-12-01" }, ALL_MEALS)).toBeNull();
+});
+
+test("a meal the plan has no dish for is not on sale", async () => {
+  const offered = async () => (await svc().mealSizes()).find((m) => m.id === "msz_full")?.times.map((t) => t.key);
+  expect(await offered()).toContain("dinner");
+  await env.DB.prepare("update dishes set active = 0 where category = 'dinner'").run();
+  expect(await offered()).not.toContain("dinner");
+  expect(await offered()).toContain("lunch");
+  await env.DB.prepare("update dishes set active = 0 where category = 'lunch'").run();
+  expect(await offered()).toContain("breakfast");
+  await env.DB.prepare("update dishes set active = 0 where category <> 'breakfast'").run();
+  expect(await offered()).toBeUndefined();
+});
+test("a vegetarian-only plan sells a meal only while it has a vegetarian dish for it", async () => {
+  const offered = async () => (await svc().mealSizes()).find((m) => m.id === "msz_full")?.times.map((t) => t.key);
+  await env.DB.prepare("update dishes set veg = 0 where category = 'dinner'").run();
+  expect(await offered()).toContain("dinner");
+  await env.DB.prepare("update plans set veg_only = 1 where id = 'pln_b'").run();
+  expect(await offered()).not.toContain("dinner");
+});
+
+test("a time with two foods is not on sale while one of them has no dish", async () => {
+  const offered = async () => (await svc().mealSizes()).find((m) => m.id === "msz_full")?.times.map((t) => t.key);
+  await env.DB.prepare(`insert into dish_categories (id, created_at, updated_at, organization_id, key, label, enabled, sort_order, tu_unit_size)
+    select 'slt_snack', 0, 0, organization_id, 'evening_snack', 'Evening snack', 1, 0, 100 from meal_size_items where id = 'msi_msz_full_evening_snack'`).run();
+  await env.DB.prepare(`insert into category_meal_times (id, created_at, updated_at, organization_id, category_id, meal_time_id)
+    select 'cmt_snack', 0, 0, organization_id, id, 'mtm_dinner' from dish_categories where key = 'evening_snack' and organization_id = (select organization_id from meal_size_items where id = 'msi_msz_full_evening_snack')`).run();
+  expect(await offered()).toContain("dinner");
+  await env.DB.prepare("update dishes set active = 0 where category = 'evening_snack'").run();
+  expect(await offered()).not.toContain("dinner");
 });

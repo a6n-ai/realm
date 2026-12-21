@@ -1,6 +1,6 @@
 import type { Details } from "../organization/schemas";
 import type { NotifyEvent, NotifyVars } from "./outbox";
-import { details, eyebrow, layout, p, title } from "../mail/layout";
+import { code, cta, details, eyebrow, layout, p, title } from "../mail/layout";
 const aed = (fils: unknown) => `AED ${(Number(fils) / 100).toFixed(2)}`;
 const day = (iso: unknown) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${String(iso)}T00:00:00Z`));
@@ -11,7 +11,7 @@ export type Template = { subject: string; body: string; details?: string };
 type Ctx = { name: string; kitchen: string; phone: string };
 type Var = { key: string; label: string; sample: string; value: (v: NotifyVars, c: Ctx) => string };
 
-export type EventCategory = "Orders" | "Payments" | "Wallet" | "Schedule" | "Support" | "Reminders";
+export type EventCategory = "Orders" | "Payments" | "Wallet" | "Schedule" | "Support" | "Reminders" | "Account";
 export const EVENT_INFO: Record<NotifyEvent, { label: string; category: EventCategory }> = {
   order_created: { label: "Order booked", category: "Orders" },
   order_cancelled: { label: "Order cancelled", category: "Orders" },
@@ -25,6 +25,13 @@ export const EVENT_INFO: Record<NotifyEvent, { label: string; category: EventCat
   ticket_resolved: { label: "Request resolved", category: "Support" },
   payment_reminder: { label: "Payment reminder", category: "Reminders" },
   renewal_reminder: { label: "Renewal reminder", category: "Reminders" },
+  order_completed: { label: "Plan finished", category: "Orders" },
+  sign_in_code: { label: "Sign-in code", category: "Account" },
+  email_verification_code: { label: "Email verification code", category: "Account" },
+  password_reset_code: { label: "Password reset code", category: "Account" },
+  staff_invite: { label: "Team invite", category: "Account" },
+  welcome: { label: "Welcome", category: "Account" },
+  password_changed: { label: "Password changed", category: "Account" },
 };
 
 const NAME: Var = { key: "name", label: "Customer name", sample: "Asha", value: (_v, c) => c.name };
@@ -48,6 +55,7 @@ const AMOUNT = fromPayload("amount", "Amount", "AED 100.00", aed);
 const SUBJECT = fromPayload("subject", "Request subject", "Late meal");
 
 const COMMON = [NAME, KITCHEN, PHONE];
+const CODE = fromPayload("code", "Code", "482910");
 const CANCEL_NOTE: Var = {
   key: "cancelNote",
   label: "What happens to deliveries",
@@ -74,6 +82,13 @@ export const TEMPLATE_VARS: Record<NotifyEvent, Var[]> = {
   ticket_resolved: [...COMMON, SUBJECT, HOW_TO_REPLY],
   payment_reminder: [...COMMON, PLAN, fromPayload("total", "Order total", "AED 540.00", aed)],
   renewal_reminder: [...COMMON, PLAN, fromPayload("endDate", "Last delivery", "Tue 15 Dec", day)],
+  order_completed: [...COMMON, PLAN, fromPayload("endDate", "Last delivery", "Tue 15 Dec", day)],
+  sign_in_code: [...COMMON, CODE],
+  email_verification_code: [...COMMON, CODE],
+  password_reset_code: [...COMMON, CODE],
+  staff_invite: [...COMMON, fromPayload("inviterName", "Invited by", "Asha")],
+  welcome: COMMON,
+  password_changed: COMMON,
 };
 
 export const DEFAULT_TEMPLATES: Record<NotifyEvent, Template> = {
@@ -107,6 +122,35 @@ export const DEFAULT_TEMPLATES: Record<NotifyEvent, Template> = {
     subject: "Your {{kitchen}} plan ends on {{endDate}}",
     body: "Your {{planName}} plan has its last delivery on {{endDate}}.\n\nCall or message us if you would like to keep your meals coming.",
     details: "Plan: {{planName}}\nLast delivery: {{endDate}}",
+  },
+  order_completed: {
+    subject: "Thank you from {{kitchen}}",
+    body: "Your {{planName}} plan finished on {{endDate}}. Thank you for eating with us.\n\nCall or message us if you would like to keep your meals coming.",
+    details: "Plan: {{planName}}\nLast delivery: {{endDate}}",
+  },
+  sign_in_code: {
+    subject: "Your {{kitchen}} sign-in code: {{code}}",
+    body: "Enter this code to sign in to {{kitchen}}.\n\nIt expires soon. Didn't try to sign in? You can ignore this email.",
+  },
+  email_verification_code: {
+    subject: "Your {{kitchen}} sign-in code: {{code}}",
+    body: "Enter this code to confirm your email and finish creating your account.\n\nIt expires soon. Didn't create a {{kitchen}} account? You can ignore this email.",
+  },
+  password_reset_code: {
+    subject: "Your {{kitchen}} reset-password code: {{code}}",
+    body: "Enter this reset-password code to choose a new password.\n\nIt expires soon. Didn't ask for this? Ignore it, and your password stays the same.",
+  },
+  staff_invite: {
+    subject: "{{inviterName}} invited you to {{kitchen}}",
+    body: "{{inviterName}} invited you to {{kitchen}}. The link below signs you in and sets up your access.",
+  },
+  welcome: {
+    subject: "Welcome to {{kitchen}}",
+    body: "Thank you for joining {{kitchen}}. Home-style meals, cooked fresh every day.\n\nYou can see your plan and deliveries from your account.",
+  },
+  password_changed: {
+    subject: "Your {{kitchen}} password was changed",
+    body: "The password on your {{kitchen}} account was just changed.\n\nIf this was not you, contact us straight away.",
   },
 };
 
@@ -166,9 +210,17 @@ const HEADING: Record<NotifyEvent, [string, string, string]> = {
   ticket_resolved: ["Support", "Your request", "is resolved."],
   payment_reminder: ["Payment pending", "Your payment", "is still pending."],
   renewal_reminder: ["Renewal", "Your plan", "ends soon."],
+  order_completed: ["Plan finished", "Thank you,", "your plan is complete."],
+  sign_in_code: ["Sign in", "Your code,", "fresh from the kitchen."],
+  email_verification_code: ["Welcome", "Welcome", "to Ghar Ka."],
+  password_reset_code: ["Password reset", "Reset", "your password."],
+  staff_invite: ["Team invite", "Join the", "Ghar Ka team."],
+  welcome: ["Welcome", "Glad you're", "here."],
+  password_changed: ["Security", "Your password", "was changed."],
 };
 
-export function eventMail(event: NotifyEvent, vars: NotifyVars, to: { name: string; kitchen: Details }, own?: Template) {
+export type MailAction = { code?: string; link?: { href: string; label: string } };
+export function eventMail(event: NotifyEvent, vars: NotifyVars, to: { name: string; kitchen: Details }, own?: Template, action?: MailAction) {
   const { kitchen } = to;
   const name = kitchen.name || "Ghar Ka";
   const ctx: Ctx = { name: to.name, kitchen: name, phone: kitchen.phone ?? "" };
@@ -178,14 +230,17 @@ export function eventMail(event: NotifyEvent, vars: NotifyVars, to: { name: stri
   const body = [`Hi ${to.name},`, ...paragraphs(fill(t.body, values))];
   const [eb, lead, accent] = HEADING[event];
   const rows = detailRows(detailsOf(event, t), values);
+  // The code or button sits after the first paragraph, so the closing "ignore this" line stays below it.
+  const actionHtml = (action?.code ? code(action.code) : "") + (action?.link ? cta(action.link.href, action.link.label) : "");
+  const actionText = [action?.code, action?.link?.href].filter(Boolean).join("\n");
   return {
     subject: fill(t.subject, values).trim(),
     html: layout({
       preview: body[1] ?? body[0]!,
       brand: name,
-      body: eyebrow(eb) + title(lead, accent) + p(body[0]!) + (rows.length ? details(rows) : "") + body.slice(1).map(p).join(""),
+      body: eyebrow(eb) + title(lead, accent) + p(body[0]!) + (rows.length ? details(rows) : "") + body.slice(1, 2).map(p).join("") + actionHtml + body.slice(2).map(p).join(""),
       footer: { name, lines: footer.slice(1) as string[], reason: `You're receiving this because you have an account with ${name}.` },
     }),
-    text: `${[body[0], rows.map(([k, v]) => `${k}: ${v}`).join("\n"), ...body.slice(1)].filter(Boolean).join("\n\n")}\n\n${footer.join("\n")}\n`,
+    text: `${[body[0], rows.map(([k, v]) => `${k}: ${v}`).join("\n"), body[1], actionText, ...body.slice(2)].filter(Boolean).join("\n\n")}\n\n${footer.join("\n")}\n`,
   };
 }

@@ -1,7 +1,7 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Check, Coins, Copy, Gift, Link2, Mail, MessageCircle, MessageSquare, Send, Share2, UtensilsCrossed, Users, type LucideIcon } from "lucide-react";
-import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import { coinsText } from "../../lib/coins/offer-text";
 import type { MyCoins } from "../../lib/coins/service";
 import { CARD } from "../home/parts";
@@ -9,7 +9,7 @@ import { CoinsPanel } from "./coins-panel";
 import { IconTile, type Tint } from "./icon-tile";
 import { FOCUS } from "./plan/day-strip";
 
-/** Position in the entrance and bob sequences (styles.css). */
+/** Position in the bob and pop sequences (styles.css). */
 const at = (i: number) => ({ "--i": i }) as CSSProperties;
 const never = () => () => {};
 const TARGET = cn(FOCUS, "flex min-w-0 flex-col items-center gap-1.5 rounded-xl py-1 type-caption transition-transform active:scale-95");
@@ -25,14 +25,6 @@ function Target({ Icon, tint, label, href, onClick }: { Icon: LucideIcon; tint: 
     <a href={href} target="_blank" rel="noopener noreferrer" className={TARGET}>{body}</a>
   ) : (
     <button type="button" onClick={onClick} className={TARGET}>{body}</button>
-  );
-}
-
-function Rise({ i, className, children }: { i: number; className?: string; children: ReactNode }) {
-  return (
-    <section className={cn("rise-in", className)} style={at(i)}>
-      {children}
-    </section>
   );
 }
 
@@ -64,7 +56,7 @@ export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: str
 
   return (
     <>
-      <header className="rise-in flex items-center justify-between gap-4" style={at(0)}>
+      <header className="flex items-center justify-between gap-4">
         <div>
           <p className="type-overline font-semibold text-brand">Refer</p>
           <h1 className="type-h2 font-bold">
@@ -86,7 +78,7 @@ export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: str
 
       {on ? (
         <>
-          <Rise i={1} className="grid grid-cols-2 gap-3">
+          <section className="grid grid-cols-2 gap-3">
             {rewards.map((r) => (
               <div key={r.label} className={cn(CARD, "flex flex-col gap-2 p-4")}>
                 <IconTile Icon={r.Icon} tint={r.tint} />
@@ -94,9 +86,9 @@ export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: str
                 <p className="type-h3 font-bold tabular-nums">{coinsText(r.coins)}</p>
               </div>
             ))}
-          </Rise>
+          </section>
 
-          <Rise i={2} className={cn(CARD, "flex flex-col gap-4 p-5")}>
+          <section className={cn(CARD, "flex flex-col gap-4 p-5")}>
             <h2 className="type-title font-semibold">Your referral code</h2>
             <div className="flex flex-col items-center gap-3 rounded-2xl bg-muted px-4 py-5">
               <p className="type-price font-bold tracking-[0.15em] break-all select-all">{code}</p>
@@ -120,9 +112,9 @@ export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: str
             <p role="status" className="type-caption text-muted-foreground empty:hidden">
               {copied === "failed" ? "Could not copy. Select the code or link above." : ""}
             </p>
-          </Rise>
+          </section>
 
-          <Rise i={3} className="flex flex-col gap-3">
+          <section className="flex flex-col gap-3">
             <h2 className="type-title font-semibold">How it works</h2>
             <ol className={cn(CARD, "flex flex-col gap-4 p-5")}>
               {steps.map((s, i) => (
@@ -137,18 +129,18 @@ export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: str
                 </li>
               ))}
             </ol>
-          </Rise>
+          </section>
         </>
       ) : (
-        <Rise i={1} className={cn(CARD, "p-5")}>
+        <section className={cn(CARD, "p-5")}>
           <p className="type-body text-muted-foreground">Referral rewards are paused right now.</p>
-        </Rise>
+        </section>
       )}
 
-      <Rise i={4} className="flex flex-col gap-6">
+      <section className="flex flex-col gap-6">
         <h2 className="type-title font-semibold">Your coins</h2>
         <CoinsPanel coins={coins} publicUrl={publicUrl} share={false} />
-      </Rise>
+      </section>
     </>
   );
 }

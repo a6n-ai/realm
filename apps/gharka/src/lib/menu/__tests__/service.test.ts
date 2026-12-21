@@ -3,8 +3,9 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { actorOf, clearCatalogueStmts, importCatalogue, insertOrg, orgStmt, TEST_ORG } from "../../../../test/helpers";
 import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
+import { createCatalogService } from "../../catalog/service";
 import { createSettingsService } from "../../settings/service";
-import { addItemSchema, dayListSchema, replaceItemSchema, weekSchema, weekStartSchema } from "../schemas";
+import { addItemSchema, calendarSchema, dayListSchema, replaceItemSchema, weekSchema, weekStartSchema } from "../schemas";
 import { createMenuService, type DayList, withoutNames } from "../service";
 
 // Monday 7 December 2026 in Dubai; Tuesday the 8th is day 1 of the cycle.
@@ -112,6 +113,125 @@ test("a customer's choice reaches their day and the kitchen list, and a removed 
   expect(await cooked()).not.toBe(other.dishId);
 });
 
+test("the public menu shows a released day's dishes, and nothing while the week is a draft", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  expect(await svc().publicDay(TUESDAY)).toBeNull();
+  await run("update menu_weeks set status = 'released'");
+  const meals = (await svc().publicDay(TUESDAY))!;
+  const { results: items } = await env.DB.prepare("select dish_id from menu_items where day_of_week = 'tue'").all<{ dish_id: string }>();
+  expect(meals.flatMap((m) => m.dishIds).sort()).toEqual(items.map((i) => i.dish_id).sort());
+  await svc().removeItem((await first<{ id: string }>(`select id from menu_items where dish_id = '${items[0].dish_id}' and day_of_week = 'tue'`))!.id, owner);
+  expect((await svc().publicDay(TUESDAY))!.flatMap((m) => m.dishIds)).not.toContain(items[0].dish_id);
+});
+
+test("a customer's meals are headed by the meal time, with the category only where two share a time", async () => {
+  await releasedForAsha();
+  await run("update dish_categories set label = 'Curry' where key = 'lunch'");
+  const headings = async () => new Map((await svc().orderDay("ord_a", TUESDAY))!.map((m) => [m.key, m.category]));
+  expect((await headings()).get("lunch")).toBe("Lunch");
+  await run("insert into category_meal_times (id, created_at, updated_at, organization_id, category_id, meal_time_id) select 'cmt_d', 0, 0, c.organization_id, c.id, t.id from dish_categories c join meal_times t on t.organization_id = c.organization_id and t.key = 'lunch' where c.key = 'dinner'");
+  expect((await headings()).get("lunch")).toBe("Lunch · Curry");
+  expect((await headings()).get("dinner")).toBe("Lunch · Dinner");
+});
+
+test("a category delivered at two times has its own dishes, default and choice at each, and folds back to one", async () => {
+  await releasedForAsha();
+  const catalog = createCatalogService(getDb(env), TEST_ORG, undefined, () => NOW);
+  const timeId = (key: string) => idOf("meal_times", `key = '${key}' and organization_id = '${TEST_ORG}'`);
+  const deliver = async (...keys: string[]) => {
+    const c = (await catalog.categories()).find((x) => x.key === "lunch")!;
+    expect(await catalog.updateCategory({ id: c.id, label: c.label, sortOrder: c.sortOrder, mealTimeIds: await Promise.all(keys.map(timeId)) }, owner)).toEqual({ ok: true });
+  };
+  const before = (await dayOf(TUESDAY)).items;
+  const meal = (await svc().orderDay("ord_a", TUESDAY))!.find((m) => m.key === "lunch")!;
+  const [second, third] = meal.options.filter((o) => o.dishId !== meal.dishId);
+  expect(await svc().choose("ord_a", TUESDAY, "lunch", second!.dishId, owner)).toEqual({ ok: true });
+
+  await deliver("lunch", "dinner");
+  const lunches = async () => new Map((await svc().orderDay("ord_a", TUESDAY))!.filter((m) => m.key.startsWith("lunch")).map((m) => [m.key, m.dishId]));
+  // What was on the menu and what the customer had chosen holds at both times.
+  expect(await lunches()).toEqual(new Map([["lunch@lunch", second!.dishId], ["lunch@dinner", second!.dishId]]));
+  expect((await svc().week(MONDAY)).categories.map((c) => c.key)).toEqual(expect.arrayContaining(["lunch@lunch", "lunch@dinner"]));
+
+  expect(await svc().choose("ord_a", TUESDAY, "lunch@dinner", third!.dishId, owner)).toEqual({ ok: true });
+  expect(await lunches()).toEqual(new Map([["lunch@lunch", second!.dishId], ["lunch@dinner", third!.dishId]]));
+  const cooked = (await svc().dayList(TUESDAY)).rows.filter((r) => r.category.startsWith("lunch"));
+  expect(cooked.map((r) => [r.category, r.dishId]).sort()).toEqual([["lunch@dinner", third!.dishId], ["lunch@lunch", second!.dishId]]);
+
+  const items = async () => (await dayOf(TUESDAY)).items;
+  const atDinner = (await items()).find((i) => i.category === "lunch@dinner" && !i.isDefault)!;
+  expect(await svc().setDefault(atDinner.id, owner)).toEqual({ ok: true });
+  expect((await items()).filter((i) => i.category === "lunch@dinner" && i.isDefault).map((i) => i.id)).toEqual([atDinner.id]);
+  expect((await items()).filter((i) => i.category === "lunch@lunch" && i.isDefault)).toHaveLength(1);
+
+  expect(await svc().removeItem(atDinner.id, owner)).toEqual({ ok: true });
+  expect(await svc().addItem({ date: TUESDAY, dishId: atDinner.dishId }, owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().addItem({ date: TUESDAY, dishId: atDinner.dishId, slot: "lunch@dinner" }, owner)).toEqual({ ok: true });
+
+  await deliver("lunch");
+  expect((await items()).map((i) => [i.category, i.dishId]).sort()).toEqual(before.map((i) => [i.category, i.dishId]).sort());
+  expect(await lunches()).toEqual(new Map([["lunch", second!.dishId]]));
+});
+
+test("a week filled for a category with two times has the dishes at each", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  const catalog = createCatalogService(getDb(env), TEST_ORG, undefined, () => NOW);
+  const c = (await catalog.categories()).find((x) => x.key === "lunch")!;
+  const ids = await Promise.all(["lunch", "dinner"].map((k) => idOf("meal_times", `key = '${k}' and organization_id = '${TEST_ORG}'`)));
+  expect(await catalog.updateCategory({ id: c.id, label: c.label, sortOrder: c.sortOrder, mealTimeIds: ids }, owner)).toEqual({ ok: true });
+  expect(await svc().fill(MONDAY, owner)).toEqual({ ok: true });
+  const items = (await dayOf(TUESDAY)).items;
+  const at = (slot: string) => items.filter((i) => i.category === slot).map((i) => [i.code, i.isDefault]);
+  expect(at("lunch@lunch").length).toBeGreaterThan(1);
+  expect(at("lunch@dinner")).toEqual(at("lunch@lunch"));
+  expect(at("lunch")).toEqual([]);
+});
+
+async function deliverLunchAt(now: number, ...keys: string[]) {
+  const catalog = createCatalogService(getDb(env), TEST_ORG, undefined, () => now);
+  const c = (await catalog.categories()).find((x) => x.key === "lunch")!;
+  const ids = await Promise.all(keys.map((k) => idOf("meal_times", `key = '${k}' and organization_id = '${TEST_ORG}'`)));
+  expect(await catalog.updateCategory({ id: c.id, label: c.label, sortOrder: c.sortOrder, mealTimeIds: ids }, owner)).toEqual({ ok: true });
+}
+
+test("changing a category's times leaves past weeks as they were cooked", async () => {
+  await releasedForAsha();
+  const stored = () => env.DB.prepare("select id, meal_time_id, dish_id from menu_items order by id").all().then((r) => r.results);
+  const before = await stored();
+  const lunchDish = async () => (await svc().dayList(TUESDAY)).rows.filter((r) => r.category.startsWith("lunch")).map((r) => r.dishId);
+  const [cooked] = await lunchDish();
+  expect(cooked).toBeTruthy();
+
+  const twoWeeksOn = NOW + 14 * 86_400_000;
+  await deliverLunchAt(twoWeeksOn, "lunch", "dinner");
+  expect(await stored()).toEqual(before);
+  expect(await lunchDish()).toEqual([cooked, cooked]);
+  await deliverLunchAt(twoWeeksOn, "dinner");
+  expect(await stored()).toEqual(before);
+});
+
+test("swapping one of a category's times for another keeps the customer's choice", async () => {
+  await releasedForAsha();
+  const meal = (await svc().orderDay("ord_a", TUESDAY))!.find((m) => m.key === "lunch")!;
+  const other = meal.options.find((o) => o.dishId !== meal.dishId)!;
+  await deliverLunchAt(NOW, "lunch", "dinner");
+  expect(await svc().choose("ord_a", TUESDAY, "lunch@lunch", other.dishId, owner)).toEqual({ ok: true });
+  await deliverLunchAt(NOW, "breakfast", "dinner");
+  const moved = await first<{ dish_id: string }>(`select s.dish_id from meal_selections s join meal_times t on t.id = s.meal_time_id where t.key = 'breakfast'`);
+  expect(moved?.dish_id).toBe(other.dishId);
+});
+
+test("a category left with two times by the old form keeps its menu when it is set back to one", async () => {
+  await releasedForAsha();
+  const before = (await dayOf(TUESDAY)).items;
+  await run("insert into category_meal_times (id, created_at, updated_at, organization_id, category_id, meal_time_id) select 'cmt_old_' || t.key, 0, 0, c.organization_id, c.id, t.id from dish_categories c join meal_times t on t.organization_id = c.organization_id and t.key in ('lunch', 'dinner') where c.key = 'lunch'");
+  await deliverLunchAt(NOW, "lunch");
+  expect((await dayOf(TUESDAY)).items).toEqual(before);
+});
+
 test("a choice is refused on a paused day and after the cut-off", async () => {
   await releasedForAsha();
   const meal = (await svc().orderDay("ord_a", TUESDAY))!.find((m) => m.options.length > 1)!;
@@ -214,7 +334,8 @@ test("a week with an empty meal is not released, and the refusal names the date,
   await seedDayOne();
   await run("update dishes set active = 0 where code like 'D01-LN-V%'");
   await svc().fill(MONDAY, owner);
-  const missing = [{ date: TUESDAY, category: "lunch", categoryLabel: "Lunch", planKey: "vegetarian", planName: "Vegetarian" }];
+  await seedOrder("ord_v", "Vera", "vegetarian-medium-full");
+  const missing = [{ date: TUESDAY, category: "lunch", categoryLabel: "Lunch", planKey: "vegetarian", planName: "Vegetarian", fix: "dish" }];
   expect(await svc().release(MONDAY, owner)).toEqual({ ok: false, code: "incomplete", missing });
   expect(await svc().week(MONDAY)).toMatchObject({ status: "draft", missing });
 
@@ -263,7 +384,7 @@ test("a dish with no recipe lines for a plan is not served to it", async () => {
   await seedOrder("ord_v", "Vera", "vegetarian-medium-full");
   await run("delete from recipe_lines where dish_id like 'dsh_D01-DN-%' and plan_key = 'vegetarian'");
 
-  const missing = [{ date: TUESDAY, category: "dinner", categoryLabel: "Dinner", planKey: "vegetarian", planName: "Vegetarian" }];
+  const missing = [{ date: TUESDAY, category: "dinner", categoryLabel: "Dinner", planKey: "vegetarian", planName: "Vegetarian", fix: "recipe" }];
   expect(await svc().release(MONDAY, owner)).toEqual({ ok: false, code: "incomplete", missing });
 
   await run("update menu_weeks set status = 'released'");
@@ -272,6 +393,100 @@ test("a dish with no recipe lines for a plan is not served to it", async () => {
   expect(list.warnings).toMatchObject([{ customerName: "Vera", reason: "no_dish", category: "dinner" }]);
   // The week screen still shows the link.
   expect((await itemOf(TUESDAY, "D01-DN-V1")).planKeys).toEqual(["balanced", "vegetarian"]);
+});
+
+test("a plan with no dish for a meal on a day holds up the release, whoever ordered", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await run("update dishes set active = 0 where code like 'D01-LN-V%'");
+  await svc().fill(MONDAY, owner);
+  expect((await svc().week(MONDAY)).missing).toMatchObject([{ category: "lunch", planKey: "vegetarian", fix: "dish" }]);
+  expect(await svc().release(MONDAY, owner)).toMatchObject({ ok: false, code: "incomplete" });
+});
+
+test("fill missing dishes repeats a plan's dishes from the start of its cycle", async () => {
+  await deliverOn(2, 3, 4);
+  await seedDayOne();
+  await seedDish("D02-LN-V1", 2, "lunch", "V1", true);
+  await svc().fill(MONDAY, owner);
+  await run("delete from menu_items where day_of_week <> 'tue'");
+  expect((await svc().week(MONDAY)).missing.some((m) => m.fix === "repeat")).toBe(true);
+  expect(await svc().release(MONDAY, owner)).toMatchObject({ ok: false, code: "incomplete" });
+
+  const res = await svc().fillGaps(MONDAY, owner);
+  expect(res).toMatchObject({ ok: true, missing: [] });
+  const lunch = async (date: string) => (await dayOf(date)).items.filter((i) => i.category === "lunch").map((i) => i.code);
+  expect(await lunch("2026-12-09")).toEqual(["D02-LN-V1"]);
+  expect((await lunch("2026-12-10")).sort()).toEqual(["D01-LN-N1", "D01-LN-N2", "D01-LN-V1", "D01-LN-V2", "D01-LN-V3", "D01-LN-V4"]);
+  const thursday = (await dayOf("2026-12-10")).items.filter((i) => i.category === "lunch" && i.isDefault);
+  expect(thursday.map((i) => i.code)).toEqual(["D01-LN-N1"]);
+  expect(await svc().fillGaps(MONDAY, owner)).toEqual({ ok: true, added: 0, missing: [] });
+  expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
+});
+
+test("fill missing dishes follows the plan's cycle days, restarts after the last, and leaves out dishes with no cycle day", async () => {
+  await deliverOn(2, 3, 4);
+  await seedDayOne();
+  await seedDish("APP-LN-X", 0, "lunch", "N9", false, ["vegetarian"]);
+  await svc().fill(MONDAY, owner);
+  await run("delete from menu_items where day_of_week <> 'tue'");
+  expect((await svc().week(MONDAY)).missing.filter((m) => m.planKey === "vegetarian").every((m) => m.fix === "repeat")).toBe(true);
+  await svc().fillGaps(MONDAY, owner);
+  const lunch = async (date: string) => (await dayOf(date)).items.filter((i) => i.category === "lunch").map((i) => i.code);
+  expect((await lunch("2026-12-09")).filter((c) => c === "APP-LN-X")).toEqual([]);
+  expect(await lunch("2026-12-09")).toEqual(expect.arrayContaining(["D01-LN-V1", "D01-LN-V2", "D01-LN-V3", "D01-LN-V4"]));
+});
+
+test("a plan whose only dish for a meal has no cycle day gets a cycle gap and nothing is filled", async () => {
+  await deliverOn(2, 3);
+  await seedDayOne();
+  await run("delete from dish_plans where dish_id in (select id from dishes where category = 'lunch') and plan_id = (select id from plans where key = 'vegetarian')");
+  await seedDish("APP-LN-Y", 0, "lunch", "N9", true, ["vegetarian"]);
+  await svc().fill(MONDAY, owner);
+  const lunchGaps = async () => (await svc().week(MONDAY)).missing.filter((m) => m.planKey === "vegetarian" && m.category === "lunch");
+  expect((await lunchGaps()).length).toBeGreaterThan(0);
+  expect((await lunchGaps()).every((m) => m.fix === "cycle")).toBe(true);
+  await svc().fillGaps(MONDAY, owner);
+  expect((await lunchGaps()).every((m) => m.fix === "cycle")).toBe(true);
+  expect((await dayOf("2026-12-09")).items.some((i) => i.code === "APP-LN-Y")).toBe(false);
+});
+
+test("fill missing dishes mid-week fills a released week from today on and leaves past days alone", async () => {
+  await deliverOn(2, 4);
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  await run("update menu_weeks set status = 'released'");
+  await run("delete from menu_items");
+  const wednesday = createMenuService(getDb(env), TEST_ORG, () => NOW + 2 * 86_400_000);
+  expect(await wednesday.fillGaps(MONDAY, owner)).toMatchObject({ ok: true, added: expect.any(Number) });
+  expect((await dayOf(TUESDAY)).items).toEqual([]);
+  expect((await dayOf("2026-12-10")).items.length).toBeGreaterThan(0);
+  expect(await svc("org_other").fillGaps(MONDAY, owner)).toEqual({ ok: false, code: "not_found" });
+});
+
+test("days that have gone are not listed as gaps, so a released week can clear its list", async () => {
+  await deliverOn(2, 4);
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  await run("update menu_weeks set status = 'released'");
+  await run("delete from menu_items");
+  const thursday = createMenuService(getDb(env), TEST_ORG, () => NOW + 3 * 86_400_000);
+  expect([...new Set((await thursday.week(MONDAY)).missing.map((m) => m.date))]).toEqual(["2026-12-10"]);
+  await thursday.fillGaps(MONDAY, owner);
+  expect((await thursday.week(MONDAY)).missing).toEqual([]);
+});
+
+test("filling this week's menu from a plan touches only that plan's gaps", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await seedDish("D02-DN-N5", 2, "dinner", "N5", false);
+  await svc().fill(MONDAY, owner);
+  await run("delete from menu_items");
+  const res = await svc().fillPlanWeek("vegetarian", owner);
+  expect(res).toMatchObject({ ok: true, missing: [] });
+  expect((await dayOf(TUESDAY)).items.length).toBeGreaterThan(0);
+  expect((await dayOf(TUESDAY)).items.every((i) => i.veg)).toBe(true);
+  expect(await svc("org_other").fillPlanWeek("vegetarian", owner)).toEqual({ ok: false, code: "not_found" });
 });
 
 test("staff add, default and remove items, after release too", async () => {
@@ -493,4 +708,110 @@ test("the customer menu shows nothing until the week is released, then only thei
   expect(all.length).toBeGreaterThan(0);
   await env.DB.prepare("UPDATE menu_weeks SET status = 'draft'").run();
   expect(await menu.releasedWeek("cus_nobody")).toBeNull();
+});
+
+const shape = (items: { category: string; code: string; name: string; veg: boolean; isDefault: boolean }[]) =>
+  items.map(({ category, code, name, veg, isDefault }) => ({ category, code, name, veg, isDefault }));
+const calendarDay = (cal: Awaited<ReturnType<ReturnType<typeof svc>["calendar"]>>, weekIndex: number, date: string) => cal.weeks[weekIndex]!.days.find((d) => d.date === date)!;
+
+test("the calendar covers several weeks in one go, with each date's cycle day and the weeks' status", async () => {
+  await seedDayOne();
+  await svc().fill(MONDAY, owner);
+  const cal = await svc().calendar(undefined, 3);
+  expect(cal).toMatchObject({ today: MONDAY, cycleStart: "2026-09-01", cycleDays: 14, todayCycleDay: 14 });
+  expect(cal.categories.map((c) => c.key)).toContain("lunch");
+  expect(cal.weeks.map((w) => [w.weekStart, w.status])).toEqual([
+    [MONDAY, "draft"],
+    ["2026-12-14", null],
+    ["2026-12-21", null],
+  ]);
+  expect(cal.weeks[0]!.days.map((d) => [d.date, d.cycleDay, d.delivery])).toEqual([
+    [MONDAY, 14, true],
+    [TUESDAY, 1, true],
+    ["2026-12-09", 2, true],
+    ["2026-12-10", 3, true],
+    ["2026-12-11", 4, true],
+    ["2026-12-12", 5, true],
+    ["2026-12-13", 6, false],
+  ]);
+  expect(cal.weeks[2]!.days[1]).toMatchObject({ date: "2026-12-22", cycleDay: 1 });
+  expect(cal.weeks[1]!.days[1]).toMatchObject({ date: "2026-12-15", cycleDay: 8, items: [] });
+  // The filled week is read from its rows, the unfilled one from the cycle: day 1 again on the 22nd.
+  expect(calendarDay(cal, 2, "2026-12-22").items.length).toBeGreaterThan(0);
+  expect(shape(calendarDay(cal, 2, "2026-12-22").items)).toEqual(shape(calendarDay(cal, 0, TUESDAY).items));
+  expect(await svc().calendar("2026-12-14", 1)).toMatchObject({ weeks: [{ weekStart: "2026-12-14", status: null }] });
+  expect(await count("menu_weeks")).toBe(1);
+});
+
+test("the preview from the cycle is exactly what fill creates, and not for days without delivery", async () => {
+  await seedDayOne();
+  await seedDish("D01-SU-V1", 6, "lunch", "V1", true);
+  const before = await svc().calendar(MONDAY, 1);
+  expect(before.weeks[0]!.status).toBeNull();
+  const previewed = before.weeks[0]!.days.map((d) => shape(d.items));
+  expect(previewed[1]!.length).toBe(11);
+  // Day 6 falls on the Sunday, which has no delivery.
+  expect(previewed[6]).toEqual([]);
+
+  await svc().fill(MONDAY, owner);
+  const filled = (await svc().calendar(MONDAY, 1)).weeks[0]!;
+  expect(filled.status).toBe("draft");
+  expect(filled.days.map((d) => shape(d.items))).toEqual(previewed);
+  expect((await svc().week(MONDAY)).days.map((d) => shape(d.items))).toEqual(previewed);
+});
+
+test("the preview skips switched-off dishes and follows the cycle length", async () => {
+  await seedDish("D07-LN-V1", 7, "lunch", "V1", true);
+  await seedDish("D07-LN-V2", 7, "lunch", "V2", true);
+  await run("update dishes set active = 0 where code = 'D07-LN-V2'");
+  await run("update kitchen_settings set data = json_set(data, '$.menuCycleDays', 7)");
+  const cal = await svc().calendar(MONDAY, 1);
+  expect(calendarDay(cal, 0, MONDAY)).toMatchObject({ cycleDay: 7 });
+  expect(calendarDay(cal, 0, MONDAY).items.map((i) => i.code)).toEqual(["D07-LN-V1"]);
+  expect(cal).toMatchObject({ cycleDays: 7, todayCycleDay: 7 });
+});
+
+test("cycle days before the start date count backwards", async () => {
+  await run("update kitchen_settings set data = json_set(data, '$.cycleStart', '2026-12-10')");
+  const cal = await svc().calendar(MONDAY, 1);
+  expect(cal.cycleStart).toBe("2026-12-10");
+  expect(cal.weeks[0]!.days.map((d) => d.cycleDay)).toEqual([12, 13, 14, 1, 2, 3, 4]);
+  expect(cal.todayCycleDay).toBe(12);
+});
+
+test("the calendar, previews included, never writes", async () => {
+  await seedDayOne();
+  const tables = ["menu_weeks", "menu_items", "audit_log"];
+  const counts = () => Promise.all(tables.map((t) => count(t)));
+  const before = await counts();
+  const cal = await svc().calendar(MONDAY, 12);
+  expect(cal.weeks).toHaveLength(12);
+  expect(await counts()).toEqual(before);
+});
+
+test("the calendar asks for one week starting on a Monday, and ignores an old `weeks`", () => {
+  expect(calendarSchema.parse(undefined)).toEqual({});
+  expect(calendarSchema.parse({ from: MONDAY })).toEqual({ from: MONDAY });
+  expect(calendarSchema.parse({ from: MONDAY, weeks: 12 })).toEqual({ from: MONDAY });
+  expect(calendarSchema.parse({ weeks: 0 })).toEqual({});
+  expect(() => calendarSchema.parse({ from: TUESDAY })).toThrow();
+});
+
+test("the week strip reads this week and the next five from the week rows alone", async () => {
+  await deliverOn(2);
+  await seedDayOne();
+  await svc().fill("2026-12-14", owner);
+  await svc().fill(MONDAY, owner);
+  expect(await svc().release(MONDAY, owner)).toEqual({ ok: true });
+  const strip = await svc().weekStatuses();
+  expect(strip.map((w) => [w.weekStart, w.status])).toEqual([
+    [MONDAY, "released"],
+    ["2026-12-14", "draft"],
+    ["2026-12-21", null],
+    ["2026-12-28", null],
+    ["2027-01-04", null],
+    ["2027-01-11", null],
+  ]);
+  expect(await svc().weekStatuses(2)).toHaveLength(2);
+  expect(await count("menu_weeks")).toBe(2);
 });

@@ -1,3 +1,4 @@
+import { PlanBadge } from "../../components/catalog/plan-badge";
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, getRouteApi, Link, redirect, useRouter } from "@tanstack/react-router";
@@ -15,6 +16,7 @@ import { StepProgress } from "../../components/subscribe/step-progress";
 import { useUsableCoins } from "../../components/coins/use-coins";
 import { PlanSummary, quoteKey, type SummaryRow, useQuote } from "../../components/subscribe/summary";
 import { myUsableCoinsFn } from "../../lib/coins/coins.fns";
+import { useCoupon } from "../../components/coupons/use-coupon";
 import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { hourLabel } from "../../lib/clock";
@@ -24,9 +26,8 @@ import { formatAed, formatDay, fromIso, lastDelivery, startWindow, toIso } from 
 import { cutoffHourOn, deliveryDaysLabel } from "../../lib/rules";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
-import { defaultSize } from "../../lib/portion-sizes/pick";
-import { allMeals, changedPicks, type ChoiceSearch, isCustom, kcalText, type Offer, parseChoices, rulesFor, sizeFor, withDefaults } from "../../lib/subscribe/choices";
-import { saveDraftFn } from "../../lib/subscribe/me.fns";
+import { changedPicks, type ChoiceSearch, isCustom, kcalText, type Offer, parseChoices, rulesFor, sizeFor, sizeForPlan, withDefaults } from "../../lib/subscribe/choices";
+import { checkCouponFn, saveDraftFn } from "../../lib/subscribe/me.fns";
 import type { PeriodPrice } from "../../lib/subscribe/public";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { barLines } from "../../lib/subscribe/bar";
@@ -41,13 +42,6 @@ type Search = ChoiceSearch & { step?: number };
 
 /** A picture set on the plan in the catalogue wins over the bundled plate. */
 const pictureOf = (offer: Offer, key: string) => offer.plans.find((p) => p.key === key)?.image ?? undefined;
-
-/** The plan's default size with every meal, from the catalogue; the written blurb only while the catalogue has no calories. */
-function planKcal(sizes: Offer["sizes"], blurb: string | undefined) {
-  const size = defaultSize(sizes)!;
-  const [kcalMin, kcalMax] = size.kcal[allMeals(size)] ?? [0, 0];
-  return kcalText({ kcalMin, kcalMax }) ?? blurb?.match(/([\d,]+) kcal a day/)?.[1] ?? "";
-}
 
 /** Price per delivery day and saving of each period's card, from the server; empty until it answers. */
 function usePeriodPrices(input: { plan: string; portion: string; meals: string; set: string } | null) {
@@ -96,9 +90,16 @@ function PlanStepper() {
     void router.invalidate();
   }, [quote, sold, key, router]);
   // Only where an order can be placed: the review step, with cash on delivery on.
-  const coinSubtotal = step === 6 && account.me?.state === "ok" && quote ? quote.totalAed : null;
+  const onReview = step === 6 && account.me?.state === "ok" && quote;
+  const coupon = useCoupon(onReview ? key : null, (code) =>
+    checkCouponFn({ data: { mealSizeId: size!.id, period: c.period!, set: c.set!, count: c.count!, ...(c.end && { start: c.start, end: c.end }), meals: c.meals!.split(","), code } }),
+  );
+  // Coins come off after the coupon, so they are worked out on the total the coupon left.
+  const afterCoupon = quote && coupon.applied ? { ...quote, totalAed: coupon.applied.totalAed, couponAed: coupon.applied.discountAed, couponCode: coupon.applied.code, earnCoins: coupon.applied.earnCoins, earnAed: coupon.applied.earnAed } : quote;
+  const coinSubtotal = onReview && afterCoupon ? afterCoupon.totalAed : null;
   const coins = useUsableCoins(coinSubtotal === null ? null : String(coinSubtotal), () => myUsableCoinsFn({ data: { subtotalAed: coinSubtotal! } }));
-  const priced = quote && coins.offAed ? { ...quote, totalAed: Math.round((quote.totalAed - coins.offAed) * 100) / 100, coinsAed: coins.offAed } : quote;
+  // The coins taken off lower what the order earns: the server worked that out for this subtotal.
+  const priced = afterCoupon && coins.usable && coins.on ? { ...afterCoupon, totalAed: Math.round((afterCoupon.totalAed - coins.offAed) * 100) / 100, coinsAed: coins.offAed, earnCoins: coins.usable.earnCoins, earnAed: coins.usable.earnAed } : afterCoupon;
 
   const cardPrices = usePeriodPrices(step === 3 && c.meals ? { plan: c.plan!, portion: c.portion!, meals: c.meals, set: c.set! } : null);
 
@@ -169,7 +170,6 @@ function PlanStepper() {
 
   const bar = barLines({
     step,
-    fromAed: Math.min(...offer.sizes.flatMap((x) => Object.values(x.prices))),
     planName: size.planName,
     sizeName: size.sizeName,
     mealNames: c.meals!.split(",").map((k) => labels.get(k) ?? k),
@@ -208,6 +208,8 @@ function PlanStepper() {
               {planKeys.map((key) => {
                 const sizes = offer.sizes.filter((x) => x.planKey === key);
                 const written = PLANS.find((p) => p.id === key);
+                const here = sizeForPlan(offer.sizes, c, key);
+                const kcal = kcalText(here);
                 const on = c.plan === key;
                 return (
                   <button
@@ -224,8 +226,9 @@ function PlanStepper() {
                   >
                     {pictureOf(offer, key) ?? written?.small ? <Photo src={pictureOf(offer, key) ?? written?.small} alt="" width={120} height={120} className={cn("size-28 transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
-                    <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{planKcal(sizes, written?.blurb)} kcal a day</span>
-                    <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>From {formatAed(Math.min(...sizes.flatMap((x) => Object.values(x.prices))))} a day</span>
+                    <PlanBadge plan={offer.plans.find((x) => x.key === key) ?? { tagLabel: null, tagColor: null }} />
+                    {kcal ? <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{kcal} kcal a day</span> : null}
+                    <span className={cn("type-label font-medium", on ? "text-cream" : "text-foreground")}>{here ? `${formatAed(here.priceAed)} a day` : null}</span>
                   </button>
                 );
               })}
@@ -244,7 +247,7 @@ function PlanStepper() {
                 {size.description && <p className="type-caption text-muted-foreground text-center max-sm:hidden">{size.description}</p>}
               </Section>
               <Section title="Which meals do you want each day?" tight>
-                <MealToggles times={size.times} value={c.meals!} onChange={(meals) => pick({ meals })} />
+                <MealToggles times={size.times} rule={size.rule} value={c.meals!} onChange={(meals) => pick({ meals })} />
               </Section>
             </>
           )}
@@ -268,7 +271,7 @@ function PlanStepper() {
             </>
           )}
 
-          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} quote={priced} coins={coins} onPickDate={() => go(3)} />}
+          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} quote={priced} coins={coins} coupon={coupon} onPickDate={() => go(3)} />}
 
           <div className={"flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4"}>
             {step > 1 ? (
@@ -321,7 +324,7 @@ export const Route = createFileRoute("/_public/plan")({
       : undefined;
     return { ...urls, offer, initial, siteKey: config.siteKey };
   },
-  staleTime: 30_000,
+  staleTime: 10_000,
   head: ({ loaderData }) =>
     loaderData ? pageHead({ title: "Build your plan - Gharka", description: DESCRIPTION, path: "/plan", publicUrl: loaderData.publicUrl }) : {},
   component: PlanStepper,

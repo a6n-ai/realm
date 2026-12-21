@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAed, fromIso, lastDelivery, nextMondayStart, offeredPlans, startWindow, toIso } from "./plan-builder";
+import { formatAed, fromIso, lastDelivery, nextMondayStart, startWindow, toIso } from "./plan-builder";
 import { DEFAULT_RULES } from "./rules";
 
 describe("plan builder", () => {
@@ -11,14 +11,6 @@ describe("plan builder", () => {
     expect(toIso(startWindow(new Date("2026-12-08T10:00:00Z")).earliest)).toBe("2026-12-09"); // 14:00 Tue
     expect(toIso(startWindow(new Date("2026-12-08T18:00:00Z")).earliest)).toBe("2026-12-10"); // 22:00 Tue
     expect(toIso(startWindow(new Date("2026-12-12T10:00:00Z")).earliest)).toBe("2026-12-14"); // Sat -> Mon
-  });
-
-  it("offers only the plans the kitchen returns, and the written-in list when it returns none", () => {
-    const written = [{ id: "balanced" }, { id: "vegetarian" }];
-    expect(offeredPlans(written, ["vegetarian"])).toEqual([{ id: "vegetarian" }]);
-    expect(offeredPlans(written, [])).toEqual(written);
-    // Keys that match no written-in plan must not leave the page with nothing to sell.
-    expect(offeredPlans(written, ["keto"])).toEqual(written);
   });
 
   it("shows two decimals only when there are fils", () => {

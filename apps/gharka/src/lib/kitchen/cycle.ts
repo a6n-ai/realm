@@ -11,3 +11,14 @@ export function cycleDay(dateIso: string, startIso: string = DEFAULT_CYCLE_START
   // Dates before the start still land on the right day, counting backwards.
   return (((days % length) + length) % length) + 1;
 }
+
+/** The next `count` dates, from `fromIso` on, that serve a given cycle day. */
+export function cycleDates(day: number, fromIso: string, startIso: string = DEFAULT_CYCLE_START, length: number = CYCLE_DAYS, count = 3): string[] {
+  const first = (day - cycleDay(fromIso, startIso, length) + length) % length;
+  return Array.from({ length: count }, (_, i) => new Date(utc(fromIso) + (first + i * length) * DAY_MS).toISOString().slice(0, 10));
+}
+
+/** The first date on or after `fromIso` that serves a cycle day, or null for a day outside the cycle (dishes added in the app have day 0). */
+export function nextCycleDate(day: number, fromIso: string, startIso: string = DEFAULT_CYCLE_START, length: number = CYCLE_DAYS): string | null {
+  return day >= 1 && day <= length ? cycleDates(day, fromIso, startIso, length, 1)[0]! : null;
+}

@@ -21,6 +21,7 @@ import { runAction } from "@foundry/ui/admin/run-action";
 import { ListToolbar } from "../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../components/page/paging";
 import { ActionButton } from "../../../../components/page/row-actions";
+import { ImageField } from "../../../../components/files/image-field";
 import { errorText } from "../../../../lib/error-copy";
 import { formatDay, fromIso } from "../../../../lib/plan-builder";
 import type { PromotionStatus } from "../../../../lib/promotions/live";
@@ -248,8 +249,8 @@ function PromotionDialog({ promotion, data, onClose }: { promotion?: Row; data: 
             <Input id="prm-code" maxLength={64} placeholder="WELCOME15" value={form.code} onChange={set("code")} />
           </Field>
         </div>
-        <Field id="prm-image" label="Image link (optional)">
-          <Input id="prm-image" maxLength={500} placeholder="https://…" value={form.imageUrl} onChange={set("imageUrl")} />
+        <Field id="prm-image" label="Image (optional)">
+          <ImageField id="prm-image" area="promotions" value={form.imageUrl} onChange={(imageUrl) => setForm((f) => ({ ...f, imageUrl }))} />
         </Field>
         <div className="grid grid-cols-2 gap-4">
           <Field id="prm-cta" label="Button label">

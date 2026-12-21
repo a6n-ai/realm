@@ -223,7 +223,6 @@ const plans = defineTable(
     // Soft ref to food_categories.key; planType is that category's template.
     foodCategory: c.string("food_category", 32).notNull().default("tiffin"),
     planType: c.string("plan_type", 16).notNull().default("tiffin"),
-    allowedStartDays: c.json<string[]>("allowed_start_days").notNull().default(["mon", "tue", "wed", "thu", "fri"]),
     // Display only.
     tagLabel: c.string("tag_label", 32),
     tagColor: c.string("tag_color", 32),
@@ -279,12 +278,6 @@ const dishes = defineTable(
     category: c.string("category", 32),
     // TiffinGrab's one plan per dish. Empty here: dish_plans says who gets a dish.
     planId: c.ref("plan_id").references(() => plans.columns.id),
-    // Per 100 g: whole kcal; protein, carbs, fat and fibre in grams x10.
-    kcalPer100g: c.int("kcal_per_100g"),
-    proteinG: c.int("protein_g"),
-    carbsG: c.int("carbs_g"),
-    fatG: c.int("fat_g"),
-    fibreG: c.int("fibre_g"),
   },
   (t) => [unique("dishes_org_code_uq").on(t.organizationId, t.code), index("dishes_org_day_idx").on(t.organizationId, t.cycleDay, t.slot)],
 );
@@ -344,14 +337,9 @@ const dishCategories = defineTable(
     key: c.string("key", 32).notNull(),
     label: c.string("label", 64).notNull(),
     enabled: c.bool("enabled").notNull().default(false),
-    selectable: c.bool("selectable").notNull().default(false),
-    weekend: c.bool("weekend").notNull().default(false),
     sortOrder: c.int("sort_order").notNull().default(0),
     // tuUnitSize counts servings (here) in one GU, x100.
-    tuUnitType: c.string("tu_unit_type", 8).notNull().default("weight"),
     tuUnitSize: c.int("tu_unit_size").notNull().default(800),
-    tuUnitLabel: c.string("tu_unit_label", 16).notNull().default("oz"),
-    maxPicksPerTiffin: c.int("max_picks_per_tiffin"),
     icon: c.string("icon", 32),
   },
   (t) => [unique("dish_categories_org_key_uq").on(t.organizationId, t.key)],
@@ -392,15 +380,7 @@ const mealSizes = defineTable(
     // A portion_sizes key.
     tier: c.string("tier", 32).notNull(),
     components: c.json<string[]>("components").notNull().default([]),
-    kcalMin: c.int("kcal_min").notNull(),
-    kcalMax: c.int("kcal_max").notNull(),
-    proteinG: c.int("protein_g"),
-    carbsG: c.int("carbs_g"),
-    fatG: c.int("fat_g"),
     basePrice: c.int("base_price").notNull(),
-    costPrice: c.int("cost_price"),
-    trial: c.bool("trial").notNull().default(false),
-    allowedDays: c.json<string[]>("allowed_days"),
     active: c.bool("active").notNull().default(true),
     custom: c.bool("custom").notNull().default(false),
     // The meal option here: full | bld | ld-snacks | ld.
@@ -430,7 +410,7 @@ const portionSizes = defineTable(
   (t) => [unique("portion_sizes_org_key_uq").on(t.organizationId, t.key)],
 );
 
-// The sizes one plan offers, with its daily targets for each.
+// The portion sizes one plan offers.
 const planSizes = defineTable(
   "plan_sizes",
   {
@@ -438,13 +418,11 @@ const planSizes = defineTable(
     organizationId: orgRef().notNull(),
     planId: c.ref("plan_id").notNull().references(() => plans.columns.id, { onDelete: "cascade" }),
     sizeKey: c.string("size_key", 32).notNull(),
-    kcal: c.int("kcal").notNull(),
-    protein: c.int("protein"),
   },
   (t) => [unique("plan_sizes_plan_key_uq").on(t.planId, t.sizeKey)],
 );
 
-// Gharka only: the times of day a customer picks from. `key` matches the dish category key; `main` marks a full meal.
+// Gharka only: the times of day a customer picks from. `key` matches the dish category key; `main` is unused and goes in the next migration.
 const mealTimes = defineTable(
   "meal_times",
   {
@@ -456,10 +434,20 @@ const mealTimes = defineTable(
     sortOrder: c.int("sort_order").notNull().default(0),
     active: c.bool("active").notNull().default(true),
     main: c.bool("main").notNull().default(false),
-    // Percent of the meal's price.
-    priceMultiplier: c.int("price_multiplier").notNull().default(100),
   },
   (t) => [unique("meal_times_org_key_uq").on(t.organizationId, t.key)],
+);
+
+// Gharka only: the meal times a category's food may be delivered at. A category with no rows may be delivered at any.
+const categoryMealTimes = defineTable(
+  "category_meal_times",
+  {
+    ...c.updatable("cmt"),
+    organizationId: orgRef().notNull(),
+    categoryId: c.ref("category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "cascade" }),
+    mealTimeId: c.ref("meal_time_id").notNull().references(() => mealTimes.columns.id, { onDelete: "cascade" }),
+  },
+  (t) => [unique("category_meal_times_category_time_uq").on(t.categoryId, t.mealTimeId), index("category_meal_times_time_idx").on(t.mealTimeId)],
 );
 
 // One row is one dish the customer receives.
@@ -475,10 +463,8 @@ const mealSizeItems = defineTable(
     label: c.string("label", 64),
     // x100.
     tuAmount: c.int("tu_amount").notNull().default(100),
-    maxTuAmount: c.int("max_tu_amount"),
     sortOrder: c.int("sort_order").notNull().default(0),
     role: c.string("role", 8).notNull().default("main"),
-    mealTimeId: c.ref("meal_time_id").references(() => mealTimes.columns.id),
   },
   (t) => [index("meal_size_items_meal_size_idx").on(t.mealSizeId), index("meal_size_items_plan_idx").on(t.planId)],
 );
@@ -507,11 +493,13 @@ const menuItems = defineTable(
     dayOfWeek: c.string("day_of_week", 3).notNull(),
     categoryId: c.ref("category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "restrict" }),
     dishId: c.ref("dish_id").notNull().references(() => dishes.columns.id),
+    // '' while the category is delivered at one meal time; the time's id once it has several. Not null: a unique index treats NULLs as distinct.
+    mealTimeId: c.string("meal_time_id", 64).notNull().default(""),
     isDefault: c.bool("is_default").notNull().default(false),
     position: c.int("position").notNull().default(0),
   },
   (t) => [
-    unique("menu_items_uq").on(t.menuWeekId, t.dayOfWeek, t.categoryId, t.dishId),
+    unique("menu_items_uq").on(t.menuWeekId, t.dayOfWeek, t.categoryId, t.mealTimeId, t.dishId),
     index("menu_items_dish_idx").on(t.dishId),
     index("menu_items_category_idx").on(t.categoryId),
   ],
@@ -526,51 +514,17 @@ const mealSelections = defineTable(
     menuWeekId: c.ref("menu_week_id").notNull().references(() => menuWeeks.columns.id),
     dayOfWeek: c.string("day_of_week", 3).notNull(),
     categoryId: c.ref("category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "restrict" }),
+    mealTimeId: c.string("meal_time_id", 64).notNull().default(""),
     personIndex: c.int("person_index").notNull(),
     pickIndex: c.int("pick_index").notNull().default(1),
     dishId: c.ref("dish_id").notNull().references(() => dishes.columns.id),
   },
   (t) => [
-    unique("meal_selections_uq").on(t.orderId, t.menuWeekId, t.dayOfWeek, t.categoryId, t.personIndex, t.pickIndex),
+    unique("meal_selections_uq").on(t.orderId, t.menuWeekId, t.dayOfWeek, t.categoryId, t.mealTimeId, t.personIndex, t.pickIndex),
     index("meal_selections_menu_week_idx").on(t.menuWeekId),
     index("meal_selections_category_idx").on(t.categoryId),
     index("meal_selections_dish_idx").on(t.dishId),
   ],
-);
-
-// ---- TiffinGrab features Gharka does not use yet. Nothing reads these tables.
-
-const addons = defineTable(
-  "addons",
-  {
-    ...c.updatable("adn"),
-    organizationId: orgRef().notNull(),
-    key: c.string("key", 32).notNull(),
-    name: c.string("name", 64).notNull(),
-    category: c.string("category", 32).notNull(),
-    planId: c.ref("plan_id").notNull().references(() => plans.columns.id),
-    fallbackPlanIds: c.json<string[]>("fallback_plan_ids").notNull().default([]),
-    pricePerTiffin: c.int("price_per_tiffin").notNull(),
-    tuAmount: c.int("tu_amount").notNull().default(100),
-    maxQty: c.int("max_qty").notNull().default(5),
-    active: c.bool("active").notNull().default(true),
-  },
-  (t) => [unique("addons_org_key_uq").on(t.organizationId, t.key)],
-);
-
-const deliveryFrequencies = defineTable(
-  "delivery_frequencies",
-  {
-    ...c.updatable("frq"),
-    organizationId: orgRef().notNull(),
-    key: c.string("key", 32).notNull(),
-    name: c.string("name", 64).notNull(),
-    daysPerWeek: c.int("days_per_week").notNull(),
-    weekdays: c.json<string[]>("weekdays"),
-    foodCategory: c.string("food_category", 32).notNull().default("tiffin"),
-    active: c.bool("active").notNull().default(true),
-  },
-  (t) => [unique("delivery_frequencies_org_key_uq").on(t.organizationId, t.key)],
 );
 
 const durationPackages = defineTable(
@@ -591,122 +545,6 @@ const durationPackages = defineTable(
     active: c.bool("active").notNull().default(true),
   },
   (t) => [unique("duration_packages_org_label_uq").on(t.organizationId, t.label)],
-);
-
-const categorySwapPairs = defineTable(
-  "category_swap_pairs",
-  {
-    ...c.updatable("csp"),
-    organizationId: orgRef().notNull(),
-    fromCategoryId: c.ref("from_category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "cascade" }),
-    toCategoryId: c.ref("to_category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "cascade" }),
-    planId: c.ref("plan_id").references(() => plans.columns.id, { onDelete: "cascade" }),
-    // TU as TiffinGrab writes it, not hundredths.
-    exchangeOverrides: c.json<{ giveTu: number; receiveTu: number }[]>("exchange_overrides").notNull().default([]),
-    naturalFallback: c.bool("natural_fallback").notNull().default(true),
-    receivesMissing: c.bool("receives_missing").notNull().default(false),
-    mealSizeId: c.ref("meal_size_id").references(() => mealSizes.columns.id, { onDelete: "cascade" }),
-  },
-  (t) => [
-    unique("category_swap_pairs_pair_uq").on(t.fromCategoryId, t.toCategoryId, t.planId).where((r) => sql`${r.mealSizeId} IS NULL`),
-    unique("category_swap_pairs_pair_meal_size_uq")
-      .on(t.fromCategoryId, t.toCategoryId, t.mealSizeId)
-      .where((r) => sql`${r.mealSizeId} IS NOT NULL`),
-    unique("category_swap_pairs_pair_null_plan_uq")
-      .on(t.fromCategoryId, t.toCategoryId)
-      .where((r) => sql`${r.planId} IS NULL AND ${r.mealSizeId} IS NULL`),
-    index("category_swap_pairs_meal_size_idx").on(t.mealSizeId),
-    index("category_swap_pairs_to_category_idx").on(t.toCategoryId),
-    index("category_swap_pairs_plan_idx").on(t.planId),
-  ],
-);
-
-const customMealPricing = defineTable(
-  "custom_meal_pricing",
-  {
-    ...c.updatable("cmp"),
-    organizationId: orgRef().notNull(),
-    categoryId: c.ref("category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "cascade" }),
-    planId: c.ref("plan_id").notNull().references(() => plans.columns.id, { onDelete: "cascade" }),
-    pricePerTu: c.int("price_per_tu").notNull(),
-    maxTu: c.int("max_tu"),
-    active: c.bool("active").notNull().default(true),
-  },
-  (t) => [
-    unique("custom_meal_pricing_category_plan_uq").on(t.categoryId, t.planId),
-    index("custom_meal_pricing_plan_idx").on(t.planId),
-  ],
-);
-
-const menuSideDefaults = defineTable(
-  "menu_side_defaults",
-  {
-    ...c.updatable("msd"),
-    organizationId: orgRef().notNull(),
-    categoryId: c.ref("category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "cascade" }),
-    role: c.string("role", 8).notNull(),
-    sourceCategoryId: c.ref("source_category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "cascade" }),
-  },
-  (t) => [unique("menu_side_defaults_uq").on(t.categoryId, t.role)],
-);
-
-const menuDaySides = defineTable(
-  "menu_day_sides",
-  {
-    ...c.updatable("mds"),
-    organizationId: orgRef().notNull(),
-    menuWeekId: c.ref("menu_week_id").notNull().references(() => menuWeeks.columns.id, { onDelete: "cascade" }),
-    dayOfWeek: c.string("day_of_week", 3).notNull(),
-    categoryId: c.ref("category_id").notNull().references(() => dishCategories.columns.id, { onDelete: "cascade" }),
-    role: c.string("role", 8).notNull(),
-    sourceCategoryId: c.ref("source_category_id").references(() => dishCategories.columns.id, { onDelete: "cascade" }),
-    dishId: c.ref("dish_id").references(() => dishes.columns.id, { onDelete: "cascade" }),
-  },
-  (t) => [
-    unique("menu_day_sides_uq").on(t.menuWeekId, t.dayOfWeek, t.categoryId, t.role),
-    check("menu_day_sides_one_source", (r) => sql`(${r.sourceCategoryId} is null) <> (${r.dishId} is null)`),
-  ],
-);
-
-const mealRules = defineTable(
-  "meal_rules",
-  {
-    ...c.updatable("mlr"),
-    organizationId: orgRef().notNull(),
-    name: c.string("name", 128),
-    description: c.text("description"),
-    scopePlanId: c.ref("scope_plan_id").references(() => plans.columns.id, { onDelete: "cascade" }),
-    scopeMealSizeId: c.ref("scope_meal_size_id").references(() => mealSizes.columns.id, { onDelete: "cascade" }),
-    matchMode: c.string("match_mode", 8).notNull().default("all"),
-    action: c.string("action", 24).notNull().default("max_qualifying"),
-    actionValue: c.int("action_value"),
-    priority: c.int("priority").notNull().default(0),
-    enabled: c.bool("enabled").notNull().default(true),
-    planId: c.ref("plan_id").references(() => plans.columns.id, { onDelete: "cascade" }),
-    categoryKey: c.string("category_key", 32),
-    condition: c.string("condition", 24),
-    maxCount: c.int("max_count"),
-  },
-  (t) => [
-    index("meal_rules_scope_plan_idx").on(t.scopePlanId),
-    index("meal_rules_scope_meal_size_idx").on(t.scopeMealSizeId),
-    index("meal_rules_plan_idx").on(t.planId),
-  ],
-);
-
-const mealRuleConditions = defineTable(
-  "meal_rule_conditions",
-  {
-    ...c.updatable("mrc"),
-    organizationId: orgRef().notNull(),
-    ruleId: c.ref("rule_id").notNull().references(() => mealRules.columns.id, { onDelete: "cascade" }),
-    field: c.string("field", 16).notNull(),
-    operator: c.string("operator", 24).notNull(),
-    valueIds: c.json<string[]>("value_ids"),
-    valueKeys: c.json<string[]>("value_keys"),
-    valueText: c.text("value_text"),
-  },
-  (t) => [index("meal_rule_conditions_rule_idx").on(t.ruleId)],
 );
 
 // ---- Customers. A customer belongs to one kitchen; user_id links them once they sign up.
@@ -780,6 +618,10 @@ const orders = defineTable(
     // Coins spent on the order and their value in fils; `total` is already after it.
     coinsUsed: c.int("coins_used").notNull().default(0),
     coinDiscount: c.int("coin_discount").notNull().default(0),
+    // The coupon on the order, copied so editing or retiring it leaves the order as it was; `total` is already after its fils. No foreign key: a re-import removes coupons.
+    couponId: c.ref("coupon_id"),
+    couponCode: c.string("coupon_code", 40),
+    couponDiscount: c.int("coupon_discount").notNull().default(0),
     // The VAT rate on the day of the sale, so a later change leaves this order as it was.
     vatBps: c.int("vat_bps").notNull().default(0),
     // pending (not started) | active | cancelled | completed. Paid-ness lives on payment_status.
@@ -1246,6 +1088,48 @@ const coinEntries = defineTable(
   ],
 );
 
+// ---- Coupons: a code a customer types at the review step. Money off, once per order, on top of the automatic discounts.
+// Uses are counted from coupon_uses rows (no counter column to drift); `released_at` gives a use back when an unpaid order is cancelled.
+
+const coupons = defineTable(
+  "coupons",
+  {
+    ...c.updatable("cpn"),
+    organizationId: orgRef().notNull(),
+    // Upper case, trimmed.
+    code: c.string("code", 40).notNull(),
+    // Percent x100 (1000 = 10%) or fils off; exactly one is set.
+    pct: c.int("pct"),
+    amount: c.int("amount"),
+    // Fewest fils the order must come to after the automatic discounts; 0 is none.
+    minOrder: c.int("min_order").notNull().default(0),
+    startsOn: c.string("starts_on", 10),
+    endsOn: c.string("ends_on", 10),
+    maxUses: c.int("max_uses"),
+    perCustomer: c.int("per_customer"),
+    firstOrderOnly: c.bool("first_order_only").notNull().default(false),
+    active: c.bool("active").notNull().default(true),
+  },
+  (t) => [unique("coupons_org_code_uq").on(t.organizationId, t.code)],
+);
+
+const couponUses = defineTable(
+  "coupon_uses",
+  {
+    ...c.base("cpu"),
+    organizationId: orgRef().notNull(),
+    couponId: c.ref("coupon_id").notNull().references(() => coupons.columns.id),
+    customerId: c.ref("customer_id").notNull().references(() => customers.columns.id),
+    // No foreign key: a re-import removes orders. One coupon per order.
+    orderId: c.ref("order_id").notNull(),
+    releasedAt: c.timestamp("released_at"),
+  },
+  (t) => [
+    unique("coupon_uses_order_uq").on(t.orderId),
+    index("coupon_uses_coupon_idx").on(t.couponId, t.customerId),
+  ],
+);
+
 const referrals = defineTable(
   "referrals",
   {
@@ -1310,21 +1194,14 @@ export const tables = {
   dishPlans,
   mealSizes,
   mealTimes,
+  categoryMealTimes,
   portionSizes,
   planSizes,
   mealSizeItems,
   menuWeeks,
   menuItems,
   mealSelections,
-  addons,
-  deliveryFrequencies,
   durationPackages,
-  categorySwapPairs,
-  customMealPricing,
-  menuSideDefaults,
-  menuDaySides,
-  mealRules,
-  mealRuleConditions,
   customers,
   customerAddresses,
   orders,
@@ -1344,6 +1221,8 @@ export const tables = {
   promotions,
   walletEntries,
   coinEntries,
+  coupons,
+  couponUses,
   referrals,
   checkoutDrafts,
   appSettings,

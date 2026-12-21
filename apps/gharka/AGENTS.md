@@ -20,13 +20,17 @@ TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
 - Vegetarian rules: `src/lib/catalog/veg.ts`, run on every write that can break one; `mealFor` repeats the plan rules on read.
 - Dishes, recipes and meal sizes: `src/lib/catalog/service.ts`. Portion and gram formulas: `src/lib/kitchen/nutrition.ts`.
 - Weekly menus and the day list: `src/lib/menu/service.ts`; which dish an order gets: `src/lib/menu/meal-for.ts`.
-- Meal times: customers and staff pick them per order. Which picks are valid and what they cost: `src/lib/orders/meal-pick.ts` (only the price above the daily fixed costs scales with the picked share). Catalog > Meal times holds labels, order, active, main and price multiplier; Settings > Kitchen holds the daily fixed costs and the menu cycle.
+- Meal times: customers and staff pick them per order. Which picks are valid and what they cost: `src/lib/orders/meal-pick.ts`, where the rule is a `PickRule` (fewest meals, fewest main meals; saved in the kitchen settings JSON, read by `pickRule`, defaults 2 and 1, carried to the browser on each `SellableMealSize.rule`) (a pick costs the meal size's base price times its share of the size's meals, by amount, to the dirham). Catalog > Meal times holds labels, order, active and main; Settings > Kitchen holds the daily costs (costing only, not in any price), the menu cycle and the meal-pick minimums.
 - Workbook: `scripts/import-kitchen.ts` loads an empty catalogue only. Settings > Import workbook (`src/lib/import/service.ts`, owners only, type REIMPORT) can be run again: all or nothing, it replaces the catalogue and everything made from it in the app, meal times included, and deletes orders, their payment records and menus. It is refused once money has been received or while a card link could still be paid.
 - A catalogue imported before meal times sells no meal size and its orders cook nothing: an owner reimports straight after the deploy (money received or an open card link blocks it).
 
 ## Notifications
 
 Customer email goes through `relay_outbox`; `emailStmt` writes the row in the caller's batch. Queue `gharka-outbox` is only a wake-up signal (a send after each POST, delayed retries, DLQ `gharka-outbox-dlq`); the claim statement in `forwardOutbox` keeps delivery exactly once, and the cron is the sweeper. Both queues must exist in the account before a deploy. Wording lives in `notification_templates` (built-in text and variable lists in `src/lib/notify/templates.ts`); reminders run from the cron (`queueReminders`) and are off until staff set days.
+
+## Uploaded pictures
+
+Staff upload a picture for a dish, plan or promotion (`ImageField`, `POST /api/files/upload`) into the `FILES` R2 bucket `gharka-files`. Key: `<prefix>/<nanoid>/<sanitized-name>`, with `public/` in front for public files (`src/lib/files/store.ts`). The prefix (`dishes`, `plans`, `promotions`) names the permission needed to upload. The image column stores the same-origin path `/api/files/<key>`, and `GET /api/files/$` serves it: `public/` keys to anyone with a year of cache, any other key to signed-in staff only. Schemas accept that path or an `https://` link (`src/lib/files/schemas.ts`). `pnpm images:migrate` copies old `https://` links into the bucket (dry run unless `--apply`, local unless `--remote`; an owner runs the remote one).
 
 ## Not applicable here
 

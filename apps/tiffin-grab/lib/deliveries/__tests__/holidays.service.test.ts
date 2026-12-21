@@ -360,9 +360,10 @@ describe("holidays.service", () => {
     expect(res).toMatchObject({ closed: 1, needsPlacing: 1 });
 
     const waiting = (await listNeedsPlacing("all")).filter((r) => r.holidayPublicId === res.publicId);
-    expect(waiting).toEqual([{
+    expect(waiting).toMatchObject([{
       deliveryPublicId: wed.publicId, date: "2030-01-09", holidayPublicId: res.publicId, holidayName: `${PFX} Diwali`,
       orderPublicId: order.publicId, orderCode: DEP, customerName: "Trip Tester", tiffins: 2, trial: true, held: false,
+      why: "Trial: never placed automatically.", mail: null, clash: [],
     }]);
 
     expect(await placeHolidayDay(wed.publicId, "2030-01-21", 3n, [org])).toEqual(["2030-01-21", "2030-01-23"]);

@@ -7,6 +7,7 @@ import { pageAt } from "../paging";
 import type { PaymentListInput, PaymentTab, RecordPaymentInput, RefundInput } from "./schemas";
 import { emailStmt } from "../notify/outbox";
 import { coinSync } from "../coins/service";
+import { couponSync } from "../coupons/service";
 
 export const PAYMENT_PAGE = 25;
 
@@ -62,7 +63,7 @@ export const recomputePaymentStatus = (org: string, orderId: string, at: number)
       WHEN coalesce(sum(p.refunded), 0) > 0 THEN 'refunded'
       ELSE 'unpaid' END
     FROM payments p WHERE p.order_id = orders.id AND p.status = 'paid'), updated_at = ${at}
-  WHERE id = ${orderId} AND organization_id = ${org}`, ...coinSync(org, orderId, at)];
+  WHERE id = ${orderId} AND organization_id = ${org}`, ...coinSync(org, orderId, at), ...couponSync(org, orderId, at)];
 
 /** What an order still owes, in fils, as SQL, so a write can check it at the moment it lands. */
 export const owedOf = (orderId: string) => sql`(SELECT o.total - (SELECT coalesce(sum(amount - refunded), 0) FROM payments WHERE order_id = o.id AND status = 'paid')

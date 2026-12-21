@@ -2,17 +2,25 @@
 // (calendar/holidays-admin.ts: one locked, guarded commit per order); this file exposes them under the service's names, adds the customer
 // notices as hooks that ride each order's commit, and ports the readers.
 import { NotFoundError } from "@foundry/commons";
+import { addDaysIso } from "@foundry/commons/util/dates";
+import { createLogger } from "@foundry/commons/logger";
 import { and, asc, desc, eq, gt, gte, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { ENDED, RUNNING, inOrderStatuses } from "@/lib/orders/status";
 import { orderTemplateVars } from "@/lib/notifications/events";
 import { noticeStatementsD1 } from "@/lib/notifications/enqueue.d1";
+import { isCutoffPassed } from "@/lib/dates/cutoff";
+import { appTodayIso } from "@/lib/dates/today";
 import { humanDate } from "@/lib/deliveries/view";
+import { deliveryState, engineStatus } from "@/lib/relay/delivery-state.d1";
+import { cutoffAtFor, cutoffSettingsFor } from "@/lib/settings/cutoff-hour";
+import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { defaultOrgIdD1 } from "@/lib/staff/default-owner.d1";
 import { orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import type { Calendar } from "./calendar/calendar";
-import type { HolidayApplied, HolidayUndone } from "./calendar/holiday-apply";
+import { d1CalendarDeps } from "./calendar/deps.d1";
+import { previewPlacementForOrder, type HolidayApplied, type HolidayUndone } from "./calendar/holiday-apply";
 import { HOLIDAY_DISMISSED_NOTE, type HolidayHooks, type HolidayRecord } from "./calendar/holidays-admin";
 
 export {
@@ -28,7 +36,19 @@ export type NeedsPlacingRow = {
   trial: boolean;
   /** A hold tagged after the fact (the day already passed). */
   held: boolean;
+  /** Why the automatic pass left it. */
+  why: string;
+  /** Where Place would put it from `minDate`; null when the plan has no free weekday in reach. */
+  canGo: string[] | null;
+  /** Days of `canGo` that another plan of the customer already holds. */
+  clash: string[];
+  /** First day the customer's cutoff still allows; the Place picker starts here. */
+  minDate: string;
+  /** The closure notice sent to this customer for this day; null when none was queued. */
+  mail: { status: string; error: string | null } | null;
 };
+
+const log = createLogger("holidays");
 
 const sees = (visible: Visible) => visible === "all" || visible.length > 0;
 const scope = (visible: Visible) => orgScope(s.holidays.organizationId, visible);
@@ -223,21 +243,72 @@ export async function listHolidays(db: Db, visible: Visible): Promise<HolidayRow
 }
 
 /** Closed days whose tiffins have nowhere to go yet, on plans that are still running. */
-export async function listNeedsPlacing(db: Db, visible: Visible): Promise<NeedsPlacingRow[]> {
+export async function listNeedsPlacing(db: Db, visible: Visible, now = Date.now()): Promise<NeedsPlacingRow[]> {
   if (!sees(visible)) return [];
   const rows = await db.select({
     deliveryPublicId: s.deliveries.publicId, date: s.deliveries.deliveryDate, status: s.deliveries.status, tiffins: s.deliveries.tiffinUnits,
     holidayPublicId: s.holidays.id, holidayName: s.holidays.name,
-    orderPublicId: s.orders.publicId, orderCode: s.orders.deploymentId, customerName: s.orders.fullName, trialLength: s.orders.trialLength,
+    orderId: s.orders.id, orderPublicId: s.orders.publicId, orderCode: s.orders.deploymentId, customerName: s.orders.fullName, trialLength: s.orders.trialLength,
+    userId: s.orders.userId, foodCategory: s.plans.foodCategory,
   }).from(s.deliveries)
     .innerJoin(s.holidays, eq(s.holidays.id, s.deliveries.holidayId))
     .innerJoin(s.orders, eq(s.orders.id, s.deliveries.orderId))
+    .innerJoin(s.plans, eq(s.plans.id, s.orders.planId))
     .where(and(
       inArray(s.deliveries.status, ["paused", "skipped"]), gt(s.deliveries.tiffinUnits, 0), sql`not ${MOVED_AWAY}`, sql`not ${DISMISSED}`,
       inArray(s.orders.status, [...RUNNING]), scope(visible),
     ))
     .orderBy(desc(s.holidays.date), asc(s.orders.deploymentId));
-  return rows.map(({ status, trialLength, orderCode, ...r }) => ({ ...r, orderCode: orderCode ?? "", trial: trialLength != null, held: status === "skipped" }));
+  if (rows.length === 0) return [];
+  const settings = await getAppSettingsD1(db, now);
+  const todayIso = appTodayIso(settings.timezone, now);
+  const notices = await closureNotices(db, rows.flatMap((r) => (r.userId == null ? [] : [r.userId])));
+  const deps = d1CalendarDeps(db);
+  return Promise.all(rows.map(async ({ status, trialLength, orderCode, orderId, userId, foodCategory, ...r }) => {
+    const minDate = firstOpenDay(todayIso, cutoffSettingsFor(settings, foodCategory), now);
+    const plan = await previewPlacementForOrder(db, orderId, deps, r.tiffins, minDate, now).catch((err) => {
+      log.error({ err, order: orderCode }, "placement preview failed");
+      return null;
+    }) ?? { why: "Could not work out where it can go.", days: null, clash: [] };
+    return {
+      ...r, orderCode: orderCode ?? "", minDate, trial: trialLength != null, held: status === "skipped",
+      why: status === "skipped" && trialLength == null ? "Kitchen was closed that day; the tiffin is still held." : plan.why,
+      canGo: plan.days, clash: plan.clash.map((c) => c.date),
+      mail: notices.filter((n) => n.userId === userId).find((n) => noticeCovers(n.key, r.orderPublicId, r.holidayPublicId, r.date)) ?? null,
+    };
+  }));
+}
+
+/** `placeHolidayExtras` skips a day whose cutoff passed, so the picker must not offer one (a weekly cutoff can close a whole week). */
+function firstOpenDay(from: string, cut: ReturnType<typeof cutoffSettingsFor>, now: number): string {
+  let date = from;
+  for (let i = 0; i < 28 && isCutoffPassed(cutoffAtFor(date, cut), now); i++) date = addDaysIso(date, 1);
+  return date;
+}
+
+/** Closure notices to these customers with their delivery state: Relay's view wins over the local row, like the renewal reminders. */
+async function closureNotices(db: Db, userIds: string[]): Promise<{ userId: string; key: string; status: string; error: string | null }[]> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return [];
+  const engine = await db.select({ userId: s.notificationOutbox.recipientId, key: s.notificationOutbox.dedupeKey, status: s.notificationOutbox.status, error: s.notificationOutbox.lastError })
+    .from(s.notificationOutbox).where(and(eq(s.notificationOutbox.event, "holiday_declared"), sql`${s.notificationOutbox.recipientId} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`));
+  const local = await db.select({ userId: s.relayOutbox.recipientId, key: s.relayOutbox.idempotencyKey, status: s.relayOutbox.status, error: s.relayOutbox.lastError })
+    .from(s.relayOutbox).where(and(eq(s.relayOutbox.event, "holiday_declared"), sql`${s.relayOutbox.recipientId} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`));
+  const state = await deliveryState(db, local.map((r) => r.key));
+  return [
+    ...engine.flatMap((r) => (r.userId == null || r.key == null ? [] : [{ ...r, userId: r.userId, key: r.key }])),
+    ...local.flatMap((r) => {
+      if (r.userId == null) return [];
+      const st = state.get(r.key);
+      return [{ userId: r.userId, key: r.key, status: engineStatus(st?.status ?? r.status), error: st?.error ?? r.error }];
+    }),
+  ];
+}
+
+/** Keys: `holiday:<holiday>:<order>[:email]` for one day, `holiday:<order>:<holiday>:<first>:<last>[:email]` for several. */
+function noticeCovers(key: string, orderPublicId: string, holidayPublicId: string, date: string): boolean {
+  const [, a, b, first, last] = key.split(":");
+  return a === orderPublicId ? first! <= date && date <= last! : a === holidayPublicId && b === orderPublicId;
 }
 
 /** Exactly the organizations createHoliday accepts for this caller; the default client first. */
@@ -264,11 +335,16 @@ export async function holidayNamesForUser(db: Db, userId: string, from: string):
   return Object.fromEntries(rows.map((r) => [r.date, r.name]));
 }
 
-/** Dates a new checkout cannot start on. New orders are stamped with the default client. */
-export async function checkoutHolidayDates(db: Db, from: string): Promise<string[]> {
+/** Date to name of the days a new checkout is closed. New orders are stamped with the default client. */
+export async function checkoutHolidays(db: Db, from: string): Promise<Record<string, string>> {
   const defaultId = await defaultOrgIdD1(db);
-  if (!defaultId) return [];
-  const rows = await db.select({ date: s.holidays.date }).from(s.holidays)
+  if (!defaultId) return {};
+  const rows = await db.select({ date: s.holidays.date, name: s.holidays.name }).from(s.holidays)
     .where(and(eq(s.holidays.organizationId, defaultId), gte(s.holidays.date, from)));
-  return rows.map((r) => r.date);
+  return Object.fromEntries(rows.map((r) => [r.date, r.name]));
+}
+
+/** Dates a new checkout cannot start on. */
+export async function checkoutHolidayDates(db: Db, from: string): Promise<string[]> {
+  return Object.keys(await checkoutHolidays(db, from));
 }

@@ -65,3 +65,19 @@ test("the sender uses the saved wording", async () => {
   await forwardOutbox(getDb(env), mailer, () => NOW);
   expect(mailer.sent[0]).toMatchObject({ kind: "event", subject: "Top-up AED 50.00" });
 });
+test("the account emails are listed under Account, the finished-plan mail under Orders", async () => {
+  const list = await svc().list();
+  expect(list.filter((t) => t.category === "Account").map((t) => t.event).sort()).toEqual([
+    "email_verification_code",
+    "password_changed",
+    "password_reset_code",
+    "sign_in_code",
+    "staff_invite",
+    "welcome",
+  ]);
+  expect(list.find((t) => t.event === "order_completed")).toMatchObject({ category: "Orders" });
+});
+test("an account email saves and rejects a variable it does not offer", async () => {
+  expect(await svc().save("sign_in_code", { subject: "Code {{code}}", body: "Type it in." }, owner)).toEqual({ ok: true });
+  expect(await svc().save("sign_in_code", { subject: "Hi {{planName}}", body: "x" }, owner)).toMatchObject({ ok: false, code: "unknown_variable" });
+});

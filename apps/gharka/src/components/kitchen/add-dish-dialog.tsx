@@ -20,14 +20,14 @@ export const MENU_ERRORS: Record<string, string> = {
 export function AddDishDialog({
   date,
   categories,
-  onMenu,
+  items,
   replacing,
   description,
   onClose,
 }: {
   date: string;
   categories: { key: string; label: string }[];
-  onMenu: Set<string>;
+  items: { category: string; dishId: string }[];
   replacing?: MenuItemRow;
   description?: string;
   onClose: () => void;
@@ -69,7 +69,7 @@ export function AddDishDialog({
   }
 
   const day = formatDay(fromIso(date));
-  const options = (current?.dishes ?? []).filter((d) => !onMenu.has(d.id));
+  const options = (current?.dishes ?? []).filter((d) => !items.some((i) => i.category === activeCategory && i.dishId === d.id));
   const hint = !activeCategory ? "Pick a meal first" : !current ? "Loading…" : options.length ? "Search by name or code" : "No other dish for this meal";
 
   return (
@@ -83,7 +83,7 @@ export function AddDishDialog({
         if (!dishId) return { ok: false as const, code: "invalid", message: "Pick a dish." };
         const res = replacing
           ? await replaceMenuItemFn({ data: { id: replacing.id, dishId } })
-          : await addMenuItemFn({ data: { date, dishId } });
+          : await addMenuItemFn({ data: { date, dishId, slot: category } });
         return res.ok ? { ok: true as const } : { ok: false as const, code: res.code, message: MENU_ERRORS[res.code] };
       }}
     >

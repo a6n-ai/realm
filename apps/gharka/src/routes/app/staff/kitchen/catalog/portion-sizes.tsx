@@ -13,6 +13,7 @@ import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { FormDialog } from "../../../../../components/page/form-dialog";
+import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { ActionButton, StatusBadge } from "../../../../../components/page/row-actions";
@@ -71,6 +72,13 @@ function PortionSizesPage() {
 
   return (
     <div className="grid gap-2 pb-8">
+      <HowItWorks>
+        <ul>
+          <li>A portion size is a name for how big a meal is, such as Small or Large. Its scale says how much of the recipe is cooked: 0.85 cooks 85% of the recipe grams.</li>
+          <li>Each plan ticks the sizes it offers in Plans. Customers only see the sizes their plan offers.</li>
+          <li>A meal size can only be on sale if its plan offers the size and the size is switched on. A size that is in use cannot be deleted. Switch it off instead, after switching off the meal sizes that use it.</li>
+        </ul>
+      </HowItWorks>
       <ListToolbar
         placeholder="Search portion sizes"
         facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]}

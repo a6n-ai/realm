@@ -24,7 +24,7 @@ import type { PlanType } from "@/db/schema/enums";
 export type SubscribeDeps = {
   loadCatalogSnapshot: (orgId: string | null) => Promise<CatalogSnapshot>;
   listAvailableCoupons: () => Promise<AvailableCoupon[]>;
-  loadBuilderInputs: (orgId: string | null) => Promise<{ catalog: CatalogSnapshot; client: ClientCatalogSnapshot; today: Date; holidayDates: string[]; popular: any; trial: any }>;
+  loadBuilderInputs: (orgId: string | null) => Promise<{ catalog: CatalogSnapshot; client: ClientCatalogSnapshot; today: Date; holidayDates: string[]; holidayNames: Record<string, string>; popular: any; trial: any }>;
   summaryOrNull: (site: Brand) => Promise<{ rating: number; total: number } | null>;
   openModes: (orgId: string | null) => Promise<PlanType[]>;
   loadHealthFormInputs: (orgId: string | null, mode: PlanType) => Promise<HealthFormInputs | null>;
@@ -50,7 +50,7 @@ async function subscribePageData(d: SubscribeDeps, params: SubscribeParams, requ
   // The cookie wins here, but a ?mode= on this very request may not be written yet.
   const mode = parseMode(params.mode) ?? parseMode(request.modeCookie);
   const [coupons, inputs, reviews, open] = await Promise.all([d.listAvailableCoupons(), d.loadBuilderInputs(request.orgId), d.summaryOrNull(siteForPlanType(mode)), d.openModes(request.orgId)]);
-  const { catalog, client, today, holidayDates, popular, trial } = inputs;
+  const { catalog, client, today, holidayDates, holidayNames, popular, trial } = inputs;
   // A mode with nothing to sell (Health before its plans have priced sizes) must say so: the wizard
   // only checks that the mode has a plan, not that the plan has a priced size.
   if (mode) {
@@ -98,9 +98,11 @@ async function subscribePageData(d: SubscribeDeps, params: SubscribeParams, requ
     exitHref: "/",
     origin: "subscribe" as const,
     initial,
-    quote: quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params) } : null,
+    // A size page's Subscribe link (?p=&m=) has no schedule or length: not an estimate the price can "differ" from.
+    quote: quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params), partial: !params.f && !params.w } : null,
     promoCodes: quoted ? [] : quoteCodes(params),
     holidayDates,
+    holidayNames,
     popular,
     trial,
     trust,

@@ -134,6 +134,22 @@ describe("category cutoff", () => {
     expect(row).toMatchObject({ cutoffWeekday: null, cutoffHour: null });
   });
 
+  it("tells that category's customers only, and nobody when notify is off", async () => {
+    await h.db.insert(s.foodCategories).values({ key: "meals", name: "Meals", template: "healthy", sortOrder: 5 } as never).onConflictDoNothing();
+    const meals = await world("meals");
+    const tiffin = await world("tiffin");
+    const sent = async () => (await h.db.select({ k: s.relayOutbox.idempotencyKey }).from(s.relayOutbox)).map((r) => r.k).filter((k) => k.startsWith("cutoff_category:"));
+
+    const before = await sent();
+    await setCategoryCutoff(h.db, { key: "meals", weekday: "thu", hour: 12, notify: false }, null, fx);
+    expect(await sent()).toEqual(before);
+
+    await setCategoryCutoff(h.db, { key: "meals", weekday: "fri", hour: 12 }, null, fx);
+    const keys = (await sent()).filter((k) => !before.includes(k));
+    expect(keys.some((k) => k.includes(`:${meals.user.id}`))).toBe(true);
+    expect(keys.some((k) => k.includes(`:${tiffin.user.id}`))).toBe(false);
+  });
+
   it("refuses an unknown category, a bad day and a bad hour", async () => {
     await expect(setCategoryCutoff(h.db, { key: "nope", weekday: "thu", hour: 12 }, null, fx)).rejects.toThrow("Food category not found");
     await expect(setCategoryCutoff(h.db, { key: "meals", weekday: "xyz" as never, hour: 12 }, null, fx)).rejects.toThrow("day of the week");

@@ -6,7 +6,9 @@ import type { ReactNode } from "react";
 import dietNonVeg from "../../assets/icons/diet-nonveg.svg";
 import dietVeg from "../../assets/icons/diet-veg.svg";
 import { Photo } from "../photo";
-import type { DISHES, Dish, PLANS } from "./content";
+import type { PlanCardData } from "../../lib/home-plans";
+import { PlanBadge } from "../catalog/plan-badge";
+import type { DISHES, Dish } from "./content";
 
 export const CARD = "rounded-[1.75rem] bg-card shadow-card";
 export const PAGE = "mx-auto w-full max-w-[90rem] px-5 sm:px-8 xl:px-20";
@@ -42,23 +44,33 @@ export function SplitTitle({ as: Tag = "h2", lead, rest, stacked, inline, classN
   );
 }
 
-export function PlanCard({ plan }: { plan: (typeof PLANS)[number] }) {
+export function PlanCard({ plan }: { plan: PlanCardData }) {
   return (
     <li data-card className={cn(CARD, "relative mt-10 flex min-w-0 flex-col gap-2 rounded-2xl px-3 pb-4 sm:mt-18 sm:gap-3 sm:rounded-[1.75rem] sm:px-6 sm:pb-6")}>
-      <Plate src={plan.plate} srcSet={`${plan.small} 240w, ${plan.plate} 448w`} sizes={PLATE_SIZES} className="-mt-10 w-28 self-center sm:-mt-16 sm:mb-2.5 sm:w-44" />
+      {plan.image ? (
+        <img src={plan.image} alt="" loading="lazy" width={448} height={448} className="-mt-10 aspect-square w-28 shrink-0 self-center rounded-full object-cover shadow-plate sm:-mt-16 sm:mb-2.5 sm:w-44" />
+      ) : (
+        <Plate src={plan.plate} srcSet={plan.small ? `${plan.small} 240w, ${plan.plate} 448w` : undefined} sizes={plan.small ? PLATE_SIZES : undefined} className="-mt-10 w-28 self-center sm:-mt-16 sm:mb-2.5 sm:w-44" />
+      )}
       <h3 className="type-title font-semibold sm:type-h3">{plan.name}</h3>
-      <p className="type-body-s text-muted-foreground max-sm:hidden">{plan.blurb}</p>
+      <PlanBadge plan={plan} />
+      {plan.description && <p className="type-body-s text-muted-foreground max-sm:hidden">{plan.description}</p>}
+      {plan.kcal && (
+        <p className="type-caption text-muted-foreground tabular-nums max-sm:hidden">
+          {plan.kcal[0] === plan.kcal[1] ? plan.kcal[0].toLocaleString("en-GB") : `${plan.kcal[0].toLocaleString("en-GB")} to ${plan.kcal[1].toLocaleString("en-GB")}`} kcal a day
+        </p>
+      )}
       <div className="mt-auto flex items-end justify-between gap-3 pt-2">
         <p>
           <span className="block type-caption text-muted-foreground">From</span>
-          <span className="type-label font-semibold sm:type-title">AED {plan.price} a day</span>
+          <span className="type-label font-semibold sm:type-title">{plan.fromAed === null ? "See sizes" : `AED ${plan.fromAed} a day`}</span>
         </p>
         <span aria-hidden className={cn(buttonVariants({ size: "lg" }), "size-11 p-0 max-sm:hidden")}>
           <ArrowRight />
         </span>
       </div>
       {/* One link over the whole card, so what lifts on hover is also what you press. */}
-      <Link to="/plan" search={{ plan: plan.id }} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && carryPlate(e.currentTarget.closest("li")?.querySelector("[data-plate]"))} aria-label={`Choose ${plan.name}`} className="absolute inset-0 rounded-[1.75rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />
+      <Link to="/plan" search={{ plan: plan.key }} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && carryPlate(e.currentTarget.closest("li")?.querySelector("[data-plate]"))} aria-label={`Choose ${plan.name}`} className="absolute inset-0 rounded-[1.75rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />
     </li>
   );
 }

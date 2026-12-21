@@ -27,6 +27,7 @@ const EXPECTED = {
   plans: 2,
   ingredients: 2,
   meal_times: 5,
+  category_meal_times: 0,
   duration_packages: 3,
 };
 const planIds = () => rows<{ key: string; id: string }>("SELECT key, id FROM plans ORDER BY key");
@@ -34,7 +35,7 @@ const unlinked = async () => ({
   mealSizes: await count("meal_sizes m WHERE NOT EXISTS (SELECT 1 FROM plans p WHERE p.id = m.plan_id AND m.key LIKE p.key || '-%')"),
   items: await count("meal_size_items i JOIN meal_sizes m ON m.id = i.meal_size_id WHERE i.plan_id <> m.plan_id"),
   dishPlans: await count("dish_plans d WHERE NOT EXISTS (SELECT 1 FROM plans p WHERE p.id = d.plan_id)"),
-  mealTimes: await count("meal_size_items i WHERE NOT EXISTS (SELECT 1 FROM meal_times t WHERE t.id = i.meal_time_id AND t.key = i.category)"),
+  mealTimes: await count("meal_size_items i WHERE NOT EXISTS (SELECT 1 FROM meal_times t WHERE t.organization_id = i.organization_id AND t.key = i.category)"),
 });
 
 describe("kitchen import", () => {
@@ -76,14 +77,6 @@ describe("kitchen import", () => {
       "medium mid_morning": 100,
       "large mid_morning": 115,
     });
-  });
-
-  it("takes calories from the plan's dishes, one serving at medium", async () => {
-    const [range] = await rows<{ kcal_min: number; kcal_max: number }>(
-      "SELECT kcal_min, kcal_max FROM meal_sizes WHERE key = 'balanced-medium-full'",
-    );
-    // 65 g idli at 140 kcal plus 100 g chicken at 165 kcal.
-    expect(range).toEqual({ kcal_min: 256, kcal_max: 256 });
   });
 
   it("imports again after the clear list, keeping plan ids", async () => {

@@ -3,6 +3,8 @@ import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { KITCHEN, LEDE, PLANS, STATS, STEPS } from "../../components/home/content";
 import { PublicArticle } from "../../components/public-article";
+import { planListFn } from "../../lib/catalog/public.fns";
+import { planCards } from "../../lib/home-plans";
 import { pageHead } from "../../lib/site";
 import { getSiteUrls } from "../../lib/site.fns";
 
@@ -10,6 +12,7 @@ const HEADING = "mt-6 border-t border-ink/15 pt-6 type-h3 font-semibold text-for
 const INLINE = "inline-block min-h-6 rounded-sm font-medium text-foreground underline underline-offset-4 hover:text-brand focus-visible:outline-2 focus-visible:outline-ring";
 
 function About() {
+  const plans = planCards(Route.useLoaderData().plans, PLANS, "");
   return (
     <PublicArticle label="Our kitchen" title="About Gharka">
       <p className="text-foreground">{LEDE}</p>
@@ -42,12 +45,12 @@ function About() {
 
       <h2 className={HEADING}>The plans</h2>
       <ul className="grid gap-3">
-        {PLANS.map((p) => (
-          <li key={p.id}>
-            <Link to="/plans" hash={p.id} className={INLINE}>
+        {plans.map((p) => (
+          <li key={p.key}>
+            <Link to="/plans" hash={p.key} className={INLINE}>
               {p.name}
             </Link>
-            <p>{p.blurb}</p>
+            {p.description && <p>{p.description}</p>}
           </li>
         ))}
       </ul>
@@ -59,8 +62,11 @@ function About() {
 }
 
 export const Route = createFileRoute("/_public/about")({
-  loader: () => getSiteUrls(),
-  staleTime: Infinity,
+  loader: async () => {
+    const [urls, plans] = await Promise.all([getSiteUrls(), planListFn().catch(() => [])]);
+    return { ...urls, plans };
+  },
+  staleTime: 10_000,
   head: ({ loaderData }) =>
     loaderData
       ? pageHead({ title: "About - Gharka", description: LEDE, path: "/about", publicUrl: loaderData.publicUrl })

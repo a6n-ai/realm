@@ -7,6 +7,7 @@ import type { PublicSite } from "@/lib/landing/public-shell.page-data";
 import { reviewsD1 } from "@/lib/landing/reviews.d1";
 import { referHeadline } from "@/lib/referrals/headline";
 import { loadReferralOfferD1 } from "@/lib/referrals/offer.d1";
+import { resolveWhatsApp } from "@/lib/services/whatsapp/config.d1";
 import { healthOrigin } from "@/lib/routing/apex";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { supportHoursTextD1 } from "@/lib/support/support-hours-text.d1";
@@ -15,7 +16,7 @@ const brandOf = (site: PublicSite): Brand => (site === "health" ? "healthgrab" :
 
 export async function publicChromeDataD1(db: Db, site: PublicSite) {
   const health = site === "health";
-  const [offer, promos, faq] = await Promise.all([health ? null : loadReferralOfferD1(db), loadLandingPromosD1(db, brandOf(site)), health ? healthFaqsExistD1(db) : true]);
+  const [offer, promos, faq, whatsapp] = await Promise.all([health ? null : loadReferralOfferD1(db), loadLandingPromosD1(db, brandOf(site)), health ? healthFaqsExistD1(db) : true, resolveWhatsApp(brandOf(site)).catch(() => null)]);
   const sticker = promos?.sticker ?? null;
   return {
     bar: promos?.bar ?? null,
@@ -26,6 +27,8 @@ export async function publicChromeDataD1(db: Db, site: PublicSite) {
     pillLabel: offer?.pillLabel ?? null,
     healthHref: healthOrigin(),
     faq,
+    // The chat button follows the site's WhatsApp settings; a failed read hides it rather than the page.
+    whatsapp: whatsapp?.showButton ?? false,
   };
 }
 

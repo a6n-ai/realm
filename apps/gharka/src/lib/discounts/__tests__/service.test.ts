@@ -8,7 +8,7 @@ import { createDiscountService } from "../service";
 
 const owner = actorOf("usr_o", "Olive", "owner");
 const svc = () => createDiscountService(getDb(env), TEST_ORG);
-const input = (over: object) => saveDiscountSchema.parse({ label: "x", kind: "duration", minDays: 26, percent: 10, ...over });
+const input = (over: object) => saveDiscountSchema.parse({ label: "x", percent: 10, ...over });
 
 beforeAll(applyMigrations);
 
@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 test("each type keeps only what it needs", () => {
-  expect(saveDiscountSchema.safeParse({ label: "a", kind: "duration", percent: 10 }).success).toBe(false);
+  expect(saveDiscountSchema.safeParse({ label: "a", kind: "duration", minDays: 26, percent: 10 }).success).toBe(false);
   expect(saveDiscountSchema.safeParse({ label: "a", kind: "delivery" }).success).toBe(false);
   expect(saveDiscountSchema.safeParse({ label: "a", kind: "meal_size", percent: 10, amountAed: 5 }).success).toBe(false);
   expect(saveDiscountSchema.safeParse({ label: "a", kind: "meal_size", amountAed: 5 }).success).toBe(true);
@@ -31,10 +31,10 @@ test("a rule applies only between its dates", async () => {
   expect(await svc().active("2026-12-21")).toEqual([]);
 });
 
-test("the same type, target and length cannot be active twice", async () => {
+test("the same type and target cannot be active twice", async () => {
   await svc().save(input({}), owner);
   expect(await svc().save(input({ label: "y" }), owner)).toEqual({ ok: false, code: "duplicate" });
-  expect((await svc().save(input({ label: "z", kind: "delivery", minDays: undefined }), owner)).ok).toBe(true);
+  expect((await svc().save(input({ label: "z", kind: "meal_size" }), owner)).ok).toBe(true);
 });
 
 test("the cap is saved and cleared", async () => {
@@ -52,8 +52,8 @@ test("a finished offer does not block the next one", async () => {
 });
 
 test("a target must be this kitchen's", async () => {
-  expect(await svc().save(input({ kind: "delivery", minDays: undefined, targetId: "dur_nope" }), owner)).toEqual({ ok: false, code: "not_found" });
-  expect(await svc().save(input({ kind: "meal_size", minDays: undefined, targetId: "msz_nope" }), owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await svc().save(input({ kind: "delivery", targetId: "dur_nope" }), owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await svc().save(input({ kind: "meal_size", targetId: "msz_nope" }), owner)).toEqual({ ok: false, code: "not_found" });
 });
 
 test("an order period discount targets this kitchen's period", async () => {
@@ -65,7 +65,13 @@ test("an order period discount targets this kitchen's period", async () => {
     add("dur_mine", TEST_ORG),
     add("dur_theirs", "org_other"),
   ]);
-  const target = (targetId: string) => svc().save(input({ kind: "delivery", minDays: undefined, targetId }), owner);
+  const target = (targetId: string) => svc().save(input({ kind: "delivery", targetId }), owner);
   expect(await target("dur_theirs")).toEqual({ ok: false, code: "not_found" });
   expect((await target("dur_mine")).ok).toBe(true);
+});
+
+test("a row of the retired plan length type applies nowhere and is not listed", async () => {
+  await env.DB.prepare("insert into discounts (id, created_at, updated_at, organization_id, label, kind, min_days, pct) values ('dsc_old', 0, 0, ?, 'Month', 'duration', 26, 1000)").bind(TEST_ORG).run();
+  expect(await svc().active("2026-12-09")).toEqual([]);
+  expect(await svc().list()).toEqual([]);
 });

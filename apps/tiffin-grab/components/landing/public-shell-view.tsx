@@ -3,6 +3,7 @@ import Link from "@/lib/web/link";
 import type { ReactNode } from "react";
 import { BRAND_NAME, BUSINESS_ADDRESS, CONTACT_EMAIL, CONTACT_PHONE, HEALTH_BRAND_NAME, SUPPORT_E164 } from "@/lib/brand";
 import { pageOf } from "@/lib/routing/public-pages";
+import { LEGAL_ENTITY, ONLINE_ALWAYS } from "@/lib/landing/policy-facts";
 import { areaSlug } from "@/lib/landing/areas";
 import type { PublicChromeData, PublicFooterData, PublicSite } from "@/lib/landing/public-shell.page-data";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
@@ -28,7 +29,7 @@ export function PublicShellView({ site, chrome, rating, footer, children }: { si
       <main id="main"><PageTransition fade="tg-page">{children}</PageTransition></main>
       {footer}
       <LocationPicker />
-      <ActionPill label={chrome.pillLabel} refer={chrome.referLine} promo={chrome.dock} health={health} />
+      <ActionPill label={chrome.pillLabel} refer={chrome.referLine} promo={chrome.dock} health={health} whatsapp={chrome.whatsapp} />
       <EdgeTint />
     </div>
     </div>
@@ -95,6 +96,7 @@ export function PublicFooterView({ site, faq, zones, showReviews, hours }: { sit
             <span>Canada</span>
           </address>
           {hours ? <p><span>Support hours</span>{hours.split(" · ").map((line) => <span key={line}>{line}</span>)}</p> : null}
+          <p><span>Online, 24/7</span><span>{ONLINE_ALWAYS}</span></p>
         </div>
         {zones.length > 0 ? (
           <div className="tg-close__areas">
@@ -108,7 +110,7 @@ export function PublicFooterView({ site, faq, zones, showReviews, hours }: { sit
           </div>
         ) : null}
         <div className="tg-close__legal">
-          <span>© {new Date().getFullYear()} {health ? `${HEALTH_BRAND_NAME} by ${BRAND_NAME}` : BRAND_NAME}</span>
+          <span>© {new Date().getFullYear()} {health ? `${HEALTH_BRAND_NAME} by ${BRAND_NAME}` : BRAND_NAME} is operated by {LEGAL_ENTITY}</span>
           <CookieSettingsButton className="tg-close__cookie" />
         </div>
       </div>

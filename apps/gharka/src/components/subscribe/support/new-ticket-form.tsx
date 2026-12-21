@@ -8,7 +8,7 @@ import { formatDay, fromIso } from "../../../lib/plan-builder";
 import type { MyPlan } from "../../../lib/subscribe/customer";
 import { openTicketFormFn, type supportCategoriesFn } from "../../../lib/subscribe/me.fns";
 import { FilePickerInput, PickedFiles } from "../../tickets/attachments";
-import { composerAction, TOO_LARGE } from "../../tickets/chat";
+import { composerAction, removePick, thumbnailOrExplain, TOO_LARGE } from "../../tickets/chat";
 import { Field } from "../field";
 
 export type SupportCategory = Awaited<ReturnType<typeof supportCategoriesFn>>[number];
@@ -51,6 +51,7 @@ export function NewTicketForm({ plans, categories, defaultOrderId, defaultCatego
   };
 
   const composer = useMessageComposer({
+    makeThumbnail: thumbnailOrExplain,
     action: composerAction(async (form) => {
       form.set("subject", v.subject);
       form.set("category", v.category);
@@ -142,7 +143,7 @@ export function NewTicketForm({ plans, categories, defaultOrderId, defaultCatego
           pending={composer.pending}
           onRemove={(i) => {
             setFormError(null);
-            composer.removeFile(i);
+            removePick(composer, i);
           }}
         />
       </div>

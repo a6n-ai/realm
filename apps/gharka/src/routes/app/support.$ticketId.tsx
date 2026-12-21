@@ -14,12 +14,13 @@ import { SupportHours } from "../../components/subscribe/support/hours";
 import { StatusPill, time, topicFor } from "../../components/subscribe/support/parts";
 import { useMarkTicketSeen } from "../../components/subscribe/support/unread";
 import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../components/tickets/attachments";
-import { composerAction, toAttachments, TOO_LARGE, withDayChips } from "../../components/tickets/chat";
+import { composerAction, removePick, thumbnailOrExplain, toAttachments, TOO_LARGE, withDayChips } from "../../components/tickets/chat";
 import { useRefreshOn } from "../../components/tickets/live";
 import { STAR_ON, Stars } from "../../components/tickets/stars";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myTicketFn, rateTicketFn, replyTicketFormFn } from "../../lib/subscribe/me.fns";
 import type { MyTicketDetail } from "../../lib/tickets/customer";
+import { TicketPending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/support/$ticketId")({
   loader: async ({ params }) => {
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/app/support/$ticketId")({
     return { me, ticket, hours, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: TicketPending,
   component: TicketPage,
 });
 
@@ -104,6 +106,7 @@ function RateChat({ ticket }: { ticket: MyTicketDetail }) {
     else if (e.key === "End") next = 5;
     if (next == null) return;
     e.preventDefault();
+    setHover(0);
     select(next);
     starRefs.current[next - 1]?.focus();
   };
@@ -152,7 +155,8 @@ function RateChat({ ticket }: { ticket: MyTicketDetail }) {
             disabled={pending}
             onClick={() => select(n)}
             onKeyDown={(e) => onStarKeyDown(e, n)}
-            onMouseEnter={() => setHover(n)}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHover(n)}
+            onFocus={() => setHover(0)}
             className="grid size-11 place-items-center rounded-full transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 [touch-action:manipulation]"
           >
             <Star aria-hidden className={cn("size-7 transition-colors", n <= shown ? STAR_ON : "text-muted-foreground")} />
@@ -233,6 +237,7 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
   const typing = useTyping(channel, "staff");
   const online = usePresence(channel, "staff");
   const composer = useMessageComposer({
+    makeThumbnail: thumbnailOrExplain,
     typing,
     action: composerAction(async (form) => {
       form.set("id", ticket.id);
@@ -280,7 +285,7 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
           className="flex flex-col gap-2"
         >
           <FilePickerInput inputRef={composer.inputRef} onPick={composer.addFiles} />
-          <PickedFiles files={composer.files} pending={composer.pending} onRemove={composer.removeFile} />
+          <PickedFiles files={composer.files} pending={composer.pending} onRemove={(i) => removePick(composer, i)} />
           <div className="flex items-end gap-2">
             <Button type="button" variant="outline" className="size-12 shrink-0 rounded-full bg-card p-0" disabled={composer.pending} aria-label="Attach images" onClick={() => composer.inputRef.current?.click()}>
               <Paperclip aria-hidden className="size-5" />

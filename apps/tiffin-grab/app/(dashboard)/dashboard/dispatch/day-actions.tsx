@@ -3,24 +3,26 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
-import { CheckCircle2Icon, DownloadIcon, SendIcon } from "lucide-react";
+import { CheckCircle2Icon, DownloadIcon, SendIcon, TruckIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Badge } from "@/components/reui/badge";
 import { ListCard, ListCardRow } from "./list-card";
-import { pullCompletionsAction, pullRoutesAction, pushDayAction, pushUnassignedAction } from "./actions";
+import { pullCompletionsAction, pullRoutesAction, pushDayAction, pushUnassignedAction, sendToCaravanAction } from "./actions";
 import type { PushResult } from "@/lib/optimoroute/push";
 import type { PullResult } from "@/lib/optimoroute/pull";
 import type { PullCompletionsResult } from "@/lib/optimoroute/completions";
+import type { SyncResult } from "@/lib/caravan/sync";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-// The three OptimoRoute steps in the order a dispatcher runs them; each step keeps its own last result.
+// The three OptimoRoute steps in the order a dispatcher runs them, then the separate Caravan send; each step keeps its own last result.
 export function DayActions({ date, labelsCount, unassigned }: { date: string; labelsCount: number; unassigned: string[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [push, setPush] = useState<PushResult | null>(null);
   const [routes, setRoutes] = useState<PullResult | null>(null);
   const [done, setDone] = useState<PullCompletionsResult | null>(null);
+  const [caravan, setCaravan] = useState<SyncResult | null>(null);
 
   function act<T extends object>(call: () => Promise<T | { error: string }>, onOk: (r: T) => void, failMsg: string) {
     startTransition(async () => {
@@ -69,11 +71,22 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
       "Completion pull failed",
     );
 
+  const sendCaravan = () =>
+    act<SyncResult>(
+      () => sendToCaravanAction(date),
+      (r) => {
+        setCaravan(r);
+        if (r.refused.length > 0) toast.error(`${plural(r.refused.length, "stop")} ${r.refused.length === 1 ? "was" : "were"} refused`);
+        else toast.success(`Sent ${plural(r.sent, "stop")} to Caravan${r.removed > 0 ? `, removed ${r.removed}` : ""}`);
+      },
+      "Send to Caravan failed",
+    );
+
   const failedDrops = done ? done.outcomes.filter((o) => o.action !== "confirmed").length : 0;
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Step
           n={1}
           title="Send stops"
@@ -139,6 +152,25 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
             </>
           ) : null}
         </Step>
+
+        <Step
+          n={4}
+          title="Send to Caravan"
+          help="Sends the day's deliveries to Caravan for the drivers. Deliveries that were cancelled or moved are taken off the list."
+          action={
+            <Button variant="outline" onClick={sendCaravan} disabled={pending}>
+              <TruckIcon data-icon="inline-start" /> Send to Caravan
+            </Button>
+          }
+        >
+          {caravan ? (
+            <>
+              <Badge variant="success-light">Sent {caravan.sent}</Badge>
+              {caravan.removed > 0 ? <Badge variant="secondary">Removed {caravan.removed}</Badge> : null}
+              {caravan.refused.length > 0 ? <Badge variant="destructive-light">Refused {caravan.refused.length}</Badge> : null}
+            </>
+          ) : null}
+        </Step>
       </div>
 
       {push && push.failed > 0 ? (
@@ -148,6 +180,14 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
             .map((o) => (
               <ListCardRow key={o.orderNo} primary={o.customerName} secondary={o.message} />
             ))}
+        </ListCard>
+      ) : null}
+
+      {caravan && caravan.refused.length > 0 ? (
+        <ListCard title="Stops Caravan refused">
+          {caravan.refused.map((o) => (
+            <ListCardRow key={o.externalId} primary={o.externalId} secondary={o.error} />
+          ))}
         </ListCard>
       ) : null}
     </div>

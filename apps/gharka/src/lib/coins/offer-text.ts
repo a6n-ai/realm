@@ -9,3 +9,5 @@ export function referHeadline({ referrerCoins, friendCoins, coinValueFils }: { r
   return `Give ${coinsAed(friendCoins, coinValueFils)}, get ${coinsAed(referrerCoins, coinValueFils)}`;
 }
 export const coinsText = (coins: number) => `${coins} ${coins === 1 ? "coin" : "coins"}`;
+/** For an order that has earned nothing yet: the coins come with the payment, not before. */
+export const arriveText = (coins: number) => `${coinsText(coins)} ${coins === 1 ? "arrives" : "arrive"} once your payment is confirmed`;

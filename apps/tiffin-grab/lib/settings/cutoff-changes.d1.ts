@@ -153,13 +153,15 @@ export async function announceCutoffChange(
   dedupe: string,
   vars: { newTime: string; fromDate: string; untilDate: string; outcome: string },
   fx: CutoffEffects = {},
+  /** Tells one food category's customers, whatever its cutoff, instead of every daily one. */
+  category?: string,
 ): Promise<{ customers: number }> {
   const columns = { id: s.users.id, email: s.users.email, phone: s.users.phone, notifyEmail: s.users.notifyEmail, locale: s.users.locale, name: s.users.name, planType: s.plans.planType };
   // Pending orders are unconfirmed payments: their deliveries follow the new time too. One with no delivery coming is
   // an unfinished checkout, so it takes a delivery to count.
   const ongoing = inArray(s.orders.status, [...ONGOING]);
   const weekly = Object.keys(weeklyCutoffs);
-  const daily = weekly.length ? notInArray(s.plans.foodCategory, weekly) : undefined;
+  const daily = category ? eq(s.plans.foodCategory, category) : weekly.length ? notInArray(s.plans.foodCategory, weekly) : undefined;
   const tomorrow = addDaysIso(appTodayIso(timezone, fx.now), 1);
   const rows = range.untilDate
     ? await db.selectDistinct(columns).from(s.deliveries)

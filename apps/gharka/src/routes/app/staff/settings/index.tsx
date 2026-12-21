@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlarmClockIcon, CalendarOffIcon, ChefHatIcon, ClockIcon, GlobeIcon, LifeBuoyIcon, MegaphoneIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
+import { AlarmClockIcon, BookOpenIcon, CalendarOffIcon, ChefHatIcon, GlobeIcon, LifeBuoyIcon, MegaphoneIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/settings/")({ component: SettingsDirectory });
@@ -16,7 +16,6 @@ function SettingsDirectory() {
         { label: "Holidays", description: "Days the kitchen is closed", to: "/app/staff/settings/holidays", icon: CalendarOffIcon, tone: "red", hidden: !can("settings:read") },
         { label: "Kitchen", description: "Daily fixed costs and the menu cycle", to: "/app/staff/settings/kitchen", icon: ChefHatIcon, tone: "green", hidden: !can("kitchen:read") },
         { label: "Owner assignment", description: "Who owns new inquiries and orders", to: "/app/staff/settings/owner-assignment", icon: UsersIcon, tone: "blue", hidden: !can("settings:read") },
-        { label: "Support hours", description: "When support is open and expected reply time", to: "/app/staff/settings/support-hours", icon: ClockIcon, tone: "teal", hidden: !can("settings:read") },
       ],
     },
     {
@@ -26,7 +25,10 @@ function SettingsDirectory() {
     {
       title: "Setup",
       // organization:delete is the owner-only permission; the server checks the role again.
-      items: [{ label: "Import workbook", description: "Replace the kitchen with the workbook", to: "/app/staff/settings/import", icon: UploadIcon, tone: "gray", hidden: !can("organization:delete") }],
+      items: [
+        { label: "Catalogue guide", description: "How the catalogue is set up and feeds the app", to: "/app/staff/settings/catalogue-guide", icon: BookOpenIcon, tone: "green", hidden: !can("kitchen:read") },
+        { label: "Import workbook", description: "Replace the kitchen with the workbook", to: "/app/staff/settings/import", icon: UploadIcon, tone: "gray", hidden: !can("organization:delete") },
+      ],
     },
     {
       title: "Growth",
@@ -37,7 +39,7 @@ function SettingsDirectory() {
     },
     {
       title: "Support",
-      items: [{ label: "Support", description: "Ticket categories and sub-categories", to: "/app/staff/settings/support", icon: LifeBuoyIcon, tone: "orange", hidden: !can("settings:read") }],
+      items: [{ label: "Support", description: "Ticket categories, support hours and reply time", to: "/app/staff/settings/support", icon: LifeBuoyIcon, tone: "orange", hidden: !can("settings:read") }],
     },
     {
       title: "You",

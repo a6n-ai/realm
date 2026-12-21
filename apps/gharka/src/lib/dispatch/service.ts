@@ -56,7 +56,7 @@ export function createDispatchService(db: CrmDb, org: string, now: () => number 
         routes: [...routes.values()],
         stops: stops.length,
         paused,
-        noAddress: stops.filter((s) => !s.address && !s.area).length,
+        noAddress: stops.filter((s) => !s.address).length,
       };
     },
   };

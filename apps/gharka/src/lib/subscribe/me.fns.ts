@@ -25,9 +25,11 @@ import { supportHoursView, type SupportHoursView } from "../tickets/hours";
 import { publishIf } from "../tickets/publish";
 import { openTicketFormSchema, rateTicketSchema, ticketFormSchema, ticketIdSchema } from "../tickets/schemas";
 import { createDraftService } from "../unfinished/service";
+import { COUPON_TRIES, refusalText } from "../coupons/pricing";
+import { withinLimit } from "../rate-limit";
 import { currentCustomer, linkedCustomer } from "./current";
-import { changeMyDay, changeMyDays, chooseMyDish, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
-import { changeDaySchema, changeDaysSchema, chooseDishSchema, myDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
+import { changeMyDay, changeMyDays, chooseMyDish, couponQuote, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
+import { changeDaySchema, couponQuoteSchema, changeDaysSchema, chooseDishSchema, myDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
 
 export type Me =
   | { state: "signed_out" }
@@ -37,25 +39,38 @@ export type Me =
 
 const current = () => currentCustomer(env, getRequestHeaders());
 
+type Seen = { me: Me; db?: CrmDb; org?: string; customerId?: string };
+
+async function loadMe(): Promise<Seen> {
+  checkCustomerOrigin(env, getRequestHeaders());
+  const me = await current();
+  if (!me || (!me.link.ok && me.link.code === "unverified")) return { me: { state: "signed_out" } };
+  if (!me.link.ok) return { me: { state: me.link.code === "staff" ? "staff" : "conflict" } };
+  const { db, org, user } = me;
+  const customerId = me.link.customerId;
+  const coinSvc = createCoinService(db, org);
+  const [profile, plans, cod, coins, s, slots, supportReplies] = await Promise.all([
+    profileOf(db, org, customerId),
+    myPlans(db, org, customerId),
+    codEnabled(db, org),
+    coinSvc.balance(customerId),
+    coinSvc.settings(),
+    createSettingsService(db, org).deliverySlots(),
+    myReplyTimes(db, org, customerId),
+  ]);
+  return { me: { state: "ok", userId: user.id, email: user.email, profile, plans, cod, coins, slots, referrals: s.referrerCoins > 0 || s.friendCoins > 0, supportReplies }, db, org, customerId };
+}
+
 // POST because the first visit links the account to its record.
-export const meFn = createServerFn({ method: "POST" }).handler(() =>
-  open(async (): Promise<Me> => {
-    checkCustomerOrigin(env, getRequestHeaders());
-    const me = await current();
-    if (!me || (!me.link.ok && me.link.code === "unverified")) return { state: "signed_out" };
-    if (!me.link.ok) return { state: me.link.code === "staff" ? "staff" : "conflict" };
-    const { db, org, user } = me;
-    const coinSvc = createCoinService(db, org);
-    const [profile, plans, cod, coins, s, slots, supportReplies] = await Promise.all([
-      profileOf(db, org, me.link.customerId),
-      myPlans(db, org, me.link.customerId),
-      codEnabled(db, org),
-      coinSvc.balance(me.link.customerId),
-      coinSvc.settings(),
-      createSettingsService(db, org).deliverySlots(),
-      myReplyTimes(db, org, me.link.customerId),
-    ]);
-    return { state: "ok", userId: user.id, email: user.email, profile, plans, cod, coins, slots, referrals: s.referrerCoins > 0 || s.friendCoins > 0, supportReplies };
+export const meFn = createServerFn({ method: "POST" }).handler(() => open(async (): Promise<Me> => (await loadMe()).me));
+
+// The home page in one request: the customer and the plan that opens first (the running one, else the newest) with its deliveries.
+export const homeFn = createServerFn({ method: "POST" }).handler(() =>
+  open(async () => {
+    const { me, db, org, customerId } = await loadMe();
+    const plan = me.state === "ok" ? (me.plans.find((p) => p.status === "active") ?? me.plans[0]) : undefined;
+    const detail = plan && db && org && customerId ? await myDeliveries(db, org, customerId, plan.id) : null;
+    return { me, detail };
   }),
 );
 
@@ -88,7 +103,21 @@ export const placeOrderFn = createServerFn({ method: "POST" })
       checkCustomerOrigin(env, getRequestHeaders());
       const me = await current();
       if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const };
+      if (data.couponCode && !(await withinLimit(me.db, `coupon:${me.link.customerId}`, COUPON_TRIES))) return { ok: false as const, code: "coupon_rate" as const };
       return placeOrder(me.db, me.org, me.link.customerId, me.user, data);
+    }),
+  );
+
+// The code judged for the signed-in customer: the limits and the first-order rule are theirs. POST, so it is never cached.
+export const checkCouponFn = createServerFn({ method: "POST" })
+  .validator(validate(couponQuoteSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await current();
+      if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const, message: "Sign in again to use a code." };
+      if (!(await withinLimit(me.db, `coupon:${me.link.customerId}`, COUPON_TRIES))) return { ok: false as const, code: "coupon_rate" as const, message: refusalText("coupon_rate") };
+      return couponQuote(me.db, me.org, me.link.customerId, data);
     }),
   );
 

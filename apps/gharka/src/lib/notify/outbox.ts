@@ -13,7 +13,14 @@ export type NotifyEvent =
   | "ticket_reply"
   | "ticket_resolved"
   | "payment_reminder"
-  | "renewal_reminder";
+  | "renewal_reminder"
+  | "order_completed"
+  | "sign_in_code"
+  | "email_verification_code"
+  | "password_reset_code"
+  | "staff_invite"
+  | "welcome"
+  | "password_changed";
 
 export type NotifyVars = Record<string, string | number | boolean | string[]>;
 

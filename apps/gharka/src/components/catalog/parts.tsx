@@ -114,7 +114,8 @@ export function Pages({ search, page, pages }: { search: DishSearch; page: numbe
   );
 }
 
-const kcalText = ([min, max]: PublicSize["kcal"]) => (min === max ? min.toLocaleString("en-GB") : `${min.toLocaleString("en-GB")} to ${max.toLocaleString("en-GB")}`);
+/** What a size's recipes add up to in a day; null when it has none, so a page shows nothing rather than 0. */
+export const kcalText = ([min, max]: PublicSize["kcal"]) => (max <= 0 ? null : min === max ? min.toLocaleString("en-GB") : `${min.toLocaleString("en-GB")} to ${max.toLocaleString("en-GB")}`);
 
 /**
  * A plan's sizes: pick one, then read its calories and the price of each meal pick.
@@ -141,31 +142,26 @@ export function PlanSizes({ plan }: { plan: PublicPlan }) {
       {tabs.map(({ tier: t, sizeName }) => {
         const sizes = plan.sizes.filter((s) => s.tier === t);
         const kcal = new Set(sizes.map((s) => kcalText(s.kcal)));
+        const same = kcal.size === 1 ? [...kcal][0] : null;
         return (
           <div key={t} hidden={t !== open}>
             <h3 className="sr-only">
               {plan.name}, {sizeName}
             </h3>
             <dl className="flex gap-10 pt-5 pb-4 tabular-nums">
-              {kcal.size === 1 && (
+              {same && (
                 <div className="flex flex-col-reverse">
                   <dt className="type-caption text-muted-foreground">calories a day</dt>
-                  <dd className="type-h2 font-bold">{[...kcal][0]}</dd>
+                  <dd className="type-h2 font-bold">{same}</dd>
                 </div>
               )}
-              {plan.protein[t] ? (
-                <div className="flex flex-col-reverse">
-                  <dt className="type-caption text-muted-foreground">protein</dt>
-                  <dd className="type-h2 font-bold">{plan.protein[t]} g</dd>
-                </div>
-              ) : null}
             </dl>
             <ul>
               {sizes.map((s) => (
                 <li key={s.id} className="flex items-start justify-between gap-4 border-t border-border py-3">
                   <div className="min-w-0">
                     <p className="type-label font-medium">{s.meals.length === meals ? `All ${meals} meals` : s.meals.join(", ")}</p>
-                    {kcal.size > 1 && <p className="type-caption text-muted-foreground tabular-nums">{kcalText(s.kcal)} kcal</p>}
+                    {kcal.size > 1 && kcalText(s.kcal) && <p className="type-caption text-muted-foreground tabular-nums">{kcalText(s.kcal)} kcal</p>}
                   </div>
                   <p className="shrink-0 text-right tabular-nums">
                     <span className="block type-label font-semibold">AED {s.priceAed} a day</span>

@@ -38,7 +38,7 @@ export const KITCHEN =
   "Dal tempered in ghee. Phulkas off the tawa. Fish curry the way it is made in the South. No beef, no pork, and a Vegetarian plan that is vegetarian all the way through: dairy yes, egg and meat never.";
 
 export const STATS = [
-  { value: "336", label: "dishes on the menu" },
+  { value: "330+", label: "dishes on the menu" },
   { value: "14 days", label: "before a dish repeats" },
   { value: "5 meals", label: "a day, with 4 choices at each" },
   { value: "0", label: "beef or pork, ever" },

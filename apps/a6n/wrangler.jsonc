@@ -7,6 +7,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "main": "src/server.ts",
   "observability": { "enabled": true },
+  // Trace events go to R2 (bucket app-logs) through the log-sink Tail Worker (foundry/services/log-sink), for later data processing.
+  "tail_consumers": [{ "service": "log-sink" }],
   // The Vite plugin supplies the directory (dist/client).
   "assets": { "binding": "ASSETS" },
   "workers_dev": false,

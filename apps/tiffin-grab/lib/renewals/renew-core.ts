@@ -24,7 +24,7 @@ export type RenewDeps<U> = {
   loadPriorSelections: (userId: U, client: ClientCatalogSnapshot, mode: PlanType) => Promise<WizardSelections>;
   myRenewalWindows: (userId: U, categories: string[]) => Promise<Record<string, RenewalWindow>>;
   mySubscriptionsSummary: (userId: U) => Promise<SubSummary[]>;
-  loadBuilderInputs: (orgId: string | null) => Promise<{ client: ClientCatalogSnapshot; today: Date; holidayDates: string[]; popular: any; trial: any }>;
+  loadBuilderInputs: (orgId: string | null) => Promise<{ client: ClientCatalogSnapshot; today: Date; holidayDates: string[]; holidayNames: Record<string, string>; popular: any; trial: any }>;
 };
 
 export type RenewParams = QuoteParams & { full?: string };
@@ -78,7 +78,7 @@ async function healthProps<U>(d: RenewDeps<U>, userId: U, orgId: string | null, 
 
 // Checked with `satisfies`, not a return type: Wizard also takes JSX props, which never come from here.
 async function wizardProps<U>(d: RenewDeps<U>, userId: U, orgId: string | null, params: RenewParams, full: boolean, mode: PlanType) {
-  const [{ client, today, holidayDates, popular, trial }, subs] = await Promise.all([
+  const [{ client, today, holidayDates, holidayNames, popular, trial }, subs] = await Promise.all([
     d.loadBuilderInputs(orgId),
     d.mySubscriptionsSummary(userId),
   ]);
@@ -124,6 +124,7 @@ async function wizardProps<U>(d: RenewDeps<U>, userId: U, orgId: string | null, 
     currentPlan: current,
     renewalWindows,
     holidayDates,
+    holidayNames,
     popular,
     existingStartDates: live.map((s) => s.startDate).filter(Boolean),
     trial,

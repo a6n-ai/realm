@@ -7,7 +7,7 @@ import { TEMPLATES } from "@/lib/catalog/templates";
 // Shared by the front door and the cross-host splash. Client-safe: no server imports.
 const APEX_PUBLIC_EXACT = new Set([
   ...publicPages,
-  "/plans", "/terms-and-conditions", "/terms-and-conditions/", "/privacy-policy",
+  "/plans", "/wa", "/terms-and-conditions", "/terms-and-conditions/", "/privacy-policy",
   "/privacy-policy/", "/refund-policy/", "/delivery-policy/", "/legal/", "/favicon.ico", "/opengraph-image.png",
   "/twitter-image.png", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/pricing.md", "/.well-known/api-catalog",
   "/.well-known/mcp/server-card.json", "/.well-known/ai-catalog.json", "/.well-known/poppy.json",

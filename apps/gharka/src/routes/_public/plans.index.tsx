@@ -2,7 +2,8 @@ import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Explore } from "../../components/catalog/explore";
-import { PlanSizes, TEXT_LINK } from "../../components/catalog/parts";
+import { PlanBadge } from "../../components/catalog/plan-badge";
+import { kcalText, PlanSizes, TEXT_LINK } from "../../components/catalog/parts";
 import { defaultSize } from "../../lib/portion-sizes/pick";
 import { PlanPicture } from "../../components/catalog/pictures";
 import { CARD, PAGE, SplitTitle } from "../../components/home/parts";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/_public/plans/")({
     const [urls, plans] = await Promise.all([getSiteUrls(), planListFn()]);
     return { ...urls, plans };
   },
-  staleTime: 60_000,
+  staleTime: 10_000,
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const names = loaderData.plans.map((p) => p.name).join(", ");
@@ -36,6 +37,12 @@ const fullDayFrom = ({ sizes }: PublicPlan) => {
   return Math.min(...sizes.filter((s) => s.meals.length === most).map((s) => s.priceAed));
 };
 
+/** What the recipes of the plan's default size add up to in a day with every meal; empty while it has none. */
+const kcalOf = ({ sizes }: PublicPlan) => {
+  const size = defaultSize(sizes);
+  return size ? kcalText(size.kcal) : null;
+};
+
 function Plans() {
   const { plans } = Route.useLoaderData();
   return (
@@ -53,8 +60,9 @@ function Plans() {
                 <a data-card href={`#${p.key}`} className={cn(CARD, "flex h-full flex-col items-center gap-1 rounded-2xl px-3 py-4 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:rounded-[1.75rem] sm:py-6")}>
                   <PlanPicture plan={p} eager={i < 2} className="mb-2 w-24 sm:w-32" />
                   <span className="type-title font-semibold">{p.name}</span>
+                  <PlanBadge plan={p} />
                   <span className="type-caption text-muted-foreground tabular-nums">
-                    {(p.kcal[defaultSize(p.sizes)?.tier ?? ""] ?? Object.values(p.kcal)[0])?.toLocaleString("en-GB")} kcal
+                    {kcalOf(p) && <span className="block">{kcalOf(p)} kcal</span>}
                     {/* The same basis as the home page: the smallest size with every meal. */}
                     {p.sizes.length > 0 && <span className="block">all meals from AED {fullDayFrom(p)}</span>}
                   </span>
@@ -68,7 +76,10 @@ function Plans() {
         <section key={p.key} id={p.key} aria-label={`${p.name} meal plan`} className="mt-10 grid scroll-mt-4 gap-6 border-t border-ink/15 pt-8 lg:mt-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pt-14">
           <div className={cn("grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 lg:flex lg:flex-col lg:items-start lg:gap-4", i % 2 === 1 && "lg:order-2")}>
             <PlanPicture plan={p} className="w-22 lg:w-72" />
-            <h2 className="type-h2 font-bold text-balance sm:type-h1">{p.name}</h2>
+            <div className="grid justify-items-start gap-2">
+              <PlanBadge plan={p} />
+              <h2 className="type-h2 font-bold text-balance sm:type-h1">{p.name}</h2>
+            </div>
             {p.description && <p className="col-span-2 max-w-md type-body-s text-muted-foreground lg:type-body">{p.description}</p>}
             <div className="col-span-2 flex flex-wrap items-center gap-x-5 gap-y-2">
               <Link data-cta to="/plan" search={{ plan: p.key }} className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-6")}>

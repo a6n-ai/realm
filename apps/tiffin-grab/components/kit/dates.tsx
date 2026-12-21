@@ -14,6 +14,7 @@ interface DateCellProps {
   date: string;
   selected?: boolean;
   disabledReason?: string;
+  holiday?: boolean;
   status?: DeliveryStatus;
   onSelect: (date: string) => void;
   /** Lets the parent say why the day is disabled. */
@@ -26,7 +27,7 @@ interface DateCellProps {
   buttonRef?: (el: HTMLButtonElement | null) => void;
 }
 
-export function DateCell({ date, selected, disabledReason, status, onSelect, onDisabledTap, tabIndex, compact, delivery, className, onKeyDown, buttonRef }: DateCellProps) {
+export function DateCell({ date, selected, disabledReason, holiday, status, onSelect, onDisabledTap, tabIndex, compact, delivery, className, onKeyDown, buttonRef }: DateCellProps) {
   const d = isoToUtcDate(date);
   const label = DATE_LONG.format(d) + (delivery ? ", delivery day" : "") + (status ? `, ${STATUS_LABEL[status]}` : "") + (disabledReason ? `, unavailable: ${disabledReason}` : "");
   return (
@@ -47,8 +48,8 @@ export function DateCell({ date, selected, disabledReason, status, onSelect, onD
         compact ? "size-11" : delivery !== undefined ? "h-[62px] min-w-11" : "h-[52px] min-w-11",
         selected
           ? "c-surface bg-primary text-[var(--primary-foreground,#fff)]"
-          : "c-surface bg-card hover:ring-[1.5px] hover:ring-primary hover:-translate-y-0.5 motion-reduce:transform-none",
-        disabledReason && "opacity-35",
+          : holiday ? "bg-warn/15 text-warn ring-[1.5px] ring-inset ring-warn/50" : "c-surface bg-card hover:ring-[1.5px] hover:ring-primary hover:-translate-y-0.5 motion-reduce:transform-none",
+        disabledReason && !holiday && "opacity-35",
         className,
       )}
     >
@@ -69,7 +70,7 @@ export function DateCell({ date, selected, disabledReason, status, onSelect, onD
 interface GridProps {
   /** YYYY-MM */
   month: string;
-  days?: Record<string, { status?: DeliveryStatus; disabledReason?: string }>;
+  days?: Record<string, { status?: DeliveryStatus; disabledReason?: string; holiday?: boolean }>;
   selected?: string | null;
   onSelect: (date: string) => void;
 }
@@ -132,6 +133,12 @@ export function MonthGrid({ month, days = {}, selected, onSelect }: GridProps) {
           </div>
         ))}
       </div>
+      {all.some((iso) => days[iso]?.holiday) && (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span aria-hidden className="size-3 rounded-[5px] bg-warn/15 ring-[1.5px] ring-inset ring-warn/50" />
+          Holiday, we are closed
+        </p>
+      )}
       {reason && (
         <div role="status" className="mt-2">
           <Reason>{reason}</Reason>

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
+import { DEFAULT_PICK_RULE, type PickRule } from "../orders/meal-pick";
 import { CYCLE_DAYS, DEFAULT_CYCLE_START } from "./cycle";
 
 /** The kitchen's settings bag; empty until the import or a staff save writes it. */
@@ -15,4 +16,11 @@ export async function menuCycle(db: CrmDb, org: string): Promise<{ cycleStart: s
     cycleStart: typeof data.cycleStart === "string" ? data.cycleStart : DEFAULT_CYCLE_START,
     menuCycleDays: typeof data.menuCycleDays === "number" ? data.menuCycleDays : CYCLE_DAYS,
   };
+}
+
+/** The saved meal-pick minimum; a missing or non-whole value reads as the default. */
+export async function pickRule(db: CrmDb, org: string): Promise<PickRule> {
+  const data = await kitchenData(db, org);
+  const whole = (v: unknown, floor: number, fallback: number) => (Number.isInteger(v) && (v as number) >= floor ? (v as number) : fallback);
+  return { minMeals: whole(data.minMeals, 1, DEFAULT_PICK_RULE.minMeals) };
 }

@@ -16,6 +16,8 @@
   "services": [
     { "binding": "WORKER_SELF_REFERENCE", "service": "tiffin-grab" },
     { "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" },
+    // Caravan's RPC entrypoint: the Dispatch page's "Send to Caravan".
+    { "binding": "CARAVAN", "service": "caravan", "entrypoint": "CaravanRpc" },
   ],
   "hyperdrive": [
     {

@@ -3,6 +3,7 @@ import type { CrmDb } from "../../db/client";
 import { round, totals } from "../kitchen/nutrition";
 import { allMeals } from "../subscribe/choices";
 import { publicOffer } from "../subscribe/public";
+import type { PlanBadgeData } from "./plan-badge";
 import { createCatalogService } from "./service";
 
 // What anyone on the internet may read about a dish. Every field is picked by hand: recipes also
@@ -158,24 +159,21 @@ export async function publicDish(db: CrmDb, org: string, slug: string): Promise<
 
 /** `priceAed` and `kcal` are with every meal picked; `fromAed` is the cheapest pick. All per delivery day. */
 export type PublicSize = { id: string; name: string; tier: string; sizeName: string; scale: number; meals: string[]; priceAed: number; fromAed: number; kcal: [number, number] };
-export type PublicPlan = {
+export type PublicPlan = PlanBadgeData & {
   key: string;
   name: string;
   description: string | null;
   image: string | null;
-  /** Daily targets by portion size key. */
-  kcal: Record<string, number>;
-  protein: Record<string, number | null>;
   fromAed: number | null;
   sizes: PublicSize[];
 };
 
-/** Plans on sale, with the same sizes and prices the plan stepper sells. */
+/** Plans on sale, with the same sizes and prices the plan stepper sells. A plan with no size to sell is left out, as on the home page. */
 export async function publicPlans(db: CrmDb, org: string, now: () => number = Date.now): Promise<PublicPlan[]> {
   const [offer, rows] = await Promise.all([publicOffer(db, org, now), createCatalogService(db, org).staffPlans()]);
   return rows
-    .filter((p) => p.active)
-    .map(({ key, name, description, image, sizes: targets }) => {
+    .filter((p) => p.active && offer.sizes.some((s) => s.planKey === p.key))
+    .map(({ key, name, description, image, tagLabel, tagColor }) => {
       const sizes = offer.sizes
         .filter((s) => s.planKey === key)
         .map((s) => ({
@@ -189,8 +187,6 @@ export async function publicPlans(db: CrmDb, org: string, now: () => number = Da
           fromAed: Math.min(...Object.values(s.prices)),
           kcal: s.kcal[allMeals(s)] ?? [0, 0],
         }));
-      const kcal = Object.fromEntries(targets.map((t) => [t.key, t.kcal]));
-      const protein = Object.fromEntries(targets.map((t) => [t.key, t.protein]));
-      return { key, name, description, image, kcal, protein, sizes, fromAed: sizes.length ? Math.min(...sizes.map((s) => s.fromAed)) : null };
+      return { key, name, description, image, tagLabel, tagColor, sizes, fromAed: sizes.length ? Math.min(...sizes.map((s) => s.fromAed)) : null };
     });
 }

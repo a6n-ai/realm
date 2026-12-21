@@ -89,6 +89,9 @@ describe("readers", () => {
     const waiting = (await listNeedsPlacing(h.db, [a.org.id])).filter((r) => r.orderPublicId === a.order.id);
     expect(waiting).toHaveLength(1);
     expect(waiting[0]).toMatchObject({ date: "2030-01-07", trial: true, held: false, holidayName: "Snow day" });
+    expect(waiting[0]).toMatchObject({ why: "Trial: never placed automatically.", mail: null });
+    expect(waiting[0]!.canGo).toHaveLength(1);
+    expect(waiting[0]!.minDate <= waiting[0]!.canGo![0]!).toBe(true);
     expect(await listNeedsPlacing(h.db, [])).toEqual([]);
     expect((await getHolidayDetail(h.db, "id" in res ? res.id : "", "all")).rows[0]!.outcome).toEqual({ kind: "needs_placing", trial: true });
     await dismissHolidayDay(h.db, waiting[0]!.deliveryPublicId, "usr_x", [a.org.id], NOW_2029);

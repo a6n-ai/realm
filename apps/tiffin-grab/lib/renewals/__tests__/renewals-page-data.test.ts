@@ -24,8 +24,9 @@ vi.mock("@/lib/renewals/renewals.service", () => ({
 const data = await import("../renewals.page-data");
 const { parseRenewalsFilter } = await import("../filters");
 const f = (over: Record<string, string> = {}) => parseRenewalsFilter(over);
+// "now" is a 13-digit clock reading; its digits can spell a canary, so the substring checks skip it.
 const all = async () =>
-  JSON.stringify([await data.renewalCounts(f()), await data.renewalPlanList(f(), 0, 25), await data.renewedCustomerList(f(), 0, 25), await data.renewalCustomerPageData("usr_1")]);
+  JSON.stringify([await data.renewalCounts(f()), await data.renewalPlanList(f(), 0, 25), await data.renewedCustomerList(f(), 0, 25), await data.renewalCustomerPageData("usr_1")]).replace(/"now":\d+/g, "");
 
 beforeEach(() => {
   vi.clearAllMocks();

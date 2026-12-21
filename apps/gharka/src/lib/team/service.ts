@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { canGrant, listOrgRoles } from "../auth/membership";
+import { renderAccountMail } from "../mail/account";
 import { MailUnavailableError, type InviteStatus, type Mailer } from "../mail/mailer";
 
 // Relay's send refusals. Only these reach the UI as a reason; any other failure text stays in the log.
@@ -85,7 +86,13 @@ export function createTeamService(db: CrmDb, org: string, mailer: Mailer | (() =
     let sent = false;
     let reason: SendRefusal | undefined;
     try {
-      const r = await m.sendInvite(email, inviteLink, actor.name, row!.key);
+      const rendered = await renderAccountMail(db, "staff_invite", {
+        email,
+        org,
+        vars: { inviterName: actor.name },
+        action: { link: { href: inviteLink, label: "Accept invitation" } },
+      });
+      const r = await m.sendInvite(email, inviteLink, actor.name, row!.key, rendered);
       if (r.ok) {
         sent = true;
         await db.run(sql`UPDATE invites SET relay_message_id = ${r.messageId ?? null}, sent_at = ${Date.now()} WHERE id = ${inviteId}`);

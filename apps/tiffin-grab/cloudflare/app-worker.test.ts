@@ -9,7 +9,6 @@ const bootOnce = vi.fn();
 vi.mock("./bootstrap.js", () => ({ bootOnce: (...args: unknown[]) => bootOnce(...args) }));
 
 const { beforeApp, queue, OptimoPoller, RelayAudience } = await import("./app-worker.js");
-const { DOQueueHandler } = await import("./do-queue-stub.js");
 
 // The classes come from JavaScript modules that extend Cloudflare's, so their constructors are not typed here.
 const make = <T>(C: unknown, ...args: unknown[]) => new (C as new (...a: unknown[]) => T)(...args);
@@ -96,11 +95,5 @@ describe("OptimoPoller", () => {
     const off = storage(null);
     await make<{ alarm(): Promise<void> }>(OptimoPoller, { storage: off }, env({ OPTIMO_EVENTS: "off" })).alarm();
     expect(off.setAlarm).not.toHaveBeenCalled();
-  });
-});
-
-describe("DOQueueHandler stub", () => {
-  it("keeps the class the migration created, and does nothing", async () => {
-    expect((await make<{ fetch(): Response }>(DOQueueHandler, {}, {}).fetch()).status).toBe(404);
   });
 });

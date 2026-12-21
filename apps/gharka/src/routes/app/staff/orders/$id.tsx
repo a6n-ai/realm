@@ -202,6 +202,7 @@ function OrderPage() {
               <Row label="Dates">{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`}</Row>
               <Row label="Price">{`${formatAed(o.pricePerDayAed)} a day × ${o.days}`}</Row>
               {o.discountAed > 0 ? <Row label="Discount">{`${pctText(o.discountPct)} · −${formatAed(o.discountAed)}`}</Row> : null}
+              {o.couponCode ? <Row label="Coupon">{`${o.couponCode} · −${formatAed(o.couponDiscountAed)}`}</Row> : null}
               {o.coinDiscountAed > 0 ? <Row label="Coins">{`${o.coinsUsed} used · −${formatAed(o.coinDiscountAed)}`}</Row> : null}
               <Row label="Total">
                 <span className="font-mono tabular-nums">{formatAed(o.totalAed)}</span>
@@ -209,6 +210,7 @@ function OrderPage() {
               </Row>
               <Row label="Payment">
                 <PaymentStatus status={o.paymentStatus} />
+                {o.earnCoins > 0 ? <span className="block text-xs text-muted-foreground">{`Earns ${o.earnCoins} ${o.earnCoins === 1 ? "coin" : "coins"} when paid`}</span> : null}
               </Row>
               <Row label="Deliver to">{o.addressText}</Row>
               {o.ownerName ? <Row label="Owner">{o.ownerName}</Row> : null}

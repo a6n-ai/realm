@@ -1,8 +1,11 @@
+import { itemTimeIds } from "../catalog/item-time";
 import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
 import { coinSpend, coinSync, createCoinService } from "../coins/service";
+import { type CouponRefusal } from "../coupons/pricing";
+import { couponSync, couponUse, createCouponService } from "../coupons/service";
 import { phoneNeedle } from "../customers/phone";
 import { createOrderPeriodsService } from "../delivery-options/service";
 import { type PeriodPick, resolvePick, setKey } from "../order-periods/period";
@@ -15,7 +18,7 @@ import { createOwnerService } from "../owners/service";
 import { type BusinessRules, orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
 import { overPauseLimit, splitsOverLimit } from "./pause-limits";
-import { isValidPick, type MealTime, type PickItem, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
+import { isValidPick, type MealTime, type PickItem, type PickRule, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import { pageAt } from "../paging";
 import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
@@ -43,18 +46,22 @@ export type OrderRow = {
   totalAed: number;
   coinsUsed: number;
   coinDiscountAed: number;
+  /** The coupon on the order and what it took off, kept as it was on the day of the sale. */
+  couponCode: string | null;
+  couponDiscountAed: number;
   /** The VAT rate inside the total on the day of the sale, percent x100. */
   vatBps: number;
   status: string;
   paymentStatus: string;
   createdAt: number;
 };
-export type SellableMealSize = { id: string; planKey: string; planName: string; tier: string; sizeName: string; scale: number; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; prices: Record<string, number> };
+export type SellableMealSize = { id: string; planKey: string; planName: string; tier: string; sizeName: string; scale: number; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; rule: PickRule; prices: Record<string, number> };
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
-export type OrderDetail = OrderRow & { deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
-export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" };
+/** `earnCoins`: coins this order earns when its payment is confirmed; 0 once paid, cancelled, or while earning is off. */
+export type OrderDetail = OrderRow & { earnCoins: number; deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
+export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" | CouponRefusal; minAed?: number };
 
 type Raw = Record<string, string | number | null>;
 
@@ -127,23 +134,27 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       JOIN plan_sizes s ON s.plan_id = m.plan_id AND s.size_key = m.tier
       JOIN portion_sizes z ON z.organization_id = m.organization_id AND z.key = m.tier AND z.active = 1
       WHERE m.organization_id = ${org} AND m.active = 1 AND p.active = 1 AND m.composition_key IS NOT NULL AND ${where}`;
-    const [sizes, items, times, fixed] = await Promise.all([
+    const [sizes, items, times, rule] = await Promise.all([
       db.all<{ id: string; plan_key: string; plan_name: string; tier: string; size_name: string; scale: number; meals: string; name: string; description: string | null; base_price: number }>(
         sql`SELECT m.id, p.key AS plan_key, p.name AS plan_name, m.tier, z.name AS size_name, z.scale, m.composition_key AS meals, m.name, m.description, m.base_price ${from}
           ORDER BY p.sort_order, z.sort_order, m.rowid`,
       ),
       // An item with no time, or a switched-off one, still counts towards the size's whole share.
-      db.all<PickItem & { mealSizeId: string }>(sql`SELECT i.meal_size_id AS mealSizeId, coalesce(t.key, '') AS time, i.tu_amount AS tuAmount, coalesce(t.price_multiplier, 100) AS multiplier
-        FROM meal_size_items i LEFT JOIN meal_times t ON t.id = i.meal_time_id AND t.organization_id = i.organization_id
+      // `dish`: this plan has something to cook for the item, by the rule `allowedDishes` serves it by. A released menu is not asked for.
+      db.all<PickItem & { mealSizeId: string; dish: number }>(sql`SELECT i.meal_size_id AS mealSizeId, coalesce(t.key, '') AS time, i.tu_amount AS tuAmount,
+          EXISTS (SELECT 1 FROM dish_plans l JOIN dishes d ON d.id = l.dish_id AND d.organization_id = l.organization_id
+            JOIN meal_sizes im ON im.id = i.meal_size_id JOIN plans ip ON ip.id = im.plan_id
+            WHERE l.organization_id = i.organization_id AND l.plan_id = im.plan_id AND d.active = 1 AND d.category = i.category AND (ip.veg_only = 0 OR d.veg = 1)) AS dish
+        FROM meal_size_items i LEFT JOIN meal_times t ON t.organization_id = i.organization_id AND t.id IN ${itemTimeIds}
         WHERE i.organization_id = ${org} AND i.meal_size_id IN (SELECT m.id ${from})`),
       mealTimes.list(),
-      mealTimes.fixedFils(),
+      mealTimes.pickRule(),
     ]);
     return sizes.flatMap((m) => {
       const own = items.filter((i) => i.mealSizeId === m.id);
-      const offered: MealTime[] = times.filter((t) => t.active && own.some((i) => i.time === t.key)).map(({ key, label, icon, main }) => ({ key, label, icon, main }));
-      const prices: Record<string, number> = Object.fromEntries(validPicks(offered).map((key) => [key, pickPrice(m.base_price, fixed, own, key.split(","))]));
-      return Object.keys(prices).length ? [{ ...m, times: offered, prices }] : [];
+      const offered: MealTime[] = times.filter((t) => t.active && own.some((i) => i.time === t.key) && own.every((i) => i.time !== t.key || i.dish)).map(({ key, label, icon }) => ({ key, label, icon }));
+      const prices: Record<string, number> = Object.fromEntries(validPicks(offered, rule).map((key) => [key, pickPrice(m.base_price, own, key.split(","))]));
+      return Object.keys(prices).length ? [{ ...m, times: offered, rule, prices }] : [];
     });
   };
 
@@ -155,13 +166,23 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
   const passed = (sold: NonNullable<ReturnType<typeof resolvePick>>, start: string | undefined, kitchen: BusinessRules) =>
     sold.period.unit === "custom" && fromIso(start!) < startWindow(new Date(now()), orderRules(kitchen, sold.codes)).earliest;
 
-  const priceFor = async (mealSizeId: string, sold: NonNullable<ReturnType<typeof resolvePick>>, meals: string[]) => {
+  /**
+   * The server's price. A typed coupon is judged for this customer and comes off after the automatic discounts, under the same cap:
+   * `total` is after it, `refused` says why a code did not apply (the price is then without it).
+   */
+  const priceFor = async (mealSizeId: string, sold: NonNullable<ReturnType<typeof resolvePick>>, meals: string[], coupon?: { code: string; customerId: string }) => {
     const discounts = createDiscountService(db, org);
-    const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(await today()), discounts.cap()]);
-    if (!m || !isValidPick(m.times, meals)) return null;
+    const day = await today();
+    const [[m], rules, maxPct] = await Promise.all([sellable(sql`m.id = ${mealSizeId}`), discounts.active(day), discounts.cap()]);
+    if (!m || !isValidPick(m.times, meals, m.rule)) return null;
     const key = pickKey(m.times, meals);
     const pricePerDay = m.prices[key];
-    return { planKey: m.plan_key, planName: m.plan_name, tier: m.tier, meals: key, pricePerDay, ...priceOrder(pricePerDay, sold.days, rules, { periodId: sold.period.id, mealSizeId, maxPct }) };
+    const price = priceOrder(pricePerDay, sold.days, rules, { periodId: sold.period.id, mealSizeId, maxPct });
+    const out = { planKey: m.plan_key, planName: m.plan_name, tier: m.tier, meals: key, pricePerDay, ...price, subtotal: price.total, couponOff: 0, coupon: null as { id: string; code: string } | null, refused: null as { code: CouponRefusal; minAed?: number } | null };
+    if (!coupon) return out;
+    const checked = await createCouponService(db, org, now).check(coupon.code, coupon.customerId, price, maxPct, day);
+    if (!checked.ok) return { ...out, refused: { code: checked.code, ...(checked.minOrder ? { minAed: checked.minOrder / 100 } : {}) } };
+    return { ...out, total: price.total - checked.off, couponOff: checked.off, coupon: { id: checked.coupon.id, code: checked.coupon.code } };
   };
 
   const timeLabels = async () => new Map((await mealTimes.list()).map((t) => [t.key, t.label]));
@@ -193,6 +214,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     totalAed: (r.total as number) / 100,
     coinsUsed: r.coins_used as number,
     coinDiscountAed: (r.coin_discount as number) / 100,
+    couponCode: (r.coupon_code as string | null) ?? null,
+    couponDiscountAed: ((r.coupon_discount as number) ?? 0) / 100,
     vatBps: r.vat_bps as number,
     status: r.status as string,
     paymentStatus: r.payment_status as string,
@@ -238,8 +261,11 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         db.all<Raw>(sql`SELECT a.id, a.type, a.created_at, a.data, u.name AS actor_name FROM order_activity a LEFT JOIN users u ON u.id = a.created_by
           WHERE a.order_id = ${id} AND a.organization_id = ${org} ORDER BY a.created_at DESC, a.rowid DESC LIMIT 50`),
       ]);
+      const row = toRow(r, labels);
+      const waiting = row.status !== "cancelled" && (row.paymentStatus === "unpaid" || row.paymentStatus === "partial");
       return {
-        ...toRow(r, labels),
+        ...row,
+        earnCoins: waiting ? (await createCoinService(db, org, now).earnOn(r.total as number, r.vat_bps as number)).coins : 0,
         pricePerDayAed: (r.price_per_day as number) / 100,
         discountAed: (r.discount as number) / 100,
         discountPct: r.discount_pct as number,
@@ -265,16 +291,17 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         name: m.name,
         description: m.description,
         times: m.times,
+        rule: m.rule,
         priceAed: m.prices[pickKey(m.times, allTimes(m.times))] / 100,
         prices: Object.fromEntries(Object.entries(m.prices).map(([key, fils]) => [key, fils / 100])),
       }));
     },
 
     /** Price a meal size on the server: the client never sends money or a day count. Null when it or the pick cannot be sold. */
-    async quote(mealSizeId: string, pick: PeriodPick, meals: string[]) {
+    async quote(mealSizeId: string, pick: PeriodPick, meals: string[], coupon?: { code: string; customerId: string }) {
       const [list, kitchen] = await Promise.all([periods(), rulesNow()]);
       const sold = resolvePick(list, pick, kitchen);
-      return sold && !passed(sold, pick.start, kitchen) ? priceFor(mealSizeId, sold, meals) : null;
+      return sold && !passed(sold, pick.start, kitchen) ? priceFor(mealSizeId, sold, meals, coupon) : null;
     },
 
     /** Today's total in AED and saving (percent x100) for several picks, read once; null where that pick is not sold. */
@@ -285,7 +312,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         const m = sizes.find((s) => s.plan_key === p.plan && s.tier === p.portion);
         const meals = p.meals.split(",");
         const sold = resolvePick(onSale, { period: p.period ?? undefined, set: p.set ?? undefined, count: p.count ?? undefined, start: p.start ?? undefined, end: p.end ?? undefined }, kitchen);
-        if (!m || !sold || passed(sold, p.start ?? undefined, kitchen) || !isValidPick(m.times, meals)) return null;
+        if (!m || !sold || passed(sold, p.start ?? undefined, kitchen) || !isValidPick(m.times, meals, m.rule)) return null;
         const price = priceOrder(m.prices[pickKey(m.times, meals)], sold.days, rules, { periodId: sold.period.id, mealSizeId: m.id, maxPct });
         return { totalAed: price.total / 100, savePct: price.discountPct };
       });
@@ -302,8 +329,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (start < startWindow(new Date(now()), rules).earliest) return { ok: false, code: "start_too_soon" };
       const [customer] = await db.all<{ id: string }>(sql`SELECT id FROM customers WHERE id = ${input.customerId} AND organization_id = ${org}`);
       if (!customer) return { ok: false, code: "not_found" };
-      const price = await priceFor(input.mealSizeId, sold, input.meals);
+      const price = await priceFor(input.mealSizeId, sold, input.meals, input.couponCode ? { code: input.couponCode, customerId: input.customerId } : undefined);
       if (!price) return { ok: false, code: "invalid" };
+      if (price.refused) return { ok: false, ...price.refused };
       // Only a slot the kitchen offers today; none offered means no slot is kept.
       const slots = await createSettingsService(db, org, now).deliverySlots();
       if (input.deliverySlot && !slots.includes(input.deliverySlot)) return { ok: false, code: "invalid" };
@@ -338,34 +366,46 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const ownerId = waiting && picked === actor.userId ? null : picked;
       const id = newId("ord");
       const at = now();
-      // Coins come off last, after every discount; the server picks how many.
+      // Coins come off last, after every discount and the coupon (`price.total` is after it); the server picks how many.
       const spend = input.useCoins ? await createCoinService(db, org, now).usable(input.customerId, price.total) : { coins: 0, discount: 0 };
       const total = price.total - spend.discount;
       const vatBps = await createSettingsService(db, org, now).vatBps();
       // One waiting order each, checked in the write so two taps make one.
       const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending')` : sql`1 = 1`;
       const insert = sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
-            price_per_day, discount_pct, discount, total, coins_used, coin_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps, delivery_slot)
+            price_per_day, discount_pct, discount, total, coins_used, coin_discount, coupon_id, coupon_code, coupon_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps, delivery_slot)
           SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${sold.days}, ${JSON.stringify(sold.codes)},
-            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}, ${deliverySlot}
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${price.coupon?.id ?? null}, ${price.coupon?.code ?? null}, ${price.couponOff}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}, ${deliverySlot}
           WHERE ${free}`;
-      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, period: sold.period.label, days: sold.days, start: input.startDate, total, discount: price.discount, coins: spend.coins, inquiry: input.inquiryId ?? null, slot: deliverySlot });
+      const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, period: sold.period.label, days: sold.days, start: input.startDate, total, discount: price.discount, coupon: price.coupon?.code ?? null, couponDiscount: price.couponOff, coins: spend.coins, inquiry: input.inquiryId ?? null, slot: deliverySlot });
       const coins = spend.coins ? coinSpend(org, input.customerId, id, spend.coins, { userId: actor.userId, at, when: free }) : null;
-      // The guard fails the whole batch when another order took the coins since they were read.
+      const use = price.coupon ? couponUse(org, price.coupon.id, input.customerId, id, { userId: actor.userId, at, when: free }) : null;
+      // Each guard comes first in the batch; they raise one message, so `failed` finds out which one it was.
+      const guards = [...(use ? [use.guard] : []), ...(coins ? [coins.guard] : [])];
+      // The guards fail the whole batch when another order took the coins or the coupon's last use since they were read.
       const write = async (statements: Parameters<typeof atomic>[1]) => {
         try {
-          return await atomic(db, (q) => [...(coins ? [coins.guard] : []), ...statements(q), ...(coins ? [coins.entry] : [])]);
+          return await atomic(db, (q) => [...guards, ...statements(q), ...(coins ? [coins.entry] : []), ...(use ? [use.entry] : [])]);
         } catch (e) {
-          for (let x = e as { message?: string; cause?: unknown } | undefined; x; x = x.cause as typeof x) if (coins && /malformed JSON/i.test(x.message ?? "")) return null;
+          for (let x = e as { message?: string; cause?: unknown } | undefined; x; x = x.cause as typeof x) if (guards.length && /malformed JSON/i.test(x.message ?? "")) return null;
           throw e;
         }
+      };
+      const failed = async (): Promise<OrderResult> => {
+        if (price.coupon) {
+          // The same judge as before the write, on what the batch just saw.
+          const again = await createCouponService(db, org, now).check(price.coupon.code, input.customerId, { gross: price.gross, discount: price.discount, total: price.subtotal }, await createDiscountService(db, org).cap(), await today());
+          if (!again.ok) return { ok: false, code: again.code, ...(again.minOrder ? { minAed: again.minOrder / 100 } : {}) };
+          if (!coins) return { ok: false, code: "coupon_limit" };
+        }
+        return { ok: false, code: "coins_changed" };
       };
       // They ordered: nothing is left to follow up. Only when this order was written.
       const dropDraft = sql`DELETE FROM checkout_drafts WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND EXISTS (SELECT 1 FROM orders WHERE id = ${id})`;
       if (waiting) {
         const made = await write(() => [insert, { onlyIfPreviousChanged: 1 as const, query: created }, dropDraft]);
-        if (!made) return { ok: false, code: "coins_changed" };
-        return changedRows(made[coins ? 1 : 0]) ? { ok: true, id } : { ok: false, code: "already_waiting" };
+        if (!made) return failed();
+        return changedRows(made[guards.length]) ? { ok: true, id } : { ok: false, code: "already_waiting" };
       }
       const made = await write(() => [
         insert,
@@ -385,7 +425,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
             ]
           : []),
       ]);
-      return made ? { ok: true, id } : { ok: false, code: "coins_changed" };
+      return made ? { ok: true, id } : failed();
     },
 
     /** Changes the delivery time slot of a live order; null clears it. */
@@ -626,6 +666,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' AND cutoff_at > ${at}`,
         activity(orderId, actor, "cancelled", {}),
         ...coinSync(org, orderId, at),
+        ...couponSync(org, orderId, at),
         emailStmt({ org, event: "order_cancelled", key: `order_cancelled:${orderId}`, customerId: o.customer_id, at, vars: { planName: o.plan_name, waiting: o.status === "pending" } }),
       ]);
       return { ok: true, id: orderId };

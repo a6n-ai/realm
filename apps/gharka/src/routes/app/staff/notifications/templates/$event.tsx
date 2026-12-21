@@ -16,6 +16,13 @@ import { resetTemplateFn, saveTemplateFn, templateFn } from "../../../../../lib/
 import { previewTemplate } from "../../../../../lib/notify/templates";
 import type { NotifyEvent } from "../../../../../lib/notify/outbox";
 
+// What the mail always carries, whatever staff write: it is not template text.
+const ADDED: Partial<Record<string, string>> = {
+  sign_in_code: "code",
+  email_verification_code: "code",
+  password_reset_code: "code",
+  staff_invite: "invite button",
+};
 export const Route = createFileRoute("/app/staff/notifications/templates/$event")({
   loader: ({ params }) => templateFn({ data: { event: params.event } }),
   errorComponent: ({ error }) => {
@@ -87,6 +94,7 @@ function Editor({ t, canWrite }: { t: Loaded; canWrite: boolean }) {
             <Label htmlFor="tpl-body">Message</Label>
             <Textarea id="tpl-body" rows={10} value={body} maxLength={5000} disabled={!canWrite} onChange={(e) => setBody(e.target.value)} />
             <p className="text-xs text-muted-foreground">Leave a blank line between paragraphs.</p>
+            {ADDED[t.event] && <p className="text-xs text-muted-foreground">The {ADDED[t.event]} is added after the first paragraph automatically.</p>}
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="tpl-details">Summary card</Label>

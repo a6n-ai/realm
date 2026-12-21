@@ -26,7 +26,7 @@ describe("next/* imports", () => {
   const aliases = nextAliases(new URL("../../", import.meta.url));
 
   it("each one in the app and in shared packages has an alias, bare and with .js", () => {
-    const appFiles = execFileSync("git", ["ls-files", "app", "components", "lib", "db", "src", "proxy.ts"], { encoding: "utf8" }).split("\n").filter((f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f));
+    const appFiles = execFileSync("git", ["ls-files", "app", "components", "lib", "db", "src"], { encoding: "utf8" }).split("\n").filter((f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f));
     const missing = new Set<string>();
     for (const f of [...appFiles, ...packageFiles("@foundry"), ...packageFiles("@relay")]) {
       for (const name of specifiers(readFileSync(f, "utf8"))) {

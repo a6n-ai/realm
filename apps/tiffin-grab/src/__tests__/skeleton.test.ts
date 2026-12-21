@@ -35,7 +35,6 @@ describe("TanStack skeleton config", () => {
       !config || typeof config !== "object" ? [] : Object.entries(config).flatMap(([k, v]) => (k === "binding" && typeof v === "string" ? [v] : names(v)));
     const waiting = [
       // Production only.
-      "NEXT_INC_CACHE_R2_BUCKET", "NEXT_TAG_CACHE_D1", "NEXT_CACHE_DO_QUEUE",
       "CAMPAIGN_WAKE", "SITE_REFRESH_WAKE", "MEAL_FILL_WAKE", "OPTIMO_POLLER", "CF_VERSION_METADATA",
     ];
     const all = [...names(production), ...production.durable_objects.bindings.map((b: { name: string }) => b.name)];
@@ -45,16 +44,15 @@ describe("TanStack skeleton config", () => {
   it("builds the production Worker from the TanStack entry and keeps its Durable Object migrations", () => {
     expect(production.main).toBe("src/server.ts");
     expect(production.assets).toEqual({ binding: "ASSETS" });
-    expect(production.migrations).toEqual([{ tag: "v1", new_sqlite_classes: ["OptimoPoller"] }, { tag: "v2", new_sqlite_classes: ["DOQueueHandler"] }]);
+    expect(production.migrations).toEqual([{ tag: "v1", new_sqlite_classes: ["OptimoPoller"] }, { tag: "v2", new_sqlite_classes: ["DOQueueHandler"] }, { tag: "v3", deleted_classes: ["DOQueueHandler"] }]);
   });
 
   it("exports every class the production config names, from the TanStack entry", () => {
     const { durable_objects, workflows } = jsonc("wrangler.production.jsonc");
     const entry = readFileSync("src/server.ts", "utf8");
     const exported = [...durable_objects.bindings.map((b: { class_name: string }) => b.class_name), ...workflows.map((w: { class_name: string }) => w.class_name), "RelayAudience"];
-    expect(exported.filter((name) => !new RegExp(`\\b${name}\\b`).test(readFileSync("cloudflare/app-worker.js", "utf8") + readFileSync("cloudflare/do-queue-stub.js", "utf8"))).sort()).toEqual([]);
+    expect(exported.filter((name) => !new RegExp(`\\b${name}\\b`).test(readFileSync("cloudflare/app-worker.js", "utf8"))).sort()).toEqual([]);
     expect(entry).toContain("cloudflare/app-worker.js");
-    expect(entry).toContain("cloudflare/do-queue-stub.js");
   });
 
   it("defines the three scripts", () => {

@@ -3,13 +3,16 @@ import { env } from "cloudflare:workers";
 import { depsFor } from "../deps";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { createMealTimeSchema, saveCostsSchema, saveMenuCycleSchema, updateMealTimeSchema } from "./schemas";
+import { createMealTimeSchema, saveCostsSchema, saveMenuCycleSchema, savePickRuleSchema, updateMealTimeSchema } from "./schemas";
 import { createMealTimeService } from "./service";
 
 const svc = (organizationId: string) => createMealTimeService(depsFor(env).db, organizationId);
 
 export const mealTimesFn = createServerFn({ method: "GET" }).handler(() =>
-  read("kitchen:read", async (actor) => ({ mealTimes: await svc(actor.organizationId).list(), canEdit: actor.permissions.includes("kitchen:update") })),
+  read("kitchen:read", async (actor) => {
+    const meals = svc(actor.organizationId);
+    return { mealTimes: await meals.list(), rule: await meals.pickRule(), canEdit: actor.permissions.includes("kitchen:update") };
+  }),
 );
 
 export const kitchenSettingsFn = createServerFn({ method: "GET" }).handler(() =>
@@ -31,3 +34,7 @@ export const saveCostsFn = createServerFn({ method: "POST" })
 export const saveMenuCycleFn = createServerFn({ method: "POST" })
   .validator(validate(saveMenuCycleSchema))
   .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).saveMenuCycle(data, actor)));
+
+export const savePickRuleFn = createServerFn({ method: "POST" })
+  .validator(validate(savePickRuleSchema))
+  .handler(({ data }) => refusing(WRITE("kitchen:update"), (actor) => svc(actor.organizationId).savePickRule(data, actor)));

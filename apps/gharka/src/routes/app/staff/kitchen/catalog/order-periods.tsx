@@ -13,6 +13,7 @@ import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PencilIcon, PlusIcon, XIcon } fr
 import { useState } from "react";
 import { Choice, Field } from "../../../../../components/customers/forms";
 import { FormDialog } from "../../../../../components/page/form-dialog";
+import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { ActionButton, StatusBadge } from "../../../../../components/page/row-actions";
@@ -72,6 +73,16 @@ function OrderPeriodsPage() {
 
   return (
     <>
+      <div className="pb-2">
+        <HowItWorks>
+          <ul>
+            <li>An order period is how long a customer subscribes: a number of days or weeks, or Custom, where the customer picks the first and last day.</li>
+            <li>Delivery days are the groups of days a customer can choose from, such as Mon–Fri. Most per order is how many lengths a customer can buy at once, for example 1 to 4 weeks.</li>
+            <li>Only periods that are on sale are shown to customers, in the order of this list. What customers see shows how they get them.</li>
+            <li>The discount a period gives is set in Discounts, not here.</li>
+          </ul>
+        </HowItWorks>
+      </div>
       <ListToolbar
         placeholder="Search order periods"
         facets={[

@@ -2,7 +2,7 @@ import { applicableRules } from "@foundry/discounts/applicable";
 import type { DiscountKind } from "./schemas";
 
 /** pct is percent x100 (1000 = 10%); amount is fils off each delivery day. Pure, so the New order form previews the server's price. */
-export type DiscountRule = { label: string; kind?: DiscountKind; targetId?: string | null; minDays: number; pct: number; amount?: number | null };
+export type DiscountRule = { label: string; kind: DiscountKind; targetId?: string | null; pct: number; amount?: number | null };
 export type PriceContext = {
   periodId?: string;
   mealSizeId?: string;
@@ -18,9 +18,9 @@ export function priceOrder(pricePerDay: number, days: number, rules: readonly Di
     rules.filter((r) => r.kind !== "delivery" || ctx.periodId).map((r, i) => ({
       key: String(i),
       name: r.label,
-      kind: r.kind ?? "duration",
+      kind: r.kind,
       targetKey: r.targetId ?? null,
-      minTiffins: r.minDays || null,
+      minTiffins: null,
       percent: r.pct,
       amount: r.amount ?? null,
     })),

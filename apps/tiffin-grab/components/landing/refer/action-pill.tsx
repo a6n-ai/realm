@@ -36,7 +36,7 @@ const MANUAL_HOLD_MS = 6000;
 const SWIPE_PX = 28;
 
 /** Renders nothing on the server (no hydration mismatch) and in the order flow. */
-export function ActionPill({ label, refer, promo, health = false }: { label: string | null; refer?: string | null; promo?: DockPromo | null; health?: boolean }) {
+export function ActionPill({ label, refer, promo, health = false, whatsapp = false }: { label: string | null; refer?: string | null; promo?: DockPromo | null; health?: boolean; whatsapp?: boolean }) {
   const path = usePathname();
   const [mounted, setMounted] = useState(false);
   useCompactChrome();
@@ -164,7 +164,7 @@ export function ActionPill({ label, refer, promo, health = false }: { label: str
         </div>
         {n > 1 ? <button type="button" className="tg-drum__nav tg-drum__nav--next" aria-label="Next" onClick={() => go(1)}><ChevronRight aria-hidden className="size-4" strokeWidth={2.6} /></button> : null}
       </div>
-      <WhatsAppDockLink className="tg-pill__orb tg-pill__wa" />
+      {whatsapp ? <WhatsAppDockLink className="tg-pill__orb tg-pill__wa" /> : null}
     </nav>
   );
 }

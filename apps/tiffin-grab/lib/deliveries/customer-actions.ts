@@ -14,7 +14,9 @@ import { autoMovePausedOn, listPauseDays, pauseDays, releasePausedDaysDetailed, 
 import type { SwapOption } from "@/lib/menu/meal-validation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/d1/client";
-import { deliveries, orders } from "@/db/d1/schema";
+import { deliveries, orders, plans } from "@/db/d1/schema";
+import { getAppSettings } from "@/lib/wire/settings.d1";
+import type { WeeklyCutoff } from "@/lib/settings/cutoff-hour";
 import { runAction, type ActionResult } from "@/lib/actions/action-result";
 import { ordersService } from "@/lib/wire/orders.d1";
 
@@ -70,13 +72,14 @@ export async function setMyDeliveryAddress(
 
 export type PauseDayChoice = PauseDay;
 
-export async function loadMyPauseDays(orderPublicId: string): Promise<ActionResult<{ days: PauseDayChoice[]; autoMove: boolean; cutoffHour: number | null }>> {
+export async function loadMyPauseDays(orderPublicId: string): Promise<ActionResult<{ days: PauseDayChoice[]; autoMove: boolean; cutoffHour: number | null; weekly: WeeklyCutoff | null }>> {
   return runAction(async () => {
     await assertCanManageOrder(orderPublicId);
-    const [order] = await db.select({ id: orders.id }).from(orders).where(eq(orders.publicId, orderPublicId)).limit(1);
+    const [order] = await db.select({ id: orders.id, category: plans.foodCategory }).from(orders)
+      .innerJoin(plans, eq(plans.id, orders.planId)).where(eq(orders.publicId, orderPublicId)).limit(1);
     if (!order) throw new NotFoundError("Subscription not found");
-    const [days, autoMove, cutoffHour] = await Promise.all([listPauseDays(order.id), autoMovePausedOn(order.id), sharedCutoffHour(order.id)]);
-    return { days, autoMove, cutoffHour };
+    const [days, autoMove, cutoffHour, { weeklyCutoffs }] = await Promise.all([listPauseDays(order.id), autoMovePausedOn(order.id), sharedCutoffHour(order.id), getAppSettings()]);
+    return { days, autoMove, cutoffHour, weekly: weeklyCutoffs[order.category] ?? null };
   });
 }
 

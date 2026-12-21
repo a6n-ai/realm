@@ -22,7 +22,8 @@ export function Photo({ alt, src, srcSet, sizes, ...props }: ImgHTMLAttributes<H
   if (!avif) return img;
   return (
     <picture className="contents">
-      <source type="image/avif" srcSet={avif} sizes={sizes} />
+      {/* hidden: inside a display:contents picture some browsers lay the source out as an empty grid item. */}
+      <source type="image/avif" srcSet={avif} sizes={sizes} className="hidden" />
       {img}
     </picture>
   );

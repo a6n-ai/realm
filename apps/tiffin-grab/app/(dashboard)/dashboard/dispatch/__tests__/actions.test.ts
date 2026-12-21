@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/auth/guards", () => ({ requirePermission: async () => undefined }));
-vi.mock("@/lib/services/session-service", () => ({ currentUserId: async () => 7n }));
+vi.mock("@/lib/services/session-service", async (importOriginal) => ({ ...(await importOriginal<object>()), currentUserId: async () => 7n }));
 // A viewer who sees every franchise, so the per-franchise check (a database lookup) is skipped.
 vi.mock("@/lib/auth/visible-orgs", () => ({ resolveSessionVisibleOrgIds: async () => "all" }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ user: { id: "usr_staff" } }) }));

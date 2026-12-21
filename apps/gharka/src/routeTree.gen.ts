@@ -41,6 +41,8 @@ import { Route as PublicPlansPlanRouteImport } from './routes/_public/plans.$pla
 import { Route as PublicReferIndexRouteImport } from './routes/_public/refer.index'
 import { Route as PublicReferCodeRouteImport } from './routes/_public/refer.$code'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
+import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
 import { Route as ApiRealtimeIndexRouteImport } from './routes/api/realtime/index'
 import { Route as ApiRealtimeTokenRouteImport } from './routes/api/realtime/token'
 import { Route as ApiRealtimeTypingRouteImport } from './routes/api/realtime/typing'
@@ -87,6 +89,7 @@ import { Route as AppStaffOrganizationRolesRouteImport } from './routes/app/staf
 import { Route as AppStaffOrganizationTeamsRouteImport } from './routes/app/staff/organization/teams'
 import { Route as AppStaffSettingsIndexRouteImport } from './routes/app/staff/settings/index'
 import { Route as AppStaffSettingsAccountRouteImport } from './routes/app/staff/settings/account'
+import { Route as AppStaffSettingsCatalogueGuideRouteImport } from './routes/app/staff/settings/catalogue-guide'
 import { Route as AppStaffSettingsCutoffRouteImport } from './routes/app/staff/settings/cutoff'
 import { Route as AppStaffSettingsGeneralRouteImport } from './routes/app/staff/settings/general'
 import { Route as AppStaffSettingsHolidaysRouteImport } from './routes/app/staff/settings/holidays'
@@ -105,6 +108,7 @@ import { Route as AppStaffTicketsIndexRouteImport } from './routes/app/staff/tic
 import { Route as AppStaffTicketsIdRouteImport } from './routes/app/staff/tickets/$id'
 import { Route as ApiTicketsFilesMessageIdIndexRouteImport } from './routes/api/tickets/files.$messageId.$index'
 import { Route as AppStaffKitchenCatalogIndexRouteImport } from './routes/app/staff/kitchen/catalog/index'
+import { Route as AppStaffKitchenCatalogCouponsRouteImport } from './routes/app/staff/kitchen/catalog/coupons'
 import { Route as AppStaffKitchenCatalogDiscountsRouteImport } from './routes/app/staff/kitchen/catalog/discounts'
 import { Route as AppStaffKitchenCatalogDishesRouteImport } from './routes/app/staff/kitchen/catalog/dishes'
 import { Route as AppStaffKitchenCatalogIngredientsRouteImport } from './routes/app/staff/kitchen/catalog/ingredients'
@@ -274,6 +278,16 @@ const PublicReferCodeRoute = PublicReferCodeRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
+  id: '/api/files/$',
+  path: '/api/files/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesUploadRoute = ApiFilesUploadRouteImport.update({
+  id: '/api/files/upload',
+  path: '/api/files/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRealtimeIndexRoute = ApiRealtimeIndexRouteImport.update({
@@ -516,6 +530,12 @@ const AppStaffSettingsAccountRoute = AppStaffSettingsAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AppStaffSettingsRoute,
 } as any)
+const AppStaffSettingsCatalogueGuideRoute =
+  AppStaffSettingsCatalogueGuideRouteImport.update({
+    id: '/catalogue-guide',
+    path: '/catalogue-guide',
+    getParentRoute: () => AppStaffSettingsRoute,
+  } as any)
 const AppStaffSettingsCutoffRoute = AppStaffSettingsCutoffRouteImport.update({
   id: '/cutoff',
   path: '/cutoff',
@@ -612,6 +632,12 @@ const AppStaffKitchenCatalogIndexRoute =
   AppStaffKitchenCatalogIndexRouteImport.update({
     id: '/catalog/',
     path: '/catalog/',
+    getParentRoute: () => AppStaffKitchenRoute,
+  } as any)
+const AppStaffKitchenCatalogCouponsRoute =
+  AppStaffKitchenCatalogCouponsRouteImport.update({
+    id: '/catalog/coupons',
+    path: '/catalog/coupons',
     getParentRoute: () => AppStaffKitchenRoute,
   } as any)
 const AppStaffKitchenCatalogDiscountsRoute =
@@ -711,6 +737,8 @@ export interface FileRoutesByFullPath {
   '/plans/$plan': typeof PublicPlansPlanRoute
   '/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
@@ -750,6 +778,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/organization/roles': typeof AppStaffOrganizationRolesRoute
   '/app/staff/organization/teams': typeof AppStaffOrganizationTeamsRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/catalogue-guide': typeof AppStaffSettingsCatalogueGuideRoute
   '/app/staff/settings/cutoff': typeof AppStaffSettingsCutoffRoute
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
   '/app/staff/settings/holidays': typeof AppStaffSettingsHolidaysRoute
@@ -776,6 +805,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
+  '/app/staff/kitchen/catalog/coupons': typeof AppStaffKitchenCatalogCouponsRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -817,6 +847,8 @@ export interface FileRoutesByTo {
   '/plans/$plan': typeof PublicPlansPlanRoute
   '/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
@@ -852,6 +884,7 @@ export interface FileRoutesByTo {
   '/app/staff/organization/roles': typeof AppStaffOrganizationRolesRoute
   '/app/staff/organization/teams': typeof AppStaffOrganizationTeamsRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/catalogue-guide': typeof AppStaffSettingsCatalogueGuideRoute
   '/app/staff/settings/cutoff': typeof AppStaffSettingsCutoffRoute
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
   '/app/staff/settings/holidays': typeof AppStaffSettingsHolidaysRoute
@@ -878,6 +911,7 @@ export interface FileRoutesByTo {
   '/app/staff/settings': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets': typeof AppStaffTicketsIndexRoute
   '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
+  '/app/staff/kitchen/catalog/coupons': typeof AppStaffKitchenCatalogCouponsRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -923,6 +957,8 @@ export interface FileRoutesById {
   '/_public/plans/$plan': typeof PublicPlansPlanRoute
   '/_public/refer/$code': typeof PublicReferCodeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
+  '/api/files/upload': typeof ApiFilesUploadRoute
   '/api/realtime/token': typeof ApiRealtimeTokenRoute
   '/api/realtime/typing': typeof ApiRealtimeTypingRoute
   '/api/stripe/$org': typeof ApiStripeOrgRoute
@@ -962,6 +998,7 @@ export interface FileRoutesById {
   '/app/staff/organization/roles': typeof AppStaffOrganizationRolesRoute
   '/app/staff/organization/teams': typeof AppStaffOrganizationTeamsRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
+  '/app/staff/settings/catalogue-guide': typeof AppStaffSettingsCatalogueGuideRoute
   '/app/staff/settings/cutoff': typeof AppStaffSettingsCutoffRoute
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
   '/app/staff/settings/holidays': typeof AppStaffSettingsHolidaysRoute
@@ -988,6 +1025,7 @@ export interface FileRoutesById {
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
+  '/app/staff/kitchen/catalog/coupons': typeof AppStaffKitchenCatalogCouponsRoute
   '/app/staff/kitchen/catalog/discounts': typeof AppStaffKitchenCatalogDiscountsRoute
   '/app/staff/kitchen/catalog/dishes': typeof AppStaffKitchenCatalogDishesRoute
   '/app/staff/kitchen/catalog/ingredients': typeof AppStaffKitchenCatalogIngredientsRoute
@@ -1033,6 +1071,8 @@ export interface FileRouteTypes {
     | '/plans/$plan'
     | '/refer/$code'
     | '/api/auth/$'
+    | '/api/files/$'
+    | '/api/files/upload'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/stripe/$org'
@@ -1072,6 +1112,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/roles'
     | '/app/staff/organization/teams'
     | '/app/staff/settings/account'
+    | '/app/staff/settings/catalogue-guide'
     | '/app/staff/settings/cutoff'
     | '/app/staff/settings/general'
     | '/app/staff/settings/holidays'
@@ -1098,6 +1139,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
     | '/api/tickets/files/$messageId/$index'
+    | '/app/staff/kitchen/catalog/coupons'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -1139,6 +1181,8 @@ export interface FileRouteTypes {
     | '/plans/$plan'
     | '/refer/$code'
     | '/api/auth/$'
+    | '/api/files/$'
+    | '/api/files/upload'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/stripe/$org'
@@ -1174,6 +1218,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/roles'
     | '/app/staff/organization/teams'
     | '/app/staff/settings/account'
+    | '/app/staff/settings/catalogue-guide'
     | '/app/staff/settings/cutoff'
     | '/app/staff/settings/general'
     | '/app/staff/settings/holidays'
@@ -1200,6 +1245,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings'
     | '/app/staff/tickets'
     | '/api/tickets/files/$messageId/$index'
+    | '/app/staff/kitchen/catalog/coupons'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -1244,6 +1290,8 @@ export interface FileRouteTypes {
     | '/_public/plans/$plan'
     | '/_public/refer/$code'
     | '/api/auth/$'
+    | '/api/files/$'
+    | '/api/files/upload'
     | '/api/realtime/token'
     | '/api/realtime/typing'
     | '/api/stripe/$org'
@@ -1283,6 +1331,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/roles'
     | '/app/staff/organization/teams'
     | '/app/staff/settings/account'
+    | '/app/staff/settings/catalogue-guide'
     | '/app/staff/settings/cutoff'
     | '/app/staff/settings/general'
     | '/app/staff/settings/holidays'
@@ -1309,6 +1358,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
     | '/api/tickets/files/$messageId/$index'
+    | '/app/staff/kitchen/catalog/coupons'
     | '/app/staff/kitchen/catalog/discounts'
     | '/app/staff/kitchen/catalog/dishes'
     | '/app/staff/kitchen/catalog/ingredients'
@@ -1343,6 +1393,8 @@ export interface RootRouteChildren {
   RCodeRoute: typeof RCodeRoute
   AppIndexRoute: typeof AppIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiFilesSplatRoute: typeof ApiFilesSplatRoute
+  ApiFilesUploadRoute: typeof ApiFilesUploadRoute
   ApiRealtimeTokenRoute: typeof ApiRealtimeTokenRoute
   ApiRealtimeTypingRoute: typeof ApiRealtimeTypingRoute
   ApiStripeOrgRoute: typeof ApiStripeOrgRoute
@@ -1577,6 +1629,20 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/$': {
+      id: '/api/files/$'
+      path: '/api/files/$'
+      fullPath: '/api/files/$'
+      preLoaderRoute: typeof ApiFilesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/upload': {
+      id: '/api/files/upload'
+      path: '/api/files/upload'
+      fullPath: '/api/files/upload'
+      preLoaderRoute: typeof ApiFilesUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/realtime/': {
@@ -1901,6 +1967,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsAccountRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
+    '/app/staff/settings/catalogue-guide': {
+      id: '/app/staff/settings/catalogue-guide'
+      path: '/catalogue-guide'
+      fullPath: '/app/staff/settings/catalogue-guide'
+      preLoaderRoute: typeof AppStaffSettingsCatalogueGuideRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
     '/app/staff/settings/cutoff': {
       id: '/app/staff/settings/cutoff'
       path: '/cutoff'
@@ -2025,6 +2098,13 @@ declare module '@tanstack/react-router' {
       path: '/catalog'
       fullPath: '/app/staff/kitchen/catalog/'
       preLoaderRoute: typeof AppStaffKitchenCatalogIndexRouteImport
+      parentRoute: typeof AppStaffKitchenRoute
+    }
+    '/app/staff/kitchen/catalog/coupons': {
+      id: '/app/staff/kitchen/catalog/coupons'
+      path: '/catalog/coupons'
+      fullPath: '/app/staff/kitchen/catalog/coupons'
+      preLoaderRoute: typeof AppStaffKitchenCatalogCouponsRouteImport
       parentRoute: typeof AppStaffKitchenRoute
     }
     '/app/staff/kitchen/catalog/discounts': {
@@ -2178,6 +2258,7 @@ const AppStaffDispatchRouteWithChildren =
 interface AppStaffKitchenRouteChildren {
   AppStaffKitchenLabelsRoute: typeof AppStaffKitchenLabelsRoute
   AppStaffKitchenIndexRoute: typeof AppStaffKitchenIndexRoute
+  AppStaffKitchenCatalogCouponsRoute: typeof AppStaffKitchenCatalogCouponsRoute
   AppStaffKitchenCatalogDiscountsRoute: typeof AppStaffKitchenCatalogDiscountsRoute
   AppStaffKitchenCatalogDishesRoute: typeof AppStaffKitchenCatalogDishesRoute
   AppStaffKitchenCatalogIngredientsRoute: typeof AppStaffKitchenCatalogIngredientsRoute
@@ -2193,6 +2274,7 @@ interface AppStaffKitchenRouteChildren {
 const AppStaffKitchenRouteChildren: AppStaffKitchenRouteChildren = {
   AppStaffKitchenLabelsRoute: AppStaffKitchenLabelsRoute,
   AppStaffKitchenIndexRoute: AppStaffKitchenIndexRoute,
+  AppStaffKitchenCatalogCouponsRoute: AppStaffKitchenCatalogCouponsRoute,
   AppStaffKitchenCatalogDiscountsRoute: AppStaffKitchenCatalogDiscountsRoute,
   AppStaffKitchenCatalogDishesRoute: AppStaffKitchenCatalogDishesRoute,
   AppStaffKitchenCatalogIngredientsRoute:
@@ -2242,6 +2324,7 @@ const AppStaffNotificationsRouteWithChildren =
 
 interface AppStaffSettingsRouteChildren {
   AppStaffSettingsAccountRoute: typeof AppStaffSettingsAccountRoute
+  AppStaffSettingsCatalogueGuideRoute: typeof AppStaffSettingsCatalogueGuideRoute
   AppStaffSettingsCutoffRoute: typeof AppStaffSettingsCutoffRoute
   AppStaffSettingsGeneralRoute: typeof AppStaffSettingsGeneralRoute
   AppStaffSettingsHolidaysRoute: typeof AppStaffSettingsHolidaysRoute
@@ -2261,6 +2344,7 @@ interface AppStaffSettingsRouteChildren {
 
 const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
   AppStaffSettingsAccountRoute: AppStaffSettingsAccountRoute,
+  AppStaffSettingsCatalogueGuideRoute: AppStaffSettingsCatalogueGuideRoute,
   AppStaffSettingsCutoffRoute: AppStaffSettingsCutoffRoute,
   AppStaffSettingsGeneralRoute: AppStaffSettingsGeneralRoute,
   AppStaffSettingsHolidaysRoute: AppStaffSettingsHolidaysRoute,
@@ -2363,6 +2447,8 @@ const rootRouteChildren: RootRouteChildren = {
   RCodeRoute: RCodeRoute,
   AppIndexRoute: AppIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiFilesSplatRoute: ApiFilesSplatRoute,
+  ApiFilesUploadRoute: ApiFilesUploadRoute,
   ApiRealtimeTokenRoute: ApiRealtimeTokenRoute,
   ApiRealtimeTypingRoute: ApiRealtimeTypingRoute,
   ApiStripeOrgRoute: ApiStripeOrgRoute,

@@ -72,6 +72,7 @@ export function RenewPlanStep({ q, data, changePlanHref, onOpenAddons }: {
         minStartDate={data.minStartDate}
         lastTiffin={data.lastTiffin}
         holidayDates={data.holidayDates}
+        holidayNames={data.holidayNames}
       />
 
       {price.error && (

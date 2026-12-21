@@ -17,6 +17,7 @@ import { PlusIcon, TicketPercentIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { Panel } from "@foundry/ui/admin/panel";
+import { HowItWorks } from "../../../../../components/page/how-it-works";
 import { ListToolbar } from "../../../../../components/page/list-toolbar";
 import { filterRows, listSearch, usePaged } from "../../../../../components/page/paging";
 import { RowActions, StatusBadge } from "../../../../../components/page/row-actions";
@@ -60,7 +61,6 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/discounts")({
 
 const KINDS: Record<DiscountKind, { label: string; anyTarget: string }> = {
   delivery: { label: "Order period", anyTarget: "Every period" },
-  duration: { label: "Plan length", anyTarget: "" },
   meal_size: { label: "Meal size", anyTarget: "Every meal size" },
 };
 const DUPLICATE = "Another active discount already covers that.";
@@ -74,7 +74,6 @@ const toInput = (d: DiscountRow, active: boolean) => ({
   kind: d.kind,
   targetId: d.targetId ?? undefined,
   label: d.label,
-  minDays: d.kind === "duration" ? d.minDays : undefined,
   percent: d.amount ? undefined : d.pct / 100,
   amountAed: d.amount ? d.amount / 100 : undefined,
   startsOn: d.startsOn ?? undefined,
@@ -96,7 +95,6 @@ function DiscountsPage() {
   const navigate = Route.useNavigate();
   const [editing, setEditing] = useState<Editing | null>(add ? { kind: add, targetId: target } : null);
   const appliesTo = (d: DiscountRow) => {
-    if (d.kind === "duration") return `${d.minDays} days or more`;
     const list = d.kind === "delivery" ? data?.periods : data?.mealSizes;
     return d.targetId ? (list?.find((t) => t.id === d.targetId)?.name ?? "Removed") : KINDS[d.kind].anyTarget;
   };
@@ -123,9 +121,14 @@ function DiscountsPage() {
     <>
       <PageHeader title="Discounts" crumbs={CRUMBS} actions={addButton} />
       <div className="grid gap-4 pb-8">
-        <p className="px-4 text-sm text-muted-foreground">
-          The best discount of each type applies and the types add up, up to the cap. Changing one does not reprice existing orders.
-        </p>
+        <HowItWorks>
+          <ul>
+            <li>A discount takes a percent, or an amount a day, off an order. It is either for an order period, such as 10% off Monthly, or for a meal size. It can apply to every period or meal size, or to one.</li>
+            <li>A discount can run always, or between two dates.</li>
+            <li>An order gets the best discount of each type. The two types add up, up to the cap below.</li>
+            <li>Customers see the discount name and the lower total when they build an order. Changing a discount does not reprice orders already made.</li>
+          </ul>
+        </HowItWorks>
         <CapCard cap={data.cap} canUpdate={data.canUpdate} />
         <div>
           <DiscountsHead />
@@ -137,7 +140,7 @@ function DiscountsPage() {
               offset={paged.offset}
               rowKey={(d) => d.id}
               rowLabel={(d) => d.label}
-              empty={ofType.length ? "No discount matches that search." : <EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward longer plans, e.g. 10% off 26 days or more." action={addButton} />}
+              empty={ofType.length ? "No discount matches that search." : <EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward an order period, e.g. 10% off Monthly." action={addButton} />}
               columns={[
                 { header: "Name", kind: "name", cell: (d) => <span className="whitespace-normal">{d.label}</span> },
                 { header: "Type", secondary: true, cell: (d) => KINDS[d.kind].label },
@@ -198,7 +201,6 @@ function DiscountDialog({ kind, discount, targetId, data, onClose }: Editing & {
   const router = useRouter();
   const [label, setLabel] = useState(discount?.label ?? "");
   const [target, setTarget] = useState(discount?.targetId ?? targetId ?? "any");
-  const [minDays, setMinDays] = useState(String(discount?.minDays || 26));
   const [unit, setUnit] = useState<"percent" | "aed">(discount?.amount ? "aed" : "percent");
   const [value, setValue] = useState(String(discount ? (discount.amount || discount.pct) / 100 : 10));
   const [startsOn, setStartsOn] = useState(discount?.startsOn ?? "");
@@ -218,9 +220,8 @@ function DiscountDialog({ kind, discount, targetId, data, onClose }: Editing & {
         data: {
           id: discount?.id,
           kind,
-          targetId: kind === "duration" || target === "any" ? undefined : target,
+          targetId: target === "any" ? undefined : target,
           label,
-          minDays: kind === "duration" ? Number(minDays) : undefined,
           percent: money ? undefined : Number(value),
           amountAed: money ? Number(value) : undefined,
           startsOn: startsOn || undefined,
@@ -245,15 +246,9 @@ function DiscountDialog({ kind, discount, targetId, data, onClose }: Editing & {
         <Field id="dsc-label" label="Name">
           <Input id="dsc-label" required maxLength={80} placeholder="Monthly plan" value={label} onChange={(e) => setLabel(e.target.value)} />
         </Field>
-        {kind === "duration" ? (
-          <Field id="dsc-days" label="From delivery days">
-            <Input id="dsc-days" type="number" inputMode="numeric" min={2} max={312} required value={minDays} onChange={(e) => setMinDays(e.target.value)} />
-          </Field>
-        ) : (
-          <Field id="dsc-target" label={KINDS[kind].label}>
-            <Choice id="dsc-target" value={target} onChange={setTarget} placeholder={KINDS[kind].anyTarget} options={[{ value: "any", label: KINDS[kind].anyTarget }, ...targets.map((t) => ({ value: t.id, label: t.name }))]} />
-          </Field>
-        )}
+        <Field id="dsc-target" label={KINDS[kind].label}>
+          <Choice id="dsc-target" value={target} onChange={setTarget} placeholder={KINDS[kind].anyTarget} options={[{ value: "any", label: KINDS[kind].anyTarget }, ...targets.map((t) => ({ value: t.id, label: t.name }))]} />
+        </Field>
         <div className="grid grid-cols-2 gap-4">
           {kind === "meal_size" ? (
             <Field id="dsc-unit" label="Take off">

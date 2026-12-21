@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarCheckIcon, CalendarOffIcon, CircleSlashIcon, HourglassIcon, UsersIcon } from "lucide-react";
-import Link from "@/lib/web/link";
+import { BreadcrumbLabel } from "@/components/dashboard/app-breadcrumbs";
 import { ClosedDaysTable, NeedsPlacingTable } from "@/app/(dashboard)/dashboard/settings/holidays/holidays-table";
 import Loading from "@/app/(dashboard)/dashboard/settings/holidays/[id]/loading";
 import { PageHeader, SectionCard, StatGrid, TonePill } from "@/components/ds";
@@ -19,6 +19,7 @@ function Holiday() {
   const when = holiday.date > today ? "Upcoming" : holiday.date === today ? "Today" : "Past";
   return (
     <div className="grid gap-6">
+      <BreadcrumbLabel segment={holiday.publicId} label={`${holiday.name} · ${humanDate(holiday.date)}`} />
       <PageHeader
         icon={CalendarOffIcon}
         title={`${holiday.name} · ${humanDate(holiday.date)}`}
@@ -27,7 +28,7 @@ function Holiday() {
           holiday.declaredBy ? `declared by ${holiday.declaredBy}` : "recorded by staff",
           holiday.notifiedAt ? `customers notified ${formatEpoch(holiday.notifiedAt, { mode: "date", timeZone: timezone })}` : "customers not notified",
         ].join(" · ")}
-        actions={<div className="flex items-center gap-2"><TonePill tone={when === "Past" ? "neutral" : "brand"}>{when}</TonePill><Link className="text-sm hover:underline" href="/dashboard/settings/holidays">All holidays</Link></div>}
+        actions={<TonePill tone={when === "Past" ? "neutral" : "brand"}>{when}</TonePill>}
       />
       <StatGrid
         cols={4}

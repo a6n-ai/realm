@@ -6,30 +6,18 @@ import { vegCheck, type VegReason } from "../catalog/veg";
 import { createOrderService } from "../orders/service";
 import { defaultSize } from "../portion-sizes/pick";
 import { createPortionSizeService, type PortionSize } from "../portion-sizes/service";
+import { lineShares, macroSplit, median, MIN_PEERS, planWarnings, type Warning } from "./dish-insight";
 import { costPer100gServed, type Line, portionGrams, round, servingsOf, totals, type Totals } from "./nutrition";
 import type { IngredientInput } from "./schemas";
 
-export const SLOTS = [
-  { code: "BF", key: "breakfast", label: "Breakfast" },
-  { code: "S1", key: "mid_morning", label: "Mid-morning" },
-  { code: "LN", key: "lunch", label: "Lunch" },
-  { code: "S2", key: "evening_snack", label: "Evening snack" },
-  { code: "DN", key: "dinner", label: "Dinner" },
-] as const;
+export type CategoryOption = { key: string; label: string; active: boolean };
 
-export type CategoryOption = { key: string; code: string; label: string; active: boolean };
-
-/** The five meals under their dish_categories label, in the kitchen's order. A meal with no row yet keeps the SLOTS label. */
+/** The kitchen's categories, in its order. */
 export async function categoryOptions(db: CrmDb, org: string): Promise<CategoryOption[]> {
-  const rows = await db.all<{ key: string; label: string; enabled: number; sort_order: number }>(
-    sql`SELECT key, label, enabled, sort_order FROM dish_categories WHERE organization_id = ${org}`,
+  const rows = await db.all<{ key: string; label: string; enabled: number }>(
+    sql`SELECT key, label, enabled FROM dish_categories WHERE organization_id = ${org} ORDER BY sort_order, rowid`,
   );
-  return SLOTS.map((s, i) => {
-    const row = rows.find((r) => r.key === s.key);
-    return { at: row?.sort_order ?? i, option: { key: s.key, code: s.code, label: row?.label ?? s.label, active: row ? Boolean(row.enabled) : true } };
-  })
-    .sort((a, b) => a.at - b.at)
-    .map((c) => c.option);
+  return rows.map((r) => ({ key: r.key, label: r.label, active: Boolean(r.enabled) }));
 }
 
 /** What a recipe line may use: ingredients in use, and retired ones the recipe already has. */
@@ -42,7 +30,7 @@ export type PlanRow = {
   description: string | null;
   vegOnly: boolean;
   /** Ticked on the plan and switched on. priceAed is what the full-day meal size costs, null when none is sold. */
-  sizes: { key: string; name: string; kcal: number; protein: number | null; priceAed: number | null }[];
+  sizes: { key: string; name: string; priceAed: number | null }[];
 };
 export type IngredientRow = {
   id: string;
@@ -59,14 +47,20 @@ export type IngredientRow = {
   active: boolean;
 };
 export type DishRow = { id: string; code: string; option: string; name: string; veg: boolean; region: string | null; description: string | null; byPlan: Record<string, Totals> };
+/** One plan's recipe at the chosen size: totals, the protein/carb/fat calorie split, the median kcal of the other dishes of the same meal on this plan, and what looks wrong. */
+export type PlanBreakdown = { totals: Totals; split: { protein: number; carbs: number; fat: number }; peerMedian: number | null; warnings: Warning[] };
 export type DishDetail = DishRow & {
+  /** The portion size every number on the page is at. */
+  size: string;
   cycleDay: number;
   slot: string;
   category: string | null;
   image: string | null;
   active: boolean;
   planKeys: string[];
-  lines: { planKey: string; role: string; ingredientId: string; ingredient: string; base: number; grams: Record<string, number> }[];
+  /** kcal and share (whole percent of the plan's calories) are at `size`. */
+  lines: { planKey: string; role: string; ingredientId: string; ingredient: string; base: number; grams: Record<string, number>; kcal: number; share: number }[];
+  breakdown: Record<string, PlanBreakdown>;
 };
 export type KitchenResult = { ok: true } | { ok: false; code: "invalid" | "not_found" | VegReason };
 
@@ -151,12 +145,23 @@ export function createKitchenService(db: CrmDb, org: string) {
     return out;
   };
 
+  // `pick` is a condition on the dishes table.
+  const dishRows = async (pick: SQL, size?: string): Promise<(DishRow & { category: string | null })[]> => {
+    const dishes = await db.all<{ id: string; code: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null }>(
+      sql`SELECT id, code, category, option, name, veg, region, description FROM dishes WHERE organization_id = ${org} AND ${pick} AND active = 1 ORDER BY option`,
+    );
+    const ofDay = sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND ${pick})`;
+    const [lines, p, links] = await Promise.all([linesFor(sql`r.dish_id ${ofDay}`), portions(), planLinks(sql`l.dish_id ${ofDay}`)]);
+    const key = resolveSize(p.active, size);
+    return dishes.map((d) => ({ id: d.id, code: d.code, category: d.category, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, p, d, key, links.get(d.id) ?? []) }));
+  };
+
   return {
     async plans(): Promise<PlanRow[]> {
       const [rows, sellable, ticked] = await Promise.all([
         db.all<Record<string, number | string | null>>(sql`SELECT * FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`),
         createOrderService(db, org).mealSizes(),
-        db.all<{ plan_id: string; key: string; name: string; kcal: number; protein: number | null }>(sql`SELECT s.plan_id, z.key, z.name, s.kcal, s.protein FROM plan_sizes s
+        db.all<{ plan_id: string; key: string; name: string }>(sql`SELECT s.plan_id, z.key, z.name FROM plan_sizes s
           JOIN portion_sizes z ON z.organization_id = s.organization_id AND z.key = s.size_key AND z.active = 1
           WHERE s.organization_id = ${org} ORDER BY z.sort_order, z.rowid`),
       ]);
@@ -167,11 +172,9 @@ export function createKitchenService(db: CrmDb, org: string) {
         vegOnly: Boolean(r.veg_only),
         sizes: ticked
           .filter((t) => t.plan_id === r.id)
-          .map(({ key, name, kcal, protein }) => ({
+          .map(({ key, name }) => ({
             key,
             name,
-            kcal,
-            protein,
             priceAed: sellable.find((s) => s.planKey === r.key && s.tier === key && s.meals === "full")?.priceAed ?? null,
           })),
       }));
@@ -198,33 +201,67 @@ export function createKitchenService(db: CrmDb, org: string) {
 
     /** One day of the menu cycle, grouped by meal slot, with each dish's totals per plan at a size. */
     async day(cycleDay: number, size?: string) {
-      const dishes = await db.all<{ id: string; code: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null }>(
-        sql`SELECT id, code, category, option, name, veg, region, description FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay} AND active = 1 ORDER BY option`,
-      );
-      const ofDay = sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND cycle_day = ${cycleDay})`;
-      const [lines, p, links, categories] = await Promise.all([linesFor(sql`r.dish_id ${ofDay}`), portions(), planLinks(sql`l.dish_id ${ofDay}`), categoryOptions(db, org)]);
-      const key = resolveSize(p.active, size);
-      return SLOTS.map((s) => ({
-        ...s,
-        label: categories.find((c) => c.key === s.key)?.label ?? s.label,
-        dishes: dishes
-          .filter((d) => d.category === s.key)
-          .map((d): DishRow => ({ id: d.id, code: d.code, option: d.option, name: d.name, veg: Boolean(d.veg), region: d.region, description: d.description, byPlan: byPlan(lines, p, d, key, links.get(d.id) ?? []) })),
-      }));
+      const [dishes, categories] = await Promise.all([dishRows(sql`cycle_day = ${cycleDay}`, size), categoryOptions(db, org)]);
+      return categories.map(({ key: category, label }) => ({ key: category, label, dishes: dishes.filter((d) => d.category === category).map(({ category: _, ...d }) => d) }));
     },
 
-    async dish(code: string, size?: string): Promise<DishDetail | null> {
+    /** Switched-on dishes by id, with each one's totals per plan at a size: what a released week's items need. */
+    async dishesById(ids: string[], size?: string): Promise<Map<string, DishRow>> {
+      if (!ids.length) return new Map();
+      const rows = await dishRows(sql`id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`, size);
+      return new Map(rows.map(({ category: _, ...d }) => [d.id, d]));
+    },
+
+    async dish(code: string, asked?: string): Promise<DishDetail | null> {
       const [d] = await db.all<{ id: string; code: string; cycle_day: number; slot: string; category: string | null; option: string; name: string; veg: number; region: string | null; description: string | null; image: string | null; active: number }>(
         sql`SELECT * FROM dishes WHERE organization_id = ${org} AND code = ${code}`,
       );
       if (!d) return null;
-      const [lines, p, links] = await Promise.all([linesFor(sql`r.dish_id = ${d.id}`), portions(), planLinks(sql`l.dish_id = ${d.id}`)]);
+      // Peers: the other dishes in use for the same meal, org scoped; one more lines query, no per-dish reads.
+      const peerIds = d.category ? sql`IN (SELECT id FROM dishes WHERE organization_id = ${org} AND category = ${d.category} AND active = 1 AND id <> ${d.id})` : null;
+      const [lines, p, links, plans, categories, peerLines, peerLinks] = await Promise.all([
+        linesFor(sql`r.dish_id = ${d.id}`),
+        portions(),
+        planLinks(sql`l.dish_id = ${d.id}`),
+        db.all<{ key: string; name: string }>(sql`SELECT key, name FROM plans WHERE organization_id = ${org} AND active = 1 ORDER BY sort_order`),
+        categoryOptions(db, org),
+        peerIds ? linesFor(sql`r.dish_id ${peerIds}`) : Promise.resolve([] as LineRow[]),
+        peerIds ? planLinks(sql`l.dish_id ${peerIds}`) : Promise.resolve(new Map<string, string[]>()),
+      ]);
       const planKeys = links.get(d.id) ?? [];
+      const size = resolveSize(p.active, asked);
+      const mealLabel = categories.find((c) => c.key === d.category)?.label ?? "same-meal";
+
+      const detailLines = lines.map((l) => {
+        const base = l.grams_m / 10;
+        const grams = Object.fromEntries(p.active.map((s) => [s.key, p.grams(base, s.key, l.plan_key, d.category)]));
+        return { planKey: l.plan_key, role: l.role, ingredientId: l.ingredient_id, ingredient: l.ing_name, base, grams, kcal: totals([asLine(l)], p.servings(size, l.plan_key, d.category)).kcal, share: 0 };
+      });
+      const breakdown: Record<string, PlanBreakdown> = {};
+      for (const plan of plans) {
+        const own = detailLines.filter((l) => l.planKey === plan.key);
+        const shares = lineShares(own.map((l) => l.kcal));
+        own.forEach((l, i) => (l.share = shares[i]));
+        const t = totals(lines.filter((l) => l.plan_key === plan.key).map(asLine), p.servings(size, plan.key, d.category));
+        const peerKcals = [...peerLinks]
+          .filter(([, keys]) => keys.includes(plan.key))
+          .map(([id]) => peerLines.filter((l) => l.dish_id === id && l.plan_key === plan.key))
+          .filter((rows) => rows.length)
+          .map((rows) => totals(rows.map(asLine), p.servings(size, plan.key, d.category)).kcal);
+        const peerMedian = peerKcals.length >= MIN_PEERS ? median(peerKcals) : null;
+        breakdown[plan.key] = {
+          totals: t,
+          split: macroSplit(t),
+          peerMedian,
+          warnings: planWarnings({ planName: plan.name, mealLabel, offered: planKeys.includes(plan.key), lines: own, kcal: t.kcal, peerMedian }),
+        };
+      }
       return {
         id: d.id,
         code: d.code,
+        size,
         cycleDay: d.cycle_day,
-        slot: SLOTS.find((s) => s.key === d.category)?.code ?? d.slot,
+        slot: d.slot,
         category: d.category,
         image: d.image,
         active: Boolean(d.active),
@@ -234,12 +271,9 @@ export function createKitchenService(db: CrmDb, org: string) {
         veg: Boolean(d.veg),
         region: d.region,
         description: d.description,
-        byPlan: byPlan(lines, p, d, resolveSize(p.active, size), planKeys),
-        lines: lines.map((l) => {
-          const base = l.grams_m / 10;
-          const grams = Object.fromEntries(p.active.map((s) => [s.key, p.grams(base, s.key, l.plan_key, d.category)]));
-          return { planKey: l.plan_key, role: l.role, ingredientId: l.ingredient_id, ingredient: l.ing_name, base, grams };
-        }),
+        byPlan: byPlan(lines, p, d, size, planKeys),
+        lines: detailLines,
+        breakdown,
       };
     },
 

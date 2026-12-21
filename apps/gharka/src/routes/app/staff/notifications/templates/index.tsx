@@ -13,7 +13,7 @@ import { templatesFn } from "../../../../../lib/notify/notify.fns";
 import type { EventCategory } from "../../../../../lib/notify/templates";
 
 const crumbs = [{ label: "Notifications", to: "/app/staff/notifications" }, { label: "Templates" }];
-const CATEGORIES: EventCategory[] = ["Orders", "Payments", "Wallet", "Schedule", "Support", "Reminders"];
+const CATEGORIES: EventCategory[] = ["Account", "Orders", "Payments", "Wallet", "Schedule", "Support", "Reminders"];
 
 export const Route = createFileRoute("/app/staff/notifications/templates/")({
   validateSearch: (s: Record<string, unknown>) => listSearch(s, "category", "wording"),

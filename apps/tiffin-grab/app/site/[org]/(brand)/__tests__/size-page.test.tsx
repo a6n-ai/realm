@@ -9,7 +9,8 @@ vi.mock("@/lib/catalog/load", () => ({
   loadCatalogSnapshot: async () => ({
     plans: [{ key: "veg", name: "Veg", description: null, planType: "tiffin" }],
     mealSizes: [size("item5_veg"), size("item5_custom", { custom: true })],
-    zones: [],
+    zones: [{ publicId: "z1", name: "Toronto", radiusKm: null, postalPrefixes: ["M4", "M5"], slotWindow: null, active: true }],
+    durations: [{ weeks: 2 }, { weeks: 1 }],
     deliveryCharges: { baseCharge: 2.5, deliveryStrategies: [] },
   }),
 }));
@@ -33,10 +34,15 @@ describe("meal size page", () => {
     expect(html).toContain("$12.00");
     expect(html).toContain("$2.50 a tiffin");
     expect(html).toContain('href="/subscribe?p=veg&amp;m=msz_item5_veg"');
+    // The listed price is per tiffin, so the page says what the smallest plan costs.
+    expect(html).toMatch(/Smallest plan: \d+ tiffins for 1 week, \$\d+\.\d{2} before tax/);
     expect(html).toContain('href="/refund-policy"');
     // Back lands on this size's row in the list, not at the top of it.
     expect(html).toContain('href="/pricing#size-item5_veg"');
     expect(html).toContain('"@type":"Product"');
+    // The schema names the prefixes the zones cover, not the whole country.
+    expect(html).toContain('"postalCodePrefix":"M4"');
+    expect(html).not.toContain('"shippingDestination":{"@type":"DefinedRegion","addressCountry":"CA"}');
     expect((await generateMetadata(params("item5_veg"))).alternates).toEqual({ canonical: "/pricing/item5_veg" });
   });
 

@@ -1,4 +1,4 @@
-import { CONTACT_PHONE, SUPPORT_E164 } from "@/lib/brand";
+import { CONTACT_PHONE } from "@/lib/brand";
 import Link from "@/lib/web/link";
 import { hourLabel } from "@/lib/landing/live-figures";
 import { dropOffNote } from "@/lib/landing/llms-text";
@@ -115,7 +115,7 @@ export function DeliveryPolicyPageView({ areas, dropOff, currency, cutoffHour, h
       <Clause n={6} title={SECTIONS[5]}>
         <p className="m-0">
           Report damaged packaging within <strong>two hours of delivery</strong> via WhatsApp{" "}
-          <a href={`https://wa.me/${SUPPORT_E164}`} className="underline underline-offset-4">{CONTACT_PHONE}</a> or <Mail /> with a
+          <a href="/wa" className="underline underline-offset-4">{CONTACT_PHONE}</a> or <Mail /> with a
           photo. Verified cases receive a <strong>one-day service credit</strong>. Same-day re-delivery depends on route
           capacity and is not guaranteed.
         </p>

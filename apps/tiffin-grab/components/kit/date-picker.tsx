@@ -44,22 +44,24 @@ interface DatePickerProps {
   max?: string;
   /** Shown when the disabled day is tapped. */
   disabledReason?: (iso: string) => string | undefined;
+  /** Tints the day as a holiday; the reason still comes from `disabledReason`. */
+  isHoliday?: (iso: string) => boolean;
   /** No field label above it. */
   triggerText?: string;
 }
 
 /** Never a native date input. */
-export function DatePicker({ id, label, hint, value, onChange, format, min, max, disabledReason, triggerText }: DatePickerProps) {
+export function DatePicker({ id, label, hint, value, onChange, format, min, max, disabledReason, isHoliday, triggerText }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(monthOf(value || min));
   const [above, setAbove] = useState(false);
   const [jump, setJump] = useState(false);
-  const days: Record<string, { disabledReason?: string }> = {};
+  const days: Record<string, { disabledReason?: string; holiday?: boolean }> = {};
   const count = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
   for (let i = 1; i <= count; i++) {
     const iso = `${month}-${String(i).padStart(2, "0")}`;
     const why = iso < min ? "Before the earliest available date" : max && iso > max ? "After the latest available date" : disabledReason?.(iso);
-    if (why) days[iso] = { disabledReason: why };
+    if (why) days[iso] = { disabledReason: why, holiday: isHoliday?.(iso) || undefined };
   }
   const wide = useWide();
   const box = useRef<HTMLDivElement>(null);

@@ -4,6 +4,7 @@ import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { PlanScreen } from "../../components/subscribe/plan-screen";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myDeliveriesFn } from "../../lib/subscribe/me.fns";
+import { HomePending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/deliveries/$orderId")({
   loader: async ({ params }) => {
@@ -12,7 +13,9 @@ export const Route = createFileRoute("/app/deliveries/$orderId")({
     if (me.state !== "ok") throw redirect({ to: "/app/home" });
     return { me, detail, ...urls };
   },
+  staleTime: 30_000,
   head: () => ({ meta: [{ title: "My deliveries - Gharka" }, { name: "robots", content: "noindex" }] }),
+  pendingComponent: HomePending,
   component: DeliveriesPage,
 });
 

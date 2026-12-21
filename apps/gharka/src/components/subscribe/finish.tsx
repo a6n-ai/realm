@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ChoiceSearch } from "../../lib/subscribe/choices";
 import { type Me, meFn } from "../../lib/subscribe/me.fns";
 import type { useUsableCoins } from "../coins/use-coins";
+import type { useCoupon } from "../coupons/use-coupon";
 import { DeliveryForm } from "./delivery-form";
 import { Review } from "./review";
 import { SignIn } from "./sign-in";
@@ -22,7 +23,7 @@ export function useAccount(enabled: boolean) {
   return { me, shown, reload, setEditing };
 }
 
-export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; onPickDate: () => void }) {
+export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins, coupon, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void }) {
   const { me, shown, reload, setEditing } = account;
   const staff = me?.state === "staff";
   // The app home sends staff on to their dashboard.
@@ -58,5 +59,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins,
       />
     );
   }
-  return <Review profile={me.profile} cod={me.cod} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review profile={me.profile} cod={me.cod} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} coupon={coupon} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }

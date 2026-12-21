@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_public/dishes/")({
     const meal = deps.q || deps.plan || deps.veg ? undefined : list.meals.find((m) => m.key === deps.meal);
     return { ...urls, ...list, canonicalMeal: meal };
   },
-  staleTime: 60_000,
+  staleTime: 10_000,
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const { canonicalMeal: meal, page, all, publicUrl } = loaderData;
