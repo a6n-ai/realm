@@ -33,7 +33,7 @@ export async function listKnownDrivers(db: Db): Promise<KnownDriver[]> {
 /** Same scheduled-deliveries read the push uses, plus the driver fields the push preview doesn't need. */
 /** `visible` limits the rows to the viewer's clients. */
 export async function buildDispatchRows(db: Db, deps: CalendarDeps, date: string, visible: Visible = "all"): Promise<DispatchRow[]> {
-  const rows = await loadDayDeliveries(db, date, visible);
+  const rows = await loadDayDeliveries(db, date, visible, undefined, "route");
   const trips = await loadTripDetailsD1(db, deps, rows);
   const nameOf = new Map((await foodCategoryRef(db)).map((c) => [c.key, c.name]));
   return rows.map((row) => {

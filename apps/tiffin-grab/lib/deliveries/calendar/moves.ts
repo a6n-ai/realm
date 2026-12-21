@@ -17,7 +17,7 @@ type Moved = { id: string; merged: boolean; coversDates: string[] };
 
 // A row that lands on a new day starts clean: its stop and completion belonged to the old day.
 export const ROUTE_RESET = {
-  routeDriverSerial: null, routeDriverName: null, routeStopNumber: null, routeSyncedAt: null,
+  routeDriverSerial: null, routeDriverName: null, routeStopNumber: null, routeSyncedAt: null, routeDate: null,
   optimoCompletionStatus: null, optimoCompletedAt: null, optimoCompletionNote: null,
 } as const;
 

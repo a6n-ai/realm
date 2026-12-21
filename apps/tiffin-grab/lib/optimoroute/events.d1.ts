@@ -46,7 +46,7 @@ export const realDeps = (db: Db): HandleDeps => ({
     const wanted = new Set(publicIds);
     const rows: DayDeliveryRow[] = [];
     for (const date of dates) {
-      for (const r of await loadDayDeliveries(db, date, "all", ["scheduled", "skipped"])) if (wanted.has(r.delivery.publicId)) rows.push(r);
+      for (const r of await loadDayDeliveries(db, date, "all", ["scheduled", "skipped"], "route")) if (wanted.has(r.delivery.publicId)) rows.push(r);
     }
     return rows;
   },

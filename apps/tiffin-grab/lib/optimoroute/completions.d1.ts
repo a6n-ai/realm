@@ -6,7 +6,7 @@ import * as s from "@/db/d1/schema";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
 import { loadDayDeliveries, type DayDeliveryRow } from "@/lib/deliveries/day-deliveries.d1";
 import { skipDelivery } from "@/lib/deliveries/skip.d1";
-import type { Visible } from "@/lib/tenant/org-scope.d1";
+import { sees, type Visible } from "@/lib/tenant/org-scope.d1";
 import { getCompletionDetails, getOrderDetails, getRoutes, type OptimoCompletionDetail, type OptimoStop } from "./client";
 import { completionAction, leaveReason, phoneMatches, reportsUnmatched, tiffinsMoved, type ApplyResult, type CompletionAmbiguous, type PullCompletionsResult } from "./completions.pure";
 import { normalisePhone } from "./push.pure";
@@ -73,11 +73,11 @@ export async function applyCompletion(db: Db, row: DayDeliveryRow, completion: O
 
 /** `visible` limits the pull, and so the names it reports, to the viewer's clients; the schedule and the poller pull every client. */
 export async function pullCompletions(db: Db, date: string, actorId: string | null = null, visible: Visible = "all"): Promise<PullCompletionsResult> {
-  const rows = await loadDayDeliveries(db, date, visible, ["scheduled", "skipped"]);
+  const rows = await loadDayDeliveries(db, date, visible, ["scheduled", "skipped"], "route");
   const movedIds = await movedSourceIds(db, rows.map((row) => row.delivery.id));
 
   const routes = await getRoutes(date);
-  const stops = routes.flatMap((r) => r.stops ?? []).filter((x) => x.id && x.orderNo && x.orderNo !== "-");
+  const stops = await withoutForeignStops(db, routes.flatMap((r) => r.stops ?? []).filter((x) => x.id && x.orderNo && x.orderNo !== "-"), visible);
   const ids = stops.map((x) => x.id!);
   const [orderDetails, completions] = await Promise.all([getOrderDetails(ids), getCompletionDetails(ids)]);
 
@@ -120,6 +120,24 @@ export async function pullCompletions(db: Db, date: string, actorId: string | nu
     else outcomes.push(result.outcome);
   }
   return { date, outcomes, ambiguous, pendingCount, unmatched, settled };
+}
+
+/**
+ * A viewer who sees some clients must not have another client's stop phone-matched to one of their rows, nor counted among the
+ * ambiguous candidates. Stops that name no delivery of ours (the shared account's other business) stay, as they do for the poller.
+ */
+async function withoutForeignStops(db: Db, stops: OptimoStop[], visible: Visible): Promise<OptimoStop[]> {
+  if (visible === "all" || stops.length === 0) return stops;
+  const foreign = new Set<string>();
+  for (let i = 0; i < stops.length; i += 90) {
+    const rows = await db
+      .select({ publicId: s.deliveries.publicId, org: s.orders.organizationId })
+      .from(s.deliveries)
+      .innerJoin(s.orders, eq(s.orders.id, s.deliveries.orderId))
+      .where(inArray(s.deliveries.publicId, stops.slice(i, i + 90).map((x) => x.orderNo!)));
+    for (const r of rows) if (r.org == null || !sees(visible, r.org)) foreign.add(r.publicId);
+  }
+  return stops.filter((x) => !foreign.has(x.orderNo!));
 }
 
 /** Source rows that already spawned a make-up or a holiday's added day. Restoring one would count its tiffins twice. */

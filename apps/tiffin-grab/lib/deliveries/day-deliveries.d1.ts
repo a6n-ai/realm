@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { dropOffTexts } from "@/lib/deliveries/address-drop-off.service.d1";
@@ -53,6 +53,8 @@ export async function loadDayDeliveries(
   /** Staff's client scope. Required: omitting it must not mean every client. */
   visible: Visible,
   statuses: readonly ("scheduled" | "paused" | "skipped" | "cancelled")[] = SCHEDULED_ONLY,
+  /** "route": the OptimoRoute day, so a delivery sent early with another day's route belongs to that day and not to its own. */
+  by: "delivery" | "route" = "delivery",
 ): Promise<DayDeliveryRow[]> {
   if (noVisibleOrgs(visible) || statuses.length === 0) return [];
   const rows = await db
@@ -73,7 +75,9 @@ export async function loadDayDeliveries(
     .leftJoin(s.users, eq(s.orders.userId, s.users.id))
     .where(
       and(
-        eq(s.deliveries.deliveryDate, dateIso),
+        by === "route"
+          ? or(and(eq(s.deliveries.deliveryDate, dateIso), isNull(s.deliveries.routeDate)), eq(s.deliveries.routeDate, dateIso))
+          : eq(s.deliveries.deliveryDate, dateIso),
         inArray(s.deliveries.status, [...statuses]),
         fulfillmentReadyOrder(),
         orgScope(s.orders.organizationId, visible),

@@ -9,7 +9,7 @@ import { loadDayDeliveries } from "@/lib/deliveries/day-deliveries.d1";
 import { optimoRouteConfigSchema } from "../config.schema";
 
 const client = vi.hoisted(() => ({
-  createOrder: vi.fn(async () => undefined),
+  createOrder: vi.fn(async (_payload?: { orderNo?: string }): Promise<void> => undefined),
   deleteOrder: vi.fn(async () => undefined),
   getRoutes: vi.fn(async (): Promise<unknown[]> => []),
   searchOrdersForDate: vi.fn(async (): Promise<unknown[]> => []),
@@ -23,8 +23,9 @@ vi.mock("../config", async (importOriginal) => ({
 }));
 vi.mock("@/lib/payments/integrations-config.d1", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/payments/integrations-config.d1")>()), isInstalled: async () => false }));
 
-const { pushDay, previewPush, getDeliveryActivities } = await import("../push.d1");
+const { pushDay, previewPush, getDeliveryActivities, pushEarly, undoEarly } = await import("../push.d1");
 const { pullRoutes } = await import("../pull.d1");
+const { pullCompletions } = await import("../completions.d1");
 const { applyCompletion, movedSourceIds } = await import("../completions.d1");
 const { buildDayLedger } = await import("../ledger.d1");
 const { buildDispatchRows, listKnownDrivers } = await import("../drivers.d1");
@@ -78,6 +79,63 @@ describe("OptimoRoute push on D1", () => {
     const res = await pushDay(h.db, d1CalendarDeps(h.db), DATE, null, [a.delivery.id]);
     expect(res).toMatchObject({ pushed: 0, failed: 1 });
     expect((await getDeliveryActivities(h.db, a.delivery.id))[0]!.note).toBe("OptimoRoute push failed: geocode failed");
+  });
+});
+
+describe("A day sent early with an earlier day's route", () => {
+  const WED = "2031-03-11"; // the later day; 2031-03-11 is a Tuesday, hence the note below
+  const routeDateOf = async (id: string) => (await h.db.select({ d: s.deliveries.routeDate, date: s.deliveries.deliveryDate }).from(s.deliveries).where(eq(s.deliveries.id, id)))[0]!;
+
+  it("goes out dated for the earlier route, drops off the later day's push, and keeps its own date", async () => {
+    const own = await paidDelivery("Tess");
+    const later = await paidDelivery("Wes", { deliveryDate: WED });
+    client.searchOrdersForDate.mockResolvedValue([{ id: "o1", data: { orderNo: later.delivery.id } }]);
+
+    const res = await pushEarly(h.db, d1CalendarDeps(h.db), WED, DATE, null);
+    expect(res).toMatchObject({ date: DATE, failed: 0 });
+    expect(client.deleteOrder).toHaveBeenCalledWith(later.delivery.id);
+    const payload = (client.createOrder.mock.calls as unknown as [Record<string, unknown>][]).map((c) => c[0]).find((p) => p.orderNo === later.delivery.id)!;
+    expect(payload).toMatchObject({ operation: "MERGE", date: DATE });
+    expect(String(payload.notes)).toMatch(/^Tuesday delivery\./);
+    expect(await routeDateOf(later.delivery.id)).toEqual({ d: DATE, date: WED });
+
+    const early = await previewPush(h.db, d1CalendarDeps(h.db), DATE);
+    expect([...early.create, ...early.update].map((o) => o.orderNo)).toEqual(expect.arrayContaining([own.delivery.id, later.delivery.id]));
+    const wed = await previewPush(h.db, d1CalendarDeps(h.db), WED);
+    expect(wed.create.map((o) => o.orderNo)).not.toContain(later.delivery.id);
+  });
+
+  it("is left alone by the later day's route pull, and settled by the earlier day's completion pull", async () => {
+    const later = await paidDelivery("Xan", { deliveryDate: WED, routeDate: DATE, routeSyncedAt: 5, routeDriverSerial: "S1" });
+    client.getRoutes.mockResolvedValue([]);
+    expect(await pullRoutes(h.db, WED)).toMatchObject({ cleared: 0 });
+    expect((await h.db.select().from(s.deliveries).where(eq(s.deliveries.id, later.delivery.id)))[0]).toMatchObject({ routeSyncedAt: 5, routeDriverSerial: "S1" });
+
+    client.getRoutes.mockResolvedValue([{ driverSerial: "S1", stops: [{ id: "stop-x", orderNo: later.delivery.id }] }]);
+    client.getCompletionDetails.mockResolvedValue(new Map([["stop-x", { status: "success", endTime: { unixTimestamp: 1_900_000_000 } }]]));
+    const done = await pullCompletions(h.db, DATE);
+    expect(done.outcomes.map((o) => o.deliveryPublicId)).toContain(later.delivery.id);
+    expect((await h.db.select().from(s.deliveries).where(eq(s.deliveries.id, later.delivery.id)))[0]).toMatchObject({ optimoCompletionStatus: "success" });
+  });
+
+  it("stays on its own day when the send fails, and goes back there on undo", async () => {
+    const a = await paidDelivery("Yan", { deliveryDate: WED });
+    client.searchOrdersForDate.mockResolvedValue([]);
+    client.createOrder.mockImplementation(async (p?: { orderNo?: string }) => { if (p?.orderNo === a.delivery.id) throw new Error("down"); });
+    expect((await pushEarly(h.db, d1CalendarDeps(h.db), WED, DATE, null)).failed).toBeGreaterThan(0);
+    expect((await routeDateOf(a.delivery.id)).d).toBeNull();
+
+    client.createOrder.mockImplementation(async () => undefined);
+    await pushEarly(h.db, d1CalendarDeps(h.db), WED, DATE, null);
+    expect((await routeDateOf(a.delivery.id)).d).toBe(DATE);
+    client.searchOrdersForDate.mockResolvedValue([{ id: "o2", data: { orderNo: a.delivery.id } }]);
+    expect(await undoEarly(h.db, DATE, null)).toMatchObject({ failed: 0 });
+    expect((await routeDateOf(a.delivery.id)).d).toBeNull();
+    expect(client.deleteOrder).toHaveBeenCalledWith(a.delivery.id);
+  });
+
+  it("refuses a route that is not earlier", async () => {
+    await expect(pushEarly(h.db, d1CalendarDeps(h.db), DATE, WED, null)).rejects.toThrow("earlier");
   });
 });
 

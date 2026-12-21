@@ -40,6 +40,8 @@ export const deliveriesDef = defineTable(
     routeDriverName: c.text("route_driver_name"),
     routeStopNumber: c.int("route_stop_number"),
     routeSyncedAt: c.time("route_synced_at"),
+    // The day this delivery's stop is sent for when it goes out with an earlier day's route. NULL: its own delivery_date.
+    routeDate: c.string("route_date", 10),
     optimoCompletionStatus: c.text("optimo_completion_status"),
     // "success" | "failed"
   optimoCompletedAt: c.time("optimo_completed_at"),
@@ -60,6 +62,7 @@ export const deliveriesDef = defineTable(
     index("deliveries_delivery_tag_idx").on(t.deliveryTagId),
     index("deliveries_merged_into_idx").on(t.mergedIntoDeliveryId).where((t) => sql`${t.mergedIntoDeliveryId} is not null`),
     index("deliveries_organization_idx").on(t.organizationId),
+    index("deliveries_route_date_idx").on(t.routeDate).where((t) => sql`${t.routeDate} is not null`),
     index("deliveries_holiday_idx").on(t.holidayId).where((t) => sql`${t.holidayId} is not null`),
     index("deliveries_holiday_extra_for_idx").on(t.holidayExtraForDeliveryId).where((t) => sql`${t.holidayExtraForDeliveryId} is not null`),
     check("deliveries_status_enum", (t) => oneOf(t.status, deliveryStatus.enumValues)),

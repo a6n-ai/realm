@@ -2,7 +2,7 @@
 
 import { NotFoundError, ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@/db/d1/client";
 import { deliveries, orders } from "@/db/d1/schema";
 import { parseIsoDate } from "@/lib/dates/iso-date";
@@ -17,7 +17,7 @@ import { pullCompletions } from "@/lib/optimoroute/completions.d1";
 import type { PullCompletionsResult } from "@/lib/optimoroute/completions.pure";
 import { pullRoutes } from "@/lib/optimoroute/pull.d1";
 import type { PullResult } from "@/lib/optimoroute/pull.pure";
-import { assignDriver, getDeliveryActivities, pushDay, pushOneDelivery, removeOneDelivery, removeStops } from "@/lib/optimoroute/push.d1";
+import { assignDriver, getDeliveryActivities, pushDay, pushEarly, pushOneDelivery, removeOneDelivery, removeStops, undoEarly } from "@/lib/optimoroute/push.d1";
 import type { DeliveryActivity, PushResult, RemoveResult } from "@/lib/optimoroute/push.pure";
 import { currentUserId } from "@/lib/services/session-user.d1";
 
@@ -61,7 +61,7 @@ async function ownDeliveriesOn(date: string): Promise<string[] | undefined> {
       .select({ publicId: deliveries.publicId })
       .from(deliveries)
       .innerJoin(orders, eq(orders.id, deliveries.orderId))
-      .where(and(eq(deliveries.deliveryDate, date), inArray(orders.organizationId, visible.slice(i, i + 90))));
+      .where(and(or(and(eq(deliveries.deliveryDate, date), isNull(deliveries.routeDate)), eq(deliveries.routeDate, date)), inArray(orders.organizationId, visible.slice(i, i + 90))));
     out.push(...rows.map((r) => r.publicId));
   }
   return out;
@@ -83,6 +83,27 @@ export async function pushDayAction(date: string): Promise<ActionResult<PushResu
     requireDate(date);
     await assertOptimoInstalled();
     return pushDay(db, d1CalendarDeps(db), date, await currentUserId(), await ownDeliveriesOn(date));
+  });
+}
+
+/** Sends `fromDate`'s deliveries with `routeDate`'s route. The calendar is untouched; see pushEarly. */
+export async function pushEarlyAction(fromDate: string, routeDate: string): Promise<ActionResult<PushResult>> {
+  return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH, ["/dashboard", "layout"]] }, async () => {
+    requireDate(fromDate);
+    requireDate(routeDate);
+    await assertOptimoInstalled();
+    const out = await pushEarly(db, d1CalendarDeps(db), fromDate, routeDate, await currentUserId(), await resolveSessionVisibleOrgIds(await getSession()));
+    await pullAfter(routeDate);
+    return out;
+  });
+}
+
+/** Takes early-sent deliveries off `routeDate`'s route; they go out on their own day again. */
+export async function undoEarlyAction(routeDate: string): Promise<ActionResult<{ released: number; failed: number }>> {
+  return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH, ["/dashboard", "layout"]] }, async () => {
+    requireDate(routeDate);
+    await assertOptimoInstalled();
+    return undoEarly(db, routeDate, await currentUserId(), await resolveSessionVisibleOrgIds(await getSession()));
   });
 }
 

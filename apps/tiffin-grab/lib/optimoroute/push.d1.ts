@@ -5,6 +5,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
+import type { Visible } from "@/lib/tenant/org-scope.d1";
 import { loadDayDeliveries } from "@/lib/deliveries/day-deliveries.d1";
 import { effectiveAddress } from "@/lib/deliveries/row-state.d1";
 import { createOrder, deleteOrder, getRoutes, searchOrdersForDate, withConcurrency } from "./client";
@@ -15,9 +16,11 @@ import { loadTripDetailsD1 } from "./trip-notes.d1";
 
 export { normalisePhone } from "./push.pure";
 
+const weekdayName = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+
 /** One OptimoRoute order per delivery, built from the day's scheduled rows so a week with no released menu still produces a full route. */
 export async function buildPlannedOrders(db: Db, deps: CalendarDeps, date: string): Promise<PlannedOrder[]> {
-  const [rows, cfg] = await Promise.all([loadDayDeliveries(db, date, "all"), getOptimoRouteConfig()]);
+  const [rows, cfg] = await Promise.all([loadDayDeliveries(db, date, "all", undefined, "route"), getOptimoRouteConfig()]);
   const trips = await loadTripDetailsD1(db, deps, rows);
 
   return rows.map((row) => {
@@ -25,7 +28,8 @@ export async function buildPlannedOrders(db: Db, deps: CalendarDeps, date: strin
     const note = row.driverNote ?? "";
     const trip = trips.get(row.delivery.id)!;
     const unit = address.addressUnit?.trim() || null;
-    const notes = stopNotes(unit, note, trip);
+    const early = row.delivery.deliveryDate !== date;
+    const notes = early ? `${weekdayName(row.delivery.deliveryDate)} delivery. ${stopNotes(unit, note, trip)}` : stopNotes(unit, note, trip);
     const durationMins = stopDuration(cfg.duration, { city: address.city, upstairs: looksUpstairs(note), extraTiffins: trip.extraTiffins });
     const phone = normalisePhone(row.customerPhone);
     const plan = `${row.planName} · ${row.mealSizeName}`;
@@ -156,15 +160,23 @@ export async function pushDay(db: Db, deps: CalendarDeps, date: string, actorId:
   return { date, pushed: outcomes.length - failed.length, failed: failed.length, staleCount: preview.remove.length, outcomes };
 }
 
+/** A delivery sent early rides another day's route: single-stop pushes follow it there. */
+async function routeDayOf(db: Db, orderNo: string, deliveryDate: string): Promise<string> {
+  const [row] = await db.select({ routeDate: s.deliveries.routeDate }).from(s.deliveries).where(eq(s.deliveries.publicId, orderNo)).limit(1);
+  return row?.routeDate ?? deliveryDate;
+}
+
 /** Same MERGE payload as pushDay plus selectedDriver, so nothing else on the stop is disturbed. */
-export async function assignDriver(db: Db, deps: CalendarDeps, orderNo: string, date: string, driverSerial: string, actorId: string | null = null): Promise<void> {
+export async function assignDriver(db: Db, deps: CalendarDeps, orderNo: string, deliveryDate: string, driverSerial: string, actorId: string | null = null): Promise<void> {
+  const date = await routeDayOf(db, orderNo, deliveryDate);
   const target = (await buildPlannedOrders(db, deps, date)).find((o) => o.orderNo === orderNo);
   if (!target) throw new Error(`No planned delivery ${orderNo} for ${date} — cannot assign a driver`);
   await createOrder({ ...target.payload, selectedDriver: { driverSerial } });
   await recordPushActivities(db, date, [{ orderNo, customerName: target.customerName, ok: true, message: "Reassigned" }], actorId, () => `Reassigned to driver ${driverSerial}`);
 }
 
-export async function pushOneDelivery(db: Db, deps: CalendarDeps, orderNo: string, date: string, actorId: string | null = null): Promise<void> {
+export async function pushOneDelivery(db: Db, deps: CalendarDeps, orderNo: string, deliveryDate: string, actorId: string | null = null): Promise<void> {
+  const date = await routeDayOf(db, orderNo, deliveryDate);
   const target = (await buildPlannedOrders(db, deps, date)).find((o) => o.orderNo === orderNo);
   if (!target) throw new Error(`No planned delivery ${orderNo} for ${date} — nothing to push`);
   await createOrder(target.payload);
@@ -212,6 +224,64 @@ export async function removeStops(db: Db, deps: CalendarDeps, date: string, orde
   );
 
   return { date, removed: outcomes.length - failed.length, failed: failed.length, skipped, outcomes };
+}
+
+/**
+ * Sends `fromDate`'s deliveries on `routeDate`'s route (the van that runs earlier). Nothing moves in the calendar: the deliveries stay on
+ * `fromDate` for the customer, labels and billing, and only `route_date` says which OptimoRoute day carries the stop. A stop already on
+ * OptimoRoute for another day is deleted first, so it is never left behind under the old date.
+ */
+export async function pushEarly(db: Db, deps: CalendarDeps, fromDate: string, routeDate: string, actorId: string | null = null, visible: Visible = "all"): Promise<PushResult> {
+  if (!(routeDate < fromDate)) throw new ValidationError("Send with an earlier day's route");
+  const rows = await loadDayDeliveries(db, fromDate, visible);
+  const orderNos = rows.map((r) => r.delivery.publicId);
+  const ids = rows.map((r) => r.delivery.id);
+
+  const currentDays = new Set(rows.map((r) => r.delivery.routeDate ?? fromDate));
+  currentDays.delete(routeDate);
+  const ours = new Set(orderNos);
+  const stale: string[] = [];
+  for (const day of currentDays) for (const o of await searchOrdersForDate(day)) if (o.data?.orderNo && ours.has(o.data.orderNo.trim())) stale.push(o.data.orderNo.trim());
+  await withConcurrency(stale, (orderNo) => deleteOrder(orderNo));
+
+  for (let i = 0; i < ids.length; i += 90) {
+    await db.update(s.deliveries)
+      .set({ routeDate, routeSyncedAt: null, routeDriverSerial: null, routeDriverName: null, routeStopNumber: null })
+      .where(inArray(s.deliveries.id, ids.slice(i, i + 90)));
+  }
+
+  const result = await pushDay(db, deps, routeDate, actorId, orderNos);
+  const failed = result.outcomes.filter((o) => !o.ok).map((o) => o.orderNo);
+  // A stop that did not go out must stay on its own day, or neither day's push would pick it up.
+  for (let i = 0; i < failed.length; i += 90) {
+    await db.update(s.deliveries).set({ routeDate: null }).where(inArray(s.deliveries.publicId, failed.slice(i, i + 90)));
+  }
+  return result;
+}
+
+/** Puts early-sent deliveries back on their own day: their stops come off `routeDate`'s route and the next push for their day sends them. */
+export async function undoEarly(db: Db, routeDate: string, actorId: string | null = null, visible: Visible = "all"): Promise<{ released: number; failed: number }> {
+  const rows = (await loadDayDeliveries(db, routeDate, visible, ["scheduled", "skipped"], "route")).filter((r) => r.delivery.routeDate === routeDate);
+  if (rows.length === 0) return { released: 0, failed: 0 };
+  const ours = new Set(rows.map((r) => r.delivery.publicId));
+  const onRoute = (await searchOrdersForDate(routeDate)).map((o) => o.data?.orderNo?.trim()).filter((n): n is string => !!n && ours.has(n));
+  const outcomes = await withConcurrency(onRoute, async (orderNo): Promise<PushOutcome> => {
+    try {
+      await deleteOrder(orderNo);
+      return { orderNo, customerName: orderNo, ok: true, message: "Removed" };
+    } catch (e) {
+      return { orderNo, customerName: orderNo, ok: false, message: e instanceof Error ? e.message : "Unknown error" };
+    }
+  });
+  const stuck = new Set(outcomes.filter((o) => !o.ok).map((o) => o.orderNo));
+  const freed = rows.filter((r) => !stuck.has(r.delivery.publicId)).map((r) => r.delivery.id);
+  for (let i = 0; i < freed.length; i += 90) {
+    await db.update(s.deliveries)
+      .set({ routeDate: null, routeSyncedAt: null, routeDriverSerial: null, routeDriverName: null, routeStopNumber: null })
+      .where(inArray(s.deliveries.id, freed.slice(i, i + 90)));
+  }
+  await recordPushActivities(db, routeDate, outcomes.filter((o) => o.ok), actorId, () => `Taken off ${routeDate}'s route; goes out on its own day`);
+  return { released: freed.length, failed: stuck.size };
 }
 
 /** One activity row per delivery, so "why was this customer not delivered?" is answerable from the order log. */

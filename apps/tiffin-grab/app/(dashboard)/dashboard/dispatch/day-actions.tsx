@@ -7,11 +7,14 @@ import { CheckCircle2Icon, DownloadIcon, SendIcon, TruckIcon } from "lucide-reac
 import { Button } from "@foundry/ui/button";
 import { Badge } from "@/components/reui/badge";
 import { ListCard, ListCardRow } from "./list-card";
-import { pullCompletionsAction, pullRoutesAction, pushDayAction, pushUnassignedAction, sendToCaravanAction } from "./actions";
+import { pullCompletionsAction, pullRoutesAction, pushDayAction, pushEarlyAction, pushUnassignedAction, sendToCaravanAction, undoEarlyAction } from "./actions";
 import type { PushResult } from "@/lib/optimoroute/push.pure";
 import type { PullResult } from "@/lib/optimoroute/pull.pure";
 import type { PullCompletionsResult } from "@/lib/optimoroute/completions.pure";
 import type { SyncResult } from "@/lib/caravan/sync";
+
+const nextDay = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const dayName = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -49,6 +52,25 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
         else toast.error(`${r.failed} of ${r.pushed + r.failed} stops failed`);
       },
       "Push failed",
+    );
+
+  const early = nextDay(date);
+  const sendEarly = () =>
+    act<PushResult>(
+      () => pushEarlyAction(early, date),
+      (r) => {
+        setPush(r);
+        if (r.failed === 0) toast.success(`Sent ${plural(r.pushed, "stop")} for ${dayName(early)} with this route`);
+        else toast.error(`${r.failed} of ${r.pushed + r.failed} stops failed`);
+      },
+      "Push failed",
+    );
+
+  const undoEarly = () =>
+    act<{ released: number; failed: number }>(
+      () => undoEarlyAction(date),
+      (r) => toast.success(r.released > 0 ? `${plural(r.released, "stop")} back on their own day` : "Nothing was sent early"),
+      "Could not take the stops off",
     );
 
   const pullRoutes = () =>
@@ -90,7 +112,7 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
         <Step
           n={1}
           title="Send stops"
-          help="Creates and updates the day's stops on OptimoRoute. Never deletes."
+          help={`Creates and updates the day's stops on OptimoRoute. Never deletes. "Also send ${dayName(early)}" puts ${dayName(early)}'s deliveries on this route; they stay on ${dayName(early)} everywhere else.`}
           action={
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => send()} disabled={pending || labelsCount === 0}>
@@ -99,6 +121,12 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
               </Button>
               <Button variant="outline" onClick={() => send(unassigned)} disabled={pending || unassigned.length === 0}>
                 Push {unassigned.length} unassigned
+              </Button>
+              <Button variant="outline" onClick={sendEarly} disabled={pending}>
+                Also send {dayName(early)}
+              </Button>
+              <Button variant="ghost" onClick={undoEarly} disabled={pending}>
+                Undo early
               </Button>
             </div>
           }

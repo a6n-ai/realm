@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { getRoutes } from "./client";
@@ -64,7 +64,11 @@ export async function pullRoutes(db: Db, date: string, visible: Visible = "all")
     .select({ id: s.deliveries.id })
     .from(s.deliveries)
     .innerJoin(s.orders, eq(s.orders.id, s.deliveries.orderId))
-    .where(and(eq(s.deliveries.deliveryDate, date), isNotNull(s.deliveries.routeSyncedAt), orgScope(s.orders.organizationId, visible)));
+    .where(and(
+      or(and(eq(s.deliveries.deliveryDate, date), isNull(s.deliveries.routeDate)), eq(s.deliveries.routeDate, date)),
+      isNotNull(s.deliveries.routeSyncedAt),
+      orgScope(s.orders.organizationId, visible),
+    ));
   const matched = new Set(matchedIds);
   const stale = staleRows.map((r) => r.id).filter((id) => !matched.has(id));
   for (let i = 0; i < stale.length; i += SLICE) {

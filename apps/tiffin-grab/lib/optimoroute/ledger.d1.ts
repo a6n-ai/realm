@@ -24,7 +24,7 @@ export { assembleLedger } from "./ledger.pure";
  */
 export async function buildDayLedger(db: Db, date: string, today: string, visible: Visible): Promise<DayLedger> {
   const sees = (org: string | null) => org != null && seesOrg(visible, org);
-  const dayRows = (await loadDayDeliveries(db, date, "all", STATUS_DAY_STATUSES)).filter((r) => sees(r.order.organizationId));
+  const dayRows = (await loadDayDeliveries(db, date, "all", STATUS_DAY_STATUSES, "route")).filter((r) => sees(r.order.organizationId));
   const ids = dayRows.map((r) => r.delivery.id);
   const dayIds = new Set(dayRows.map((r) => r.delivery.publicId));
   const mergedIds = dayRows.map((r) => r.delivery.mergedIntoDeliveryId).filter((v): v is string => v != null);
