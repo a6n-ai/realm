@@ -11,7 +11,10 @@ const withoutMigrationsDir = (value) => (Array.isArray(value) ? value.map(({ mig
 export function findDrift(source, generated) {
   const drift = Object.keys(source)
     .filter((key) => !REWRITTEN.includes(key))
-    .filter((key) => JSON.stringify(key === "d1_databases" ? withoutMigrationsDir(generated[key]) : generated[key]) !== JSON.stringify(source[key]))
+    .filter((key) => {
+      const own = key === "d1_databases" ? withoutMigrationsDir : (v) => v;
+      return JSON.stringify(own(generated[key])) !== JSON.stringify(own(source[key]));
+    })
     .map((key) => `${key}: the build wrote ${JSON.stringify(generated[key]) ?? "nothing"}, the config says ${JSON.stringify(source[key])}`);
   if (generated.assets?.binding !== source.assets?.binding) drift.push("assets: the binding changed");
   return drift;
