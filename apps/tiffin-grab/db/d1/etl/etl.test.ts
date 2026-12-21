@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AnyCol, TableDef } from "@foundry/database/factory";
 import { openD1 } from "../spike/harness";
 import { tableDefs } from "../schema/index";
-import { insertStatements, buildPlan, compareTotals, convertValue, rewriteJsonIds, d1Totals, decimalToInt, exportAll, sourceTotals, type PgColumn, type Source } from "./core";
+import { credentialAccountIds, insertStatements, buildPlan, compareTotals, convertValue, rewriteJsonIds, d1Totals, decimalToInt, exportAll, sourceTotals, type PgColumn, type Source } from "./core";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -120,6 +120,14 @@ describe("postgres to D1 import", () => {
     for (const st of statements) await h.d1.prepare(st).run();
     const rows = await h.d1.prepare("SELECT id, html FROM big_text ORDER BY id").all<{ id: string; html: string }>().then((r: { results: { id: string; html: string }[] }) => r.results);
     expect(rows).toEqual([{ id: "a", html: "tiny" }, { id: "b", html }]);
+  });
+
+  it("points a password account at the new user id and leaves other providers alone", () => {
+    const cols = ["id", "account_id", "user_id", "provider_id"];
+    const rows = [["acc_1", "436131", "usr_a", "credential"], ["acc_2", "google-sub-77", "usr_a", "google"]];
+    credentialAccountIds(cols, rows);
+    expect(rows.map((r) => r[1])).toEqual(["usr_a", "google-sub-77"]);
+    expect(() => credentialAccountIds(["id"], [])).toThrow();
   });
 
   it("rewrites internal ids inside JSON and leaves everything else", () => {

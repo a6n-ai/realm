@@ -212,6 +212,13 @@ function resolveRef(ids: IdMaps, target: string, v: string): string | undefined 
   return set.has(v) ? v : undefined;
 }
 
+/** Better Auth only accepts a password account whose `account_id` is the user's id, and the export rewrites every user id: carry the new id over. */
+export function credentialAccountIds(columns: string[], rows: SqlValue[][]): void {
+  const [acct, user, provider] = ["account_id", "user_id", "provider_id"].map((c) => columns.indexOf(c));
+  if (acct < 0 || user < 0 || provider < 0) throw new Error("account export lacks account_id, user_id or provider_id");
+  for (const r of rows) if (r[provider] === "credential") r[acct] = r[user]!;
+}
+
 export function convertValue(cp: ColPlan, raw: unknown, pgType: string, ids: IdMaps, report: Report, where: string, target: string | null = cp.target): SqlValue {
   const spec = cp.col.spec;
   let v = raw;
@@ -390,6 +397,7 @@ export async function exportAll(source: Source, defs: Record<string, TableDef>, 
           return out;
         });
       });
+      if (t.name === "account") credentialAccountIds(outCols, rows);
       if (selfRefIdx.length) held.push(...rows);
       else if (rows.length) await sink(t.name, insertStatements(t.name, outCols, rows));
     }
