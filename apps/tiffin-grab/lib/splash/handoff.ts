@@ -6,9 +6,9 @@
 export const SPLASH_FLAG = "tg_splash";
 const TTL_S = 12;
 
-/** The registrable apex of a TiffinGrab host, or null where cookies can't span hosts (localhost, IPs). */
+/** The registrable apex of a TiffinGrab host, or null where cookies can't span hosts (localhost, IPs, workers.dev, a public suffix with no app. host to hop to). */
 export function apexOf(hostname: string): string | null {
-  if (hostname === "localhost" || /^[\d.]+$/.test(hostname) || !hostname.includes(".")) return null;
+  if (hostname === "localhost" || /^[\d.]+$/.test(hostname) || !hostname.includes(".") || hostname.endsWith(".workers.dev")) return null;
   return hostname.startsWith("app.") ? hostname.slice(4) : hostname.replace(/^www\./, "");
 }
 

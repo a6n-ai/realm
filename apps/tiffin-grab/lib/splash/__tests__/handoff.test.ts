@@ -11,6 +11,7 @@ describe("splash hand-off", () => {
   it("has no apex where a cookie cannot span hosts", () => {
     expect(apexOf("localhost")).toBeNull();
     expect(apexOf("127.0.0.1")).toBeNull();
+    expect(apexOf("tiffin-grab-d1.example.workers.dev")).toBeNull();
   });
 
   it("scopes the flag to the apex so the page on the other host sees it, briefly", () => {
