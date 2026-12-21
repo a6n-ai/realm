@@ -12,6 +12,8 @@
   "assets": { "binding": "ASSETS" },
   "upload_source_maps": false,
   "observability": { "enabled": true },
+  // Trace events go to R2 (bucket app-logs) through the log-sink Tail Worker (foundry/services/log-sink), for later data processing.
+  "tail_consumers": [{ "service": "log-sink" }],
   // Run next to the database (Neon aws-ap-southeast-1), not next to the visitor: pages
   // make many queries, so DB round trips dominate (Delhi->Singapore was ~6s per page).
   "placement": { "mode": "targeted", "region": "aws:ap-southeast-1" },

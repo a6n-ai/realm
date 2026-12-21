@@ -13,6 +13,8 @@
   "images": { "binding": "IMAGES" },
   // Logs for every request; traces sampled at 10% (logs + traces share the Observability allowance).
   "observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 0.1 } },
+  // Trace events go to R2 (bucket app-logs) through the log-sink Tail Worker (foundry/services/log-sink), for later data processing.
+  "tail_consumers": [{ "service": "log-sink" }],
   // Run next to RDS (us-east-1): pages make many queries, so DB round trips dominate.
   "placement": { "mode": "targeted", "region": "aws:us-east-1" },
   "workers_dev": false,

@@ -3,6 +3,8 @@
 {
   "name": "realtime",
   "main": "../../../node_modules/@foundry/realtime-worker/src/index.ts",
+  // Trace events go to R2 (bucket app-logs) through the log-sink Tail Worker (foundry/services/log-sink), for later data processing.
+  "tail_consumers": [{ "service": "log-sink" }],
   "compatibility_date": "2026-10-01",
   "env": {
     "xplorers": {
