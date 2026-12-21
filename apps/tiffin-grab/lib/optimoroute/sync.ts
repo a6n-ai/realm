@@ -1,41 +1,11 @@
 import { appTodayIso } from "@/lib/dates/today";
 import { getAppSettings } from "@/lib/wire/settings.d1";
 import { getOptimoRouteConfig, optimoRouteApiKey } from "./config";
-import { pushDay, type PushResult } from "./push";
-import { pullRoutes, type PullResult } from "./pull";
-import { addDaysIso } from "@foundry/commons/util/dates";
+import { pushDay } from "./push";
+import { pullRoutes } from "./pull";
+import { MAX_DAYS_AHEAD, clampDays, parseMode, syncDates, type SyncDay, type SyncMode, type SyncSummary } from "./sync.pure";
 
-export type SyncMode = "push" | "pull" | "both";
-
-export type SyncDay = {
-  date: string;
-  push?: Pick<PushResult, "pushed" | "failed" | "staleCount">;
-  pull?: Pick<PullResult, "matched" | "cleared">;
-  error?: string;
-};
-
-export type SyncSummary = {
-  mode: SyncMode;
-  ran: boolean;
-  skipped?: string;
-  days: SyncDay[];
-};
-
-export function syncDates(todayIso: string, daysAhead: number): string[] {
-  return Array.from({ length: Math.max(daysAhead, 0) }, (_, i) => addDaysIso(todayIso, i + 1));
-}
-
-export const MAX_DAYS_AHEAD = 14;
-
-export function clampDays(raw: string | null): number {
-  const n = Number.parseInt(raw ?? "1", 10);
-  if (!Number.isFinite(n)) return 1;
-  return Math.min(Math.max(n, 1), MAX_DAYS_AHEAD);
-}
-
-export function parseMode(raw: string | null): SyncMode {
-  return raw === "pull" || raw === "both" ? raw : "push";
-}
+export { MAX_DAYS_AHEAD, clampDays, parseMode, syncDates, type SyncDay, type SyncMode, type SyncSummary };
 
 /**
  * Unattended, so it never removes: deleting a stop from data that may be mid-edit needs a human. Stale counts are

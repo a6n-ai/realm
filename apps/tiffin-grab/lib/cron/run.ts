@@ -1,3 +1,4 @@
+import { zonedDateIso } from "@foundry/commons";
 import { DAY_MS } from "@foundry/commons/util/dates";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -11,6 +12,12 @@ import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { completeFinishedOrders } from "@/lib/deliveries/calendar/complete";
 import { lapseAllElapsedPauses } from "@/lib/deliveries/calendar/pause-lapse";
+import { appTodayIso } from "@/lib/dates/today";
+import { pullCompletions } from "@/lib/optimoroute/completions.d1";
+import { pollOnce } from "@/lib/optimoroute/events.d1";
+import { syncDates } from "@/lib/optimoroute/sync.pure";
+import { runScheduledSync } from "@/lib/optimoroute/sync.d1";
+import { isInstalled } from "@/lib/wire/config-modules.d1";
 import { runSiteRefreshD1 } from "@/lib/landing/site-refresh.d1";
 import { nextLocalMidnightMs } from "@/lib/landing/site-boundaries.pure";
 import { merchantDepsD1 } from "@/lib/google/merchant/config.d1";
@@ -34,7 +41,7 @@ type Summary = Record<string, number | string | null>;
 /** `date` (YYYY-MM-DD) narrows a date-scoped job to that one day; only Run now passes it. */
 type RunOptions = RunInput & { actorId: string | null };
 
-/** `days` is the cron route's look-ahead (today + 1..days); `date` wins when both are set. `mode` is OptimoRoute's, which is off on D1. */
+/** `days` is the cron route's look-ahead (today + 1..days); `date` wins when both are set. `mode` is OptimoRoute's push, pull or both. */
 export type RunInput = { date?: string; mode?: "push" | "pull" | "both"; days?: number };
 
 const MERCHANT_WINDOW_MS = 20 * 60 * 60 * 1000;
@@ -51,14 +58,53 @@ async function runMerchantDaily(): Promise<string> {
   }
 }
 
-// OptimoRoute is off on D1: the route planner is being replaced, so its three jobs report that and do nothing.
-const optimoOff = async (): Promise<Summary> => ({ skipped: "off" });
-
 /** What each runnable job does. Both the cron routes and Settings → Run now go through here. */
 const RUNNERS: Partial<Record<CronJobKey, (opts: RunOptions) => Promise<Summary>>> = {
-  "pull-completions": optimoOff,
-  "optimoroute-sync": optimoOff,
-  "optimo-events": optimoOff,
+  "pull-completions": async ({ date: only, actorId }) => {
+    if (!(await isInstalled("optimoroute"))) {
+      log.info("OptimoRoute is not installed; skipping pull-completions");
+      return { skipped: "off" };
+    }
+    // Yesterday too: a schedule can fire hours late, and past local midnight "today" is the next, still-unrun day. Re-pulling a
+    // settled day is a no-op, since only scheduled and skipped rows load.
+    const { timezone } = await getAppSettingsD1(db);
+    const now = Date.now();
+    const dates = only ? [only] : [zonedDateIso(now - DAY_MS, timezone), zonedDateIso(now, timezone)];
+    const summary = { dates: dates.join(", "), confirmed: 0, notDelivered: 0, awaiting: 0, unmatched: 0, ambiguous: 0 };
+    for (const date of dates) {
+      const r = await pullCompletions(db, date, actorId);
+      summary.confirmed += r.outcomes.filter((o) => o.action === "confirmed").length;
+      summary.notDelivered += r.outcomes.filter((o) => o.action === "skipped").length;
+      summary.awaiting += r.pendingCount;
+      summary.unmatched += r.unmatched.length;
+      summary.ambiguous += r.ambiguous.length;
+    }
+    return summary;
+  },
+  "optimoroute-sync": async ({ date, mode = "push", days = 1 }): Promise<Summary> => {
+    const { timezone } = await getAppSettingsD1(db);
+    const dates = date ? [date] : syncDates(appTodayIso(timezone), days);
+    const r = await runScheduledSync(db, d1CalendarDeps(db), { mode, dates });
+    if (!r.ran) throw new Error(`Not run: ${r.skipped}`);
+    const errors = r.days.filter((d) => d.error);
+    // One bad date must not hide the rest: fail only when every date failed.
+    if (errors.length === r.days.length) throw new Error(errors[0]!.error);
+    const total = (pick: (d: (typeof r.days)[number]) => number | undefined) => r.days.reduce((n, d) => n + (pick(d) ?? 0), 0);
+    return {
+      mode,
+      dates: dates.join(", "),
+      pushed: total((d) => d.push?.pushed),
+      failed: total((d) => d.push?.failed),
+      stale: total((d) => d.push?.staleCount),
+      matched: total((d) => d.pull?.matched),
+      cleared: total((d) => d.pull?.cleared),
+      errors: errors.length,
+    };
+  },
+  "optimo-events": async () => {
+    const r = await pollOnce(db);
+    return typeof r === "string" ? { skipped: r } : r;
+  },
   "complete-plans": async () => {
     const deps = d1CalendarDeps(db);
     // First: a paused day past cutoff is a hold, not live debt or a stranded pause, when plans are judged.

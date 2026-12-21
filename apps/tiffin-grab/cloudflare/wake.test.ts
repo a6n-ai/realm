@@ -49,10 +49,22 @@ describe("daily workflows", () => {
     return { create, fetch, at };
   };
 
-  it("CompletePlansWake posts its route and books the same hour the next day", async () => {
+  it("CompletePlansWake pulls completions, then closes plans, and books the same hour the next day", async () => {
     const { create, fetch } = await go("CompletePlansWake", "COMPLETE_PLANS_WAKE", 200);
-    expect((fetch.mock.calls[0] as unknown[])[0]).toBe("https://internal/api/cron/complete-plans");
+    expect(fetch.mock.calls.map((c) => (c as unknown[])[0])).toEqual(["https://internal/api/cron/pull-completions", "https://internal/api/cron/complete-plans"]);
     expect(create).toHaveBeenCalledWith({ id: wakeId("plans", new Date("2026-12-23T02:00:00Z").getTime()), params: { at: new Date("2026-12-23T02:00:00Z").getTime() } });
+  });
+
+  it("a failing completion pull does not stop the plans closing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const mod = (await import("./workflows.js")) as any;
+    const create = vi.fn();
+    const fetch = vi.fn(async (url: string) => new Response("x", { status: url.endsWith("pull-completions") ? 500 : 200 }));
+    const env = { WORKER_SELF_REFERENCE: { fetch }, CRON_SECRET: "s", COMPLETE_PLANS_WAKE: { create } };
+    const step = { sleepUntil: vi.fn(), do: (_n: string, ...rest: any[]) => rest.at(-1)() };
+    await new mod.CompletePlansWake({}, env).run({ payload: { at: new Date("2026-12-22T02:00:00Z").getTime() } }, step);
+    expect(fetch.mock.calls.map((c) => (c as unknown[])[0]).at(-1)).toBe("https://internal/api/cron/complete-plans");
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it("RenewalRemindersWake books tomorrow even when the route keeps failing", async () => {

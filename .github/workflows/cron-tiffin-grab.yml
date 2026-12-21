@@ -1,7 +1,7 @@
 name: cron-tiffin-grab
 
 # Manual runs of tiffin-grab's protected cron routes. The schedule moved into the Worker on 2026-12-21: the CompletePlansWake
-# (02:00 UTC) and RenewalRemindersWake (13:00 UTC) Workflows, see apps/tiffin-grab/cloudflare/workflows.js.
+# (02:00 UTC: completion pull, then plan closing) and RenewalRemindersWake (13:00 UTC) Workflows, see apps/tiffin-grab/cloudflare/workflows.js.
 # No abandoned-order sweep: unpaid orders stay open until staff cancel them
 # (they send payment reminders instead).
 #

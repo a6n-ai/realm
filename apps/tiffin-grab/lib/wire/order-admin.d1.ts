@@ -8,6 +8,7 @@ import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { adminSetDeliveryStatus as adminSetD1, grantComplimentaryTiffin as grantD1, isAdminDeliveryStatus, redeliverTrip as redeliverD1 } from "@/lib/deliveries/deliveries.service.d1";
+import { refreshStopBestEffort, removeStopsBestEffort, restoreStopsBestEffort } from "@/lib/optimoroute/stops.d1";
 import { addonWhatsAppMessage } from "@/lib/orders/addon-link-message";
 import { setOrderLookOut as lookOutD1 } from "@/lib/orders/look-out.d1";
 import { addOrderAddonsD1, cancelAddonPaymentD1, quoteOrderAddonsD1, regenerateAddonPaymentD1, type AddonAdminEnv } from "@/lib/orders/order-addons.d1";
@@ -66,8 +67,22 @@ const actor = async () => {
   const session = await getSession();
   return { id: session?.user.id ?? null, visible: await resolveSessionVisibleOrgIds(session) };
 };
-export const adminSetDeliveryStatus = async (deliveryId: string, status: Parameters<typeof adminSetD1>[2], actorId: string | null) =>
-  adminSetD1(db, deliveryId, status, actorId, (await actor()).visible, d1CalendarDeps(db));
+async function orderIdOf(deliveryId: string): Promise<string> {
+  const [row] = await db.select({ orderId: s.deliveries.orderId }).from(s.deliveries).where(eq(s.deliveries.id, deliveryId)).limit(1);
+  return row?.orderId ?? "";
+}
+
+export const adminSetDeliveryStatus = async (deliveryId: string, status: Parameters<typeof adminSetD1>[2], actorId: string | null) => {
+  const deps = d1CalendarDeps(db);
+  const out = await adminSetD1(db, deliveryId, status, actorId, (await actor()).visible, deps);
+  if (out.oldStop) await removeStopsBestEffort(db, [out.oldStop]);
+  if (out.resumed) {
+    await removeStopsBestEffort(db, out.resumed.oldStops);
+    await restoreStopsBestEffort(db, deps, await orderIdOf(deliveryId), out.resumed.restoreDates, actorId);
+    for (const id of out.resumed.refreshIds) await refreshStopBestEffort(db, deps, id);
+  }
+  return out;
+};
 export const redeliverTrip = (deliveryId: string, actorId: string | null) => redeliverD1(db, deliveryId, actorId, d1CalendarDeps(db));
 export const grantComplimentaryTiffin = (
   orderId: string,

@@ -41,26 +41,30 @@ export class SiteRefreshWake extends WorkflowEntrypoint {
   }
 }
 
-// A daily pass: the retries cover a failed run, and the next day is booked either way, so the chain only ever ends if the
-// Worker is not deployed. The routes are idempotent and windowed, so a late or repeated run costs a delay, never a duplicate.
-async function dailyPass(event, step, env, path, binding, prefix, hourUtc) {
+// A daily pass: each route gets the retries and the next day is booked either way, so the chain only ever ends if the Worker is not
+// deployed. A route that keeps failing never blocks the next one in the list. The routes are idempotent and windowed, so a late or
+// repeated run costs a delay, never a duplicate.
+async function dailyPass(event, step, env, paths, binding, prefix, hourUtc) {
   await step.sleepUntil("wait", new Date(event.payload.at));
-  try {
-    await step.do("run", RETRY, () => postSelf(env, path));
-  } catch (err) {
-    console.error(`${prefix} daily pass failed after retries`, err);
+  for (const path of paths) {
+    try {
+      await step.do(`run ${path}`, RETRY, () => postSelf(env, path));
+    } catch (err) {
+      console.error(`${prefix} daily pass ${path} failed after retries`, err);
+    }
   }
   await step.do("next", () => createWake(env[binding], prefix, nextDailyAt(hourUtc, event.payload.at + 60_000)));
 }
 
+// The completion pull goes first: it records the day's deliveries, which the plan closing reads.
 export class CompletePlansWake extends WorkflowEntrypoint {
   run(event, step) {
-    return dailyPass(event, step, this.env, "/api/cron/complete-plans", "COMPLETE_PLANS_WAKE", "plans", COMPLETE_PLANS_HOUR_UTC);
+    return dailyPass(event, step, this.env, ["/api/cron/pull-completions", "/api/cron/complete-plans"], "COMPLETE_PLANS_WAKE", "plans", COMPLETE_PLANS_HOUR_UTC);
   }
 }
 
 export class RenewalRemindersWake extends WorkflowEntrypoint {
   run(event, step) {
-    return dailyPass(event, step, this.env, "/api/cron/renewal-reminders", "RENEWAL_REMINDERS_WAKE", "renewals", RENEWAL_REMINDERS_HOUR_UTC);
+    return dailyPass(event, step, this.env, ["/api/cron/renewal-reminders"], "RENEWAL_REMINDERS_WAKE", "renewals", RENEWAL_REMINDERS_HOUR_UTC);
   }
 }

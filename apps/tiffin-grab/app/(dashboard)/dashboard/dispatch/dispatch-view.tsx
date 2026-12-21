@@ -28,8 +28,8 @@ import {
 import type {
   DispatchRow,
   KnownDriver,
-} from "@/lib/optimoroute/drivers";
-import type { DeliveryActivity } from "@/lib/optimoroute/push";
+} from "@/lib/optimoroute/drivers.pure";
+import type { DeliveryActivity } from "@/lib/optimoroute/push.pure";
 import { sortDispatchRows } from "./dispatch-excel";
 
 const COLUMNS: readonly Column<"customer" | "category" | "driver" | "stop" | "actions">[] = [

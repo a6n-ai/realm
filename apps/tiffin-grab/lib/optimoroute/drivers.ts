@@ -2,15 +2,14 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { deliveries, orders, payments, users } from "@/db/schema";
 import { PENDING } from "@/lib/payments/status";
+import type { DispatchRow, KnownDriver, PaymentHeldRow } from "./drivers.pure";
+
+export type { DispatchRow, KnownDriver, PaymentHeldRow };
 import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql.d1";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref";
 import { loadDayDeliveries } from "@/lib/deliveries/day-deliveries";
 import { loadTripDetails, stopNotes } from "./trip-notes";
 import { effectiveAddress } from "@/lib/deliveries/row-state.d1";
-
-// OptimoRoute exposes no driver-roster endpoint: a driver's serial/name pair only exists on a route it has already
-// planned (pull.ts stores it on deliveries), so it is read back rather than kept in a stale-cache table.
-export type KnownDriver = { driverSerial: string; driverName: string | null };
 
 export async function listKnownDrivers(): Promise<KnownDriver[]> {
   // Not selectDistinct on the pair: a renamed/corrected driver name would
@@ -34,24 +33,6 @@ export async function listKnownDrivers(): Promise<KnownDriver[]> {
 
   return [...bySerial.values()].sort((a, b) => a.driverSerial.localeCompare(b.driverSerial));
 }
-
-export type DispatchRow = {
-  orderNo: string;
-  /** The food category's name ("Indian", "Health"). */
-  category: string;
-  customerName: string;
-  phone: string | null;
-  /** Tiffins on this stop; a trip carrying several eating days is more than one per person. */
-  tiffinUnits: number;
-  coveredDates: string[];
-  coverage: string | null;
-  /** Same text the push sends: unit, driver note, coverage, per-day dishes. */
-  notes: string;
-  routeDriverSerial: string | null;
-  routeDriverName: string | null;
-  routeStopNumber: number | null;
-  routeSyncedAt: number | null;
-};
 
 /** Same scheduled-deliveries read buildPlannedOrders uses, plus the driver fields the push preview doesn't need. */
 export async function buildDispatchRows(date: string): Promise<DispatchRow[]> {
@@ -77,16 +58,6 @@ export async function buildDispatchRows(date: string): Promise<DispatchRow[]> {
     };
   });
 }
-
-export type PaymentHeldRow = {
-  deliveryPublicId: string;
-  orderPublicId: string;
-  customerName: string;
-  phone: string | null;
-  paymentStatus: (typeof PENDING)[number];
-  amount: string;
-  reference: string | null;
-};
 
 /**
  * Scheduled for the date but kept off labels and OptimoRoute by fulfillmentReadyOrder()

@@ -25,7 +25,7 @@ export const isGoingOut = (d: { status: string }): boolean => GOING_OUT.has(d.st
  * Paused, holiday and cancelled keep their own words.
  */
 export function labelDeliveryStatus(
-  row: { status: "scheduled" | "paused" | "skipped" | "cancelled"; cutoffAt: number; optimoCompletionStatus: string | null; holidayId?: bigint | null },
+  row: { status: "scheduled" | "paused" | "skipped" | "cancelled"; cutoffAt: number; optimoCompletionStatus: string | null; holidayId?: bigint | string | null },
   now: number,
 ): LabelDeliveryStatus {
   // Closed by a holiday, whatever happened to the row since: staff must not read it as a customer pause or a hold.

@@ -1,4 +1,4 @@
-import type { DispatchRow } from "@/lib/optimoroute/drivers";
+import type { DispatchRow } from "@/lib/optimoroute/drivers.pure";
 
 const HEADERS = [
   "Customer",

@@ -21,7 +21,7 @@ import * as swaps from "@/lib/menu/category-swaps.d1";
 import * as picks from "@/lib/menu/meal-picks.service.d1";
 import * as swapOptions from "@/lib/menu/swap-options.service.d1";
 import { zoneEnvD1 } from "@/lib/orders/create-order.wiring.d1";
-import { removeStopsBestEffort } from "@/lib/optimoroute/stops.d1";
+import { refreshStopBestEffort, removeStopsBestEffort } from "@/lib/optimoroute/stops.d1";
 import { createAddressServiceD1, type AddressScope } from "@/lib/services/addresses.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { caller } from "./caller.d1";
@@ -60,7 +60,8 @@ export async function setDeliveryAddress(
     .innerJoin(s.orders, eq(s.orders.id, s.deliveries.orderId)).where(eq(s.deliveries.id, deliveryId)).limit(1);
   if (!owner?.userId || owner.userId !== scope.userId) throw new NotFoundError("Delivery not found");
   const { addressPublicId, addressId, ...rest } = pick;
-  await setAddress(db, deliveryId, { ...rest, addressId: addressId ?? addressPublicId }, scope, await me(), book(), zoneFor);
+  const { refreshIds } = await setAddress(db, deliveryId, { ...rest, addressId: addressId ?? addressPublicId }, scope, await me(), book(), zoneFor);
+  for (const id of refreshIds) await refreshStopBestEffort(db, d1CalendarDeps(db), id);
 }
 
 export async function rescheduleDelivery(
@@ -72,8 +73,9 @@ export async function rescheduleDelivery(
   note?: (carriedOn: string) => string,
 ): Promise<{ merged: boolean; carriedOn: string }> {
   await assertCanManageDelivery(deliveryId);
-  const { oldStop, merged, carriedOn } = await reschedule(db, deliveryId, eatingDateIso, await me(), d1CalendarDeps(db), { sourceEatDate, count, note });
+  const { oldStop, merged, carriedOn, refreshIds } = await reschedule(db, deliveryId, eatingDateIso, await me(), d1CalendarDeps(db), { sourceEatDate, count, note });
   if (oldStop) await removeStopsBestEffort(db, [oldStop]);
+  for (const id of refreshIds) await refreshStopBestEffort(db, d1CalendarDeps(db), id);
   return { merged, carriedOn };
 }
 

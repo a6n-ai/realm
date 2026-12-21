@@ -8,9 +8,9 @@ import { Button } from "@foundry/ui/button";
 import { Badge } from "@/components/reui/badge";
 import { ListCard, ListCardRow } from "./list-card";
 import { pullCompletionsAction, pullRoutesAction, pushDayAction, pushUnassignedAction, sendToCaravanAction } from "./actions";
-import type { PushResult } from "@/lib/optimoroute/push";
-import type { PullResult } from "@/lib/optimoroute/pull";
-import type { PullCompletionsResult } from "@/lib/optimoroute/completions";
+import type { PushResult } from "@/lib/optimoroute/push.pure";
+import type { PullResult } from "@/lib/optimoroute/pull.pure";
+import type { PullCompletionsResult } from "@/lib/optimoroute/completions.pure";
 import type { SyncResult } from "@/lib/caravan/sync";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

@@ -14,9 +14,9 @@ import { uploadOrderProof } from "@/lib/wire/payments.d1";
 import { ActionResult } from "@/lib/actions/action-result";
 import { orderAction } from "@/lib/orders/order-action.d1";
 import { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-
-// The OptimoRoute push is not on D1: the route planner is being replaced, so these two buttons answer with this.
-const OPTIMO_OFF = "OptimoRoute is switched off. Routes are planned outside the app for now.";
+import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
+import { assertOptimoInstalled } from "@/lib/optimoroute/config";
+import { pushOneDelivery, removeOneDelivery } from "@/lib/optimoroute/push.d1";
 
 // Staff of one organization must not act on another's order: every action goes through
 // assertOrderAccess / orderAction, which check the order (or the order behind the delivery or
@@ -120,7 +120,8 @@ export async function cancelAddonLinkAction(orderId: string, paymentPublicId: st
 
 export async function pushDeliveryToOptimoAction(orderId: string, deliveryPublicId: string, date: string): Promise<ActionResult> {
   return orderAction({ guard: { order: ["write"] }, delivery: deliveryPublicId, orderPage: orderId }, async () => {
-    throw new ValidationError(OPTIMO_OFF);
+    await assertOptimoInstalled();
+    await pushOneDelivery(db, d1CalendarDeps(db), deliveryPublicId, date, await currentUserId());
   });
 }
 
@@ -128,7 +129,8 @@ export async function pushDeliveryToOptimoAction(orderId: string, deliveryPublic
  *  the day-level stale check has caught up to it yet. */
 export async function removeDeliveryFromOptimoAction(orderId: string, deliveryPublicId: string, date: string): Promise<ActionResult> {
   return orderAction({ guard: { order: ["write"] }, delivery: deliveryPublicId, orderPage: orderId }, async () => {
-    throw new ValidationError(OPTIMO_OFF);
+    await assertOptimoInstalled();
+    await removeOneDelivery(db, deliveryPublicId, date, await currentUserId());
   });
 }
 
