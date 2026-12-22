@@ -48,6 +48,7 @@ export const inquiriesDef = defineTable(
     organizationId: c.string("organization_id", 255).references(() => organizationDef.columns.id),
   },
   (t) => [
+    index("inquiries_public_id_idx").on(t.publicId),
     index("inquiries_owner_idx").on(t.currentOwner),
     unique("inquiries_meta_lead_id_unique").on(t.metaLeadId).where((t) => sql`${t.metaLeadId} is not null`),
     unique("inquiries_org_lead_number_unique")

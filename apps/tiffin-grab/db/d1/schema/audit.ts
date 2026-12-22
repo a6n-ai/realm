@@ -10,12 +10,13 @@ export const auditLogDef = defineTable(
   {
     ...c.base("aud"),
     publicId: c.alias("public_id", "id"),
-    entity: c.text("entity").notNull(),
-    entityPublicId: c.text("entity_public_id").notNull(),
+    entity: c.string("entity", 255).notNull(),
+    entityPublicId: c.string("entity_public_id", 255).notNull(),
     operation: c.string("operation", 64).$type<(typeof auditOperation.enumValues)[number]>().notNull(),
     changes: c.json("changes"),
   },
   (t) => [
+    index("audit_log_entity_idx").on(t.entity, t.entityPublicId, t.createdAt),
     check("audit_log_operation_enum", (t) => oneOf(t.operation, auditOperation.enumValues)),
   ],
 );

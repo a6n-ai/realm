@@ -27,6 +27,7 @@ export const ticketsDef = defineTable(
     organizationId: c.string("organization_id", 255).references(() => organizationDef.columns.id),
   },
   (t) => [
+    index("tickets_public_id_idx").on(t.publicId),
     index("tickets_raised_by_idx").on(t.raisedBy),
     index("tickets_owner_idx").on(t.currentOwner),
     index("tickets_status_idx").on(t.status),

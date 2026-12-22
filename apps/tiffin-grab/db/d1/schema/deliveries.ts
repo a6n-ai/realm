@@ -51,6 +51,8 @@ export const deliveriesDef = defineTable(
     organizationId: c.string("organization_id", 255).references(() => organizationDef.columns.id),
   },
   (t) => [
+    index("deliveries_public_id_idx").on(t.publicId),
+    index("deliveries_status_date_idx").on(t.status, t.deliveryDate),
     unique("deliveries_order_date_unique").on(t.orderId, t.deliveryDate),
     unique("deliveries_makeup_unique").on(t.makeupForDeliveryId),
     unique("deliveries_complimentary_for_unique").on(t.complimentaryForDeliveryId),

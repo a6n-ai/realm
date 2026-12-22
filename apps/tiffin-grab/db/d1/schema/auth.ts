@@ -49,6 +49,7 @@ export const usersDef = defineTable(
     bauthUpdatedAt: c.timestamp("bauth_updated_at").notNull().$defaultFn(() => new Date()),
   },
   (t) => [
+    index("users_public_id_idx").on(t.publicId),
     unique("users_email_unique").on(t.email),
     unique("users_phone_unique").on(t.phone).where((t) => sql`${t.phone} is not null`),
     index("users_created_idx").on(t.createdAt),

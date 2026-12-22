@@ -85,6 +85,7 @@ export const ordersDef = defineTable(
     metaPurchaseEligible: c.bool("meta_purchase_eligible").notNull().default(true),
   },
   (t) => [
+    index("orders_public_id_idx").on(t.publicId),
     check("orders_quantity_has_split", (t) => sql`${t.ordering} <> 'quantity' OR coalesce(json_array_length(${t.unitsPerDelivery}), 0) > 0`),
     index("orders_look_out_idx").on(t.lookOutAt).where((t) => sql`${t.lookOutAt} is not null`),
     index("orders_user_created_idx").on(t.userId, t.createdAt),
@@ -136,6 +137,7 @@ export const paymentsDef = defineTable(
     metaPurchaseSentAt: c.time("meta_purchase_sent_at"),
   },
   (t) => [
+    index("payments_public_id_idx").on(t.publicId),
     index("payments_provider_ref_idx").on(t.providerRef),
     unique("payments_provider_event_idx").on(t.providerEventId),
     index("payments_order_idx").on(t.orderId),
@@ -182,6 +184,7 @@ export const orderActivitiesDef = defineTable(
     organizationId: c.string("organization_id", 255).references(() => organizationDef.columns.id),
   },
   (t) => [
+    index("order_activities_type_created_idx").on(t.type, t.createdAt),
     index("order_activities_order_created_idx").on(t.orderId, t.createdAt),
     index("order_activities_organization_idx").on(t.organizationId),
     index("order_activities_delivery_idx").on(t.deliveryId),
