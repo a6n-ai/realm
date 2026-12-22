@@ -1,5 +1,5 @@
 import { zonedDateIso } from "@foundry/commons";
-import { and, eq, gte, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { deliveredTiffinCount } from "@/lib/deliveries/tiffin-counts";
@@ -26,8 +26,8 @@ async function tiffinsDelivered(db: Db, userId: string, from: number, to: number
       optimoCompletionStatus: s.deliveries.optimoCompletionStatus,
     })
     .from(s.deliveries)
-    .innerJoin(s.orders, eq(s.deliveries.orderId, s.orders.id))
-    .where(and(eq(s.orders.userId, userId), eq(s.deliveries.status, "scheduled"), gte(s.deliveries.deliveryDate, fromIso), lte(s.deliveries.deliveryDate, toIso)));
+    // Filtering by the customer's order ids starts the read from their own orders; `orders.user_id` after a join walks every customer's deliveries.
+    .where(and(inArray(s.deliveries.orderId, db.select({ id: s.orders.id }).from(s.orders).where(eq(s.orders.userId, userId))), eq(s.deliveries.status, "scheduled"), gte(s.deliveries.deliveryDate, fromIso), lte(s.deliveries.deliveryDate, toIso)));
   return deliveredTiffinCount(rows.map((r) => ({ ...r, makeupForDeliveryId: null })));
 }
 

@@ -347,7 +347,8 @@ export async function myDeliveries(db: Db, userId: string, from: string, until: 
       orderPublicId: s.orders.id,
       planName: s.plans.name,
       holidayName: closedHolidayName,
-      routePushed: sql<number>`exists (select 1 from ${s.orderActivities} where ${s.orderActivities.deliveryId} = ${s.deliveries.id} and ${s.orderActivities.type} = 'route_pushed')`,
+      // Pinned to the delivery index: left to itself the planner walks every route_pushed row (about 17k) once per query.
+      routePushed: sql<number>`exists (select 1 from ${s.orderActivities} indexed by order_activities_delivery_idx where ${s.orderActivities.deliveryId} = ${s.deliveries.id} and ${s.orderActivities.type} = 'route_pushed')`,
     })
     .from(s.deliveries)
     .innerJoin(s.orders, eq(s.deliveries.orderId, s.orders.id))
