@@ -214,6 +214,14 @@ export async function myActiveSubscriptions(
     });
 }
 
+/**
+ * The customer's own order ids, as a subquery. Filtering deliveries by it, not by `orders.user_id = ?` after the join, makes the
+ * planner start from the customer's orders and read only their deliveries through the (order_id, delivery_date) unique index.
+ * With the join filter alone it walks every customer's deliveries for the status and dates through deliveries_status_date_idx
+ * (about 34k rows a call on production) and drops the rest afterwards.
+ */
+const ownOrderIds = (db: Db, userId: string) => db.select({ id: s.orders.id }).from(s.orders).where(eq(s.orders.userId, userId));
+
 /** First, last and next (>= today) delivery date of each of the customer's plans, keyed by order publicId. */
 export type SubscriptionWindow = { first: string; last: string; next: string | null };
 
@@ -227,7 +235,7 @@ export async function mySubscriptionWindows(db: Db, userId: string, today: strin
     })
     .from(s.deliveries)
     .innerJoin(s.orders, eq(s.deliveries.orderId, s.orders.id))
-    .where(and(eq(s.orders.userId, userId), inArray(s.deliveries.status, [...VISIBLE])))
+    .where(and(inArray(s.deliveries.orderId, ownOrderIds(db, userId)), inArray(s.deliveries.status, [...VISIBLE])))
     .groupBy(s.orders.id);
   return Object.fromEntries(rows.map((r) => [r.publicId, { first: String(r.first), last: String(r.last), next: r.next == null ? null : String(r.next) }]));
 }
@@ -268,7 +276,7 @@ export async function myAgendaDots(db: Db, userId: string, from: string, until: 
     .innerJoin(s.orders, eq(s.deliveries.orderId, s.orders.id))
     .innerJoin(s.plans, eq(s.orders.planId, s.plans.id))
     .leftJoin(s.holidays, eq(s.holidays.id, s.deliveries.holidayId))
-    .where(and(eq(s.orders.userId, userId), inArray(s.deliveries.status, [...VISIBLE]), gte(s.deliveries.deliveryDate, from), lte(s.deliveries.deliveryDate, until)))
+    .where(and(inArray(s.deliveries.orderId, ownOrderIds(db, userId)), inArray(s.deliveries.status, [...VISIBLE]), gte(s.deliveries.deliveryDate, from), lte(s.deliveries.deliveryDate, until)))
     .orderBy(asc(s.deliveries.deliveryDate));
   const out: Record<string, AgendaDay[]> = {};
   const lapsed = await lapsedPauseDates(db, [...new Set(rows.filter((r) => r.d.status === "skipped").map((r) => r.d.orderId))]);
@@ -347,7 +355,7 @@ export async function myDeliveries(db: Db, userId: string, from: string, until: 
     .leftJoin(s.holidays, eq(s.holidays.id, s.deliveries.holidayId))
     .where(
       and(
-        eq(s.orders.userId, userId),
+        inArray(s.deliveries.orderId, ownOrderIds(db, userId)),
         planType ? eq(s.plans.planType, planType) : undefined,
         inArray(s.deliveries.status, [...VISIBLE]),
         gte(s.deliveries.deliveryDate, from),
