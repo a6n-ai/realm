@@ -2,6 +2,7 @@ import { discountColumns } from "@foundry/discounts/columns";
 import { shortLinkColumns } from "@foundry/shortlinks/columns";
 import { c, check, defineTable, index, unique } from "@foundry/database/factory";
 import { sql } from "drizzle-orm";
+import { DEFAULT_MOVE_WINDOW_DAYS } from "../lib/orders/move-window";
 import type { StoredAttachment, SupportHours } from "../lib/tickets/types";
 
 const users = defineTable(
@@ -963,6 +964,8 @@ const appSettings = defineTable(
     maxPauses: c.int("max_pauses"),
     maxPauseDays: c.int("max_pause_days"),
     maxPauseStretch: c.int("max_pause_stretch"),
+    // Days past an order's last delivery that a day may be moved to (src/lib/orders/move-window.ts).
+    moveWindowDays: c.int("move_window_days").notNull().default(DEFAULT_MOVE_WINDOW_DAYS),
     // VAT already inside every price, percent x100 (500 = 5%). 0 = not shown.
     vatBps: c.int("vat_bps").notNull().default(0),
     // Null means unset.

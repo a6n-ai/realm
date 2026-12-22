@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { DEFAULT_MOVE_WINDOW_DAYS } from "../orders/move-window";
 import type { PauseLimits } from "../orders/pause-limits";
 import { addDays, fromIso, startWindow, toIso } from "../plan-builder";
 import { type BusinessRules, type CutoffChange, cutoffAtFor, dayNumbers, DEFAULT_RULES } from "../rules";
@@ -59,6 +60,11 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
     return row ?? { maxPauses: null, maxPauseDays: null, maxPauseStretch: null };
   }
 
+  async function moveWindowDays(): Promise<number> {
+    const [row] = await db.all<{ days: number }>(sql`SELECT move_window_days AS days FROM app_settings WHERE organization_id = ${org}`);
+    return row?.days ?? DEFAULT_MOVE_WINDOW_DAYS;
+  }
+
   async function vatBps(): Promise<number> {
     const [row] = await db.all<{ vat_bps: number }>(sql`SELECT vat_bps FROM app_settings WHERE organization_id = ${org}`);
     return row?.vat_bps ?? 0;
@@ -84,6 +90,7 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
     general,
     rules,
     pauseLimits,
+    moveWindowDays,
     vatBps,
     supportHours,
 
@@ -118,6 +125,13 @@ export function createSettingsService(db: CrmDb, org: string, now: () => number 
         VALUES (${newId("set")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${DEFAULT_RULES.timeZone}, ${DEFAULT_RULES.deliveryDays.join(",")}, ${DEFAULT_RULES.cutoffHour}, ${maxPauses}, ${maxPauseDays}, ${maxPauseStretch})
         ON CONFLICT (organization_id) DO UPDATE SET max_pauses = excluded.max_pauses, max_pause_days = excluded.max_pause_days,
           max_pause_stretch = excluded.max_pause_stretch, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+    },
+
+    async saveMoveWindow(days: number, actor: Actor): Promise<void> {
+      const at = now();
+      await db.run(sql`INSERT INTO app_settings (id, created_at, created_by, updated_at, updated_by, organization_id, time_zone, delivery_days, cutoff_hour, move_window_days)
+        VALUES (${newId("set")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${DEFAULT_RULES.timeZone}, ${DEFAULT_RULES.deliveryDays.join(",")}, ${DEFAULT_RULES.cutoffHour}, ${days})
+        ON CONFLICT (organization_id) DO UPDATE SET move_window_days = excluded.move_window_days, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
     },
 
     async saveGeneral(input: SaveGeneralInput, actor: Actor): Promise<void> {

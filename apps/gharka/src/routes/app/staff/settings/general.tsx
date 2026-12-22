@@ -11,8 +11,9 @@ import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
 import { PHONE_COUNTRY } from "../../../../lib/customers/phone";
 import { errorText } from "../../../../lib/error-copy";
+import { MOVE_WINDOW_RANGE } from "../../../../lib/orders/move-window";
 import type { PauseLimits } from "../../../../lib/orders/pause-limits";
-import { deliverySettingsFn, saveGeneralFn, saveDeliverySlotsFn, savePauseLimitsFn, saveVatFn } from "../../../../lib/settings/settings.fns";
+import { deliverySettingsFn, saveGeneralFn, saveDeliverySlotsFn, savePauseLimitsFn, saveMoveWindowFn, saveVatFn } from "../../../../lib/settings/settings.fns";
 
 export const Route = createFileRoute("/app/staff/settings/general")({
   loader: () => deliverySettingsFn(),
@@ -35,6 +36,7 @@ function GeneralSettingsPage() {
       <DeliverySlotsCard slots={data.deliverySlots} canUpdate={data.canUpdate} />
       <VatCard vatBps={data.vatBps} canUpdate={data.canUpdate} />
       <PauseLimitsCard limits={data.pauseLimits} canUpdate={data.canUpdate} />
+      <MoveWindowCard days={data.moveWindowDays} canUpdate={data.canUpdate} />
     </div>
   );
 }
@@ -163,6 +165,44 @@ function PauseLimitsCard({ limits, canUpdate }: { limits: PauseLimits; canUpdate
             </Field>
           ))}
         </div>
+      </SettingsCard>
+    </form>
+  );
+}
+
+function MoveWindowCard({ days, canUpdate }: { days: number; canUpdate: boolean }) {
+  const router = useRouter();
+  const [value, setValue] = useState(String(days));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      await saveMoveWindowFn({ data: { moveWindowDays: Number(value) } });
+      toast.success("Move window saved");
+      await router.invalidate();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save}>
+      <SettingsCard
+        title="Moving a day"
+        description="How far past an order's last delivery a customer or staff member may move a day to."
+        footer={<FormError error={error} />}
+        action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
+      >
+        <Field id="move-window" label="Move window (days)">
+          <Input id="move-window" type="number" min={MOVE_WINDOW_RANGE.min} max={MOVE_WINDOW_RANGE.max} step={1} disabled={!canUpdate} value={value} onChange={(e) => setValue(e.target.value)} aria-describedby="move-window-hint" />
+          <p id="move-window-hint" className="text-xs text-muted-foreground">{MOVE_WINDOW_RANGE.min} to {MOVE_WINDOW_RANGE.max}. Days already on the calendar are not affected.</p>
+        </Field>
       </SettingsCard>
     </form>
   );

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MOVE_WINDOW_RANGE } from "../orders/move-window";
 import { parseSupportHours } from "../tickets/hours";
 
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s, "Pick a real date");
@@ -34,6 +35,10 @@ export const vatSchema = z.object({ vatBps: z.number().int().min(0, "Use 0 or mo
 
 const pauseLimit = z.number().int().min(1, "Use 1 or more, or leave it empty").max(999).nullable();
 export const pauseLimitsSchema = z.object({ maxPauses: pauseLimit, maxPauseDays: pauseLimit, maxPauseStretch: pauseLimit });
+
+export const moveWindowSchema = z.object({
+  moveWindowDays: z.number().int().min(MOVE_WINDOW_RANGE.min, `Use ${MOVE_WINDOW_RANGE.min} or more`).max(MOVE_WINDOW_RANGE.max, `Use ${MOVE_WINDOW_RANGE.max} or less`),
+});
 
 export const cutoffChangeSchema = z.object({
   fromDate: isoDate,

@@ -1,0 +1,1 @@
+ALTER TABLE `app_settings` ADD `move_window_days` integer DEFAULT 30 NOT NULL;

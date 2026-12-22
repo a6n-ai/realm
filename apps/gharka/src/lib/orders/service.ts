@@ -474,17 +474,17 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
     /**
      * Where a day may be moved: any kitchen delivery day, not only the plan's weekdays, that is still open,
-     * has no delivery of this customer yet, and is at most 30 days past the plan's last one.
+     * has no delivery of this customer yet, and is at most the move window (an app setting, 30 days to start) past the plan's last one.
      * `replacing` is a paused day being moved again: its present add-back day is left out of all of that.
      */
     async moveTargets(orderId: string, replacing: string | null = null): Promise<string[]> {
-      const rules = await rulesNow();
+      const [rules, windowDays] = await Promise.all([rulesNow(), createSettingsService(db, org, now).moveWindowDays()]);
       const rows = await db.all<{ date: string; status: string }>(sql`SELECT date, status FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND id NOT IN ${makeupsOf(replacing)}`);
       const last = rows.filter((r) => r.status !== "cancelled").map((r) => r.date).sort().at(-1);
       if (!last) return [];
       const first = await today();
       const used = new Set([...rows.map((r) => r.date), ...(await takenDays(orderId, first))]);
-      const end = toIso(addDays(fromIso(last), 30));
+      const end = toIso(addDays(fromIso(last), windowDays));
       const out: string[] = [];
       for (let d = nextDeliveryAfter(first, rules); d <= end; d = nextDeliveryAfter(d, rules)) if (!used.has(d) && now() < cutoffAt(d, rules)) out.push(d);
       return out;

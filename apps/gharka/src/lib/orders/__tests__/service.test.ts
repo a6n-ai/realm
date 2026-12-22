@@ -67,6 +67,13 @@ test("pausing a day adds it after the last delivery; resuming takes it back", as
   expect(o?.deliveries.map((d) => [d.date, d.status]).at(-1)).toEqual(["2026-12-15", "scheduled"]);
 });
 
+test("a day can be moved up to the move window past the last delivery: 30 days to start, then what staff set", async () => {
+  const id = await create(); // last delivery Tue 15 Dec
+  expect((await svc().moveTargets(id)).at(-1)).toBe("2027-01-14");
+  await createSettingsService(getDb(env), TEST_ORG, () => NOW).saveMoveWindow(10, owner);
+  expect((await svc().moveTargets(id)).at(-1)).toBe("2026-12-25");
+});
+
 test("a day past its cut-off cannot be paused", async () => {
   const id = await create();
   // 9 PM Dubai on Tue 8 Dec closes Wed 9 Dec.
