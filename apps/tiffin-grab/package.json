@@ -20,7 +20,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "test:db:setup": "tsx scripts/setup-test-db.ts",
-    "test:e2e:setup": "tsx scripts/setup-test-db.ts --e2e",
+    "test:e2e:setup": "bash scripts/d1/setup-e2e.sh",
     "audit:skeletons": "playwright test skeleton-audit/capture.ts",
     "start:dev": "vite dev --port 3001",
     "start:build": "vite build && node scripts/check-client-bundle.mjs dist/client && rm -f .wrangler/deploy/config.json",

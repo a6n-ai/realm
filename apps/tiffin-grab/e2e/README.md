@@ -44,12 +44,11 @@ Route registries also have a Vitest check: `e2e/__tests__/routes.registry.test.t
 ## Against the built Worker (what CI runs)
 
 ```bash
-export DATABASE_URL=postgres://ci:ci@localhost:5499/tiffin_baseline   # name must end _ci or _baseline
 pnpm --filter tiffin-grab test:e2e:setup
-E2E_PREVIEW=1 pnpm --filter tiffin-grab test:e2e
+E2E_D1=1 pnpm --filter tiffin-grab test:e2e
 ```
 
-`E2E_PREVIEW=1` makes Playwright run `pnpm start:build` and serve the Worker with `pnpm start:preview` on :8788 (`wrangler.start.jsonc`), against the disposable database; every project, and the `start/` specs, run against it. CI runs this only when `apps/tiffin-grab/**` or the lockfile changes, and it is a warning: a red run does not block a merge or a deploy.
+`test:e2e:setup` builds a local D1 in `.wrangler/e2e` (migrations, the catalog fixture `db/d1/fixtures/e2e-catalog.sql`, then the e2e logins, a menu week, the customer's plan and an add-on). `E2E_D1=1` makes Playwright run `pnpm start:build` and serve the Worker with `wrangler dev` on :8788 over that D1; every project, and the `start/` specs, run against it. Nothing external is used. In CI this is the manual `e2e tiffin-grab` workflow.
 
 Needs `apps/tiffin-grab/.dev.vars` (gitignored) with `BETTER_AUTH_URL=http://localhost:8788`, `REALTIME_URL=http://localhost:9`, and random `BETTER_AUTH_SECRET`, `INTEGRATIONS_ENCRYPTION_KEY` and `FILES_URL_SIGNING_SECRET` (without the last, uploads fall back to on-disk storage, which a Worker cannot write: payment screenshots fail). Put no provider keys in it.
 
@@ -101,7 +100,7 @@ No spec is marked `fixme`. Four kinds of skip remain, each by a precondition the
 - `customer/deliveries-ux.spec.ts` "make-up sheet opens": the e2e customer owes no make-up (needs a day missed after its cutoff).
 - Conditional skips inside `deliveries-ux`: the pause limit used up on the plan, or a first trip already past its cutoff.
 
-`customer/move-smoke.spec.ts` and `admin/labels-after-move.spec.ts` move trips of the seeded plan (Monday and Thursday of its second week), so run them on a freshly seeded database (`pnpm test:e2e:setup` after dropping the old one). CI always does.
+`customer/move-smoke.spec.ts` and `admin/labels-after-move.spec.ts` move trips of the seeded plan (Monday and Thursday of its second week), so run them on a freshly seeded database (`pnpm test:e2e:setup` rebuilds the D1 from scratch). The CI workflow always does.
 
 Seeded plan days that specs change (each has one owner, so specs can run in any order):
 
