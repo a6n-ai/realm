@@ -40,6 +40,8 @@ export const {
   deliveries,
   orderActivity,
   relayOutbox,
+  inboxNotification,
+  inboxNotificationState,
   notificationTemplates,
   notificationSettings,
   inquiries,

@@ -25,3 +25,13 @@ export const remindersSchema = z.object({
   renewalDays: z.number().int().min(1).max(30).nullable(),
 });
 export type RemindersInput = z.infer<typeof remindersSchema>;
+
+export const announceSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  body: z.string().trim().min(1).max(500),
+  // A path on this site or a secure link; nothing a script could run.
+  link: z.string().trim().max(500).regex(/^(\/(?!\/)|https:\/\/)/).nullable(),
+  days: z.number().int().min(1).max(90).nullable(),
+  email: z.boolean(),
+});
+export type AnnounceInput = z.infer<typeof announceSchema>;

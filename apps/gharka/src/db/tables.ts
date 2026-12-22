@@ -698,6 +698,41 @@ const relayOutbox = defineTable(
   ],
 );
 
+// The bell feed, written by @relay/notify. The engine checks these columns by name, so extra columns must be nullable or have a default.
+// tenant is the kitchen id; subject is the signed-in user, null for a kitchen-wide announcement.
+const inboxNotification = defineTable(
+  "inbox_notification",
+  {
+    ...c.base("ntf"),
+    tenant: c.string("tenant", 64).notNull().default(""),
+    subject: c.string("subject", 64),
+    event: c.string("event", 32),
+    title: c.string("title", 200).notNull(),
+    body: c.text("body").notNull(),
+    link: c.string("link", 500),
+    idempotencyKey: c.string("idempotency_key", 160),
+    expiresAt: c.int("expires_at"),
+  },
+  (t) => [
+    index("inbox_notification_tenant_subject_created_idx").on(t.tenant, t.subject, t.createdAt),
+    index("inbox_notification_tenant_created_idx").on(t.tenant, t.createdAt).where((r) => sql`${r.subject} IS NULL`),
+    unique("inbox_notification_idempotency_uq").on(t.tenant, t.idempotencyKey).where((r) => sql`${r.idempotencyKey} IS NOT NULL`),
+    index("inbox_notification_expires_idx").on(t.expiresAt).where((r) => sql`${r.expiresAt} IS NOT NULL`),
+  ],
+);
+// Per-user read and archive state. An announcement is one row above and a state row here only once someone reads or archives it.
+const inboxNotificationState = defineTable(
+  "inbox_notification_state",
+  {
+    notificationId: c.ref("notification_id").notNull().references(() => inboxNotification.columns.id, { onDelete: "cascade" }),
+    subject: c.string("subject", 64).notNull(),
+    tenant: c.string("tenant", 64).notNull().default(""),
+    readAt: c.int("read_at"),
+    archivedAt: c.int("archived_at"),
+  },
+  (t) => [unique("inbox_notification_state_uq").on(t.notificationId, t.subject), index("inbox_notification_state_subject_idx").on(t.tenant, t.subject, t.notificationId)],
+);
+
 // A kitchen's own wording for one automatic email. No row means the built-in text in src/lib/notify/templates.ts.
 const notificationTemplates = defineTable(
   "notification_templates",
@@ -1211,6 +1246,8 @@ export const tables = {
   deliveries,
   orderActivity,
   relayOutbox,
+  inboxNotification,
+  inboxNotificationState,
   notificationTemplates,
   notificationSettings,
   inquiries,

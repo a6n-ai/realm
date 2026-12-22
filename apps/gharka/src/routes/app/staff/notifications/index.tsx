@@ -1,6 +1,6 @@
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3Icon, BellRingIcon, MailCheckIcon, MailXIcon, ScrollTextIcon } from "lucide-react";
+import { BarChart3Icon, BellRingIcon, MailCheckIcon, MegaphoneIcon, MailXIcon, ScrollTextIcon } from "lucide-react";
 import { PageHeader } from "../../../../components/shell/page-header";
 
 export const Route = createFileRoute("/app/staff/notifications/")({ component: NotificationsHome });
@@ -15,6 +15,12 @@ function NotificationsHome() {
         { label: "Email log", description: "Every email sent to customers, and whether it arrived", to: "/app/staff/notifications/log", icon: ScrollTextIcon, tone: "blue", hidden: !can("notification:read") },
         { label: "Templates", description: "The wording of each automatic email", to: "/app/staff/notifications/templates", icon: MailCheckIcon, tone: "indigo", hidden: !can("notification:read") },
         { label: "Reminders", description: "Payment and renewal reminders, and when they go out", to: "/app/staff/notifications/reminders", icon: BellRingIcon, tone: "orange", hidden: !can("notification:read") },
+      ],
+    },
+    {
+      title: "Announcements",
+      items: [
+        { label: "Announce", description: "A notice in every customer's bell, and optionally by email", to: "/app/staff/notifications/announce", icon: MegaphoneIcon, tone: "green", hidden: !can("notification:write") },
       ],
     },
     {

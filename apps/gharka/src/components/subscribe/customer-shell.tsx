@@ -12,6 +12,7 @@ import { APP_THEME_KEY, applyAppTheme, isThemePref, type ThemePref } from "../..
 import { PAGE } from "../home/parts";
 import { useRefreshOn } from "../tickets/live";
 import { IconTile, type Tint } from "./icon-tile";
+import { CustomerBell } from "./notification-bell";
 import { forgetShell, rememberShell, TopProgress } from "./loading";
 import { useSupportUnread } from "./support/unread";
 import { customerTabs, type Tab } from "./tabs";
@@ -131,6 +132,7 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
                 <button type="button" className={PILL} aria-haspopup="dialog" aria-current={lit === "more" ? "page" : undefined} onClick={() => setMore(true)}>More</button>
               </nav>
               <div className="flex items-center gap-2">
+                {me.state === "ok" ? <CustomerBell userId={me.userId} /> : null}
                 {me.state === "ok" ? (
                   <Link to="/app/finances" search={{ tab: "coins" }} aria-label={`Wallet, ${me.coins} coins`} className={cn(FOCUS, "inline-flex h-11 items-center gap-1.5 rounded-full bg-terracotta-tint px-4 type-body-s font-semibold tabular-nums")}>
                     <Wallet aria-hidden className="size-4 text-terracotta" />

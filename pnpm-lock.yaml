@@ -309,12 +309,15 @@ importers:
       '@foundry/ui':
         specifier: github:a6n-ai/foundry#path:packages/ui
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/3c2b1b9ee6090b14fb78c8323a5c0ab20a5b4998#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@relay/notify':
+        specifier: github:a6n-ai/relay#path:packages/notify
+        version: https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/notify
       '@relay/sdk':
         specifier: github:a6n-ai/relay#path:packages/sdk
         version: https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336#path:packages/sdk
       '@relay/ui':
         specifier: github:a6n-ai/relay#path:packages/ui
-        version: https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+        version: https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       '@tanstack/react-router':
         specifier: ^1.170.46
         version: 1.170.46(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3045,6 +3048,13 @@ packages:
       react: 19.2.4
       react-dom: 19.2.4
 
+  '@relay/email@https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/email':
+    resolution: {gitHosted: true, integrity: sha512-arUtvwPtXoUvDucauddEcW25V4AYcqZEzQEcKYJsqB6FdJWwRVRXmidwaQ8uST5smNOKyAkAsvGdvlW/vZ5pcQ==, path: packages/email, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935}
+    version: 0.0.0
+    peerDependencies:
+      react: 19.2.4
+      react-dom: 19.2.4
+
   '@relay/email@https://codeload.github.com/a6n-ai/relay/tar.gz/cf5da0f1a019cbed645a77457d4d6778f4426a0c#path:packages/email':
     resolution: {gitHosted: true, integrity: sha512-pFuVLr4myyXTI3gGlC/YuubBek9ytzUxiUSAH44kpXoHwbG+e2/zLWWQ4IeQYiu2qL14qf1C5RrfmWcMFQpuAw==, path: packages/email, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/cf5da0f1a019cbed645a77457d4d6778f4426a0c}
     version: 0.0.0
@@ -3066,8 +3076,16 @@ packages:
       drizzle-orm: 0.45.4
       react: ^19
 
+  '@relay/notify@https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/notify':
+    resolution: {gitHosted: true, integrity: sha512-arUtvwPtXoUvDucauddEcW25V4AYcqZEzQEcKYJsqB6FdJWwRVRXmidwaQ8uST5smNOKyAkAsvGdvlW/vZ5pcQ==, path: packages/notify, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935}
+    version: 0.0.0
+
   '@relay/sdk@https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336#path:packages/sdk':
     resolution: {gitHosted: true, path: packages/sdk, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336}
+    version: 0.0.0
+
+  '@relay/sdk@https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/sdk':
+    resolution: {gitHosted: true, integrity: sha512-arUtvwPtXoUvDucauddEcW25V4AYcqZEzQEcKYJsqB6FdJWwRVRXmidwaQ8uST5smNOKyAkAsvGdvlW/vZ5pcQ==, path: packages/sdk, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935}
     version: 0.0.0
 
   '@relay/sdk@https://codeload.github.com/a6n-ai/relay/tar.gz/cf5da0f1a019cbed645a77457d4d6778f4426a0c#path:packages/sdk':
@@ -3076,6 +3094,13 @@ packages:
 
   '@relay/ui@https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336#path:packages/ui':
     resolution: {gitHosted: true, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336}
+    version: 0.0.0
+    peerDependencies:
+      react: ^19
+      react-dom: ^19
+
+  '@relay/ui@https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/ui':
+    resolution: {gitHosted: true, integrity: sha512-arUtvwPtXoUvDucauddEcW25V4AYcqZEzQEcKYJsqB6FdJWwRVRXmidwaQ8uST5smNOKyAkAsvGdvlW/vZ5pcQ==, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935}
     version: 0.0.0
     peerDependencies:
       react: ^19
@@ -6755,6 +6780,15 @@ packages:
 
   lucide-react@1.77.0:
     resolution: {integrity: sha512-VS6sOi8ZUH1qm6swBL/tpI4xAhB6pFTdHvw3pfCJD+DaTJwpyynVzfOS6mdyMZ+OCdY/GMSQbqinOMOPbNSrQA==}
+    peerDependencies:
+      '@types/react': 19.3.0
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  lucide-react@1.94.0:
+    resolution: {integrity: sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ==}
     peerDependencies:
       '@types/react': 19.3.0
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -10671,7 +10705,7 @@ snapshots:
     dependencies:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@hookform/resolvers': 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.2.4))(zod@4.6.7)
+      '@hookform/resolvers': 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
       better-auth: 1.7.29(e1b80a87bec782a56326049bb78f3f98)
       lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
@@ -12045,6 +12079,24 @@ snapshots:
       - supports-color
       - utf-8-validate
 
+  '@relay/email@https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/email(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
+    dependencies:
+      '@foundry/cloud': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/cloud
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
+      dom-serializer: 3.1.1
+      domhandler: 6.0.1
+      entities: 9.0.0
+      htmlparser2: 12.0.0
+      nodemailer: 10.6.1
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-email: 6.11.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
   '@relay/email@https://codeload.github.com/a6n-ai/relay/tar.gz/cf5da0f1a019cbed645a77457d4d6778f4426a0c#path:packages/email(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(supports-color@10.2.2)':
     dependencies:
       '@foundry/cloud': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/cloud
@@ -12204,7 +12256,11 @@ snapshots:
       - supports-color
       - utf-8-validate
 
+  '@relay/notify@https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/notify': {}
+
   '@relay/sdk@https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336#path:packages/sdk': {}
+
+  '@relay/sdk@https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/sdk': {}
 
   '@relay/sdk@https://codeload.github.com/a6n-ai/relay/tar.gz/cf5da0f1a019cbed645a77457d4d6778f4426a0c#path:packages/sdk': {}
 
@@ -12231,7 +12287,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@relay/ui@https://codeload.github.com/a6n-ai/relay/tar.gz/57fe48d62169d8a821dca434e5a007dda9c83336#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
+  '@relay/ui@https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
       '@codemirror/autocomplete': 6.20.4
       '@codemirror/commands': 6.11.1
@@ -12242,9 +12298,10 @@ snapshots:
       '@codemirror/view': 6.43.15
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@lezer/highlight': 1.2.5
-      '@relay/email': https://codeload.github.com/a6n-ai/relay/tar.gz/cf5da0f1a019cbed645a77457d4d6778f4426a0c#path:packages/email(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
-      '@relay/sdk': https://codeload.github.com/a6n-ai/relay/tar.gz/cf5da0f1a019cbed645a77457d4d6778f4426a0c#path:packages/sdk
+      '@relay/email': https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/email(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@relay/sdk': https://codeload.github.com/a6n-ai/relay/tar.gz/cf514d7c4c9122f0f3cff143b399fd5e55f20935#path:packages/sdk
       codemirror: 6.0.2
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       prettier: 3.9.10
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -16522,6 +16579,12 @@ snapshots:
       '@types/react': 19.3.0
 
   lucide-react@1.77.0(@types/react@19.3.0)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.0
+
+  lucide-react@1.94.0(@types/react@19.3.0)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:

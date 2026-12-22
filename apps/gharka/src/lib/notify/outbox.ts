@@ -20,7 +20,8 @@ export type NotifyEvent =
   | "password_reset_code"
   | "staff_invite"
   | "welcome"
-  | "password_changed";
+  | "password_changed"
+  | "announcement";
 
 export type NotifyVars = Record<string, string | number | boolean | string[]>;
 

@@ -31,6 +31,7 @@ export const EVENT_INFO: Record<NotifyEvent, { label: string; category: EventCat
   password_reset_code: { label: "Password reset code", category: "Account" },
   staff_invite: { label: "Team invite", category: "Account" },
   welcome: { label: "Welcome", category: "Account" },
+  announcement: { label: "Announcement", category: "Schedule" },
   password_changed: { label: "Password changed", category: "Account" },
 };
 
@@ -88,6 +89,7 @@ export const TEMPLATE_VARS: Record<NotifyEvent, Var[]> = {
   password_reset_code: [...COMMON, CODE],
   staff_invite: [...COMMON, fromPayload("inviterName", "Invited by", "Asha")],
   welcome: COMMON,
+  announcement: [...COMMON, fromPayload("title", "Announcement title", "Closed on Friday"), fromPayload("body", "Announcement text", "We are closed on Friday for a festival.")],
   password_changed: COMMON,
 };
 
@@ -148,6 +150,7 @@ export const DEFAULT_TEMPLATES: Record<NotifyEvent, Template> = {
     subject: "Welcome to {{kitchen}}",
     body: "Thank you for joining {{kitchen}}. Home-style meals, cooked fresh every day.\n\nYou can see your plan and deliveries from your account.",
   },
+  announcement: { subject: "{{title}}", body: "{{body}}" },
   password_changed: {
     subject: "Your {{kitchen}} password was changed",
     body: "The password on your {{kitchen}} account was just changed.\n\nIf this was not you, contact us straight away.",
@@ -216,6 +219,7 @@ const HEADING: Record<NotifyEvent, [string, string, string]> = {
   password_reset_code: ["Password reset", "Reset", "your password."],
   staff_invite: ["Team invite", "Join the", "Ghar Ka team."],
   welcome: ["Welcome", "Glad you're", "here."],
+  announcement: ["Announcement", "News from", "the kitchen."],
   password_changed: ["Security", "Your password", "was changed."],
 };
 

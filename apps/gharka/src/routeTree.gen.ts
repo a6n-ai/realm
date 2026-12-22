@@ -20,6 +20,7 @@ import { Route as PublicPlanRouteImport } from './routes/_public/plan'
 import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
 import { Route as PublicTermsRouteImport } from './routes/_public/terms'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAccountRouteImport } from './routes/app/account'
 import { Route as AppCoinsRouteImport } from './routes/app/coins'
@@ -78,6 +79,7 @@ import { Route as AppStaffKitchenIndexRouteImport } from './routes/app/staff/kit
 import { Route as AppStaffKitchenLabelsRouteImport } from './routes/app/staff/kitchen/labels'
 import { Route as AppStaffNotificationsIndexRouteImport } from './routes/app/staff/notifications/index'
 import { Route as AppStaffNotificationsAnalyticsRouteImport } from './routes/app/staff/notifications/analytics'
+import { Route as AppStaffNotificationsAnnounceRouteImport } from './routes/app/staff/notifications/announce'
 import { Route as AppStaffNotificationsLogRouteImport } from './routes/app/staff/notifications/log'
 import { Route as AppStaffNotificationsRemindersRouteImport } from './routes/app/staff/notifications/reminders'
 import { Route as AppStaffNotificationsUnsubscribedRouteImport } from './routes/app/staff/notifications/unsubscribed'
@@ -173,6 +175,11 @@ const PublicTermsRoute = PublicTermsRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotificationsRoute = ApiNotificationsRouteImport.update({
+  id: '/api/notifications',
+  path: '/api/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -468,6 +475,12 @@ const AppStaffNotificationsAnalyticsRoute =
     path: '/analytics',
     getParentRoute: () => AppStaffNotificationsRoute,
   } as any)
+const AppStaffNotificationsAnnounceRoute =
+  AppStaffNotificationsAnnounceRouteImport.update({
+    id: '/announce',
+    path: '/announce',
+    getParentRoute: () => AppStaffNotificationsRoute,
+  } as any)
 const AppStaffNotificationsLogRoute =
   AppStaffNotificationsLogRouteImport.update({
     id: '/log',
@@ -718,6 +731,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PublicPrivacyRoute
   '/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/notifications': typeof ApiNotificationsRoute
   '/app/account': typeof AppAccountRoute
   '/app/coins': typeof AppCoinsRoute
   '/app/finances': typeof AppFinancesRoute
@@ -770,6 +784,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/inquiries/$id': typeof AppStaffInquiriesIdRoute
   '/app/staff/kitchen/labels': typeof AppStaffKitchenLabelsRoute
   '/app/staff/notifications/analytics': typeof AppStaffNotificationsAnalyticsRoute
+  '/app/staff/notifications/announce': typeof AppStaffNotificationsAnnounceRoute
   '/app/staff/notifications/log': typeof AppStaffNotificationsLogRoute
   '/app/staff/notifications/reminders': typeof AppStaffNotificationsRemindersRoute
   '/app/staff/notifications/unsubscribed': typeof AppStaffNotificationsUnsubscribedRoute
@@ -829,6 +844,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PublicPrivacyRoute
   '/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/notifications': typeof ApiNotificationsRoute
   '/app/account': typeof AppAccountRoute
   '/app/coins': typeof AppCoinsRoute
   '/app/finances': typeof AppFinancesRoute
@@ -876,6 +892,7 @@ export interface FileRoutesByTo {
   '/app/staff/inquiries/$id': typeof AppStaffInquiriesIdRoute
   '/app/staff/kitchen/labels': typeof AppStaffKitchenLabelsRoute
   '/app/staff/notifications/analytics': typeof AppStaffNotificationsAnalyticsRoute
+  '/app/staff/notifications/announce': typeof AppStaffNotificationsAnnounceRoute
   '/app/staff/notifications/log': typeof AppStaffNotificationsLogRoute
   '/app/staff/notifications/reminders': typeof AppStaffNotificationsRemindersRoute
   '/app/staff/notifications/unsubscribed': typeof AppStaffNotificationsUnsubscribedRoute
@@ -937,6 +954,7 @@ export interface FileRoutesById {
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/terms': typeof PublicTermsRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/notifications': typeof ApiNotificationsRoute
   '/app/account': typeof AppAccountRoute
   '/app/coins': typeof AppCoinsRoute
   '/app/finances': typeof AppFinancesRoute
@@ -990,6 +1008,7 @@ export interface FileRoutesById {
   '/app/staff/inquiries/$id': typeof AppStaffInquiriesIdRoute
   '/app/staff/kitchen/labels': typeof AppStaffKitchenLabelsRoute
   '/app/staff/notifications/analytics': typeof AppStaffNotificationsAnalyticsRoute
+  '/app/staff/notifications/announce': typeof AppStaffNotificationsAnnounceRoute
   '/app/staff/notifications/log': typeof AppStaffNotificationsLogRoute
   '/app/staff/notifications/reminders': typeof AppStaffNotificationsRemindersRoute
   '/app/staff/notifications/unsubscribed': typeof AppStaffNotificationsUnsubscribedRoute
@@ -1052,6 +1071,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/api/health'
+    | '/api/notifications'
     | '/app/account'
     | '/app/coins'
     | '/app/finances'
@@ -1104,6 +1124,7 @@ export interface FileRouteTypes {
     | '/app/staff/inquiries/$id'
     | '/app/staff/kitchen/labels'
     | '/app/staff/notifications/analytics'
+    | '/app/staff/notifications/announce'
     | '/app/staff/notifications/log'
     | '/app/staff/notifications/reminders'
     | '/app/staff/notifications/unsubscribed'
@@ -1163,6 +1184,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/api/health'
+    | '/api/notifications'
     | '/app/account'
     | '/app/coins'
     | '/app/finances'
@@ -1210,6 +1232,7 @@ export interface FileRouteTypes {
     | '/app/staff/inquiries/$id'
     | '/app/staff/kitchen/labels'
     | '/app/staff/notifications/analytics'
+    | '/app/staff/notifications/announce'
     | '/app/staff/notifications/log'
     | '/app/staff/notifications/reminders'
     | '/app/staff/notifications/unsubscribed'
@@ -1270,6 +1293,7 @@ export interface FileRouteTypes {
     | '/_public/privacy'
     | '/_public/terms'
     | '/api/health'
+    | '/api/notifications'
     | '/app/account'
     | '/app/coins'
     | '/app/finances'
@@ -1323,6 +1347,7 @@ export interface FileRouteTypes {
     | '/app/staff/inquiries/$id'
     | '/app/staff/kitchen/labels'
     | '/app/staff/notifications/analytics'
+    | '/app/staff/notifications/announce'
     | '/app/staff/notifications/log'
     | '/app/staff/notifications/reminders'
     | '/app/staff/notifications/unsubscribed'
@@ -1378,6 +1403,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiNotificationsRoute: typeof ApiNotificationsRoute
   AppAccountRoute: typeof AppAccountRoute
   AppCoinsRoute: typeof AppCoinsRoute
   AppFinancesRoute: typeof AppFinancesRoute
@@ -1482,6 +1508,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notifications': {
+      id: '/api/notifications'
+      path: '/api/notifications'
+      fullPath: '/api/notifications'
+      preLoaderRoute: typeof ApiNotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -1890,6 +1923,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffNotificationsAnalyticsRouteImport
       parentRoute: typeof AppStaffNotificationsRoute
     }
+    '/app/staff/notifications/announce': {
+      id: '/app/staff/notifications/announce'
+      path: '/announce'
+      fullPath: '/app/staff/notifications/announce'
+      preLoaderRoute: typeof AppStaffNotificationsAnnounceRouteImport
+      parentRoute: typeof AppStaffNotificationsRoute
+    }
     '/app/staff/notifications/log': {
       id: '/app/staff/notifications/log'
       path: '/log'
@@ -2296,6 +2336,7 @@ const AppStaffKitchenRouteWithChildren = AppStaffKitchenRoute._addFileChildren(
 
 interface AppStaffNotificationsRouteChildren {
   AppStaffNotificationsAnalyticsRoute: typeof AppStaffNotificationsAnalyticsRoute
+  AppStaffNotificationsAnnounceRoute: typeof AppStaffNotificationsAnnounceRoute
   AppStaffNotificationsLogRoute: typeof AppStaffNotificationsLogRoute
   AppStaffNotificationsRemindersRoute: typeof AppStaffNotificationsRemindersRoute
   AppStaffNotificationsUnsubscribedRoute: typeof AppStaffNotificationsUnsubscribedRoute
@@ -2306,6 +2347,7 @@ interface AppStaffNotificationsRouteChildren {
 
 const AppStaffNotificationsRouteChildren: AppStaffNotificationsRouteChildren = {
   AppStaffNotificationsAnalyticsRoute: AppStaffNotificationsAnalyticsRoute,
+  AppStaffNotificationsAnnounceRoute: AppStaffNotificationsAnnounceRoute,
   AppStaffNotificationsLogRoute: AppStaffNotificationsLogRoute,
   AppStaffNotificationsRemindersRoute: AppStaffNotificationsRemindersRoute,
   AppStaffNotificationsUnsubscribedRoute:
@@ -2432,6 +2474,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiNotificationsRoute: ApiNotificationsRoute,
   AppAccountRoute: AppAccountRoute,
   AppCoinsRoute: AppCoinsRoute,
   AppFinancesRoute: AppFinancesRoute,

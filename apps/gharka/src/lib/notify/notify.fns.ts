@@ -6,7 +6,8 @@ import { validate } from "../schemas";
 import { listEmails } from "./log";
 import { emailAnalytics } from "./analytics";
 import { createReminderService } from "./reminders";
-import { addBlockSchema, emailListSchema, remindersSchema, removeBlockSchema, saveTemplateSchema, templateEventSchema, unsubscribedSchema } from "./schemas";
+import { addBlockSchema, announceSchema, emailListSchema, remindersSchema, removeBlockSchema, saveTemplateSchema, templateEventSchema, unsubscribedSchema } from "./schemas";
+import { sendAnnouncement } from "./announce";
 import { createTemplateService } from "./template-service";
 import { createSuppressionService, suppressionClient } from "./suppressions";
 import { logMail } from "../subscribe/account/marketing";
@@ -100,3 +101,21 @@ export const saveRemindersFn = createServerFn({ method: "POST" })
 export const emailAnalyticsFn = createServerFn({ method: "GET" }).handler(() =>
   read("notification:read", (actor) => emailAnalytics(depsFor(env).db, actor.organizationId, Date.now())),
 );
+
+export const announceFn = createServerFn({ method: "POST" })
+  .validator(validate(announceSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("notification:write"), async (actor) => {
+      const { db, mailer } = depsFor(env);
+      let mail: ReturnType<typeof mailer> | null = null;
+      try {
+        mail = mailer();
+      } catch {
+        // Email through Relay is not set up: the bell still gets the notice.
+      }
+      const sent = await sendAnnouncement(db, mail, actor.organizationId, data);
+      // Wake the sender now; the cron is the backstop.
+      if (sent.emails) await env.OUTBOX?.send({ at: Date.now() });
+      return { ok: true as const, ...sent };
+    }),
+  );

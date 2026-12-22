@@ -253,6 +253,13 @@
       "when": 1797970414145,
       "tag": "0035_move_window",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797975210360,
+      "tag": "0036_young_stardust",
+      "breakpoints": true
     }
   ]
 }
