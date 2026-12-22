@@ -26,10 +26,8 @@ jobs:
   deploy:
     # Production only from main: it migrates the prod DB.
     if: github.ref == 'refs/heads/main'
-    # deploy-worker.yml asks for id-token (tiffin-grab's AWS OIDC login); xplorers passes no role.
     permissions:
       contents: read
-      id-token: write
     uses: ./.github/workflows/deploy-worker.yml
     with:
       app: xplorers
