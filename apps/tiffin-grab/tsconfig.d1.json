@@ -25,6 +25,7 @@
     "node_modules"
   ],
   "include": [
+    "types/ambient.d.ts",
     "db/d1/**/*.ts",
     "lib/**/*.d1.ts",
     "lib/wire/**/*.ts",
