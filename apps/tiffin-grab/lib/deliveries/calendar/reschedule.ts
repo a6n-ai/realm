@@ -5,9 +5,11 @@ import type { Db } from "@/db/d1/client";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { appTodayIso } from "@/lib/dates/today";
 import { carryTripDateIso } from "@/lib/deliveries/schedule/carry-trip";
-import { MAX_TIFFINS_PER_TRIP, coveredDates, dateCounts, tiffinTotal } from "@/lib/deliveries/schedule/coverage";
+import { coveredDates, dateCounts, tiffinTotal } from "@/lib/deliveries/schedule/coverage";
 import { allowedDaysError, planDaysError, planDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { humanDate, holdAwaitingReconcile } from "@/lib/deliveries/view";
+import { moveLimitDate } from "@/lib/deliveries/view/move";
+import { liveDeliveryDates } from "@/lib/deliveries/row-state.pure";
 import { withOrderLock } from "@/lib/orders/order-lock.d1";
 import { isQuantityOrder } from "@/lib/orders/ordering";
 import { ENDED, inOrderStatuses } from "@/lib/orders/status";
@@ -45,7 +47,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
  */
 export async function rescheduleDelivery(db: Db, deliveryId: string, eatingDateIso: string, actorId: string | null, deps: CalendarDeps, opts: Opts = {}): Promise<RescheduleResult> {
   const { sourceEatDate = null, count = 1, note, now = Date.now() } = opts;
-  if (!Number.isInteger(count) || count < 1 || count > MAX_TIFFINS_PER_TRIP) throw new ValidationError("Pick how many tiffins to move.");
+  if (!Number.isInteger(count) || count < 1) throw new ValidationError("Pick how many tiffins to move.");
   if (!ISO.test(eatingDateIso)) throw new ValidationError("Reschedule date must be ISO YYYY-MM-DD");
   if (sourceEatDate != null && !ISO.test(sourceEatDate)) throw new ValidationError("Source date must be ISO YYYY-MM-DD");
 
@@ -106,6 +108,11 @@ export async function rescheduleDelivery(db: Db, deliveryId: string, eatingDateI
       const handed = [...cal.deliveries.values()].some((r) => r.makeupForDeliveryId === row.id || r.holidayExtraForDeliveryId === row.id);
       if (handed || row.mergedIntoDeliveryId) throw new ValidationError("This delivery has already been rescheduled");
       const env = await deps.moveEnv(order);
+      if (count > env.maxTiffinsPerTrip) throw new ValidationError("Pick how many tiffins to move.");
+      // The same limit the Move picker stops at: the window past the plan's last delivery, counted without the trip that is moving.
+      const liveDates = liveDeliveryDates([...cal.deliveries.values()]);
+      const limit = moveLimitDate({ lastDeliveryDate: liveDates.last, priorDeliveryDate: liveDates.prior, moveWindowDays: env.moveWindowDays, deliveryWeekdays }, row.deliveryDate, appTodayIso(timezone, now));
+      if (eatingDateIso > limit) throw new ValidationError(`A tiffin can be moved up to ${humanDate(limit)}.`);
 
       if (meals || isWeeklyOption(freq)) {
         if (count !== 1 || (sourceEatDate != null && sourceEatDate !== row.deliveryDate)) throw new PartialWeeklyDropError(meals ? "A meal delivery moves as a whole." : "A weekly drop moves as a whole.");
@@ -161,11 +168,11 @@ export async function rescheduleDelivery(db: Db, deliveryId: string, eatingDateI
         if (relocate) {
           // Back to scheduled first, so the row relocates exactly like a make-up that is still going out.
           if (heldMakeup) cal.update(row.id, { status: "scheduled" });
-          moved = moveOneTiffin(cal, row, fromEat, eatingDateIso, carriedOn, newCutoff, order.persons);
+          moved = moveOneTiffin(cal, row, fromEat, eatingDateIso, carriedOn, newCutoff, order.persons, env.maxTiffinsPerTrip);
           oldStop = { publicId: row.publicId, routeSyncedAt: row.routeSyncedAt };
         } else if (carriedOn === row.deliveryDate && row.status === "scheduled") {
           // Same truck, other eat day (Fri's only tiffin eaten Sat instead): relabel in place.
-          moved = moveOneTiffin(cal, row, fromEat, eatingDateIso, carriedOn, newCutoff, order.persons);
+          moved = moveOneTiffin(cal, row, fromEat, eatingDateIso, carriedOn, newCutoff, order.persons, env.maxTiffinsPerTrip);
         } else {
           if (carriedOn === row.deliveryDate) throw new ValidationError("This delivery isn't going out. Pick another day.");
           if (row.status === "scheduled") {
@@ -175,7 +182,7 @@ export async function rescheduleDelivery(db: Db, deliveryId: string, eatingDateI
           moved = await moveTrip(cal, env, row, carriedOn, newCutoff, eatingDateIso, order.persons);
         }
       } else {
-        moved = moveOneTiffin(cal, row, fromEat, eatingDateIso, carriedOn, newCutoff, order.persons);
+        moved = moveOneTiffin(cal, row, fromEat, eatingDateIso, carriedOn, newCutoff, order.persons, env.maxTiffinsPerTrip);
       }
       // Re-push every synced stop whose tiffins changed: the source if it keeps delivering, the target on a merge.
       if (row.status === "scheduled" && (!whole || moved.id === row.id)) refreshIds.push(row.id);

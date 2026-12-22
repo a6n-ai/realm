@@ -130,7 +130,7 @@ async function loadOrderWeekD1(
     addresses.list({ userId, orgId: opts.orgId }),
   ]);
   const categoryLabels = Object.fromEntries(categoryRows.map((r) => [r.key, r.label]));
-  const ctx = buildPlanContext({ counts, cutoffHour, timezone, startDate: window.first, holidays, otherPlanDays });
+  const ctx = buildPlanContext({ counts, cutoffHour, timezone, limits: opts.settings, startDate: window.first, holidays, otherPlanDays });
   const [portionsByDate, addressDropOffs] = await Promise.all([
     portionsAfterSwaps(db, sub.publicId, days),
     dropOffsFor(db, savedAddresses.map((a) => a.publicId)),

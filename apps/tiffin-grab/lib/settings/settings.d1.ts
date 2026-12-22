@@ -34,12 +34,16 @@ export type AppSettingsD1 = {
   minTiffinsPerWeek: number;
   maxTiffinsPerWeek: number;
   maxDiscountPct: number;
+  /** Most tiffins one delivery carries per person. */
+  maxTiffinsPerTrip: number;
+  /** Days past a plan's last delivery a tiffin may be moved to. */
+  moveWindowDays: number;
 };
 
 /** The one app row, read fresh (no cache: a handful of tiny reads, and a cache is a wiring decision). */
 export async function getAppSettingsD1(db: Db, now = Date.now()): Promise<AppSettingsD1> {
   const [[row], changes, weekly] = await Promise.all([
-    db.select({ timezone: s.app.timezone, cutoffHour: s.app.cutoffHour, currency: s.app.currency, minTiffinsPerWeek: s.app.minTiffinsPerWeek, maxTiffinsPerWeek: s.app.maxTiffinsPerWeek, maxDiscountPct: s.app.maxDiscountPct, defaultCountry: s.app.defaultCountry }).from(s.app).limit(1),
+    db.select({ timezone: s.app.timezone, cutoffHour: s.app.cutoffHour, currency: s.app.currency, minTiffinsPerWeek: s.app.minTiffinsPerWeek, maxTiffinsPerWeek: s.app.maxTiffinsPerWeek, maxDiscountPct: s.app.maxDiscountPct, maxTiffinsPerTrip: s.app.maxTiffinsPerTrip, moveWindowDays: s.app.moveWindowDays, defaultCountry: s.app.defaultCountry }).from(s.app).limit(1),
     db.select({ fromDate: s.cutoffChanges.fromDate, untilDate: s.cutoffChanges.untilDate, hour: s.cutoffChanges.hour, createdAt: s.cutoffChanges.createdAt })
       .from(s.cutoffChanges).where(isNull(s.cutoffChanges.cancelledAt)).orderBy(asc(s.cutoffChanges.createdAt), asc(s.cutoffChanges.id)),
     db.select({ key: s.foodCategories.key, weekday: s.foodCategories.cutoffWeekday, hour: s.foodCategories.cutoffHour }).from(s.foodCategories),
@@ -58,6 +62,8 @@ export async function getAppSettingsD1(db: Db, now = Date.now()): Promise<AppSet
     minTiffinsPerWeek: row?.minTiffinsPerWeek ?? APP_DEFAULTS.minTiffinsPerWeek,
     maxTiffinsPerWeek: row?.maxTiffinsPerWeek ?? APP_DEFAULTS.maxTiffinsPerWeek,
     maxDiscountPct: row?.maxDiscountPct ?? APP_DEFAULTS.maxDiscountPct,
+    maxTiffinsPerTrip: row?.maxTiffinsPerTrip ?? APP_DEFAULTS.maxTiffinsPerTrip,
+    moveWindowDays: row?.moveWindowDays ?? APP_DEFAULTS.moveWindowDays,
     defaultCountry: (row?.defaultCountry as CountryCode | null) ?? tzToDefaultCountry(timezone),
   };
 }
@@ -120,7 +126,12 @@ export type GeneralSettingsInput = {
   minTiffinsPerWeek?: number;
   maxTiffinsPerWeek?: number;
   maxDiscountPct?: number;
+  maxTiffinsPerTrip?: number;
+  moveWindowDays?: number;
 };
+
+/** A week is the least that keeps "Move to end of plan" reachable; the ceilings keep the Move picker's day list short. */
+export const MOVE_LIMIT_RANGES = { maxTiffinsPerTrip: { min: 1, max: 10 }, moveWindowDays: { min: 7, max: 180 } } as const;
 
 export async function saveGeneralSettingsD1(db: Db, input: GeneralSettingsInput, actorId: string | null = null): Promise<void> {
   const [row] = await db.select({ min: s.app.minTiffinsPerWeek, max: s.app.maxTiffinsPerWeek, currency: s.app.currency }).from(s.app).limit(1);
@@ -133,6 +144,11 @@ export async function saveGeneralSettingsD1(db: Db, input: GeneralSettingsInput,
   if (maxDiscountPct !== undefined && (!Number.isInteger(maxDiscountPct) || maxDiscountPct < 0 || maxDiscountPct > 100)) {
     throw new ValidationError("Max discount must be a whole percent from 0 to 100");
   }
+  for (const [key, label] of [["maxTiffinsPerTrip", "Tiffins per delivery"], ["moveWindowDays", "Move window"]] as const) {
+    const v = input[key];
+    const { min, max } = MOVE_LIMIT_RANGES[key];
+    if (v !== undefined && (!Number.isInteger(v) || v < min || v > max)) throw new ValidationError(`${label} must be a whole number from ${min} to ${max}`);
+  }
   // undefined = leave unchanged; null = clear (unlimited / timezone fallback).
   await saveSettingD1(db, {
     currency: input.currency ?? row?.currency ?? APP_DEFAULTS.currency,
@@ -141,6 +157,8 @@ export async function saveGeneralSettingsD1(db: Db, input: GeneralSettingsInput,
     minTiffinsPerWeek: min,
     maxTiffinsPerWeek: max,
     ...(maxDiscountPct !== undefined ? { maxDiscountPct } : {}),
+    ...(input.maxTiffinsPerTrip !== undefined ? { maxTiffinsPerTrip: input.maxTiffinsPerTrip } : {}),
+    ...(input.moveWindowDays !== undefined ? { moveWindowDays: input.moveWindowDays } : {}),
     ...(input.defaultCountry !== undefined ? { defaultCountry: input.defaultCountry } : {}),
     ...(input.defaultMaxPauses !== undefined ? { defaultMaxPauses: input.defaultMaxPauses } : {}),
     ...(input.defaultMaxPauseDaysTotal !== undefined ? { defaultMaxPauseDaysTotal: input.defaultMaxPauseDaysTotal } : {}),

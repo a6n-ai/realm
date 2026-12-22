@@ -105,10 +105,15 @@ export function d1CalendarDeps(db: Db): CalendarDeps {
       }
       return { onTrip: (date) => trips.get(date) ?? null, onEat: (date) => eats.has(date) };
     },
-    moveEnv: async (order) => ({
-      maxWeeksPerDelivery: TEMPLATES[(await planOf(db, order)).planType].maxWeeksPerDelivery,
-      listedDishes: (date) => listedDishes(db, order, date),
-    }),
+    moveEnv: async (order) => {
+      const [plan, [limits]] = await Promise.all([planOf(db, order), db.select({ maxTiffinsPerTrip: s.app.maxTiffinsPerTrip, moveWindowDays: s.app.moveWindowDays }).from(s.app).limit(1)]);
+      return {
+        maxWeeksPerDelivery: TEMPLATES[plan.planType].maxWeeksPerDelivery,
+        maxTiffinsPerTrip: limits?.maxTiffinsPerTrip ?? APP_DEFAULTS.maxTiffinsPerTrip,
+        moveWindowDays: limits?.moveWindowDays ?? APP_DEFAULTS.moveWindowDays,
+        listedDishes: (date) => listedDishes(db, order, date),
+      };
+    },
     // The plan's own payments, newest first: an add-on request is not part of what the plan was paid.
     paymentStatuses: async (order) => (await db.select({ status: s.payments.status }).from(s.payments)
       .where(and(eq(s.payments.orderId, order.id), isNull(s.payments.addonRequest))).orderBy(desc(s.payments.createdAt), desc(s.payments.id))).map((r) => r.status),

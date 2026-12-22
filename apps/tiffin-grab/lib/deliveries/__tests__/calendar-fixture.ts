@@ -2,11 +2,14 @@ import { eq } from "drizzle-orm";
 import { seedOrder } from "@/db/d1/spike/seed";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
+import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import type { CalendarDeps } from "../calendar/deps";
+
+export const MOVE_LIMITS = { maxTiffinsPerTrip: APP_DEFAULTS.maxTiffinsPerTrip, moveWindowDays: APP_DEFAULTS.moveWindowDays };
 
 export const MON_FRI = ["mon", "tue", "wed", "thu", "fri"] as const;
 
-export const testDeps = (o: { weekly?: boolean; days?: readonly string[]; otherOn?: Record<string, string>; maxWeeks?: number | null; payments?: string[]; freqKey?: string; daysPerWeek?: number; otherEat?: string[]; limits?: { maxPauses: number | null; maxPauseDaysTotal: number | null; maxPauseStretchDays: number | null } } = {}): CalendarDeps => ({
+export const testDeps = (o: { weekly?: boolean; days?: readonly string[]; otherOn?: Record<string, string>; maxWeeks?: number | null; payments?: string[]; freqKey?: string; daysPerWeek?: number; otherEat?: string[]; moveLimits?: { maxTiffinsPerTrip: number; moveWindowDays: number }; limits?: { maxPauses: number | null; maxPauseDaysTotal: number | null; maxPauseStretchDays: number | null } } = {}): CalendarDeps => ({
   settings: async () => ({ baseCutoffHour: 17, cutoffChanges: [], timezone: "UTC", weekly: null }),
   planDays: async () => new Set(o.days ?? MON_FRI),
   isWeekly: async () => o.weekly ?? false,
@@ -15,7 +18,7 @@ export const testDeps = (o: { weekly?: boolean; days?: readonly string[]; otherO
   otherPlans: async () => ({ onTrip: (d) => o.otherOn?.[d] ?? null, onEat: (d) => o.otherEat?.includes(d) ?? false }),
   pauseLimits: async () => o.limits ?? { maxPauses: null, maxPauseDaysTotal: null, maxPauseStretchDays: null },
   paymentStatuses: async () => o.payments ?? ["paid"],
-  moveEnv: async () => ({ maxWeeksPerDelivery: o.maxWeeks ?? null, listedDishes: async () => null }),
+  moveEnv: async () => ({ maxWeeksPerDelivery: o.maxWeeks ?? null, ...(o.moveLimits ?? MOVE_LIMITS), listedDishes: async () => null }),
 });
 
 type Seed = { date: string; covers?: string[] | null; status?: "scheduled" | "paused" | "skipped" | "cancelled"; units?: number; cutoffAt?: number; makeupFor?: string };

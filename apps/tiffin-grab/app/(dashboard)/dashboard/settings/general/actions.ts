@@ -14,6 +14,8 @@ export async function saveAppSettings(input: {
   defaultMaxPauses: number | null;
   defaultMaxPauseDaysTotal: number | null;
   defaultMaxPauseStretchDays: number | null;
+  maxTiffinsPerTrip: number;
+  moveWindowDays: number;
 }): Promise<ActionResult> {
   return staffAction({ guard: { settings: ["write"] }, revalidate: ["/dashboard/settings/general"], catalog: true }, async () => {
     if (!input.timezone) throw new ValidationError("Timezone is required");
@@ -38,6 +40,8 @@ export async function saveAppSettings(input: {
       defaultMaxPauses: input.defaultMaxPauses,
       defaultMaxPauseDaysTotal: input.defaultMaxPauseDaysTotal,
       defaultMaxPauseStretchDays: input.defaultMaxPauseStretchDays,
+      maxTiffinsPerTrip: input.maxTiffinsPerTrip,
+      moveWindowDays: input.moveWindowDays,
     });
   });
 }

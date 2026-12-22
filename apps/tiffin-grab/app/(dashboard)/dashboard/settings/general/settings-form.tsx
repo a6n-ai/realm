@@ -33,6 +33,12 @@ const PAUSE_FIELDS = [
   { key: "defaultMaxPauseStretchDays", label: "Default max pause stretch (days)", hint: "Longest single pause allowed. Blank = unlimited." },
 ] as const;
 
+// Both reach the Move picker and the server's reschedule check, so they cannot be blank.
+const MOVE_FIELDS = [
+  { key: "maxTiffinsPerTrip", label: "Tiffins per delivery", hint: "Most tiffins one delivery carries per person, moved-in days included. 1 to 10." },
+  { key: "moveWindowDays", label: "Move window (days)", hint: "How many days past a plan's last delivery a tiffin can be moved to. 7 to 180." },
+] as const;
+
 function toNullableInt(v: string): number | null {
   if (v.trim() === "") return null;
   const n = parseInt(v, 10);
@@ -42,9 +48,11 @@ function toNullableInt(v: string): number | null {
 export function SettingsForm({
   timezone, currency, defaultCountry, autoCountry,
   defaultMaxPauses, defaultMaxPauseDaysTotal, defaultMaxPauseStretchDays,
+  maxTiffinsPerTrip, moveWindowDays,
 }: {
   timezone: string; currency: string; defaultCountry: string | null; autoCountry: string;
   defaultMaxPauses: number | null; defaultMaxPauseDaysTotal: number | null; defaultMaxPauseStretchDays: number | null;
+  maxTiffinsPerTrip: number; moveWindowDays: number;
 }) {
   const router = useRouter();
   const [tz, setTz] = useState(timezone);
@@ -53,6 +61,8 @@ export function SettingsForm({
   const [maxPauses, setMaxPauses] = useState(defaultMaxPauses == null ? "" : String(defaultMaxPauses));
   const [maxPauseDaysTotal, setMaxPauseDaysTotal] = useState(defaultMaxPauseDaysTotal == null ? "" : String(defaultMaxPauseDaysTotal));
   const [maxPauseStretchDays, setMaxPauseStretchDays] = useState(defaultMaxPauseStretchDays == null ? "" : String(defaultMaxPauseStretchDays));
+  const [perTrip, setPerTrip] = useState(String(maxTiffinsPerTrip));
+  const [windowDays, setWindowDays] = useState(String(moveWindowDays));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -67,6 +77,8 @@ export function SettingsForm({
           defaultMaxPauses: toNullableInt(maxPauses),
           defaultMaxPauseDaysTotal: toNullableInt(maxPauseDaysTotal),
           defaultMaxPauseStretchDays: toNullableInt(maxPauseStretchDays),
+          maxTiffinsPerTrip: toNullableInt(perTrip) ?? NaN,
+          moveWindowDays: toNullableInt(windowDays) ?? NaN,
         });
         if ("error" in res) return setError(res.error);
         router.refresh();
@@ -121,6 +133,16 @@ export function SettingsForm({
         <Input type="number" min={0} step={1} value={maxPauseStretchDays} onChange={(e) => setMaxPauseStretchDays(e.target.value)} placeholder="Unlimited" />
         <p className="text-muted-foreground mt-1 text-xs">{PAUSE_FIELDS[2].hint}</p>
       </div>
+      <div>
+        <Label>{MOVE_FIELDS[0].label}</Label>
+        <Input type="number" min={1} max={10} step={1} value={perTrip} onChange={(e) => setPerTrip(e.target.value)} />
+        <p className="text-muted-foreground mt-1 text-xs">{MOVE_FIELDS[0].hint}</p>
+      </div>
+      <div>
+        <Label>{MOVE_FIELDS[1].label}</Label>
+        <Input type="number" min={7} max={180} step={1} value={windowDays} onChange={(e) => setWindowDays(e.target.value)} />
+        <p className="text-muted-foreground mt-1 text-xs">{MOVE_FIELDS[1].hint}</p>
+      </div>
       <Button onClick={save} disabled={pending} className="w-fit">Save</Button>
     </div>
   );
@@ -129,7 +151,7 @@ export function SettingsForm({
 export function SettingsFormSkeleton() {
   return (
     <div className="grid max-w-md gap-4">
-      {[...FIELDS, ...PAUSE_FIELDS].map((f) => (
+      {[...FIELDS, ...PAUSE_FIELDS, ...MOVE_FIELDS].map((f) => (
         <div key={f.key}>
           <Label>{f.label}</Label>
           <Skeleton className="mt-1 h-9 w-full" />

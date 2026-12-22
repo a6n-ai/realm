@@ -20,4 +20,14 @@ describe("settings writes on D1", () => {
     await expect(saveGeneralSettingsD1(h.db, { minTiffinsPerWeek: 6, maxTiffinsPerWeek: 3 })).rejects.toThrow(/Tiffins per week/);
     await expect(saveGeneralSettingsD1(h.db, { maxDiscountPct: 101 })).rejects.toThrow(/Max discount/);
   });
+
+  it("keeps the move limits: 3 tiffins and a 30 day window to start, whole numbers in range after", async () => {
+    expect(await getAppSettingsD1(h.db)).toMatchObject({ maxTiffinsPerTrip: 3, moveWindowDays: 30 });
+    await saveGeneralSettingsD1(h.db, { maxTiffinsPerTrip: 4, moveWindowDays: 45 }, null);
+    expect(await getAppSettingsD1(h.db)).toMatchObject({ maxTiffinsPerTrip: 4, moveWindowDays: 45 });
+    for (const bad of [{ maxTiffinsPerTrip: 0 }, { maxTiffinsPerTrip: 11 }, { moveWindowDays: 6 }, { moveWindowDays: 181 }, { moveWindowDays: 7.5 }, { moveWindowDays: Number.NaN }]) {
+      await expect(saveGeneralSettingsD1(h.db, bad)).rejects.toThrow(/whole number from/);
+    }
+    expect(await getAppSettingsD1(h.db)).toMatchObject({ maxTiffinsPerTrip: 4, moveWindowDays: 45 });
+  });
 });

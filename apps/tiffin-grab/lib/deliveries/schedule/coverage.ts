@@ -25,9 +25,6 @@ export function mergeCoverage(a: string[], b: string[]): string[] {
   return [...new Set([...a, ...b])].sort();
 }
 
-/** A delivery carries at most 3 tiffins per person. A day may repeat (its own + moved-in ones) within that. */
-export const MAX_TIFFINS_PER_TRIP = 3;
-
 /** Tiffins per eating day on a trip: 1 for each covered date, +1 for each extra. */
 export function dateCounts(d: { deliveryDate: string; coversDates: string[] | null }, extraDates: readonly string[] = []): Map<string, number> {
   const m = new Map<string, number>();
@@ -55,9 +52,9 @@ export function shiftTiffin(counts: Map<string, number>, from: string | null, to
 
 export const tiffinTotal = (counts: Map<string, number>): number => [...counts.values()].reduce((a, b) => a + b, 0);
 
-/** Why `incoming` (date -> tiffins) cannot join `target`, or null when it fits. */
-export function mergeBlockReason(target: Map<string, number>, incoming: Map<string, number>): string | null {
-  if (tiffinTotal(target) + tiffinTotal(incoming) > MAX_TIFFINS_PER_TRIP) return `A delivery can carry at most ${MAX_TIFFINS_PER_TRIP} tiffins.`;
+/** Why `incoming` (date -> tiffins) cannot join `target`, or null when it fits. `max` is the app setting: most tiffins one delivery carries per person (a day may repeat, its own plus moved-in ones). */
+export function mergeBlockReason(target: Map<string, number>, incoming: Map<string, number>, max: number): string | null {
+  if (tiffinTotal(target) + tiffinTotal(incoming) > max) return `A delivery can carry at most ${max} tiffins.`;
   return null;
 }
 

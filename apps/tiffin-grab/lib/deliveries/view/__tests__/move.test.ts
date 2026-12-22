@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveOptions, planEndDate } from "../move";
+import { moveLimitDate, moveOptions, planEndDate } from "../move";
 import type { PlanContext, Trip } from "..";
 
 const NOW = Date.parse("2026-09-21T12:00:00Z");
@@ -18,10 +18,18 @@ describe("planEndDate", () => {
 });
 
 describe("moveOptions default horizon", () => {
-  it("without an explicit horizon, offers up to the plan's last delivery plus a week", () => {
+  it("without an explicit horizon, offers up to the move window past the plan's last delivery", () => {
     const c = { ...ctx, lastDeliveryDate: "2026-10-02" }; // Fri, 11 days after today (2026-09-21)
-    const o = moveOptions(trip, [], NOW, c, "2026-09-21");
-    expect(o.at(-1)!.date).toBe("2026-10-08"); // horizon 18 = today + 17 days
+    expect(moveOptions(trip, [], NOW, { ...c, moveWindowDays: 7 }, "2026-09-21").at(-1)!.date).toBe("2026-10-09");
+    expect(moveOptions(trip, [], NOW, c, "2026-09-21").at(-1)!.date).toBe("2026-11-01"); // the default window is 30 days
+    expect(moveOptions(trip, [], NOW, { ...c, moveWindowDays: 14 }, "2026-09-21").at(-1)!.date).toBe("2026-10-16");
+  });
+  it("offers exactly the days the server's limit allows", () => {
+    const c = { ...ctx, lastDeliveryDate: "2026-10-02", moveWindowDays: 10 };
+    const last = moveOptions(trip, [], NOW, c, "2026-09-21").at(-1)!.date;
+    expect(last <= moveLimitDate(c, trip.date, "2026-09-21")).toBe(true);
+    expect(moveLimitDate(c, trip.date, "2026-09-21")).toBe("2026-10-12");
+    expect(last).toBe("2026-10-12");
   });
   it("falls back to 28 days for a plan with no known end", () => {
     const c = { ...ctx, lastDeliveryDate: null };
@@ -38,6 +46,22 @@ describe("moveOptions default horizon", () => {
     const c = { ...ctx, startDate: "2026-09-01", lastDeliveryDate: "2026-10-02" };
     const o = moveOptions(trip, [], NOW, c, "2026-09-21");
     expect(o[0]!.date).toBe("2026-09-21");
+  });
+});
+
+describe("moveLimitDate", () => {
+  const c = { lastDeliveryDate: "2026-10-02", priorDeliveryDate: "2026-09-30", moveWindowDays: 7, deliveryWeekdays: ["mon", "wed", "fri"] };
+  it("counts the window from the last delivery", () => {
+    expect(moveLimitDate(c, "2026-09-28", "2026-09-21")).toBe("2026-10-09");
+  });
+  it("counts from the delivery before it when the last trip is the one moving, so moving it on again cannot creep", () => {
+    expect(moveLimitDate(c, "2026-10-02", "2026-09-21")).toBe("2026-10-07");
+    // the plan's end day stays reachable even when the window is shorter than the gap
+    expect(moveLimitDate({ ...c, priorDeliveryDate: "2026-09-18" }, "2026-10-02", "2026-09-21")).toBe("2026-10-05");
+  });
+  it("falls back to today when no other delivery is left, and to 28 days when the plan has no end", () => {
+    expect(moveLimitDate({ ...c, priorDeliveryDate: null }, "2026-10-02", "2026-09-21")).toBe("2026-10-05");
+    expect(moveLimitDate({ ...c, lastDeliveryDate: null }, "2026-09-23", "2026-09-21")).toBe("2026-10-18");
   });
 });
 

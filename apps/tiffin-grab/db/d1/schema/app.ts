@@ -27,6 +27,8 @@ export const appDef = defineTable(
     minTiffinsPerWeek: c.int("min_tiffins_per_week").notNull().default(APP_DEFAULTS.minTiffinsPerWeek),
     maxTiffinsPerWeek: c.int("max_tiffins_per_week").notNull().default(APP_DEFAULTS.maxTiffinsPerWeek),
     maxDiscountPct: c.int("max_discount_pct").notNull().default(APP_DEFAULTS.maxDiscountPct),
+    maxTiffinsPerTrip: c.int("max_tiffins_per_trip").notNull().default(APP_DEFAULTS.maxTiffinsPerTrip),
+    moveWindowDays: c.int("move_window_days").notNull().default(APP_DEFAULTS.moveWindowDays),
     currency: c.text("currency").notNull().default(APP_DEFAULTS.currency),
     defaultCountry: c.text("default_country"),
     leadAssignment: c.json("lead_assignment"),

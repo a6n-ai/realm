@@ -9,6 +9,10 @@ import type { Calendar, DeliveryRow } from "./calendar";
 export type MoveEnv = {
   /** TEMPLATES[plan.planType].maxWeeksPerDelivery, null when the plan has no cap. */
   maxWeeksPerDelivery: number | null;
+  /** App setting: most tiffins one delivery carries per person. */
+  maxTiffinsPerTrip: number;
+  /** App setting: how many days past the plan's last delivery a tiffin may be moved to. */
+  moveWindowDays: number;
   /** Dishes on the released menu for the week of `date`, or null when that week isn't released. */
   listedDishes(date: string): Promise<string[] | null>;
 };
@@ -166,7 +170,7 @@ export async function moveTrip(
   const incoming = new Map<string, number>();
   for (const c of [...carried, ...movingExtras]) incoming.set(c, (incoming.get(c) ?? 0) + 1);
   const targetExtras = [...cal.extraDates(target.id)];
-  const blocked = enforceCaps || weekly ? mergeBlockReason(dateCounts(target, targetExtras), incoming) : null;
+  const blocked = enforceCaps || weekly ? mergeBlockReason(dateCounts(target, targetExtras), incoming, env.maxTiffinsPerTrip) : null;
   if (blocked) throw new ValidationError(blocked);
   const merged = new Map(dateCounts(target, targetExtras));
   for (const [k, v] of incoming) merged.set(k, (merged.get(k) ?? 0) + v);
@@ -194,6 +198,7 @@ export function moveOneTiffin(
   targetDate: string,
   targetCutoff: number,
   persons: number,
+  maxPerTrip: number,
 ): { id: string; merged: boolean } {
   if (targetDate !== source.deliveryDate) assertNotHoliday(cal, targetDate);
   const per = Math.max(1, persons);
@@ -220,7 +225,7 @@ export function moveOneTiffin(
   if (target) {
     if (target.status !== "scheduled" || target.mergedIntoDeliveryId) throw new ValidationError("You already have a delivery on that day");
     const targetCounts = dateCounts(target, cal.extraDates(target.id));
-    const blocked = mergeBlockReason(targetCounts, new Map([[toEat, 1]]));
+    const blocked = mergeBlockReason(targetCounts, new Map([[toEat, 1]]), maxPerTrip);
     if (blocked) throw new ValidationError(blocked);
     writeCounts(target.id, shiftTiffin(targetCounts, null, toEat));
     targetId = target.id;

@@ -6,4 +6,6 @@ export const APP_DEFAULTS = {
   minTiffinsPerWeek: 3,
   maxTiffinsPerWeek: 7,
   maxDiscountPct: 25,
+  maxTiffinsPerTrip: 3,
+  moveWindowDays: 30,
 } as const;

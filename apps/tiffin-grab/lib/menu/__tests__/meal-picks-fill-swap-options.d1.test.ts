@@ -5,7 +5,7 @@ import { bindDbForTests } from "@/db/d1/client";
 import { seedOrder } from "@/db/d1/spike/seed";
 import * as s from "@/db/d1/schema";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
-import { seedRows, testDeps } from "@/lib/deliveries/__tests__/calendar-fixture";
+import { seedRows, testDeps, MOVE_LIMITS } from "@/lib/deliveries/__tests__/calendar-fixture";
 import { dishNames, readMealCounts, saveMeals, type PickActor } from "../meal-picks.service.d1";
 import { listUnfixable, mealFillNextAt, nextMealCutoff, runMealFill } from "../meal-fill.service.d1";
 import { listValidSwapOptionsForDelivery } from "../swap-options.service.d1";
@@ -24,7 +24,7 @@ async function mealOrder(rows: Parameters<typeof seedRows>[1], listed = true) {
   await h.db.update(s.orders).set({ ordering: "quantity", persons: 1, unitsPerDelivery: [1] } as never).where(eq(s.orders.id, seeded.order.id));
   const dishes = await h.db.insert(s.dishes).values([1, 2, 3].map((n) => ({ name: `Dish ${n} ${seeded.order.id}`, planId: seeded.order.planId, organizationId: seeded.org.id })) as never).returning();
   const ids = dishes.map((d) => d.id);
-  const deps: CalendarDeps = { ...testDeps(), moveEnv: async () => ({ maxWeeksPerDelivery: null, listedDishes: async () => (listed ? ids : null) }) };
+  const deps: CalendarDeps = { ...testDeps(), moveEnv: async () => ({ maxWeeksPerDelivery: null, ...MOVE_LIMITS, listedDishes: async () => (listed ? ids : null) }) };
   const customer: PickActor = { kind: "customer", userId: seeded.order.userId! };
   const staff: PickActor = { kind: "staff", userId: "usr-staff", visible: [seeded.org.id], canWrite: true };
   return { ...seeded, dishes: ids, deps, customer, staff };

@@ -1,3 +1,4 @@
+import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { cutoffMsFor, parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { combinedCapError, countsToCoverage, dateCounts, mergeBlockReason, mergeCoverage, shiftTiffin, tiffinTotal } from "@/lib/deliveries/schedule/coverage";
@@ -6,7 +7,7 @@ import { NO_WEEKEND_DISH, dayAllowed, onlyOnMessage, type DayOfWeek } from "@/li
 import { planDaysAfter } from "@/lib/deliveries/next-open-day";
 import { isWeeklyOption } from "@/lib/schedule/weekly";
 import { humanDate, type CalendarDayInput, type PlanContext, type Trip } from "./index";
-import { daysBetween, utcIso } from "@foundry/commons/util/dates";
+import { addDaysIso, daysBetween, utcIso } from "@foundry/commons/util/dates";
 
 
 /** First plan delivery weekday after the plan's last delivery: where "Move to end" sends a tiffin. */
@@ -15,11 +16,18 @@ export function planEndDate(ctx: Pick<PlanContext, "lastDeliveryDate" | "deliver
   return planDaysAfter(ctx.lastDeliveryDate, new Set(ctx.deliveryWeekdays), 7).next().value ?? null;
 }
 
-/** Move goes up to the plan's last delivery plus a week of slack (always reaching planEndDate); 28 days when the plan has no end (legacy) or the maths ends up negative/tiny. */
-function defaultHorizon(ctx: PlanContext, today: string): number {
-  if (!ctx.lastDeliveryDate) return 28;
+/**
+ * The last eating day a tiffin may be moved to: the app's move window past the plan's last delivery (today and the 27 days after it
+ * when the plan has no end yet, legacy), and never before the plan's end day, so "Move to end of plan" always works. When the trip being
+ * moved IS the last delivery the window counts from the one before it, so moving the last tiffin on again cannot push the limit out a
+ * window at a time. The Move picker and the server both ask this.
+ */
+export function moveLimitDate(ctx: Pick<PlanContext, "lastDeliveryDate" | "priorDeliveryDate" | "moveWindowDays" | "deliveryWeekdays">, tripDate: string, today: string): string {
+  if (!ctx.lastDeliveryDate) return addDaysIso(today, 27);
+  const base = ctx.lastDeliveryDate === tripDate ? (ctx.priorDeliveryDate ?? null) : ctx.lastDeliveryDate;
+  const windowEnd = addDaysIso(base ?? today, ctx.moveWindowDays ?? APP_DEFAULTS.moveWindowDays);
   const end = planEndDate(ctx);
-  return Math.max(daysBetween(today, ctx.lastDeliveryDate) + 7, end ? daysBetween(today, end) + 1 : 0, 7);
+  return end && end > windowEnd ? end : windowEnd;
 }
 
 export type MoveOption = {
@@ -56,7 +64,7 @@ export function moveOptions(trip: Trip, days: Pick<CalendarDayInput, "date" | "s
   const out: MoveOption[] = [];
   // A plan that hasn't started yet offers dates from its own start; an active plan starts from today.
   const rangeStart = ctx.startDate && ctx.startDate > today ? ctx.startDate : today;
-  const span = horizon ?? defaultHorizon(ctx, rangeStart);
+  const span = horizon ?? Math.max(0, daysBetween(rangeStart, moveLimitDate(ctx, trip.date, today)) + 1);
   const cursor = parseIsoDateUtc(rangeStart);
   const counts = tripCounts(trip);
   const perTiffin = trip.units / Math.max(1, tiffinTotal(counts));
@@ -91,7 +99,7 @@ export function moveOptions(trip: Trip, days: Pick<CalendarDayInput, "date" | "s
     }
     else if (target?.status === "scheduled" && carriedOn !== trip.date) {
       const incoming = new Map([[date, qty]]);
-      disabledReason ??= mergeBlockReason(dateCounts({ deliveryDate: carriedOn, coversDates: target.covers ?? null }, target.extras), incoming) ?? undefined;
+      disabledReason ??= mergeBlockReason(dateCounts({ deliveryDate: carriedOn, coversDates: target.covers ?? null }, target.extras), incoming, ctx.maxTiffinsPerTrip ?? APP_DEFAULTS.maxTiffinsPerTrip) ?? undefined;
       merge = { units: (target.units ?? 1) + tiffinTotal(incoming) * perTiffin, covers: mergeCoverage([...incoming.keys()], target.covers ?? [carriedOn]) };
     }
     out.push({ date, disabledReason, merge, carriedOn });

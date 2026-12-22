@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildPlanContext, dropOffCategory, planLines, renewDays, toCalendarInputs } from "@/lib/deliveries/view/adapter";
 
-const counts = { total: 20, complimentary: 0, delivered: 4, remaining: 16, scheduled: 16, unscheduled: 0, persons: 1, lastDeliveryDate: "2026-10-02", deliveryWeekdays: ["mon", "wed", "fri"], quantity: null };
+const limits = { moveWindowDays: 9, maxTiffinsPerTrip: 4 };
+const counts = { total: 20, complimentary: 0, delivered: 4, remaining: 16, scheduled: 16, unscheduled: 0, persons: 1, priorDeliveryDate: null, lastDeliveryDate: "2026-10-02", deliveryWeekdays: ["mon", "wed", "fri"], quantity: null };
 const day = (date: string, o: Record<string, unknown> = {}) => ({
   date, status: "scheduled" as const, locked: false, isMakeup: false, menuWeekId: null, meal: null, options: [],
   units: 1, covers: [date], coversLabel: null, combinedInto: null, eatingDays: [{ date, appliedSwaps: [], swapPairs: [] }], ...o,
@@ -40,8 +41,8 @@ describe("toCalendarInputs", () => {
 
 describe("plan context", () => {
   it("carries the delivery weekdays and last delivery", () => {
-    const ctx = buildPlanContext({ counts, cutoffHour: 18, timezone: "America/Toronto" });
-    expect(ctx).toMatchObject({ deliveryWeekdays: ["mon", "wed", "fri"], lastDeliveryDate: "2026-10-02" });
+    const ctx = buildPlanContext({ counts, cutoffHour: 18, timezone: "America/Toronto", limits });
+    expect(ctx).toMatchObject({ deliveryWeekdays: ["mon", "wed", "fri"], priorDeliveryDate: null, lastDeliveryDate: "2026-10-02", moveWindowDays: 9, maxTiffinsPerTrip: 4 });
   });
   it("renew countdown counts days from today to the last tiffin", () => {
     expect(renewDays("2026-10-02", "2026-09-21")).toBe(11);
@@ -68,8 +69,8 @@ describe("planLines", () => {
 describe("plan context for a meal plan", () => {
   it("carries the weekly limits, and none on a day plan", () => {
     const quantity = { weeklyUnits: 7, maxWeeks: 2 };
-    expect(buildPlanContext({ counts: { ...counts, quantity }, cutoffHour: 18, timezone: "UTC" }).quantity).toEqual(quantity);
-    expect(buildPlanContext({ counts, cutoffHour: 18, timezone: "UTC" }).quantity).toBeNull();
+    expect(buildPlanContext({ counts: { ...counts, quantity }, cutoffHour: 18, timezone: "UTC", limits }).quantity).toEqual(quantity);
+    expect(buildPlanContext({ counts, cutoffHour: 18, timezone: "UTC", limits }).quantity).toBeNull();
   });
 });
 

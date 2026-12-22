@@ -4,7 +4,7 @@ import { openD1 } from "@/db/d1/spike/harness";
 import { bindDbForTests } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { clearRemovedDishes, fillDelivery, saveMeals } from "../calendar/picks";
-import { seedRows, testDeps } from "./calendar-fixture";
+import { seedRows, testDeps, MOVE_LIMITS } from "./calendar-fixture";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); bindDbForTests(h.db); });
@@ -21,7 +21,7 @@ async function mealOrder(rows: Parameters<typeof seedRows>[1], listed = true) {
   await h.db.update(s.orders).set({ ordering: "quantity", persons: 1, unitsPerDelivery: [1] } as never).where(eq(s.orders.id, seeded.order.id));
   const dishes = await h.db.insert(s.dishes).values([1, 2, 3].map((n) => ({ name: `Dish ${n} ${seeded.order.id}`, planId: seeded.order.planId, organizationId: seeded.org.id })) as never).returning();
   const ids = dishes.map((d) => d.id);
-  const deps = { ...testDeps(), moveEnv: async () => ({ maxWeeksPerDelivery: null, listedDishes: async () => (listed ? ids : null) }) };
+  const deps = { ...testDeps(), moveEnv: async () => ({ maxWeeksPerDelivery: null, ...MOVE_LIMITS, listedDishes: async () => (listed ? ids : null) }) };
   return { ...seeded, dishes: ids, deps };
 }
 

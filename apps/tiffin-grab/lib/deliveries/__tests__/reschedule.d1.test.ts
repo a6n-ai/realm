@@ -44,6 +44,31 @@ describe("rescheduleDelivery on the calendar", () => {
     expect((await row(mon.id))!.coversDates).toEqual(["2030-01-07", "2030-01-08"]);
   });
 
+  it("the app's per-delivery cap applies: a bigger setting lets a fourth tiffin join, a count above it is refused", async () => {
+    const { mon, fri } = await seedTrips(h.db);
+    await expect(move(mon.id, "2030-01-11", null, 1, testDeps({ moveLimits: { maxTiffinsPerTrip: 3, moveWindowDays: 30 } }))).rejects.toThrow(/at most 3/);
+    await move(mon.id, "2030-01-11", null, 1, testDeps({ moveLimits: { maxTiffinsPerTrip: 4, moveWindowDays: 30 } }));
+    expect((await row(fri.id))!.tiffinUnits).toBe(4);
+    await expect(move(mon.id, "2030-01-14", null, 4, testDeps({ moveLimits: { maxTiffinsPerTrip: 3, moveWindowDays: 30 } }))).rejects.toThrow(/how many tiffins/);
+  });
+
+  it("refuses a day past the move window, the same limit the picker stops at", async () => {
+    const { mon } = await seedTrips(h.db);
+    const deps = testDeps({ moveLimits: { maxTiffinsPerTrip: 3, moveWindowDays: 7 } });
+    await expect(move(mon.id, "2030-01-21", null, 1, deps)).rejects.toThrow(/can be moved up to/); // last delivery Fri 11th + 7 = Fri 18th
+    expect((await row(mon.id))!.coversDates).toEqual(["2030-01-07", "2030-01-08"]);
+    await move(mon.id, "2030-01-18", null, 1, deps);
+    expect((await rowOn(mon.orderId, "2030-01-18"))!.status).toBe("scheduled");
+  });
+
+  it("the window counts without the trip that is moving, so the last trip cannot walk the plan end out a window at a time", async () => {
+    const { fri } = await seedTrips(h.db);
+    const deps = testDeps({ moveLimits: { maxTiffinsPerTrip: 3, moveWindowDays: 7 } });
+    await expect(move(fri.id, "2030-01-17", null, 1, deps)).rejects.toThrow(/can be moved up to/); // from the Wed 9th trip + 7 = Wed 16th
+    await move(fri.id, "2030-01-16", null, 1, deps);
+    expect((await rowOn(fri.orderId, "2030-01-16"))!.status).toBe("scheduled");
+  });
+
   it("moving a tiffin onto a day already eaten records an extra and caps that day at 2", async () => {
     const { mon, wed } = await seedTrips(h.db);
     await trimTo(h.db, wed.id, ["2030-01-09"]);

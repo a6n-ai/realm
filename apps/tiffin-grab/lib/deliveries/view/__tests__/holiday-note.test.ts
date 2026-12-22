@@ -68,7 +68,7 @@ describe("the Move sheet", () => {
   it("buildPlanContext carries the holidays through", () => {
     const ctx = buildPlanContext({
       counts: { lastDeliveryDate: null, deliveryWeekdays: ["mon"], eatingWeekdays: null, servesWeekends: true } as never,
-      cutoffHour: 18, timezone: "UTC",
+      cutoffHour: 18, timezone: "UTC", limits: { moveWindowDays: 7, maxTiffinsPerTrip: 3 },
       holidays: { "2030-01-11": "Lohri" },
     });
     expect(ctx.holidays).toEqual({ "2030-01-11": "Lohri" });

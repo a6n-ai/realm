@@ -19,6 +19,7 @@ import { autoResumeIfElapsed, lapseElapsedPausesSafe } from "@/lib/deliveries/pa
 import { getPauseLimitsForDisplay, getPauseUsage } from "@/lib/deliveries/pause-limits.service.d1";
 import { CUSTOMER_PAUSED, isLapsedPause, isOrderFullyPaused, lapsedPauseDates } from "@/lib/deliveries/pause-state.d1";
 import { handedOnIds } from "@/lib/deliveries/row-state.d1";
+import { liveDeliveryDates } from "@/lib/deliveries/row-state.pure";
 import { coveredDates, formatCoversLabel, swapAppliesTo } from "@/lib/deliveries/schedule/coverage";
 import { planDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { deliveredTiffinCount, scheduledTiffinCount, type DeliveryForCounts } from "@/lib/deliveries/tiffin-counts";
@@ -388,6 +389,8 @@ export type TiffinCounts = {
   persons: number;
   /** Latest delivery_date on any row. */
   lastDeliveryDate: string | null;
+  /** The delivery date before the last one: the move window counts from it when the last trip is the one moving. */
+  priorDeliveryDate: string | null;
   /** Weekday keys (e.g. ["mon","wed","fri"]) the plan delivers on. */
   deliveryWeekdays: string[];
   /** Weekdays the customer eats; null for legacy plans (every day the plan delivers or carries). */
@@ -447,11 +450,7 @@ export async function orderTiffinCounts(db: Db, orderPublicId: string): Promise<
 
   const delivered = deliveredTiffinCount(rows as unknown as DeliveryForCounts[]);
   // A day whose tiffin went to another row is not the last one (HOLDS_DAY).
-  const handedOn = handedOnIds(rows);
-  const lastDeliveryDate = rows.reduce<string | null>(
-    (max, r) => (r.status === "cancelled" || r.mergedIntoDeliveryId != null || handedOn.has(r.id) || (max != null && r.deliveryDate <= max) ? max : r.deliveryDate),
-    null,
-  );
+  const { last: lastDeliveryDate, prior: priorDeliveryDate } = liveDeliveryDates(rows);
   const deliveryWeekdays = planDeliveryDays(order, { key: order.frequencyKey, weekdays: order.weekdays as DayOfWeek[] | null }, { weekdaysOnly: true });
 
   const total = order.tiffinCount + order.complimentaryTiffins;
@@ -465,6 +464,7 @@ export async function orderTiffinCounts(db: Db, orderPublicId: string): Promise<
     unscheduled: Math.max(0, total - delivered - scheduled),
     persons: order.persons,
     lastDeliveryDate,
+    priorDeliveryDate,
     deliveryWeekdays,
     eatingWeekdays: order.eatingDays?.length ? (order.eatingDays as string[]) : null,
     servesWeekends: facts?.servesWeekends ?? false,

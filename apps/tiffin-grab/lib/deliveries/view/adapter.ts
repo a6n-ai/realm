@@ -74,11 +74,14 @@ export function toCalendarInputs(a: {
   });
 }
 
-export function buildPlanContext(a: { counts: TiffinCounts; cutoffHour: number; timezone: string; startDate?: string; holidays?: Record<string, string>; otherPlanDays?: Record<string, string> }): PlanContext {
+export function buildPlanContext(a: { counts: TiffinCounts; cutoffHour: number; timezone: string; limits: Pick<PlanContext, "moveWindowDays" | "maxTiffinsPerTrip">; startDate?: string; holidays?: Record<string, string>; otherPlanDays?: Record<string, string> }): PlanContext {
   return {
     cutoffHour: a.cutoffHour,
     timezone: a.timezone,
     lastDeliveryDate: a.counts.lastDeliveryDate,
+    priorDeliveryDate: a.counts.priorDeliveryDate,
+    moveWindowDays: a.limits.moveWindowDays,
+    maxTiffinsPerTrip: a.limits.maxTiffinsPerTrip,
     deliveryWeekdays: a.counts.deliveryWeekdays,
     servesWeekends: a.counts.servesWeekends,
     mealDays: a.counts.mealDays,

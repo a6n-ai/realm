@@ -6,7 +6,7 @@ import { bindDbForTests } from "@/db/d1/client";
 import { seedOrder } from "@/db/d1/spike/seed";
 import * as s from "@/db/d1/schema";
 import { materializeDeliveries } from "../calendar/materialize";
-import { NOW_2029, testDeps } from "./calendar-fixture";
+import { NOW_2029, testDeps, MOVE_LIMITS } from "./calendar-fixture";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); bindDbForTests(h.db); });
@@ -68,7 +68,7 @@ describe("materializeDeliveries", () => {
       ordering: "quantity", persons: 1, durationWeeks: 1, tiffinCount: 5, unitsPerDelivery: [1, 1, 1, 1, 1],
       draftDishPicks: [{ delivery: 0, dishId: dish!.id, quantity: 1 }, { delivery: 1, dishId: dish!.id, quantity: 9 }, { delivery: 2, dishId: "dsh_unlisted", quantity: 1 }],
     } as never).where(eq(s.orders.id, order.id));
-    const deps = { ...testDeps(), moveEnv: async () => ({ maxWeeksPerDelivery: null, listedDishes: async () => [dish!.id] }) };
+    const deps = { ...testDeps(), moveEnv: async () => ({ maxWeeksPerDelivery: null, ...MOVE_LIMITS, listedDishes: async () => [dish!.id] }) };
     expect(await run(order.id, deps)).toBe(5);
     const dates = (await rows(order.id)).sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
     const picks = await h.db.select().from(s.deliveryDishPicks);

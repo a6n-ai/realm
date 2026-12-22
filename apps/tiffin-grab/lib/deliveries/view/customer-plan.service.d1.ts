@@ -128,7 +128,7 @@ export async function loadCustomerDeliveriesD1(
     : null;
   const cardAvailable = claimPayment?.methodId === "stripe" ? await stripeAvailable() : false;
   const categoryLabels = Object.fromEntries(categoryRows.map((r) => [r.key, r.label]));
-  const ctx = buildPlanContext({ counts, cutoffHour, timezone, startDate: win?.first, holidays, otherPlanDays });
+  const ctx = buildPlanContext({ counts, cutoffHour, timezone, limits: settings, startDate: win?.first, holidays, otherPlanDays });
   const [portionsByDate, addressDropOffs] = await Promise.all([
     portionsAfterSwaps(db, sub.publicId, days as never),
     dropOffsFor(db, savedAddresses.map((a) => a.publicId)),

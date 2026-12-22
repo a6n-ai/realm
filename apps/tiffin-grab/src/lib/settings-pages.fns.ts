@@ -15,7 +15,7 @@ import { guard } from "./guarded";
 export const loadGeneralSettings = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
   const [settings, rawCountry, pauseDefaults] = await Promise.all([getAppSettings(), getDefaultCountrySetting(), getPauseDefaultsSetting()]);
-  return { timezone: settings.timezone, currency: settings.currency, defaultCountry: rawCountry, autoCountry: settings.defaultCountry, ...pauseDefaults };
+  return { timezone: settings.timezone, currency: settings.currency, defaultCountry: rawCountry, autoCountry: settings.defaultCountry, maxTiffinsPerTrip: settings.maxTiffinsPerTrip, moveWindowDays: settings.moveWindowDays, ...pauseDefaults };
 });
 
 export const loadCutoffSettings = createServerFn({ method: "GET" }).handler(async () => {

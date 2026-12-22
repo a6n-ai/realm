@@ -61,6 +61,11 @@ export type PlanContext = {
   cutoffHour: number;
   timezone: string;
   lastDeliveryDate: string | null;
+  /** The delivery date before lastDeliveryDate (liveDeliveryDates); the move window counts from it when the last trip is the one moving. */
+  priorDeliveryDate?: string | null;
+  /** App settings: days past the plan's last delivery a tiffin may be moved to, and most tiffins one delivery carries. buildPlanContext always sets them; unset means the app defaults. */
+  moveWindowDays?: number;
+  maxTiffinsPerTrip?: number;
   /** Mon-Fri only: weekend food rides Friday. */
   deliveryWeekdays: string[];
   /** Closed dates for this plan's organization (ISO date to holiday name); Move never offers them. */
