@@ -15,3 +15,13 @@ CREATE INDEX `payments_public_id_idx` ON `payments` (`public_id`);
 CREATE INDEX `inquiries_public_id_idx` ON `inquiries` (`public_id`);
 --> statement-breakpoint
 CREATE INDEX `tickets_public_id_idx` ON `tickets` (`public_id`);
+--> statement-breakpoint
+CREATE INDEX `notifications_unread_idx` ON `notifications` (`user_id`) WHERE "notifications"."read_at" is null;
+--> statement-breakpoint
+CREATE INDEX `session_expires_idx` ON `session` (`expires_at`);
+--> statement-breakpoint
+CREATE INDEX `verification_expires_idx` ON `verification` (`expires_at`);
+--> statement-breakpoint
+CREATE INDEX `customer_addresses_address_tag_idx` ON `customer_addresses` (`address_tag_id`);
+--> statement-breakpoint
+CREATE INDEX `customer_addresses_delivery_strategy_idx` ON `customer_addresses` (`delivery_strategy_id`);

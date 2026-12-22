@@ -123,6 +123,7 @@ export const notificationsDef = defineTable(
     readAt: c.time("read_at"),
   },
   (t) => [
+    index("notifications_unread_idx").on(t.userId).where((t) => sql`${t.readAt} is null`),
     index("notifications_user_created_idx").on(t.userId, t.createdAt),
     check("notifications_event_enum", (t) => oneOf(t.event, appEvent.enumValues)),
   ],

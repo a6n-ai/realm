@@ -133,6 +133,8 @@ export const customerAddressesDef = defineTable(
     deliveryTagId: c.ref("delivery_tag_id").references(() => deliveryStrategyGroupsDef.columns.id),
   },
   (t) => [
+    index("customer_addresses_address_tag_idx").on(t.addressTagId),
+    index("customer_addresses_delivery_strategy_idx").on(t.deliveryStrategyId),
     unique("customer_addresses_one_default")
       .on(t.userId)
       .where((x) => sql`${x.isDefault} AND ${x.archivedAt} IS NULL`),

@@ -80,6 +80,7 @@ export const sessionDef = defineTable(
     updatedAt: c.timestamp("updated_at"),
   },
   (t) => [
+    index("session_expires_idx").on(t.expiresAt),
     index("session_user_id_idx").on(t.userId),
     unique("session_token_uq").on(t.token),
   ],
@@ -120,6 +121,7 @@ export const verificationDef = defineTable(
     updatedAt: c.timestamp("updated_at"),
   },
   (t) => [
+    index("verification_expires_idx").on(t.expiresAt),
     index("verification_identifier_idx").on(t.identifier),
   ],
 );
