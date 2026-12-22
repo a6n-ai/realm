@@ -5,7 +5,6 @@ import { publicAuthUrl } from "./env.public";
 // the Workers runtime set process.env after import.
 
 export const DEFAULT_ORIGIN = "https://app.tiffingrab.ca";
-export const DEFAULT_DATABASE_URL = "postgres://lawbringr@localhost:5432/tiffin_v2";
 
 const stripSlash = (s: string) => s.trim().replace(/\/+$/, "");
 
@@ -66,7 +65,6 @@ export const cronSecret = () => process.env.CRON_SECRET;
 export const edgePurgeToken = () => process.env.CF_CACHE_PURGE_TOKEN;
 export const awsRegion = () => process.env.AWS_REGION;
 export const cookieDomain = () => process.env.AUTH_COOKIE_DOMAIN;
-export const databaseUrl = () => process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL;
 
 // Dev fallbacks keep local .env files without BETTER_AUTH_SECRET working; production must set it.
 const DEV_SECRETS = { "receipt-link": "dev-receipt-secret", "magic-link": "dev-magic-link-secret" } as const;
