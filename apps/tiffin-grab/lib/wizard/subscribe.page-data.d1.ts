@@ -1,5 +1,5 @@
 import type { Db } from "@/db/d1/client";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { listAvailableCoupons } from "@/lib/coupons/coupons.service.d1";
 import { loadHealthFormInputsD1 } from "@/lib/health-form/inputs.d1";
 import { reviewsD1 } from "@/lib/landing/reviews.d1";
@@ -15,7 +15,7 @@ export { subscribeText, type SubscribeParams, type SubscribeRequest } from "./su
 /** The signed-out builder and its helpers, reading D1. */
 export const subscribeD1 = (db: Db) =>
   subscribeWith({
-    loadCatalogSnapshot: async (orgId) => loadCatalogSnapshotD1(db, await getAppSettingsD1(db), orgId),
+    loadCatalogSnapshot: async (orgId) => loadCatalogSnapshotCachedD1(db, await getAppSettingsD1(db), orgId),
     listAvailableCoupons: () => listAvailableCoupons(db, { discountPolicy: () => getDiscountPolicyD1(db) }, undefined),
     loadBuilderInputs: (orgId) => loadBuilderInputsD1(db, orgId),
     summaryOrNull: (site) => reviewsD1(db).summaryOrNull(site),

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openD1 } from "@/db/d1/spike/harness";
 import * as s from "@/db/d1/schema";
-import { loadCatalogSnapshotD1, type CatalogSettings } from "../load.d1";
+import { loadCatalogSnapshotCachedD1, loadCatalogSnapshotD1, type CatalogSettings } from "../load.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -74,5 +74,29 @@ describe("loadCatalogSnapshotD1", () => {
     expect(keys).not.toContain(`theirs${x.k}`);
     const all = (await loadCatalogSnapshotD1(h.db, settings, null, NOW)).plans.map((p) => p.key);
     expect(all).toEqual(expect.arrayContaining([`mine${x.k}`, `theirs${x.k}`]));
+  });
+});
+
+describe("loadCatalogSnapshotCachedD1", () => {
+  it("serves a copy for 30 seconds, then reads again, and a caller changing its copy does not change the next", async () => {
+    const x = await seed();
+    const t0 = NOW + 10 * 3_600_000;
+    const first = await loadCatalogSnapshotCachedD1(h.db, settings, null, t0);
+    first.plans.length = 0;
+    await ins(s.plans, { key: `late${x.k}`, name: "Late", foodCategory: "tiffin" });
+    const again = await loadCatalogSnapshotCachedD1(h.db, settings, null, t0 + 29_000);
+    expect(again.plans.map((p) => p.key)).toContain(x.plan.key);
+    expect(again.plans.map((p) => p.key)).not.toContain(`late${x.k}`);
+    const later = await loadCatalogSnapshotCachedD1(h.db, settings, null, t0 + 31_000);
+    expect(later.plans.map((p) => p.key)).toContain(`late${x.k}`);
+  });
+
+  it("reads again once a discount window opens, even inside the 30 seconds", async () => {
+    const x = await seed();
+    const t0 = NOW - 60_000;
+    const before = await loadCatalogSnapshotCachedD1(h.db, settings, x.orgA.id, t0);
+    expect(before.validUntil).toBe(NOW + 3_600_000);
+    const after = await loadCatalogSnapshotCachedD1(h.db, settings, x.orgA.id, NOW + 3_600_000 + 1_000);
+    expect(after.validUntil).not.toBe(before.validUntil);
   });
 });

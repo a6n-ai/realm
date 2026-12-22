@@ -1,5 +1,5 @@
 import type { Db } from "@/db/d1/client";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { loadFaqGroupsD1 } from "@/lib/landing/faq-data.d1";
 import { buildLandingPromosD1 } from "@/lib/landing/promos.d1";
 import { loadSiteFactsD1 } from "@/lib/landing/site-facts.d1";
@@ -20,13 +20,13 @@ export function loadPublicD1(db: Db, requestOrg: () => Promise<string | null>) {
   return {
     plans: cached("plans", async () => plansBody(await loadSiteFactsD1(db), publicOrigin())),
     delivery: cached("delivery", async () => {
-      const [facts, catalog] = await Promise.all([loadSiteFactsD1(db), getAppSettingsD1(db).then((s) => loadCatalogSnapshotD1(db, s))]);
+      const [facts, catalog] = await Promise.all([loadSiteFactsD1(db), getAppSettingsD1(db).then((s) => loadCatalogSnapshotCachedD1(db, s))]);
       return deliveryBody(facts, catalog, publicOrigin());
     }),
     /** `postal` already normalized (normalizePostal). */
     check: async (postal: string) => {
       const orgId = await requestOrg();
-      return deliveryCheck((await loadCatalogSnapshotD1(db, await getAppSettingsD1(db), orgId)).zones, postal, orgId);
+      return deliveryCheck((await loadCatalogSnapshotCachedD1(db, await getAppSettingsD1(db), orgId)).zones, postal, orgId);
     },
     promotions: cached("promotions", async () => promotionsBody(await buildLandingPromosD1(db, "tiffingrab"), publicOrigin())),
     menu: cached("menu", async () => {

@@ -1,5 +1,5 @@
 import type { Db } from "@/db/d1/client";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { loadLandingPromosD1 } from "@/lib/landing/promos.d1";
 import { menuPublicD1 } from "@/lib/menu/menu-public.d1";
 import { isReferralCodeShape, normalizeReferralCode } from "@/lib/referrals/cookie";
@@ -12,7 +12,7 @@ async function loadExtrasD1(db: Db, organizationId: string | null) {
   const settings = await getAppSettingsD1(db);
   const [pub, catalog, promos] = await Promise.all([
     menuPublicD1(db).getPublishedWeek("tiffin", undefined, organizationId).catch(() => null),
-    loadCatalogSnapshotD1(db, settings, organizationId).catch(() => null),
+    loadCatalogSnapshotCachedD1(db, settings, organizationId).catch(() => null),
     loadLandingPromosD1(db, "tiffingrab"),
   ]);
   return shapeExtras(pub, settings, catalog, promos);

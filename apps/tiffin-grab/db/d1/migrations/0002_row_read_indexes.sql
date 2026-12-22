@@ -25,3 +25,7 @@ CREATE INDEX `verification_expires_idx` ON `verification` (`expires_at`);
 CREATE INDEX `customer_addresses_address_tag_idx` ON `customer_addresses` (`address_tag_id`);
 --> statement-breakpoint
 CREATE INDEX `customer_addresses_delivery_strategy_idx` ON `customer_addresses` (`delivery_strategy_id`);
+--> statement-breakpoint
+CREATE INDEX `deliveries_order_status_date_idx` ON `deliveries` (`order_id`,`status`,`delivery_date`);
+--> statement-breakpoint
+CREATE INDEX `payments_order_status_idx` ON `payments` (`order_id`,`status`);

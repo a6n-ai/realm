@@ -1,6 +1,6 @@
 import type { Db } from "@/db/d1/client";
 import { catalogForCategory } from "@/lib/catalog/category-rules";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import type { PageText } from "@/lib/landing/meta";
 import { loadLandingPromosD1 } from "@/lib/landing/promos.d1";
 import { reviewsD1 } from "@/lib/landing/reviews.d1";
@@ -11,7 +11,7 @@ import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { getTrialSettingsD1 } from "@/lib/trial/trial-settings.d1";
 import { homeBusinessLdFrom, homeText, shapeHome } from "./home.shape";
 
-const indian = async (db: Db) => catalogForCategory(await loadCatalogSnapshotD1(db, await getAppSettingsD1(db)));
+const indian = async (db: Db) => catalogForCategory(await loadCatalogSnapshotCachedD1(db, await getAppSettingsD1(db)));
 
 export async function homePageTextD1(db: Db): Promise<PageText> {
   return homeText(await indian(db));

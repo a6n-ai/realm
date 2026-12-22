@@ -137,6 +137,7 @@ export const paymentsDef = defineTable(
     metaPurchaseSentAt: c.time("meta_purchase_sent_at"),
   },
   (t) => [
+    index("payments_order_status_idx").on(t.orderId, t.status),
     index("payments_public_id_idx").on(t.publicId),
     index("payments_provider_ref_idx").on(t.providerRef),
     unique("payments_provider_event_idx").on(t.providerEventId),

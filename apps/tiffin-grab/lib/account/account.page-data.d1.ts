@@ -4,7 +4,7 @@ import { sectionFromSlug, sectionsForRole } from "@/components/customer/account/
 import type { Db } from "@/db/d1/client";
 import { hasGoogleLinked } from "@/lib/auth/google-link.d1";
 import { dropOffCatalog } from "@/lib/catalog/drop-off";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { toClientCatalog } from "@/lib/catalog/types";
 import { dropOffsFor } from "@/lib/deliveries/address-drop-off.service.d1";
 import { listSavedCards } from "@/lib/payments/payment-stripe.d1";
@@ -23,7 +23,7 @@ export async function accountPageDataD1(db: Db, user: User, role: RoleValue, sec
   const onAddresses = active?.key === "address";
   const addresses = onAddresses ? await createAddressServiceD1(db, { zoneFor: async () => null }).list(await addressScopeFor(db, user.id, orgId)) : [];
   const [dropOffs, catalog] = onAddresses
-    ? await Promise.all([dropOffsFor(db, addresses.map((a) => a.publicId)), getAppSettingsD1(db).then((s) => loadCatalogSnapshotD1(db, s, orgId))])
+    ? await Promise.all([dropOffsFor(db, addresses.map((a) => a.publicId)), getAppSettingsD1(db).then((s) => loadCatalogSnapshotCachedD1(db, s, orgId))])
     : [{}, null];
   const cards = active?.key === "payment-methods" ? await listSavedCards(user.id) : [];
   const google = active?.key === "security" && googleSignInEnabled() ? { connected: await hasGoogleLinked(db, user.id) } : null;

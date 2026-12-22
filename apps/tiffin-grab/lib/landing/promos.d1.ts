@@ -1,6 +1,6 @@
 import type { Db } from "@/db/d1/client";
 import type { Brand } from "@/lib/brand";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { listAvailableCoupons, type AvailableCoupon } from "@/lib/coupons/coupons.service.d1";
 import { listLivePromotionsD1, type Promotion } from "@/lib/promotions/promotions.service.d1";
 import { publicApiCache } from "@/lib/landing/site-state";
@@ -24,7 +24,7 @@ export async function buildLandingPromosD1(db: Db, site: Brand): Promise<Landing
   const [coupons, live, snapshot] = await Promise.all([
     listAvailableCoupons(db, { discountPolicy: () => getDiscountPolicyD1(db) }).catch(() => [] as AvailableCoupon[]),
     listLivePromotionsD1(db, site).catch(() => [] as Promotion[]),
-    loadCatalogSnapshotD1(db, settings).catch(() => null),
+    loadCatalogSnapshotCachedD1(db, settings).catch(() => null),
   ]);
   return assemblePromos(site, coupons, live, snapshot, settings);
 }

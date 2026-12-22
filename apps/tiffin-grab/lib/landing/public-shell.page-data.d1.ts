@@ -1,6 +1,6 @@
 import type { Db } from "@/db/d1/client";
 import type { Brand } from "@/lib/brand";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { healthFaqsExistD1 } from "@/lib/landing/faq-data.d1";
 import { loadLandingPromosD1 } from "@/lib/landing/promos.d1";
 import type { PublicSite } from "@/lib/landing/public-shell.page-data";
@@ -35,7 +35,7 @@ export async function publicChromeDataD1(db: Db, site: PublicSite) {
 export async function publicFooterDataD1(db: Db, site: PublicSite) {
   const settings = await getAppSettingsD1(db);
   const [catalog, showReviews, hours] = await Promise.all([
-    loadCatalogSnapshotD1(db, settings).catch(() => null),
+    loadCatalogSnapshotCachedD1(db, settings).catch(() => null),
     reviewsD1(db).reviewsConnected(brandOf(site)),
     supportHoursTextD1(db).catch(() => null),
   ]);

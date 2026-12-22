@@ -2,7 +2,7 @@
 // change their import path. The global db and the D1 inquiries, tracking and abuse-guard pieces are bound here once.
 import { db } from "@/db/d1/client";
 import { publicWriteRefusalD1 } from "@/lib/auth/public-write-guard.d1";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { intakeWith, type ContactInput } from "@/lib/landing/inquiry-intake-core";
 import { trackConversion } from "@/lib/services/tracking.d1";
 import { getAppSettingsD1, getDefaultCountrySettingD1 } from "@/lib/settings/settings.d1";
@@ -12,7 +12,7 @@ export type { ContactInput };
 
 export const recordWebsiteInquiry = intakeWith({
   phoneCountry: async () => (await getDefaultCountrySettingD1(db)) ?? "CA",
-  zones: async () => (await loadCatalogSnapshotD1(db, await getAppSettingsD1(db))).zones,
+  zones: async () => (await loadCatalogSnapshotCachedD1(db, await getAppSettingsD1(db))).zones,
   createOrFold: (values, opts) => inquiriesService.createOrFold(values, opts),
   trackConversion,
 });

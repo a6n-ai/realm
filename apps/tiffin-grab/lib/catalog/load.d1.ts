@@ -28,9 +28,27 @@ const dedupeByKey = <T extends { key: string }>(rows: T[]): T[] => {
   return rows.filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true)));
 };
 
+const SNAPSHOT_TTL_MS = 30_000;
+const snapshots = new WeakMap<Db, Map<string, { at: number; value: CatalogSnapshot }>>();
+
 /**
- * The catalog the subscribe flow and checkout price from, read straight from D1 (no cache yet: the read is a handful of small tables, and
- * a cache is a wiring decision). Ids are the text ids; the snapshot type still says bigint until the Postgres loader is deleted.
+ * For pages that only show or preview prices (public site, wizard, customer deliveries): a snapshot at most 30 s old per isolate,
+ * cut short at the next discount boundary (`validUntil`). Order creation and payment checks keep calling `loadCatalogSnapshotD1`.
+ * Callers get their own copy, so one request cannot change what the next one sees.
+ */
+export async function loadCatalogSnapshotCachedD1(db: Db, settings: CatalogSettings, orgId?: string | null, nowMs = Date.now()): Promise<CatalogSnapshot> {
+  const perDb = snapshots.get(db) ?? new Map<string, { at: number; value: CatalogSnapshot }>();
+  snapshots.set(db, perDb);
+  const key = orgId ?? "";
+  const hit = perDb.get(key);
+  if (hit && nowMs - hit.at >= 0 && nowMs - hit.at < SNAPSHOT_TTL_MS && (hit.value.validUntil == null || nowMs < hit.value.validUntil)) return structuredClone(hit.value);
+  const value = await loadCatalogSnapshotD1(db, settings, orgId, nowMs);
+  perDb.set(key, { at: nowMs, value: structuredClone(value) });
+  return value;
+}
+
+/**
+ * The catalog the subscribe flow and checkout price from, read straight from D1. Ids are the text ids; the snapshot type still says bigint until the Postgres loader is deleted.
  * `settings` is passed in, since app settings are read elsewhere.
  */
 export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, orgId?: string | null, nowMs = Date.now()): Promise<CatalogSnapshot> {

@@ -1,5 +1,5 @@
 import type { Db } from "@/db/d1/client";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { popularMealSizesByPlan } from "@/lib/catalog/popular-meal-sizes.service.d1";
 import { toClientCatalog } from "@/lib/catalog/types";
 import { appToday } from "@/lib/dates/start-date";
@@ -14,7 +14,7 @@ export { withFirstStart } from "@/lib/wizard/builder-inputs.pure";
 export async function loadBuilderInputsD1(db: Db, orgId: string | null, now = Date.now()) {
   const settings = await getAppSettingsD1(db, now);
   const [catalog, trialSettings, popular] = await Promise.all([
-    loadCatalogSnapshotD1(db, settings, orgId, now),
+    loadCatalogSnapshotCachedD1(db, settings, orgId, now),
     getTrialSettingsD1(db, orgId),
     popularMealSizesByPlan(db, "all", orgId, 2, now),
   ]);

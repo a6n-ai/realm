@@ -7,7 +7,7 @@ import * as s from "@/db/d1/schema";
 import type { PlanType } from "@/db/schema/enums";
 import { categoryPortionSlotsForMealSize, categoryPortionsForMealSize } from "@/lib/catalog/category-portions";
 import { dropOffCatalog } from "@/lib/catalog/drop-off";
-import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
+import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { toClientCatalog } from "@/lib/catalog/types";
 import { dropOffsFor } from "@/lib/deliveries/address-drop-off.service.d1";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
@@ -110,7 +110,7 @@ export async function loadCustomerDeliveriesD1(
   const [locked, rows, catalog, calendar, counts, pause, makeupSources, categoryRows, swapCategories, holidays, startChange, savedAddresses] = await Promise.all([
     orderPaymentLocked(db, sub.publicId),
     myDeliveries(db, userId, from, until),
-    loadCatalogSnapshotD1(db, settings, out.orgId, now),
+    loadCatalogSnapshotCachedD1(db, settings, out.orgId, now),
     myCalendar(db, userId, sub.publicId, { from, until }, now, deps),
     myTiffinCounts(db, userId, sub.publicId),
     myPausePanel(db, userId, sub.publicId),
