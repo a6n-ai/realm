@@ -42,16 +42,20 @@ function NativeInput({ type, value, onChange, id, disabled, className, min, max,
 }
 
 export function DateInput({
-  value, onChange, min, max, clearable, id, disabled, className, title, placeholder = "Pick a date", ...rest
-}: FieldProps & { min?: string; max?: string; clearable?: boolean }) {
+  value, onChange, min, max, allowed, clearable, id, disabled, className, title, placeholder = "Pick a date", ...rest
+}: FieldProps & { min?: string; max?: string; allowed?: readonly string[]; clearable?: boolean }) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
+  const sorted = allowed ? [...allowed].sort() : null;
   if (isMobile) {
-    return <NativeInput type="date" {...{ value, onChange, min, max, id, disabled, className, title }} aria-label={rest["aria-label"]} />;
+    // The native control cannot grey single days, so a day outside `allowed` is ignored.
+    const pick = sorted ? (v: string) => { if (!v || sorted.includes(v)) onChange(v); } : onChange;
+    return <NativeInput type="date" {...{ value, min: sorted?.[0] ?? min, max: sorted?.at(-1) ?? max, id, disabled, className, title }} onChange={pick} aria-label={rest["aria-label"]} />;
   }
   const unavailable = [
     ...(min ? [{ before: min }] : []),
     ...(max ? [{ after: max }] : []),
+    ...(sorted ? [(iso: string) => !sorted.includes(iso)] : []),
   ];
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -72,7 +76,7 @@ export function DateInput({
         <Calendar
           mode="single"
           value={value || null}
-          defaultMonth={value ? undefined : min?.slice(0, 7)}
+          defaultMonth={value ? undefined : (sorted?.[0] ?? min)?.slice(0, 7)}
           unavailable={unavailable}
           onValueChange={(next) => {
             if (typeof next === "string") onChange(next);

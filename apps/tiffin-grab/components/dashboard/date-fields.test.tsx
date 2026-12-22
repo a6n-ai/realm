@@ -32,3 +32,17 @@ describe("DateInput hover hint", () => {
     expect(tooltip?.textContent).toContain("Starts the day after the cutoff");
   });
 });
+
+describe("DateInput allowed days", () => {
+  it("only lets the allowed days be picked", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateInput value="" onChange={onChange} allowed={["2026-01-04", "2026-01-11"]} aria-label="Day" />);
+    await user.click(screen.getByRole("button", { name: "Day" }));
+    const jan5 = document.querySelector('[data-date="2026-01-05"]') ?? screen.getByText("5", { selector: "[data-slot='calendar-day'] *, [data-slot='calendar-day']" });
+    await user.click(jan5);
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(screen.getByText("11", { selector: "[data-slot='calendar-day'], [data-slot='calendar-day'] *" }));
+    expect(onChange).toHaveBeenCalledWith("2026-01-11");
+  });
+});
