@@ -44,11 +44,11 @@ export async function loadPlanFacts(db: Db, forOrders?: readonly string[]): Prom
       .innerJoin(s.plans, eq(s.plans.id, s.orders.planId))
       .leftJoin(s.users, eq(s.orders.userId, s.users.id))
       .where(scope),
+    // One index probe per order; grouping all deliveries reads every row. `orders.id` is literal: an interpolated column loses its table name in a single-table select.
     db
-      .select({ orderId: s.deliveries.orderId, last: sql<string>`max(${s.deliveries.deliveryDate})` })
-      .from(s.deliveries)
-      .where(and(ne(s.deliveries.status, "cancelled"), byOrder(s.deliveries.orderId)))
-      .groupBy(s.deliveries.orderId),
+      .select({ orderId: s.orders.id, last: sql<string | null>`(select max(d.delivery_date) from deliveries d where d.order_id = orders.id and d.status <> 'cancelled')` })
+      .from(s.orders)
+      .where(scope),
     db
       .selectDistinct({ orderId: s.payments.orderId })
       .from(s.payments)
