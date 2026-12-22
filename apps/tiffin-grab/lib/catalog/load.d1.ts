@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, isNull, or, type AnyColumn, type SQL } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
+import { sharedCache } from "@/lib/cache";
 import * as s from "@/db/d1/schema";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { computeCustomPerTiffin } from "@/lib/custom-meal/pricing";
@@ -28,23 +29,27 @@ const dedupeByKey = <T extends { key: string }>(rows: T[]): T[] => {
   return rows.filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true)));
 };
 
-const SNAPSHOT_TTL_MS = 30_000;
-const snapshots = new WeakMap<Db, Map<string, { at: number; value: CatalogSnapshot }>>();
+const SNAPSHOT_TTL_MS = 600_000;
+// Shared tier (Workers KV) so a deploy or a cold isolate reads the stored snapshot instead of 17 tables; the per-isolate copy is capped at 60 s.
+const snapshotCache = sharedCache("catalog-snapshot", SNAPSHOT_TTL_MS, 0, true);
+
+type Stored = { at: number; value: CatalogSnapshot };
 
 /**
- * For pages that only show or preview prices (public site, wizard, customer deliveries): a snapshot at most 30 s old per isolate,
- * cut short at the next discount boundary (`validUntil`). Order creation and payment checks keep calling `loadCatalogSnapshotD1`.
+ * For pages that only show or preview prices (public site, wizard, customer deliveries): a snapshot at most 10 minutes old, kept in
+ * the shared cache so it survives deploys, and cut short at the next discount boundary (`validUntil`). Catalog writes evict it
+ * (`invalidateCatalogSnapshot`); other isolates may still serve their own copy for up to 60 s after. The app settings are part of the
+ * key, so changing one reads again. Order creation and payment checks keep calling `loadCatalogSnapshotD1`.
  * Callers get their own copy, so one request cannot change what the next one sees.
  */
 export async function loadCatalogSnapshotCachedD1(db: Db, settings: CatalogSettings, orgId?: string | null, nowMs = Date.now()): Promise<CatalogSnapshot> {
-  const perDb = snapshots.get(db) ?? new Map<string, { at: number; value: CatalogSnapshot }>();
-  snapshots.set(db, perDb);
-  const key = orgId ?? "";
-  const hit = perDb.get(key);
+  const key = `${orgId ?? ""}:${JSON.stringify(settings)}`;
+  const hit = (await snapshotCache.get<Stored>(key))?.value;
   if (hit && nowMs - hit.at >= 0 && nowMs - hit.at < SNAPSHOT_TTL_MS && (hit.value.validUntil == null || nowMs < hit.value.validUntil)) return structuredClone(hit.value);
   const value = await loadCatalogSnapshotD1(db, settings, orgId, nowMs);
-  perDb.set(key, { at: nowMs, value: structuredClone(value) });
-  return value;
+  const ttl = value.validUntil == null ? SNAPSHOT_TTL_MS : Math.min(SNAPSHOT_TTL_MS, Math.max(1, value.validUntil - nowMs));
+  await snapshotCache.set<Stored>(key, { at: nowMs, value }, ttl);
+  return structuredClone(value);
 }
 
 /**
@@ -206,8 +211,9 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
   return { ...snapshot, deals: buildDealTable(snapshot as never) } as unknown as CatalogSnapshot;
 }
 
-/** The D1 loaders read fresh (no snapshot cache), so after a catalog write only the public site needs refreshing. */
+/** After a catalog write: drop the shared snapshot and refresh the public site. */
 export async function invalidateCatalogSnapshot(): Promise<void> {
+  await snapshotCache.evictAll();
   const { revalidatePublicSiteD1 } = await import("@/lib/landing/revalidate-site.d1");
   const { db } = await import("@/db/d1/client");
   revalidatePublicSiteD1(db);

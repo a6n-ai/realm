@@ -7,8 +7,8 @@ import { dishPickCounts, getPublishedWeek } from "./menu.d1";
 
 // Same cache name as the Postgres service, so both sides evict the same entries while they coexist.
 const publishedCache = sharedCache("published-week");
-// Pick counts move slowly (weekly picks over 12 weeks); an hour stale is fine and spares the aggregate.
-const pickCountCache = sharedCache("dish-pick-counts", 3_600_000);
+// Pick counts move slowly (weekly picks over 12 weeks); six hours stale is fine and spares a ~34k-row aggregate that runs once per key per window.
+const pickCountCache = sharedCache("dish-pick-counts", 21_600_000);
 
 /** The published poster cache and the public site's revalidation: pass as `evictPublished` to menu writes. */
 export async function evictPublishedD1(db: Db): Promise<void> {

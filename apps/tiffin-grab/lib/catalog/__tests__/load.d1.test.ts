@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openD1 } from "@/db/d1/spike/harness";
 import * as s from "@/db/d1/schema";
-import { loadCatalogSnapshotCachedD1, loadCatalogSnapshotD1, type CatalogSettings } from "../load.d1";
+import { invalidateCatalogSnapshot, loadCatalogSnapshotCachedD1, loadCatalogSnapshotD1, type CatalogSettings } from "../load.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); });
@@ -78,20 +78,38 @@ describe("loadCatalogSnapshotD1", () => {
 });
 
 describe("loadCatalogSnapshotCachedD1", () => {
-  it("serves a copy for 30 seconds, then reads again, and a caller changing its copy does not change the next", async () => {
+  it("serves a copy for 10 minutes, then reads again, and a caller changing its copy does not change the next", async () => {
     const x = await seed();
     const t0 = NOW + 10 * 3_600_000;
     const first = await loadCatalogSnapshotCachedD1(h.db, settings, null, t0);
     first.plans.length = 0;
     await ins(s.plans, { key: `late${x.k}`, name: "Late", foodCategory: "tiffin" });
-    const again = await loadCatalogSnapshotCachedD1(h.db, settings, null, t0 + 29_000);
+    const again = await loadCatalogSnapshotCachedD1(h.db, settings, null, t0 + 599_000);
     expect(again.plans.map((p) => p.key)).toContain(x.plan.key);
     expect(again.plans.map((p) => p.key)).not.toContain(`late${x.k}`);
-    const later = await loadCatalogSnapshotCachedD1(h.db, settings, null, t0 + 31_000);
+    const later = await loadCatalogSnapshotCachedD1(h.db, settings, null, t0 + 601_000);
     expect(later.plans.map((p) => p.key)).toContain(`late${x.k}`);
   });
 
-  it("reads again once a discount window opens, even inside the 30 seconds", async () => {
+  it("the stored snapshot survives a JSON round trip, as it does through KV", async () => {
+    await seed();
+    const snap = await loadCatalogSnapshotD1(h.db, settings, null, NOW);
+    expect(JSON.parse(JSON.stringify(snap))).toEqual(snap);
+  });
+
+  it("reads again after a catalog write evicts it, and when a setting changes", async () => {
+    const x = await seed();
+    const t0 = NOW + 20 * 3_600_000;
+    await loadCatalogSnapshotCachedD1(h.db, settings, null, t0);
+    await ins(s.plans, { key: `fresh${x.k}`, name: "Fresh", foodCategory: "tiffin" });
+    expect((await loadCatalogSnapshotCachedD1(h.db, settings, null, t0 + 1_000)).plans.map((p) => p.key)).not.toContain(`fresh${x.k}`);
+    expect((await loadCatalogSnapshotCachedD1(h.db, { ...settings, maxDiscountPct: 21 }, null, t0 + 2_000)).plans.map((p) => p.key)).toContain(`fresh${x.k}`);
+    await ins(s.plans, { key: `fresher${x.k}`, name: "Fresher", foodCategory: "tiffin" });
+    await invalidateCatalogSnapshot();
+    expect((await loadCatalogSnapshotCachedD1(h.db, settings, null, t0 + 3_000)).plans.map((p) => p.key)).toContain(`fresher${x.k}`);
+  });
+
+  it("reads again once a discount window opens, even inside the 10 minutes", async () => {
     const x = await seed();
     const t0 = NOW - 60_000;
     const before = await loadCatalogSnapshotCachedD1(h.db, settings, x.orgA.id, t0);
