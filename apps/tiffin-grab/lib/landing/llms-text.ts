@@ -1,5 +1,5 @@
 import { BRAND_NAME, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/brand";
-import type { SiteFacts } from "@/lib/landing/site-facts";
+import type { SiteFacts } from "@/lib/landing/site-facts.pure";
 import { formatMoney } from "@foundry/commons";
 import { pageOf } from "@/lib/routing/public-pages";
 

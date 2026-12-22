@@ -7,7 +7,7 @@ import { TrackStatusBoard } from "../../_track/track-status";
 import { TrackNoteDialog, type TrackNoteKind } from "../../_track/track-note-dialog";
 import { TrackTimeline } from "../../_track/track-timeline";
 import { isClosedTrack } from "@/lib/renewals/status";
-import type { RenewalPlan } from "@/lib/renewals/renewals.service";
+import type { RenewalPlan } from "@/lib/renewals/renewals.service.d1";
 
 export function PlanTrack({ plan, customerPublicId, now }: { plan: RenewalPlan; customerPublicId: string; now: number }) {
   const [kind, setKind] = useState<TrackNoteKind | null>(null);

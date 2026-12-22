@@ -2,7 +2,7 @@ import { ValidationError } from "@foundry/commons";
 import { awsPlaceProvider } from "@foundry/places";
 import type { Db } from "@/db/d1/client";
 import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
-import type { ZoneLocation } from "@/lib/catalog/zone-match";
+import type { ZoneLocation } from "@/lib/catalog/zone-match.d1";
 import { findZoneWith, storeOriginD1 } from "@/lib/catalog/zone-match.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 

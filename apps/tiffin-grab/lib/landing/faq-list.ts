@@ -1,5 +1,5 @@
 import { CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/brand";
-import type { SiteFacts } from "@/lib/landing/site-facts";
+import type { SiteFacts } from "@/lib/landing/site-facts.pure";
 import { shortMoney } from "@/lib/landing/live-figures";
 import { dropOffNote } from "@/lib/landing/llms-text";
 import { PAUSE_NOTICE_HOURS, PAYMENT_METHODS } from "@/lib/landing/policy-facts";

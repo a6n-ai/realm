@@ -1,6 +1,6 @@
 import type { ResourceLabel } from "@foundry/crm";
 import type { FacetDef } from "@foundry/design-system";
-import type { RoleChoice } from "@/lib/auth/role-options";
+import type { RoleChoice } from "@/lib/auth/role-options.d1";
 import type { UserStatusValue } from "./actions";
 
 const USER_STATUSES: UserStatusValue[] = ["active", "inactive", "suspended", "deleted"];

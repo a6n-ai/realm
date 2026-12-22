@@ -15,7 +15,7 @@ import {
   type PaymentSortKey,
 } from "@/lib/payments/facets";
 import { NOTE_AMOUNT_MISMATCH, NOTE_CANCELLED_ORDER, NOTE_CC_NO_SURCHARGE, NOTE_DUPLICATE_CHARGE, NOTE_PI_OTHER_PAYMENT } from "@/lib/payments/stripe-notes";
-import type { DeliveryState } from "@/lib/relay/delivery-state";
+import type { DeliveryState } from "@/lib/relay/delivery-state.pure";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { round2 } from "@foundry/commons/util/money";

@@ -1,8 +1,9 @@
+import type { Bound } from "@/lib/runtime/bound";
 import Link from "@/lib/web/link";
 import { SectionCard } from "@/components/ds";
 import { StatCards, StatCardsSkeleton } from "@/components/dashboard/stat-cards";
 import type { Attention } from "@/lib/services/org-health";
-import type { organizationOverviewData } from "@/lib/services/organization.page-data";
+import type { organizationOverviewData } from "@/lib/services/organization.page-data.d1";
 import { overviewStats } from "../org-stats";
 import { RecentActivity, RecentActivitySkeleton } from "./recent-activity";
 
@@ -25,7 +26,7 @@ export function OverviewSkeleton() {
   );
 }
 
-export function OverviewView({ clients, staff, pendingInvites, attention, activity }: Awaited<ReturnType<typeof organizationOverviewData>>) {
+export function OverviewView({ clients, staff, pendingInvites, attention, activity }: Awaited<ReturnType<Bound<typeof organizationOverviewData>>>) {
   return (
     <>
       <StatCards items={overviewStats(clients, staff, pendingInvites)} />

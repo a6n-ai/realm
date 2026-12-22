@@ -1,9 +1,9 @@
 import Link from "@/lib/web/link";
 import { Star } from "lucide-react";
 import type { Review } from "@foundry/google-reviews";
-import type { summaryOrNull } from "@/lib/landing/reviews";
+import type { reviewsD1 } from "@/lib/landing/reviews.d1";
 
-export type ReviewSummary = Awaited<ReturnType<typeof summaryOrNull>>;
+export type ReviewSummary = Awaited<ReturnType<ReturnType<typeof reviewsD1>["summaryOrNull"]>>;
 
 export function ReviewStars({ value, size = 16 }: { value: number; size?: number }) {
   const filled = Math.round(value);

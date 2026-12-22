@@ -1,26 +1,27 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { slotTone } from "@/components/dashboard/analytics/chart-math";
 import { dietOrder, tierOrder } from "@/lib/analytics/products.service.pure";
-import type { revenueTotals } from "@/lib/analytics/metrics/money";
-import type { getAddonSales, getPaidByTier, getPaidByTierAndDiet, getPickers, getProductSales, getProductStats, getSizeSales, getTopDishes } from "@/lib/analytics/products.service";
+import type { revenueTotals } from "@/lib/analytics/metrics/money.d1";
+import type { getAddonSales, getPaidByTier, getPaidByTierAndDiet, getPickers, getProductSales, getProductStats, getSizeSales, getTopDishes } from "@/lib/analytics/products.service.d1";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { buildSizeTreemap, type SizeMetric } from "@/lib/analytics/size-treemap";
-import type { getMoneyFormatter } from "@/lib/settings";
+import type { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { round2 } from "@foundry/commons/util/money";
 import { once } from "./once";
 import type { StatWire } from "./stat-wire";
 
 /** What this page reads, so one body of logic serves both the Postgres and the D1 store. */
 export type Deps = {
-  getAddonSales: typeof getAddonSales;
+  getAddonSales: Bound<typeof getAddonSales>;
   getMoneyFormatter: typeof getMoneyFormatter;
-  getPaidByTier: typeof getPaidByTier;
-  getPaidByTierAndDiet: typeof getPaidByTierAndDiet;
-  getPickers: typeof getPickers;
-  getProductSales: typeof getProductSales;
-  getProductStats: typeof getProductStats;
-  getSizeSales: typeof getSizeSales;
-  getTopDishes: typeof getTopDishes;
-  revenueTotals: typeof revenueTotals;
+  getPaidByTier: Bound<typeof getPaidByTier>;
+  getPaidByTierAndDiet: Bound<typeof getPaidByTierAndDiet>;
+  getPickers: Bound<typeof getPickers>;
+  getProductSales: Bound<typeof getProductSales>;
+  getProductStats: Bound<typeof getProductStats>;
+  getSizeSales: Bound<typeof getSizeSales>;
+  getTopDishes: Bound<typeof getTopDishes>;
+  revenueTotals: Bound<typeof revenueTotals>;
 };
 
 
@@ -184,3 +185,5 @@ export const productsWith = (d: Deps) => {
     productsDishes: bind(productsDishes),
   };
 };
+
+export type ProductsPage = ReturnType<typeof productsWith>;

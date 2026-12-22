@@ -6,7 +6,7 @@ import { Button } from "@foundry/ui/button";
 import { Badge } from "@/components/reui/badge";
 import { TableCell } from "@foundry/ui/table";
 import { AccountSearch, type AccountResult } from "../account-search";
-import type { Candidate } from "../types";
+import type { Candidate } from "../types.types";
 import { useFormatMoney } from "@/components/app-currency";
 
 const COLUMNS = [

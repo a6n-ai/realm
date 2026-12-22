@@ -11,7 +11,7 @@ import { pullCompletionsAction, pullRoutesAction, pushDayAction, pushDaysAction,
 import type { PushResult } from "@/lib/optimoroute/push.pure";
 import type { PullResult } from "@/lib/optimoroute/pull.pure";
 import type { PullCompletionsResult } from "@/lib/optimoroute/completions.pure";
-import type { SyncResult } from "@/lib/caravan/sync";
+import type { SyncResult } from "@/lib/caravan/sync.d1";
 
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const dayName = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });

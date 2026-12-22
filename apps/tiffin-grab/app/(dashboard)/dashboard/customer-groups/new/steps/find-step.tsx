@@ -10,7 +10,7 @@ import { DateInput } from "@/components/dashboard/date-fields";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Filters, type CustomRendererProps, type Filter, type FilterFieldConfig } from "@foundry/design-system/filters/reui";
 import { getPayoutCandidates } from "../../actions";
-import type { Candidate } from "../types";
+import type { Candidate } from "../types.types";
 
 type Fields = FilterFieldConfig<string>[];
 

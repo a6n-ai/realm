@@ -1,9 +1,10 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { TAB_PERMS } from "@/app/(dashboard)/dashboard/analytics/tab-perms";
 import { NoClientAccessError, type ScopeSearchParams } from "@/lib/analytics/metrics/scope.pure";
 import type { AnalyticsScope } from "@/lib/analytics/scope-types";
-import type { getAnalyticsFilterOptions } from "@/lib/analytics/shared-filters";
+import type { getAnalyticsFilterOptions } from "@/lib/analytics/shared-filters.d1";
 import type { AnalyticsFilterOptions } from "@/lib/analytics/shared-filter-params";
-import type { can } from "@/lib/auth/guards";
+import type { can } from "@/lib/auth/guards.d1";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payments/method-label";
 import { STATUS_OPTIONS } from "@/lib/support/complaint-filters.pure";
 import { PRIORITY_OPTIONS } from "@/lib/support/ticket-priority";
@@ -18,7 +19,7 @@ export type ShellDeps = {
   /** The viewer's scope for these URL params; throws NoClientAccessError when no client is visible. */
   resolveScope(sp: ScopeSearchParams): Promise<AnalyticsScope>;
   can(perms: Parameters<typeof can>[0]): Promise<boolean>;
-  getAnalyticsFilterOptions: typeof getAnalyticsFilterOptions;
+  getAnalyticsFilterOptions: Bound<typeof getAnalyticsFilterOptions>;
   revenueMethods: readonly PaymentMethod[];
 };
 

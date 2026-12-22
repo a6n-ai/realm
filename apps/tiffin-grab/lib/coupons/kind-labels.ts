@@ -1,4 +1,4 @@
-import type { CouponKind } from "@/db/schema/coupons";
+import type { CouponKind } from "@/db/schema/coupons.types";
 
 // Plain module (no "use client") so server components can import these values
 // directly.

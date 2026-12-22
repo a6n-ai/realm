@@ -8,7 +8,7 @@ import { Input } from "@foundry/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { formatTuHuman, type TuCategory } from "@/lib/menu/format-tu";
 import type { FieldDef } from "@/lib/catalog/resource-config";
-import type { CompositionCategoryOption } from "@/lib/catalog/resource-hooks";
+import type { CompositionCategoryOption } from "@/lib/catalog/resource-hooks.d1";
 
 // One row is one dish pick ("2 raita" is two rows), so categories repeat on purpose. Category comes first:
 // plan choices are scoped to category_plans, and a row's plan is independent of the meal size's planId.

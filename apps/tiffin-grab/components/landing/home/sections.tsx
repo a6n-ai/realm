@@ -9,7 +9,7 @@ import { OfferCarousel } from "@/components/landing/promo/offer-carousel";
 import { ReceiptSale } from "@/components/landing/home/receipt-sale";
 import type { LandingPromo } from "@/lib/landing/promo-types";
 import { referHeadline } from "@/lib/referrals/headline";
-import type { ReferralOffer } from "@/lib/referrals/offer";
+import type { ReferralOffer } from "@/lib/referrals/offer.d1";
 import { trialLength, type TrialOffer } from "@/lib/landing/live-figures";
 import type { BoardDay, BoardWeekend } from "@/lib/landing/week-board";
 import { HeroVideo } from "@/components/landing/home/hero-video";

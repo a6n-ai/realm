@@ -5,9 +5,9 @@ import { ModeNotOpen } from "@/components/wizard/mode-not-open";
 import { ReferralGift } from "@/components/wizard/referral-gift";
 import { SubscribeCouponsPreview } from "@/components/wizard/subscribe-coupons-preview";
 import { Wizard } from "@/components/wizard/wizard";
-import type { subscribePageData } from "@/lib/wizard/subscribe.page-data";
+import type { subscribeD1 } from "@/lib/wizard/subscribe.page-data.d1";
 
-export function SubscribeView({ data }: { data: Awaited<ReturnType<typeof subscribePageData>> }) {
+export function SubscribeView({ data }: { data: Awaited<ReturnType<ReturnType<typeof subscribeD1>["subscribePageData"]>> }) {
   if (data.kind === "closed") {
     return (
       <main id="main">

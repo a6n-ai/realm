@@ -4,7 +4,7 @@ import { DayTiffin } from "@/components/landing/menu/day-tiffin";
 import { DishMenu } from "@/components/landing/health/dish-menu";
 import { Closing, PageHero, START } from "@/components/landing/health/sections";
 import { dateOf } from "@/lib/landing/week-board";
-import type { healthMenuPageData } from "@/lib/landing/health-menu.page-data";
+import type { healthMenuPageDataD1 as healthMenuPageData } from "@/lib/landing/health-menu.page-data.d1";
 
 export function HealthMenuView({ weekStart, days, dishes, meals }: Awaited<ReturnType<typeof healthMenuPageData>>) {
   return (

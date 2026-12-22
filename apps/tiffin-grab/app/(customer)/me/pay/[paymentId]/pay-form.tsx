@@ -14,7 +14,7 @@ import { SavedCardNotice } from "@/components/payments/saved-card-notice";
 import { markPaid } from "@/lib/wizard/paid-flag";
 import { PaidPage } from "@/components/payments/paid-page";
 import { PaymentMethodCards } from "@/components/checkout/payment-method-cards";
-import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
 import { submitCardPayment, confirmReturn, abandonCard, newCustomerSession } from "../../../../../lib/payments/pay-actions";
 
 type Line = { label: string; amount: number };

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { markReadAction } from "@/lib/services/section-seen.actions";
-import type { Section } from "@/lib/services/section-seen.service";
+import type { Section } from "@/lib/services/section-seen.service.d1";
 import { SECTION_READ_EVENT } from "./app-sidebar";
 
 // No router.refresh(): it re-rendered the whole layout and refetched every query just to hide one dot.

@@ -1,13 +1,14 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { UserPlusIcon, UsersIcon } from "lucide-react";
 import { BackButton, SectionCard, StatCard } from "@foundry/design-system";
 import { ContactListAddMember } from "@relay/engine/ui/contact-list-add-member";
 import { ContactListDeleteButton } from "@relay/engine/ui/contact-list-delete-button";
 import { formatConsentDate } from "@relay/engine/ui/date";
 import { CONSENT_LABEL } from "@/lib/notifications/consent-labels";
-import type { contactListPageData } from "@/lib/notifications/contact-lists.page-data";
+import type { contactListPageData } from "@/lib/notifications/contact-lists.page-data.d1";
 import { ConvertibleMemberRow } from "../convertible-member-row";
 
-export function ContactListView({ publicId, list, members, timeZone }: NonNullable<Awaited<ReturnType<typeof contactListPageData>>>) {
+export function ContactListView({ publicId, list, members, timeZone }: NonNullable<Awaited<ReturnType<Bound<typeof contactListPageData>>>>) {
   return (
     <div className="space-y-6">
       <BackButton href="/dashboard/notifications/contact-lists" label="All lists" />

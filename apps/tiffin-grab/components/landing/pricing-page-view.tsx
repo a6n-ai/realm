@@ -15,7 +15,7 @@ import { trialLength } from "@/lib/landing/live-figures";
 import { isWeekendDay } from "@foundry/commons/util/dates";
 import type { ReactNode } from "react";
 import { formatMoney } from "@foundry/commons";
-import type { pricingPageData } from "@/lib/landing/pricing.page-data";
+import type { pricingPageDataD1 as pricingPageData } from "@/lib/landing/pricing.page-data.d1";
 
 const DIET_LABEL: Record<string, string> = { veg: "Veg", "non-veg": "Non-veg" };
 const VISIBLE_SIZES = 5;

@@ -5,7 +5,7 @@ import { round2 } from "@foundry/commons/util/money";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { useFormatMoney } from "@/components/app-currency";
 import { OrderCostTable } from "@/components/dashboard/analytics/order-cost-table";
-import type { OrderCostRow, OrderWeek } from "@/lib/analytics/order-weeks.service";
+import type { OrderCostRow, OrderWeek } from "@/lib/analytics/order-weeks.service.d1";
 
 type Row = OrderCostRow;
 type Sum = "tiffins" | "free" | "selling" | "deductions" | "revenue" | "food" | "driver" | "profit";

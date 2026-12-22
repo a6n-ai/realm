@@ -8,8 +8,8 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { ResponsiveDialog } from "@foundry/design-system";
 import { Button } from "@/components/kit";
 import { Skeleton } from "@foundry/ui/skeleton";
-import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
-import type { CardSource } from "@/lib/payments/payment-stripe";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
+import type { CardSource } from "@/lib/payments/payment-stripe.d1";
 import { ErrorAlert, SurchargeConfirm, type PayOutcome } from "./card-parts";
 import { SavedCardNotice } from "./saved-card-notice";
 import { TrustLine } from "./trust-line";

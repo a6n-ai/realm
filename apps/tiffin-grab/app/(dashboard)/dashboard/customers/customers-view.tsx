@@ -2,7 +2,7 @@ import { PlusIcon, RepeatIcon, ShoppingBagIcon, UserPlusIcon, UsersIcon, UserXIc
 import { Button } from "@foundry/ui/button";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import { CUSTOMER_SPEC } from "@/lib/customers/customer-facets";
-import type { customerListData, customerStats, newCustomerData } from "@/lib/customers/customers-list.page-data";
+import type { customerListDataD1 as customerListData, customerStatsD1 as customerStats, newCustomerDataD1 as newCustomerData } from "@/lib/customers/customers-list.page-data.d1";
 import { CustomerPaymentsList } from "./customer-payments-list";
 import { CustomersList } from "./customers-list";
 import { InvitePendingButton } from "./invite-pending-button";

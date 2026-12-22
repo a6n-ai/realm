@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEffect, useState } from "react";
-import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
 
 const h = vi.hoisted(() => ({
   update: vi.fn(),

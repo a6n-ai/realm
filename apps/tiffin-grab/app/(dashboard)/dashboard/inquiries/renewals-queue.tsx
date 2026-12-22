@@ -1,9 +1,10 @@
+import type { Bound } from "@/lib/runtime/bound";
 import Link from "@/lib/web/link";
 import { Badge } from "@/components/reui/badge";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
 import type { FacetDef } from "@/components/ds";
-import type { renewalQueueData } from "@/lib/inquiries/inquiries-list.page-data";
+import type { renewalQueueData } from "@/lib/inquiries/inquiries-list.page-data.d1";
 import { ALL_OWNERS, ME } from "@/lib/list/presets";
 import type { RenewalQueue } from "@/lib/renewals/filters";
 import { RenewalsQueueList, RenewalsQueueListSkeleton } from "./renewals-queue-list";
@@ -26,7 +27,7 @@ function queueHref(sp: Record<string, string | undefined>, queue: RenewalQueue):
   next.set("queue", queue);
   return `/dashboard/inquiries?${next.toString()}`;
 }
-export function RenewalsQueueView({ data, search }: { data: NonNullable<Awaited<ReturnType<typeof renewalQueueData>>>; search: Record<string, string | undefined> }) {
+export function RenewalsQueueView({ data, search }: { data: NonNullable<Awaited<ReturnType<Bound<typeof renewalQueueData>>>>; search: Record<string, string | undefined> }) {
   const { queue, counts, owners, rows, total, page, size, today } = data;
   const spec: FacetDef[] = [
     { kind: "select", field: "owner", label: "Owner", options: [{ value: ME, label: "Me" }, { value: ALL_OWNERS, label: "All owners" }, ...owners] },

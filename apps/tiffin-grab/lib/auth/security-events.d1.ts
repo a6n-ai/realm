@@ -5,7 +5,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { BRAND_NAME } from "@/lib/brand";
 import { noticeStatementsD1, type NoticeInput } from "@/lib/notifications/enqueue.d1";
-import type { InviteLinkMetadata } from "./security-events";
+
 import { linkCapture } from "./link-capture";
 import { sealCode } from "./magic-code";
 import { allowOtpTo } from "./otp-throttle.d1";
@@ -93,3 +93,10 @@ export async function notifyNewLoginIfNewDevice(db: Db, params: { userId: string
   if (priorSameIp.length > 1) return;
   await mail(db, { event: "new_login_alert", recipientEmail: email, title: `New sign-in to your ${BRAND_NAME} account`, body: "", data: { when: new Date().toISOString(), ip, userAgent: params.userAgent ?? "" } });
 }
+
+export type PaymentReminderVars = { amount: string; orderCode: string; customerName: string; method: string; instructions: string; action: string };
+
+export type InviteLinkMetadata =
+  | { kind: "staff_invite"; role: string }
+  | { kind: "customer_invite" }
+  | { kind: "payment_reminder"; payment: PaymentReminderVars };

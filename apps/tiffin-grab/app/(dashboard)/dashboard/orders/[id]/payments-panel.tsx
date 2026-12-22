@@ -16,8 +16,8 @@ import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Separator } from "@foundry/ui/separator";
 import { ClaimPayment } from "@/components/customer/wallet/claim-payment";
-import type { OrderPaymentDetail } from "@/lib/orders/orders.service";
-import type { ClaimPaymentContext } from "@/lib/payments/verification";
+import type { OrderPaymentDetail } from "@/lib/orders/orders.service.d1";
+import type { ClaimPaymentContext } from "@/lib/payments/verification.d1";
 import type { OrderPricingSnapshot } from "@/lib/pricing/types";
 import { formatEpoch } from "@/lib/format/datetime";
 import { ResponsiveDialog } from "@/components/ds";
@@ -26,7 +26,7 @@ import { cancelAddonLinkAction, regenerateAddonLinkAction } from "./actions";
 import { rejectPaymentAction, sendPaymentReminderAction, verifyPaymentAction } from "@/app/(dashboard)/dashboard/payments/actions";
 import { ReferenceEditor } from "./reference-editor";
 import { chargeSavedCardAction, checkStatusAction, previewSavedCardAction, refundAction } from "../../payments/stripe/actions";
-import type { SavedCardPreview } from "@/lib/payments/payment-stripe";
+import type { SavedCardPreview } from "@/lib/payments/payment-stripe.d1";
 import { useCopy } from "@/lib/hooks/use-copy";
 
 function statusLabel(status: OrderPaymentDetail["status"]): string {

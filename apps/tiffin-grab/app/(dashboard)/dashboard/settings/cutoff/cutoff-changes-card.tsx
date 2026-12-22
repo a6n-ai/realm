@@ -8,7 +8,7 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import { ResponsiveDialog, SectionCard } from "@/components/ds";
 import { humanDate } from "@/lib/deliveries/view";
 import { cutoffTime } from "@/lib/deliveries/view/cutoff";
-import type { CutoffChangeView } from "@/lib/settings/cutoff-changes.service";
+import type { CutoffChangeView } from "@/lib/settings/cutoff-changes.service.types";
 import { cancelCutoffChangeAction } from "./actions";
 import { CutoffChangeDialog } from "./cutoff-change-dialog";
 import { NotifySwitch } from "./notify-switch";

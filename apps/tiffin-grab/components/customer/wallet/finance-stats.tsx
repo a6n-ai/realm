@@ -1,6 +1,6 @@
 import { PiggyBank, Wallet } from "lucide-react";
 import { IconTile, StatGroup, StatTile } from "@/components/kit";
-import type { UsageSummary } from "@/lib/services/customer-usage.service";
+import type { UsageSummary } from "@/lib/services/customer-usage.service.d1";
 import { StatGroupSkeleton } from "@/components/kit/skeleton-parts";
 import { formatMoney } from "@foundry/commons";
 

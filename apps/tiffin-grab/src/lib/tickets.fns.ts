@@ -17,7 +17,7 @@ import { canReassign, getSupportHours, listAssignableStaff } from "@/lib/wire/vi
 import { parseComplaintFilters, type ComplaintSearchParams } from "@/lib/support/complaint-filters.pure";
 import { withAttachmentViews } from "@/lib/wire/attachments.d1";
 import { DONE_STATUSES, OPEN_STATUSES } from "@/lib/support/ticket-status";
-import type { TicketPriority, TicketStatus } from "@/lib/support/tickets.service";
+import type { TicketPriority, TicketStatus } from "@/lib/support/tickets.service.d1";
 import { ticketsService } from "@/lib/wire/tickets.d1";
 import { guard } from "./guarded";
 

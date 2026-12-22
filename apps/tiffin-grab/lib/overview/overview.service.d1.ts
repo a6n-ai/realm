@@ -16,7 +16,7 @@ import { dayStartMs } from "@/lib/today/today-core";
 import { buildKitchenWeek, type KitchenWeekRow } from "./kitchen-week";
 import { shapeOverviewSeries, type OverviewSeries } from "./overview-series.shape";
 
-export type { DriverLane } from "./overview.service";
+
 
 export async function getOverviewSeries(db: Db, visible: Visible, today: string, now: number): Promise<OverviewSeries> {
   const { timezone: tz } = await getAppSettingsD1(db);
@@ -82,3 +82,5 @@ export async function staffFirstName(db: Db, email: string): Promise<string | nu
   const [row] = await db.select({ name: s.users.name }).from(s.users).where(eq(s.users.email, email)).limit(1);
   return row?.name?.trim().split(/\s+/)[0] || null;
 }
+
+export type DriverLane = { driver: string; stops: number; done: number };

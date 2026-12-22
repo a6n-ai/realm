@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth/session.d1";
 import { loadCatalogSnapshotD1 } from "@/lib/catalog/load.d1";
 import { toClientCatalog, type CatalogSnapshot } from "@/lib/catalog/types";
 import { checkoutPaymentMethods as checkoutPaymentMethodsFor } from "@/lib/checkout/payment-methods.d1";
-import type { CheckoutProps } from "@/lib/checkout/load-props";
+import type { CheckoutProps } from "@/lib/checkout/load-props.types";
 import { listAvailableCoupons } from "@/lib/coupons/coupons.service.d1";
 import { dropOffsFor } from "@/lib/deliveries/address-drop-off.service.d1";
 import { myRenewalWindows } from "@/lib/deliveries/customer-deliveries.service.d1";

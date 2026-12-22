@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { BackLink } from "@/components/customer/support/parts";
 import { SupportHoursNote } from "@/components/customer/support/support-hours";
 import { TicketThread } from "@/components/customer/support/ticket-thread";
-import type { SupportThreadData } from "@/lib/support/support.page-data";
+import type { SupportThreadData } from "@/lib/support/support.page-data.d1";
 
 export function TicketThreadView({ data: { hours, ...data } }: { data: SupportThreadData }) {
   return <TicketThread {...data} hours={hours ? <SupportHoursNote view={hours} compact /> : null} />;

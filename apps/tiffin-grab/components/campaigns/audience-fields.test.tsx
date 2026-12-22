@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AudienceOptions } from "@/lib/relay/audience-options";
+import type { AudienceOptions } from "@/lib/relay/audience-options.d1";
 import { parseAudienceValue } from "@/lib/relay/audience-value";
 import { audienceSlot, type CountAudience } from "./audience-fields";
 

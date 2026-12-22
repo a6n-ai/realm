@@ -102,7 +102,7 @@ export function GiveCoinsButton({ customerPublicId }: { customerPublicId: string
   );
 }
 
-export function UnpaidPlanActions({ orderPublicId, paymentPublicId }: { orderPublicId: string; paymentPublicId: string | null }) {
+export function UnpaidPlanActions({ orderPublicId, paymentPublicId }: { orderPublicId: string; paymentPublicId?: string | null }) {
   const { pending, run } = useRun();
   const [confirm, setConfirm] = useState(false);
   return (

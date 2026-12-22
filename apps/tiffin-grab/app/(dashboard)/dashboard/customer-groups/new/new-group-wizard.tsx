@@ -9,7 +9,7 @@ import { FindStep } from "./steps/find-step";
 import { ReviewStep } from "./steps/review-step";
 import { SaveStep } from "./steps/save-step";
 import { createGroupAction } from "../actions";
-import type { Candidate } from "./types";
+import type { Candidate } from "./types.types";
 
 const STEPS = ["Find", "Review", "Save"] as const;
 

@@ -3,7 +3,7 @@ import { AnalyticsIntro } from "@/components/dashboard/analytics/analytics-intro
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { PartsDonut, TreemapChart } from "@/components/dashboard/analytics/charts";
 import { Badge } from "@/components/reui/badge";
-import type { employeesCards, employeesRevenue, employeesWorkload } from "@/lib/analytics/pages/employees.page-data";
+import type { EmployeesPage } from "@/lib/analytics/pages/employees-core";
 import { Card, CardContent } from "@foundry/ui/card";
 import { Skeleton } from "@foundry/ui/skeleton";
 
@@ -45,7 +45,7 @@ export function EmployeesFrame({ stats, cards, revenue, workload, leads, tickets
   );
 }
 
-export function RepCardsView({ reps }: { reps: Loaded<typeof employeesCards> }) {
+export function RepCardsView({ reps }: { reps: Loaded<EmployeesPage["employeesCards"]> }) {
   if (reps.length === 0) return <p className="text-muted-foreground py-8 text-center text-sm">No rep activity in this range.</p>;
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -69,11 +69,11 @@ export function RepCardsView({ reps }: { reps: Loaded<typeof employeesCards> }) 
   );
 }
 
-export function RepRevenueView({ data }: { data: Loaded<typeof employeesRevenue> }) {
+export function RepRevenueView({ data }: { data: Loaded<EmployeesPage["employeesRevenue"]> }) {
   return <TreemapChart format="currency" data={data} />;
 }
 
-type Parts = Loaded<typeof employeesWorkload>;
+type Parts = Loaded<EmployeesPage["employeesWorkload"]>;
 
 export function WorkloadView({ parts }: { parts: Parts }) {
   return <PartsDonut caption="Actions" max={5} emptyLabel="No order actions in this range." parts={parts} />;

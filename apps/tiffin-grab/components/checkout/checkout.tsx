@@ -37,9 +37,9 @@ import { isPaid, markPaid, useBounceAfterPaid } from "@/lib/wizard/paid-flag";
 import { receiptLines } from "@/lib/payments/receipt-lines";
 import { PaymentMethodCards } from "./payment-method-cards";
 import { updateSavedAddress } from "@/lib/account/address-actions";
-import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
 import { billingAddress, e164 } from "@/lib/payments/billing-address";
-import type { CardSource } from "@/lib/payments/payment-stripe";
+import type { CardSource } from "@/lib/payments/payment-stripe.d1";
 import { createWebsiteInquiry } from "@/lib/landing/contact-actions";
 import { getCaptchaToken } from "@/lib/auth/captcha-client";
 import { needsCaptchaToken } from "@/lib/checkout/captcha-gate";
@@ -69,7 +69,8 @@ import { Check, ChevronRight, Coins, Info, Lock, MapPin, Plus, Tag, X } from "lu
 import { StatusBanner, toneClasses } from "@/components/checkout/status-banner";
 import { discountLine } from "@/components/customer/home/coupons-section";
 import { ReferralGift } from "@/components/wizard/referral-gift";
-import type { AvailableCoupon, CouponErrorCode } from "@/lib/coupons/coupons.service";
+import type { AvailableCoupon } from "@/lib/coupons/coupons.service.d1";
+import type { CouponErrorCode } from "@/lib/coupons/coupon-error";
 import { isSubmitEnter } from "@/lib/enter-key";
 
 const TITLES = { 0: "Renew your plan.", 1: "Where should we deliver?", 2: "How would you like to pay?" } as const;

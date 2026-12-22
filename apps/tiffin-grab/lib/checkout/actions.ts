@@ -8,7 +8,7 @@ import { getSession } from "@/lib/auth/session.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";
 import { getContactOnFile } from "@/lib/services/contact-on-file.d1";
 import { assertOnePerson } from "@/lib/orders/one-person";
-import type { CreateOrderInput } from "@/lib/orders/create-order";
+import type { CreateOrderInput } from "@/lib/orders/create-order.d1";
 import { createOrder } from "@/lib/wire/create-order.d1";
 import { usersService } from "@/lib/wire/users.d1";
 import { sendAccountSetupEmail } from "@/lib/wire/customers.d1";

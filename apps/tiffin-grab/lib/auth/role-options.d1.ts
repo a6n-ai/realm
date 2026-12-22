@@ -5,7 +5,7 @@ import { can, canAssignRole } from "./guards.d1";
 import { getOrgAccess, getOrgAccessFor } from "./org-access.d1";
 import { orgRoles } from "./permissions";
 import { getSession } from "./session.d1";
-import type { RoleChoice, RoleOption } from "./role-options";
+
 
 /** The role pickers on D1: the same locking rules as the Postgres module, over the clients the viewer can see. */
 export async function getRoleOptionsD1(db: Db, visible: Visible, organizationId: string | null): Promise<RoleOption[]> {
@@ -38,3 +38,7 @@ export async function getRoleChoicesD1(db: Db, visible: Visible): Promise<{ orga
   );
   return { organizationId, options, canInvite: await can({ invitation: ["create"], staff: ["invite"] }) };
 }
+
+export type RoleChoice = RoleOption & { locked?: boolean };
+
+export type RoleOption = { value: string; label: string };

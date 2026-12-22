@@ -1,6 +1,6 @@
 import { payPageLines } from "@/lib/billing/pay-lines";
 import { toCents } from "@/lib/money";
-import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
 import { cardPayClosed } from "@/lib/payments/card-pay-closed";
 
 type PayRow = {

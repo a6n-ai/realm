@@ -3,7 +3,7 @@ import { PageIntro } from "@/components/landing/public-shell-view";
 import { ReviewCard, ReviewStars } from "@/components/landing/review-stars";
 import { buttonClass } from "@/components/kit/button-class";
 
-import type { reviewsPageData } from "@/lib/landing/reviews.page-data";
+import type { reviewsPageDataD1 as reviewsPageData } from "@/lib/landing/reviews.page-data.d1";
 
 
 export function ReviewsPageView({ summary, writeUrl, origin }: NonNullable<Awaited<ReturnType<typeof reviewsPageData>>> & { origin?: string }) {

@@ -2,7 +2,7 @@ import { coveringZones, hasCircleZones, haversineKm, type Zone } from "@foundry/
 import { eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import type { ZoneLocation } from "./zone-match";
+
 
 export type ZoneEnv = {
   /** Where the kitchen is: a circle zone is measured from here. Null when none is set. */
@@ -37,3 +37,12 @@ export async function storeOriginD1(db: Db, orgId: string | null): Promise<{ lat
   };
   return (await read(orgId)) ?? (orgId ? read(null) : null);
 }
+
+export type ZoneLocation = {
+  postalCode: string;
+  /** Already-geocoded address, when the caller has one (checkout confirm). */
+  lat?: number | null;
+  lng?: number | null;
+  /** Geocoded only when no postal zone matches and a radius circle exists. */
+  address?: string | null;
+};

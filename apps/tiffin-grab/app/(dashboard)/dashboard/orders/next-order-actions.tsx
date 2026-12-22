@@ -9,7 +9,7 @@ import { Textarea } from "@foundry/ui/textarea";
 import { whatsappHref } from "@/components/dashboard/next-item/contact-chips";
 import { RecommendationActions, type IconAction } from "@/components/dashboard/next-item/recommendation-actions";
 import { useCardRefresh } from "@/components/dashboard/next-item/recommendation-card";
-import type { NextOrderRow } from "@/lib/orders/next-order.service";
+import type { NextOrderRow } from "@/lib/orders/next-order.service.d1";
 import { addOrderNoteAction } from "./actions";
 import { emailPaymentLinkAction } from "../_order/actions";
 import { cancel } from "./[id]/actions";

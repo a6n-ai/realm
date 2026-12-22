@@ -5,7 +5,7 @@ import { areaSlug, runsOf, sharedPrefixes } from "@/lib/landing/areas";
 import Image from "@/lib/web/image";
 import spreadPhoto from "@/public/landing/stock/dish-spread.jpg";
 import type { ReactNode } from "react";
-import type { locationsPageData } from "@/lib/landing/locations.page-data";
+import type { locationsPageDataD1 as locationsPageData } from "@/lib/landing/locations.page-data.d1";
 
 type Zone = Awaited<ReturnType<typeof locationsPageData>>["areas"][number];
 

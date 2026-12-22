@@ -5,7 +5,7 @@ import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { PageHeader } from "@/components/ds";
 import { AdminNotice } from "@/components/ds/admin-notice";
-import type { googleMerchantPageData } from "@/lib/google/merchant/settings.page-data";
+import type { googleMerchantPageDataD1 } from "@/lib/google/merchant/settings.page-data.d1";
 import { GOOGLE_SETTINGS_HREF } from "@/lib/google/plugin";
 import { DisconnectButton, MerchantConnectForm, RefreshStatusButton, SyncPanel } from "./merchant-forms";
 import { MerchantProductsTable } from "./merchant-products";
@@ -26,7 +26,7 @@ const SETUP: { text: string; help?: string }[] = [
 ];
 
 /** `status` is what Google says, which each app streams in its own way. */
-export function GoogleMerchantView({ setup, installed, googleReady, live, mocked, connected, accountId, listed, lastSync, lastError, syncLog, syncStartedAt, timezone, rows, store, values, status }: Awaited<ReturnType<typeof googleMerchantPageData>> & { status: ReactNode }) {
+export function GoogleMerchantView({ setup, installed, googleReady, live, mocked, connected, accountId, listed, lastSync, lastError, syncLog, syncStartedAt, timezone, rows, store, values, status }: Awaited<ReturnType<ReturnType<typeof googleMerchantPageDataD1>>> & { status: ReactNode }) {
   const withPhotos = rows.filter((r) => r.imageUrl).length;
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-6">

@@ -1,3 +1,6 @@
+import type { PricingSelections } from "@/lib/pricing";
+import type { Utm } from "@/lib/utm";
+
 import { enabledMethods, findMethod } from "@foundry/payments";
 import { formatMoney, generateCode, ValidationError } from "@foundry/commons";
 import { round2 } from "@foundry/commons/util/money";
@@ -44,7 +47,7 @@ import { CAPTURED } from "@/lib/payments/status";
 import { WP_PREFIX } from "./wordpress-import";
 import { assertStartable } from "./order-window.d1";
 import { withLease } from "./order-lock.d1";
-import type { CreateOrderInput, CreateOrderOptions } from "./create-order";
+
 
 type Sql = { sql: string; params: unknown[] };
 type Stmt = Sql | { toSQL(): Sql };
@@ -535,4 +538,87 @@ async function voidOrder(db: Db, a: { orderId: string; userId: string; hadCoins:
     db.update(s.orders).set({ status: "cancelled", updatedBy: a.actorId }).where(eq(s.orders.id, a.orderId)),
     db.insert(s.orderActivities).values({ orderId: a.orderId, type: "note", note: `Order voided: ${a.reason}`, fromStatus: a.fromStatus, toStatus: "cancelled", createdBy: a.actorId, organizationId: a.organizationId } as never),
   ]);
+}
+
+export interface CreateOrderInput {
+  /** A saved address to use as the plan's main address (must belong to the customer). Omitted = save the typed contact address. */
+  addressPublicId?: string | null;
+  /** `dishPicks` is untrusted checkout input of a meal plan; it is parsed where it is stored. */
+  selections: PricingSelections & { dishPicks?: unknown };
+  planKey: string;
+  contact: {
+    fullName: string;
+    phone: string;
+    email: string;
+    addressLine: string;
+    // Always a distinct, customer-typed field — Google's formatted address has
+    // no reliable subpremise/unit field, so this is never parsed out of
+    // addressLine. deliveryInstructions is one free-text note (gate code,
+    // leave at door, etc.), same pattern as Amazon.
+    addressUnit?: string | null;
+    city: string;
+    postalCode: string;
+    deliveryInstructions?: string | null;
+    // Resolved via @foundry/places' resolveAndPersist() at the action layer, not here —
+    // this service only stores whatever it's given, null when omitted.
+    lat?: number | null;
+    lng?: number | null;
+  };
+  // Internal users.id of the lead owner to carry onto the order (set by the
+  // convert flow so the order inherits the inquiry's currentOwner). Null/omitted
+  // for ordinary checkout.
+  currentOwner?: bigint | null;
+  // Customer-entered public coupon code. Re-resolved server-side here — never
+  // trust a client-sent discount amount.
+  couponCode?: string | null;
+  // Several typed codes; couponCode is merged in.
+  couponCodes?: string[] | null;
+  // Staff-applied rep daily coupon: the code the actor owns plus the amount they
+  // requested (clamped to the dual ceiling on the server). A requestedAmount that
+  // arrives without a backing valid rep coupon owned by the actor is rejected.
+  repCoupon?: { code: string; requestedAmount: number } | null;
+  // Wallet coins the customer wants to spend — a COUNT, never an amount. The
+  // server resolves the currency value against the active coin_rate.
+  coins?: number;
+  // Chosen payment method id (maps to payment_method enum / PaymentMethodConfig.id).
+  // Omitted or "simulated" → today's simulated_paid path (also the fallback when no
+  // methods are enabled). A real method requires it to be enabled in payment_config.
+  paymentMethodId?: string | null;
+}
+
+export interface CreateOrderOptions {
+  // Who performed the action — stamped as createdBy (the acting user's public_id).
+  // For an agent order this is the staff member, NOT the order owner.
+  actorId?: string | null;
+  // The account the order belongs to (the owner's public_id). Set for a
+  // logged-in customer's own checkout so the order attaches to their real
+  // account regardless of the phone typed. Omitted for anonymous checkout and
+  // agent orders, which resolve/provision the customer by phone.
+  ownerUserId?: string | null;
+  // Client the checkout resolved to (resolveRequestOrg), so the priced
+  // catalog snapshot matches the one the customer's wizard/checkout priced
+  // against. NOT the org the order is stamped to — see getDefaultOrgId.
+  orgId?: string | null;
+  // Staff-only (set by dashboard server actions, never from client input): may
+  // order a hidden custom meal size for any customer.
+  allowCustomMeal?: boolean;
+  /** Staff-created order: a Stripe payment link stays payable for 7 days instead of 48 hours. */
+  staffCreated?: boolean;
+  /** The inquiry this order comes from (staff convert); otherwise recordPurchase finds or creates one. */
+  inquiryId?: string;
+  // Staff-only: replaces a custom meal's computed per-tiffin base price before
+  // the pricing engine runs (discounts still apply).
+  basePriceOverride?: number;
+  /** Meta CAPI browser context from the customer's checkout request. */
+  metaAttribution?: {
+    clientIpAddress?: string;
+    clientUserAgent?: string;
+    fbp?: string;
+    fbc?: string;
+    eventSourceUrl?: string;
+    externalId?: string;
+    utm?: Utm;
+  } | null;
+  /** False for renewals — Purchase CAPI is first-plan only. Default true. */
+  metaPurchaseEligible?: boolean;
 }

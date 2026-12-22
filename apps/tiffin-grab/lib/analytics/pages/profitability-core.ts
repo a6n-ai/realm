@@ -1,11 +1,12 @@
-import type { getOrderCostReport } from "@/lib/analytics/order-weeks.service";
+import type { Bound } from "@/lib/runtime/bound";
+import type { getOrderCostReport } from "@/lib/analytics/order-weeks.service.d1";
 import { navScope, revenueShortfall, type Grain } from "@/lib/analytics/profitability";
-import type { getProfitabilityReport } from "@/lib/analytics/profitability.service";
+import type { getProfitabilityReport } from "@/lib/analytics/profitability.service.d1";
 import type { AnalyticsScope } from "@/lib/analytics/scope-types";
 import { buildProfitWaterfall } from "@/lib/analytics/waterfall";
 import { currentMonth, monthBounds } from "@/lib/dates/epoch-window";
 import { requestNow } from "@/lib/dates/request-now";
-import type { getMoneyFormatter } from "@/lib/settings";
+import type { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { isoDateInZone } from "@foundry/commons/util/dates";
 import { round2 } from "@foundry/commons/util/money";
 import { once } from "./once";
@@ -14,8 +15,8 @@ import type { StatWire } from "./stat-wire";
 /** What this page reads, so one body of logic serves both the Postgres and the D1 store. */
 export type Deps = {
   getMoneyFormatter: typeof getMoneyFormatter;
-  getOrderCostReport: typeof getOrderCostReport;
-  getProfitabilityReport: typeof getProfitabilityReport;
+  getOrderCostReport: Bound<typeof getOrderCostReport>;
+  getProfitabilityReport: Bound<typeof getProfitabilityReport>;
 };
 
 
@@ -179,3 +180,5 @@ export const profitabilityWith = (d: Deps) => {
     profitabilityOrderWeeks: bind(profitabilityOrderWeeks),
   };
 };
+
+export type ProfitabilityPage = ReturnType<typeof profitabilityWith>;

@@ -422,3 +422,5 @@ export async function listQueuePage(
 export async function listForQueue(db: Db, sort: { column: QueueSortColumn; dir: "asc" | "desc" } | undefined, opts: { visible: Visible; filter?: SQL }) {
   return (await listQueuePage(db, sort, { ...opts, page: { page: 0, size: 500 } })).items;
 }
+
+export type CustomerTicketRow = Awaited<ReturnType<typeof listTicketsForCustomer>>[number];

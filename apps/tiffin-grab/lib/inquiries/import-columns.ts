@@ -1,5 +1,5 @@
 // Shared by the column-mapping UI and the server import.
-import type { InquiryStage } from "@/lib/inquiries/inquiries.service";
+import type { InquiryStage } from "@/lib/inquiries/inquiries.service.d1";
 
 export type ImportFieldKey =
   | "date"

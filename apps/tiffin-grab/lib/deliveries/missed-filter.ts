@@ -1,4 +1,4 @@
-import type { MissedDeliveryRow, MissedKind } from "@/lib/deliveries/missed-deliveries.service";
+import type { MissedDeliveryRow, MissedKind } from "@/lib/deliveries/missed-deliveries.service.d1";
 import { addDaysIso } from "@foundry/commons/util/dates";
 
 // Kept out of missed-list.tsx ("use client") so the server page can build the Why facet from it.

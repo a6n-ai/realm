@@ -5,7 +5,7 @@ import { PhoneReveal } from "@/components/landing/home/phone-reveal";
 import { Bento, Faq, Flex, Hero, MenuRail, OfferBand, ReferBand, Story } from "@/components/landing/home/sections";
 import { PromoPopup } from "@/components/landing/promo-popup";
 import { LazyPauseDemo as PauseDemo } from "@/components/landing/stage/lazy";
-import type { homePageData } from "@/lib/landing/home.page-data";
+import type { homePageDataD1 as homePageData } from "@/lib/landing/home.page-data.d1";
 // Stock dish photos (Pixabay licence).
 import homeThali from "@/public/landing/stock/dish-home-thali.jpg";
 import paneerPhoto from "@/public/landing/stock/dish-paneer-butter-masala.jpg";

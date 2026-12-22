@@ -14,7 +14,7 @@ import { WP_PREFIX } from "@/lib/orders/wordpress-import";
 import { CAPTURED } from "@/lib/payments/status";
 import { awardReferral, type ReferralConfig } from "@/lib/referrals/referrals.d1";
 import { normalizeReferralCode, readReferralCookie } from "@/lib/referrals/cookie";
-import type { ReferralSettings } from "@/lib/referrals/referral-settings";
+import type { ReferralSettings } from "@/lib/referrals/referral-settings.pure";
 import { isCustomerRole } from "@/lib/roles";
 import { assertCustomerReachable, assertCustomerVisible, customerReachable, customerVisible } from "@/lib/tenant/customer-scope.d1";
 import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";

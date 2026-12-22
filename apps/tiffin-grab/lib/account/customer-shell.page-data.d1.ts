@@ -23,3 +23,5 @@ export async function customerShellDataD1(db: Db, user: { id: string; name: stri
   const coinValue = await moneyValue(db, coinBalance, settings.currency);
   return shapeCustomerShell({ user: { publicId: user.id, name: user.name, image: user.image }, settings, coinBalance, coinValue, staffReplies, notifyBootstrap: realtimeTokens[notify], modes, open }, req);
 }
+
+export type CustomerShellData = Awaited<ReturnType<typeof customerShellDataD1>>;

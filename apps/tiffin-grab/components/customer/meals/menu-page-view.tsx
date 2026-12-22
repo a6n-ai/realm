@@ -4,8 +4,8 @@ import { EmptyState, PageHeader } from "@/components/kit";
 import { buttonClass } from "@/components/kit/button-class";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { WeeklyMenu } from "@/components/customer/meals/weekly-menu";
-import type { WeekScope } from "@/lib/menu/browse-published-week";
-import type { menuPageData } from "@/lib/menu/menu.page-data";
+import type { WeekScope } from "@/lib/menu/browse-published-week.d1";
+import type { menuPageDataD1 as menuPageData } from "@/lib/menu/menu.page-data.d1";
 
 export function MenuPageView({ data }: { data: Awaited<ReturnType<typeof menuPageData>> }) {
   if (!data.released) {

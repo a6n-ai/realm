@@ -6,7 +6,7 @@ import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { ChartSkeleton } from "@/components/dashboard/analytics/skeletons";
 import { StatCardsSkeleton } from "@/components/dashboard/stat-cards";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
-import type { overviewPageData } from "@/lib/overview/overview.page-data";
+import type { OverviewData } from "@/lib/overview/overview-core";
 import { GlanceCardView } from "./glance-card";
 import { KitchenWeekCardView } from "./kitchen-week-card";
 import { LanesCardView } from "./lanes-card";
@@ -27,7 +27,7 @@ const QUEUE_SKELETON_COLUMNS = [
   { key: "action", label: "Action", align: "right" },
 ] as const;
 
-export function OverviewView({ page, wait }: { page: Awaited<ReturnType<typeof overviewPageData>>; wait: WaitFor }) {
+export function OverviewView({ page, wait }: { page: Awaited<ReturnType<OverviewData["overviewPageData"]>>; wait: WaitFor }) {
   const header = <PageHeader icon={LayoutDashboardIcon} title={page.title} subtitle={page.subtitle} />;
   if (page.state === "no-client") {
     return (

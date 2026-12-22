@@ -1,5 +1,5 @@
 import { formatMoney } from "@foundry/commons";
-import type { AddonRequest } from "@/db/schema/orders";
+import type { AddonRequest } from "@/db/schema/orders.types";
 import { formatEpoch } from "@/lib/format/datetime";
 
 /** WhatsApp-ready text for an open add-on pay link (*bold* renders there). */

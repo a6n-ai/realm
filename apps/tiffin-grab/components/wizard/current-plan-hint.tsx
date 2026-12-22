@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Info } from "lucide-react";
-import type { SubSummary } from "@/lib/deliveries/customer-deliveries.service";
+import type { SubSummary } from "@/lib/deliveries/customer-deliveries.service.d1";
 
 export type CurrentPlanSummary = Pick<
   SubSummary,

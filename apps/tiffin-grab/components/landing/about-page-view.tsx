@@ -5,7 +5,7 @@ import { PageIntro } from "@/components/landing/public-shell-view";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { jsonLdScript } from "@/lib/landing/business-jsonld";
 
-import type { aboutPageData } from "@/lib/landing/about.page-data";
+import type { aboutPageDataD1 as aboutPageData } from "@/lib/landing/about.page-data.d1";
 
 const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 

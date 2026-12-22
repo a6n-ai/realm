@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { HealthDish } from "@/lib/landing/health-dishes";
+import type { HealthDish } from "@/lib/landing/health-dishes.pure";
 
 export type Macros = NonNullable<HealthDish["macros"]>;
 

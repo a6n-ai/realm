@@ -1,6 +1,6 @@
 import { Checkout } from "@/components/checkout/checkout";
 import { CheckoutUnavailable } from "@/components/checkout/checkout-unavailable";
-import type { CheckoutProps } from "@/lib/checkout/load-props";
+import type { CheckoutProps } from "@/lib/checkout/load-props.types";
 
 export function CheckoutPageView({ props, health }: { props: CheckoutProps | null; health: boolean }) {
   if (!props) return <CheckoutUnavailable />;

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SectionCard } from "@/components/ds";
 import { WEEK_DAYS, type DayOfWeek } from "@/db/schema/enums";
 import { cutoffTime } from "@/lib/deliveries/view/cutoff";
-import type { CategoryCutoff } from "@/lib/settings/category-cutoff.service";
+import type { CategoryCutoff } from "@/lib/settings/category-cutoff.service.types";
 import { saveCategoryCutoffAction } from "./actions";
 import { NotifySwitch } from "./notify-switch";
 

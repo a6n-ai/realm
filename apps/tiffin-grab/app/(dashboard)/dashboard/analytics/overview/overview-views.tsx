@@ -4,7 +4,7 @@ import { ChartBoundary } from "@/components/dashboard/analytics/chart-boundary";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { GaugeChart, PartsDonut, SegmentedBar, TrendLineChart } from "@/components/dashboard/analytics/charts";
 import { DailyScorecard } from "@/components/dashboard/analytics/daily-scorecard";
-import type { overviewCohort, overviewScorecard, overviewStatus, overviewTrend, overviewTrial } from "@/lib/analytics/pages/overview.page-data";
+import type { OverviewPage } from "@/lib/analytics/pages/overview-core";
 import { DATE_BASIS_LABEL } from "@/lib/analytics/scope-types";
 
 type Loaded<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
@@ -51,16 +51,16 @@ export function OverviewFrame({ unit, stats, trend, cohort, trial, status, score
   );
 }
 
-export function TrendView({ data, daily }: { data: Loaded<typeof overviewTrend>; daily: boolean }) {
+export function TrendView({ data, daily }: { data: Loaded<OverviewPage["overviewTrend"]>; daily: boolean }) {
   return <TrendLineChart data={data} xKey="period" tipKey="tip" yKey="netSales" label="Net revenue" format="currency" average={daily} />;
 }
 
-export function CohortView({ parts }: { parts: Loaded<typeof overviewCohort> }) {
+export function CohortView({ parts }: { parts: Loaded<OverviewPage["overviewCohort"]> }) {
   return <SegmentedBar parts={parts} format="currency" withList />;
 }
 
 // Always rendered (empty state when no trial has ended) so the row never appears or vanishes after load.
-export function TrialView({ t }: { t: Loaded<typeof overviewTrial> }) {
+export function TrialView({ t }: { t: Loaded<OverviewPage["overviewTrial"]> }) {
   const has = t.eligible > 0 && t.conversionRatePct != null;
   return (
     <ChartCard
@@ -86,11 +86,11 @@ export function TrialView({ t }: { t: Loaded<typeof overviewTrial> }) {
   );
 }
 
-export function StatusView({ parts }: { parts: Loaded<typeof overviewStatus> }) {
+export function StatusView({ parts }: { parts: Loaded<OverviewPage["overviewStatus"]> }) {
   return <PartsDonut caption="Orders" max={6} parts={parts} />;
 }
 
-export function ScorecardView({ data }: { data: Loaded<typeof overviewScorecard> }) {
+export function ScorecardView({ data }: { data: Loaded<OverviewPage["overviewScorecard"]> }) {
   if (!data) return <p className="text-muted-foreground py-8 text-center text-sm">Pick a range up to 3 months to see day by day.</p>;
   return <DailyScorecard rows={data.rows} ordersByDay={data.ordersByDay} />;
 }

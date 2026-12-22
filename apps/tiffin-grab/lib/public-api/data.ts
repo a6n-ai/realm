@@ -6,8 +6,8 @@ import { windowOf } from "@/lib/public-api/postal";
 import type { BoardDay, BoardWeekend } from "@/lib/landing/week-board";
 import type { FaqGroup } from "@/lib/landing/faq-list";
 import { CONTACT_EMAIL, CONTACT_PHONE, SUPPORT_E164 } from "@/lib/brand";
-import type { SiteFacts } from "@/lib/landing/site-facts";
-import type { ReferralOffer } from "@/lib/referrals/offer";
+import type { SiteFacts } from "@/lib/landing/site-facts.pure";
+import type { ReferralOffer } from "@/lib/referrals/offer.pure";
 import { referHeadline } from "@/lib/referrals/headline";
 
 export const plansBody = (f: SiteFacts, origin: string) => ({

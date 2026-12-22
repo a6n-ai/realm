@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/kit";
 import { HowSupportWorks } from "@/components/customer/support/how-support-works";
 import { NewTicketControl } from "@/components/customer/support/new-ticket-control";
 import { TopicCards } from "@/components/customer/support/topic-cards";
-import type { SupportOrderOptions } from "@/lib/support/support.page-data";
+import type { SupportOrderOptions } from "@/lib/support/support.page-data.d1";
 import { TICKET_CATEGORIES } from "@/lib/support/ticket-taxonomy";
 
 export function SupportHeaderView({ options }: { options?: SupportOrderOptions }) {

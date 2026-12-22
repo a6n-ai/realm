@@ -12,7 +12,7 @@ import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import type { SortState } from "@foundry/design-system/list-sort";
 import { ResubscribeLinkButton } from "../resubscribe-link-button";
-import type { SuppressedSortColumn } from "@/lib/notifications/logs-query";
+import type { SuppressedSortColumn } from "@/lib/notifications/logs-query.pure";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 type Row = {

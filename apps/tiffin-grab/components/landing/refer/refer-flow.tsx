@@ -6,7 +6,7 @@ import Link from "@/lib/web/link";
 import { IconTile } from "@/components/kit/icon-tile";
 import { makeCategoryLook } from "@/components/kit/category-look";
 import { FaqAccordion } from "@/components/landing/faq-accordion";
-import type { ReferralOffer } from "@/lib/referrals/offer";
+import type { ReferralOffer } from "@/lib/referrals/offer.d1";
 import { rewardOf, tagFaces } from "./friend-copy";
 import { ReferCta } from "./refer-cta";
 import type { ReferExtras } from "./refer-types";

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { handleMcp } from "@/lib/public-api/mcp";
-import type { loadPublic } from "@/lib/public-api/load";
+import type { loadPublicD1 } from "@/lib/public-api/load.d1";
 
 const load = {
   check: async (postal: string) => ({ postal, served: true, area: "Toronto", window: null }),
   plans: async () => ({ currency: "CAD", plans: [] }),
-} as unknown as typeof loadPublic;
+} as unknown as ReturnType<typeof loadPublicD1>;
 const call = (method: string, params?: object, id = 1) => handleMcp({ jsonrpc: "2.0", id, method, params: params as Record<string, unknown> }, load);
 
 describe("MCP server", () => {

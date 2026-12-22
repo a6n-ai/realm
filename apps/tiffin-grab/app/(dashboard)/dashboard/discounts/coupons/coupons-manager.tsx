@@ -7,7 +7,7 @@ import * as React from "react";
 import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { PencilIcon, PlusIcon, RotateCcwIcon, TicketPercentIcon, XIcon } from "lucide-react";
-import type { CouponConfig, CouponKind } from "@/db/schema/coupons";
+import type { CouponConfig, CouponKind } from "@/db/schema/coupons.types";
 import { DataTable, RowActionTooltipButton, SectionCard, type Column, type FacetDef, type StatItem } from "@/components/ds";
 import { DiscountStats, DiscountStatsSkeleton } from "../discount-stats";
 import { useTimezone } from "@foundry/design-system/timezone-provider";

@@ -25,7 +25,7 @@ import { HOLIDAY_DISMISSED_NOTE, type HolidayHooks, type HolidayRecord } from ".
 
 export {
   createHoliday, dismissHolidayDay, placeHolidayDay, previewHoliday, reapplyHoliday, removeHoliday, renameHoliday,
-  type HolidayAdminDeps, type HolidayHooks, type HolidayPreview, type HolidayRun,
+  type HolidayAdminDeps, type HolidayHooks, type HolidayRun,
 } from "./calendar/holidays-admin";
 
 export type HolidayRow = { publicId: string; date: string; name: string; organizationId: string; organizationName: string; closed: number; declaredBy: string | null; createdAt: number };
@@ -348,3 +348,5 @@ export async function checkoutHolidays(db: Db, from: string): Promise<Record<str
 export async function checkoutHolidayDates(db: Db, from: string): Promise<string[]> {
   return Object.keys(await checkoutHolidays(db, from));
 }
+
+export type HolidayPreview = { affected: number; onRoute: number; delivered: number };

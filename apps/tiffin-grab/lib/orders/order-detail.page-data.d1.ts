@@ -52,7 +52,7 @@ import { isWordpressImport } from "@/lib/orders/wordpress-import";
 import { getClaimPaymentContext } from "@/lib/payments/claim.d1";
 import { getPaymentConfig } from "@/lib/payments/payment-config.d1";
 import { inStatuses, PAID, UNPAID } from "@/lib/payments/status";
-import type { ClaimPaymentContext } from "@/lib/payments/verification";
+import type { ClaimPaymentContext } from "@/lib/payments/verification.d1";
 import type { OrderPricingSnapshot } from "@/lib/pricing/types";
 import { findUnpaidRenewal } from "@/lib/renewals/quick-renew.service.d1";
 import { createAddressServiceD1 } from "@/lib/services/addresses.d1";

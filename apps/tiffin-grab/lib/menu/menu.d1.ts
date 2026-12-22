@@ -10,7 +10,7 @@ import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { appTodayIso } from "@/lib/dates/today";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { formatDateOnly } from "@/lib/format/datetime";
-import type { MealNutrition } from "@/lib/landing/health-dishes";
+import type { MealNutrition } from "@/lib/landing/health-dishes.pure";
 import { noticeStatementsD1 } from "@/lib/notifications/enqueue.d1";
 import { RUNNING } from "@/lib/orders/status";
 import { ConflictError } from "@/lib/errors";

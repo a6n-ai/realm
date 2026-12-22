@@ -23,7 +23,7 @@ import { ChatComposer } from "@/components/support/chat-composer";
 import { ReassignControl } from "@/components/dashboard/reassign/reassign-control";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { assignOwner, replyTicket, setCategory, setPriority, setStatus } from "../actions";
-import type { TicketPriority, TicketStatus } from "@/lib/support/tickets.service";
+import type { TicketPriority, TicketStatus } from "@/lib/support/tickets.service.d1";
 import { STATUS_OPTIONS } from "@/lib/support/ticket-status";
 import { pillClass } from "../../_leads/pill";
 

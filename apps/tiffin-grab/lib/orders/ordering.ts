@@ -1,7 +1,7 @@
 import { WEEK_DAYS, type DayOfWeek, type Ordering } from "@/db/schema/enums";
 import type { Unit } from "@/lib/deliveries/view";
 import type { CategoryRules } from "@/lib/catalog/category-rules";
-export type { DraftDishPick } from "@/db/schema/orders";
+export type { DraftDishPick } from "@/db/schema/orders.types";
 import { subscriptionDeliveryDates } from "@/lib/deliveries/schedule/delivery-dates";
 
 export function isQuantityOrder(o: { ordering: Ordering }): boolean {

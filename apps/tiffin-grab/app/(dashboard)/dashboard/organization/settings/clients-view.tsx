@@ -1,6 +1,7 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { SectionCard } from "@/components/ds";
 import { StatCards, StatCardsSkeleton } from "@/components/dashboard/stat-cards";
-import type { clientsPageData } from "@/lib/services/organization.page-data";
+import type { clientsPageData } from "@/lib/services/organization.page-data.d1";
 import { clientStats } from "../org-stats";
 import { ClientsList, ClientsListSkeleton } from "./clients-list";
 
@@ -23,7 +24,7 @@ export function ClientsSkeleton() {
   );
 }
 
-export function ClientsView({ rows, sort }: Awaited<ReturnType<typeof clientsPageData>>) {
+export function ClientsView({ rows, sort }: Awaited<ReturnType<Bound<typeof clientsPageData>>>) {
   return (
     <>
       <StatCards items={clientStats(rows)} />

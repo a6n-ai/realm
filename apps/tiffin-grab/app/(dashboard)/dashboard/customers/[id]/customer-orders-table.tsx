@@ -11,7 +11,7 @@ import { TableCell } from "@foundry/ui/table";
 import { cn } from "@foundry/ui/cn";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
-import type { getCustomerOrders } from "@/lib/services/customers.service";
+import type { getCustomerOrders } from "@/lib/wire/customers.d1";
 
 type CustomerOrderRow = Omit<Awaited<ReturnType<typeof getCustomerOrders>>[number], "id">;
 

@@ -9,7 +9,7 @@ import { cn } from "@/components/kit/cn";
 import { actionAvailability, humanDate } from "@/lib/deliveries/view";
 import type { SwapOption } from "@/lib/menu/meal-validation";
 import { swapLabel } from "@/lib/menu/swap-rules";
-import type { ResolvedCategory } from "@/lib/menu/resolve-delivery-meal";
+import type { ResolvedCategory } from "@/lib/menu/resolve-delivery-meal.d1";
 import type { ActionSheetProps } from "./types";
 
 const PREFIX = "swap";

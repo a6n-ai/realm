@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { customerExportRows } from "../customer-export";
-import type { CustomerRow } from "@/lib/services/customers.service";
+import type { CustomerRow } from "@/lib/services/customers.service.types";
 
 const row: CustomerRow = {
   publicId: "c1",

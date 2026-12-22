@@ -4,7 +4,7 @@ import { FlameIcon, SnowflakeIcon, SunIcon, type LucideIcon } from "lucide-react
 import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
 import { cn } from "@foundry/ui/cn";
 import type { ReinquiryHeat } from "@/lib/inquiries/reinquiry-heat";
-import type { PipelineRow } from "@/lib/inquiries/inquiries.service";
+import type { PipelineRow } from "@/lib/inquiries/inquiries.service.d1";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { formatEpoch } from "@/lib/format/datetime";
 

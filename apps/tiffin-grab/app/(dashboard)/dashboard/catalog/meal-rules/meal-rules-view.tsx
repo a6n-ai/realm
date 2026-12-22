@@ -1,9 +1,10 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { ListChecksIcon } from "lucide-react";
 import { PageHeader, PageShell } from "@/components/ds";
-import type { mealRulesPageData } from "@/lib/catalog/catalog-rules.page-data";
+import type { mealRulesPageData } from "@/lib/catalog/catalog-rules.page-data.d1";
 import { RulesList } from "./rules-list";
 
-export function MealRulesView(lists: Awaited<ReturnType<typeof mealRulesPageData>>) {
+export function MealRulesView(lists: Awaited<ReturnType<Bound<typeof mealRulesPageData>>>) {
   return (
     <PageShell>
       <PageHeader

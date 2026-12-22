@@ -5,12 +5,12 @@ import { STATUS_TONE, type DeliveryStatus } from "@/lib/deliveries/status";
 import { cn, FOCUS } from "@/components/kit/cn";
 import { humanDate, isPastPause, type Trip, type Unit } from "@/lib/deliveries/view";
 import { unitCount } from "@/lib/orders/ordering";
-import type { CalendarMeals } from "@/lib/deliveries/customer-deliveries.service";
+import type { CalendarMeals } from "@/lib/deliveries/customer-deliveries.service.d1";
 import { dayNote, deliveryLine, isDone, moveNotes, weekdayShort, type EatingRow } from "@/lib/deliveries/view/eating";
 import { dateTimeFormat } from "@foundry/commons/util/intl-format";
 import { WEEKDAY_SHORT } from "@/components/kit/date-formats";
 import type { PlanView } from "@/lib/deliveries/view/adapter";
-import type { SubscriptionAddon } from "@/lib/menu/order-addon-items";
+import type { SubscriptionAddon } from "@/lib/menu/order-addon-items.d1";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 
 const d = (iso: string) => isoToUtcDate(iso);

@@ -1,4 +1,4 @@
-import type { ReferralOffer } from "./offer";
+import type { ReferralOffer } from "@/lib/referrals/offer.pure";
 
 /** "Give $15, get $15." with each side's own figure; one figure when only one side pays. */
 export function referHeadline(offer: ReferralOffer): string {

@@ -1,7 +1,7 @@
 import { dateTimeFormat } from "@foundry/commons/util/intl-format";
 import { DAY_NAMES } from "@foundry/commons/util/dates";
 
-import type { DayHours, SupportHours } from "@/db/schema/app";
+import type { DayHours, SupportHours } from "@/db/schema/app.types";
 
 export type { DayHours, SupportHours };
 

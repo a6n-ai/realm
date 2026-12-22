@@ -5,7 +5,7 @@ import { Navigation } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { writeFranchiseCookie } from "@foundry/design-system";
 import { StaticMapClient } from "@/components/maps/static-map-client";
-import type { ClientLocation } from "@/lib/services/organizations.service";
+import type { ClientLocation } from "@/lib/services/organizations.service.d1";
 
 // Turn-by-turn directions link, key-free.
 function directionsHref(loc: ClientLocation): string {

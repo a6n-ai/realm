@@ -2,9 +2,9 @@
 // No sessions, no streaming, no auth: every tool returns what the public pages already show (lib/public-api/load.ts).
 // Tool calls are POSTs, which the edge cache skips; loadPublic shares each answer through Workers KV until the next public-site edit (at most an hour).
 import { normalizePostal, POSTAL_HINT } from "@/lib/public-api/postal";
-import type { loadPublic } from "@/lib/public-api/load";
+import type { loadPublicD1 } from "@/lib/public-api/load.d1";
 
-type Loaders = typeof loadPublic;
+type Loaders = ReturnType<typeof loadPublicD1>;
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
 
 export const MCP_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];

@@ -1,6 +1,6 @@
 import { ofCategory, hasEatingTiers, savePct } from "@/lib/pricing/discounts";
 import { listableMealSizes, mealSizeAddons } from "@/lib/catalog/types";
-import type { loadCatalogSnapshot } from "@/lib/catalog/load";
+import type { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
 import { categoryRules } from "@/lib/catalog/category-rules";
 
 export function orderFormCatalog(catalog: Awaited<ReturnType<typeof loadCatalogSnapshot>>) {

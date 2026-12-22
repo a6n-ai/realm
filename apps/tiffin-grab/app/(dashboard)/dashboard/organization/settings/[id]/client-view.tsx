@@ -1,10 +1,11 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { BackButton, SectionCard, UserAvatar } from "@/components/ds";
 import { Badge } from "@/components/reui/badge";
-import type { clientPageData } from "@/lib/services/organization.page-data";
+import type { clientPageData } from "@/lib/services/organization.page-data.d1";
 import { ClientDetailForm } from "./client-detail-form";
 import { StaffSection } from "./staff-section";
 
-export function ClientView({ id, organization, isDefault, cities, staff, roleOptions, selfUserId }: NonNullable<Awaited<ReturnType<typeof clientPageData>>>) {
+export function ClientView({ id, organization, isDefault, cities, staff, roleOptions, selfUserId }: NonNullable<Awaited<ReturnType<Bound<typeof clientPageData>>>>) {
   return (
     <>
       <BackButton href="/dashboard/organization/settings" label="Clients" className="self-start" />

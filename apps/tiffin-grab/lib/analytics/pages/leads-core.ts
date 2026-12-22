@@ -1,7 +1,8 @@
+import type { Bound } from "@/lib/runtime/bound";
 import type { Tone } from "@/components/dashboard/analytics/chart-math";
 import { inquiriesHref } from "@/lib/analytics/drill";
 import { reachedStages } from "@/lib/analytics/lead-funnel";
-import type { getLeadStats, getLeadsByStage, getLostReasonBreakdown, getRenewalsByRound, getSourcePerformance } from "@/lib/analytics/leads.service";
+import type { getLeadStats, getLeadsByStage, getLostReasonBreakdown, getRenewalsByRound, getSourcePerformance } from "@/lib/analytics/leads.service.d1";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { buildSourceFlow } from "@/lib/analytics/source-flow";
 import { once } from "./once";
@@ -9,11 +10,11 @@ import type { StatWire } from "./stat-wire";
 
 /** What this page reads, so one body of logic serves both the Postgres and the D1 store. */
 export type Deps = {
-  getLeadStats: typeof getLeadStats;
-  getLeadsByStage: typeof getLeadsByStage;
-  getLostReasonBreakdown: typeof getLostReasonBreakdown;
-  getRenewalsByRound: typeof getRenewalsByRound;
-  getSourcePerformance: typeof getSourcePerformance;
+  getLeadStats: Bound<typeof getLeadStats>;
+  getLeadsByStage: Bound<typeof getLeadsByStage>;
+  getLostReasonBreakdown: Bound<typeof getLostReasonBreakdown>;
+  getRenewalsByRound: Bound<typeof getRenewalsByRound>;
+  getSourcePerformance: Bound<typeof getSourcePerformance>;
 };
 
 
@@ -110,3 +111,5 @@ export const leadsWith = (d: Deps) => {
     leadsRenewalRounds: bind(leadsRenewalRounds),
   };
 };
+
+export type LeadsPage = ReturnType<typeof leadsWith>;

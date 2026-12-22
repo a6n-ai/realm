@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { pauseMyDays, releaseMyDays } from "@/lib/deliveries/customer-actions";
 import { actionAvailability, humanDate, staffCanEditMeals, unitOf, type Trip, type TripAction, type Unit } from "@/lib/deliveries/view";
 import { dayNote, deliveryLine, eatingRowsInWeek, isAddressRow, moveNotes, weekdayShort, type EatingRow } from "@/lib/deliveries/view/eating";
-import type { OrderWeek } from "@/lib/deliveries/view/order-week.service";
+import type { OrderWeek } from "@/lib/deliveries/view/order-week.service.types";
 import { dedupeDishes, MealsOrMenuNote, MealTiles, mealCategories, moveChips, rowMeta, splitMealAddons } from "@/components/customer/deliveries/trip-parts";
 import { pickSheetFor } from "@/components/customer/deliveries/actions/registry";
 import { unitCount } from "@/lib/orders/ordering";

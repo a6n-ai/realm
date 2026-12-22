@@ -5,7 +5,7 @@ import { fulfillmentReadyOrder } from "@/lib/deliveries/day-deliveries.d1";
 import { getIntegrationsConfig } from "@/lib/payments/integrations-config.d1";
 import { optimoRouteConfigSchema } from "./config.schema";
 import type { OptimoRouteStatus } from "./config";
-import type { RoutePushStatus } from "./push-status";
+import type { RoutePushStatus } from "./push-status.types";
 
 /** Safe for the admin UI: says whether a key exists, never what it is. The key is a Worker secret, so the caller says whether it has one. */
 export async function getOptimoRouteStatusD1(db: Db, hasApiKey: boolean): Promise<OptimoRouteStatus> {

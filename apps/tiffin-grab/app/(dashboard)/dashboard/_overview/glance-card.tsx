@@ -1,9 +1,9 @@
 import { ActivityIcon, PackageIcon, RefreshCwIcon, UtensilsCrossedIcon } from "lucide-react";
 import { StatCards, type StatCardItem } from "@/components/dashboard/stat-cards";
-import type { glanceData } from "@/lib/overview/overview.page-data";
+import type { OverviewData } from "@/lib/overview/overview-core";
 
 /** The four headline figures in one divided card. No revenue on the Overview; it lives in Analytics. */
-export function GlanceCardView({ data: s }: { data: Awaited<ReturnType<typeof glanceData>> }) {
+export function GlanceCardView({ data: s }: { data: Awaited<ReturnType<OverviewData["glanceData"]>> }) {
   const rate = s.renewalRate;
   const items: StatCardItem[] = [
     {

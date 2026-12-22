@@ -9,7 +9,7 @@ import { groupProfitWeeks } from "@/lib/analytics/profit-weeks";
 import { ChartEmpty } from "@/components/dashboard/analytics/chart-boundary";
 import { profitCalendar } from "@/lib/analytics/profit-calendar";
 import { periodLabel, type Grain, type ProfitRow } from "@/lib/analytics/profitability";
-import type { OrderCostRow } from "@/lib/analytics/order-weeks.service";
+import type { OrderCostRow } from "@/lib/analytics/order-weeks.service.d1";
 import { mondayIndex } from "@foundry/commons/util/dates";
 
 const pct = (n: number | null) => (n == null ? "—" : `${n.toFixed(1)}%`);

@@ -10,7 +10,7 @@ import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { makeImageThumbnail } from "@/components/ds";
 import { claimPaymentAction } from "@/lib/payments/customer-actions";
-import type { ClaimPaymentContext } from "@/lib/payments/verification";
+import type { ClaimPaymentContext } from "@/lib/payments/verification.d1";
 import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import { PaymentInstructions } from "@/components/payment-instructions";
 import { gtagEvent } from "@foundry/google-analytics/client";

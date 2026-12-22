@@ -4,7 +4,8 @@ import { NoAccessNote } from "@/components/auth/no-access-note";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import type { FacetDef } from "@/components/ds";
 import { MISSED_DAYS, MISSED_WHY } from "@/lib/deliveries/missed-filter";
-import type { newOrderData, nextOrderData, orderListData, orderStats, orderViewCounts, OrderStatIcon } from "@/lib/orders/orders-list.page-data";
+import type { OrderStatIcon } from "@/lib/orders/orders-list-core";
+import type { ordersListD1 } from "@/lib/orders/orders-list.page-data.d1";
 import { MissedList } from "./missed-list";
 import { NewOrderSheet } from "./new-order-sheet";
 import { NextOrderCard } from "./next-order-card";
@@ -43,7 +44,7 @@ export function StartMigratedView({ waiting }: { waiting: number }) {
   return waiting > 0 ? <StartMigratedDialog waiting={waiting} /> : null;
 }
 
-export function OrderViewsView({ counts }: { counts: Loaded<typeof orderViewCounts> }) {
+export function OrderViewsView({ counts }: { counts: Loaded<ReturnType<typeof ordersListD1>["orderViewCounts"]> }) {
   return <OrdersViewTabs {...counts} />;
 }
 
@@ -66,16 +67,16 @@ const STAT_ICONS: Record<OrderStatIcon, typeof PackageIcon> = {
   cancelled: CircleXIcon,
 };
 
-export function OrderStatsView({ stats }: { stats: Loaded<typeof orderStats> }) {
+export function OrderStatsView({ stats }: { stats: Loaded<ReturnType<typeof ordersListD1>["orderStats"]> }) {
   if (stats.kind === "refused") return <NoAccessNote />;
   return <StatCards items={stats.cards.map(({ icon, ...card }) => ({ ...card, icon: STAT_ICONS[icon] }))} />;
 }
 
-export function NextOrderView({ data }: { data: Loaded<typeof nextOrderData> }) {
+export function NextOrderView({ data }: { data: Loaded<ReturnType<typeof ordersListD1>["nextOrderData"]> }) {
   return <NextOrderCard {...data} />;
 }
 
-export function OrderListView({ data }: { data: Loaded<typeof orderListData> }) {
+export function OrderListView({ data }: { data: Loaded<ReturnType<typeof ordersListD1>["orderListData"]> }) {
   if (data.kind === "refused") return <NoAccessNote />;
   if (data.kind === "missed") {
     const spec: FacetDef[] = [
@@ -89,6 +90,6 @@ export function OrderListView({ data }: { data: Loaded<typeof orderListData> }) 
   return <OrdersList spec={buildOrdersSpec(options)} {...list} />;
 }
 
-export function NewOrderView({ data }: { data: Loaded<typeof newOrderData> }) {
+export function NewOrderView({ data }: { data: Loaded<ReturnType<typeof ordersListD1>["newOrderData"]> }) {
   return <NewOrderSheet triggerLabel="New order" {...data} />;
 }

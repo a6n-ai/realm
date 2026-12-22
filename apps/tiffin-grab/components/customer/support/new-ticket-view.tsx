@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/kit";
 import { NewTicketForm } from "@/components/customer/support/new-ticket-form";
 import { BackLink } from "@/components/customer/support/parts";
-import type { SupportOrderOptions } from "@/lib/support/support.page-data";
+import type { SupportOrderOptions } from "@/lib/support/support.page-data.d1";
 import { TICKET_CATEGORIES } from "@/lib/support/ticket-taxonomy";
 
 export function NewTicketFormView({ options }: { options: SupportOrderOptions }) {

@@ -1,10 +1,10 @@
-import type { appEvent } from "@/db/schema";
+import type { appEvent } from "@/db/d1/schema/wallet";
 import { siteForPlanType } from "@/lib/brand";
 import type { EventCategory } from "./event-categories";
-import type { notificationTables } from "./tables";
+import type { notificationOutbox } from "@/db/d1/schema";
 
 export type AppEvent = (typeof appEvent.enumValues)[number];
-type Channel = (typeof notificationTables.notificationOutbox.channel.enumValues)[number];
+type Channel = (typeof notificationOutbox.$inferSelect)["channel"];
 
 interface Field {
   name: string;

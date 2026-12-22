@@ -4,7 +4,7 @@ import { Badge } from "@foundry/ui/badge";
 import { NoAccessNote } from "@/components/auth/no-access-note";
 import { SectionCard } from "@/components/ds";
 import { formatEpoch } from "@/lib/format/datetime";
-import type { bulkTemplatesPageData } from "@/lib/notifications/templates.page-data";
+import type { bulkTemplatesPageData } from "@/lib/notifications/templates.page-data.d1";
 
 /**
  * Bulk templates: reusable sends to existing customers (weekly menu reminder).

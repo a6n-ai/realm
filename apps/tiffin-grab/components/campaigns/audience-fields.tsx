@@ -10,7 +10,7 @@ import { Label } from "@foundry/ui/label";
 import { Skeleton } from "@foundry/ui/skeleton";
 import type { AudienceProp, AudienceSlot } from "@relay/ui";
 import { useEffect, useState, type ReactNode } from "react";
-import type { AudienceOptions } from "@/lib/relay/audience-options";
+import type { AudienceOptions } from "@/lib/relay/audience-options.d1";
 import { audienceValue, parseAudienceValue, type Segment, type Selection } from "@/lib/relay/audience-value";
 import Link from "@/lib/web/link";
 

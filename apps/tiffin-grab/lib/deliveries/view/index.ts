@@ -1,7 +1,7 @@
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
-import type { CalendarMeals } from "@/lib/deliveries/customer-deliveries.service";
+import type { CalendarMeals } from "@/lib/deliveries/customer-deliveries.service.d1";
 import { cutoffMsFor, parseIsoDateUtc, zonedDateIso } from "@foundry/commons";
 import { coveredDates, formatCoversLabel } from "@/lib/deliveries/schedule/coverage";
 

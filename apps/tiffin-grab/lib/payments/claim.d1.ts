@@ -14,7 +14,7 @@ import { noticeStatementsD1, type StreamFor } from "@/lib/notifications/enqueue.
 import { paymentMethodLabel } from "@/lib/payments/method-label";
 import { SETTLEABLE, UNPAID } from "@/lib/payments/status";
 import { paymentStatusIn, planPaymentSql } from "@/lib/payments/status-sql.d1";
-import type { ClaimPaymentContext } from "@/lib/payments/verification";
+import type { ClaimPaymentContext } from "@/lib/payments/verification.d1";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 
 /** The signed-in customer (owns the order) or a staff member (sees its organization). Neither id nor scope comes from input. */

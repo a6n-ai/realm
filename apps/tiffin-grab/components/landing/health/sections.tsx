@@ -9,7 +9,7 @@ import { HeroFx } from "@/components/landing/health/hero-fx";
 import { PhotoTrail } from "@/components/landing/health/photo-trail";
 import { PrepLineRow } from "@/components/landing/health/prep-line";
 import { WeekPrice } from "@/components/landing/health/week-price";
-import type { HealthDish } from "@/lib/landing/health-dishes";
+import type { HealthDish } from "@/lib/landing/health-dishes.pure";
 
 export const START = "/subscribe?mode=healthy";
 

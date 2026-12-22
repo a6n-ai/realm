@@ -1,6 +1,7 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { SectionCard } from "@/components/ds";
 import { StatCards, StatCardsSkeleton } from "@/components/dashboard/stat-cards";
-import type { peoplePageData } from "@/lib/services/organization.page-data";
+import type { peoplePageData } from "@/lib/services/organization.page-data.d1";
 import { InvitesList, InvitesListSkeleton } from "../invites/invites-list";
 import { InviteUserButton } from "../members/invite-user-button";
 import { buildPeopleSpec } from "../members/people-spec";
@@ -22,7 +23,7 @@ export function PeopleSkeleton() {
   );
 }
 
-export function PeopleView({ figures, canInvite, platformAdmins, noRoleCount, who, hits, names, resources, list, invites }: Awaited<ReturnType<typeof peoplePageData>>) {
+export function PeopleView({ figures, canInvite, platformAdmins, noRoleCount, who, hits, names, resources, list, invites }: Awaited<ReturnType<Bound<typeof peoplePageData>>>) {
   const { options } = list.roleCtx;
   return (
     <>

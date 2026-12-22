@@ -9,8 +9,8 @@ import { humanDate, unitOf, type Trip, type TripAction } from "@/lib/deliveries/
 import { buildEatingDays, eatingRowsInWeek, isAddressRow, type EatingRow } from "@/lib/deliveries/view/eating";
 import { applySwapsToCounts, hasEvenPortionSwap } from "@/lib/menu/swap-rules";
 import { weekStartLike, type Agenda } from "@/lib/deliveries/view/week";
-import type { Subscription, SubscriptionWindow } from "@/lib/deliveries/customer-deliveries.service";
-import type { ClaimPaymentContext } from "@/lib/payments/verification";
+import type { Subscription, SubscriptionWindow } from "@/lib/deliveries/customer-deliveries.service.d1";
+import type { ClaimPaymentContext } from "@/lib/payments/verification.d1";
 import { actionModel, PAUSE_OR_RESUME_LABEL, RESUME_DAY_LABEL } from "./action-model";
 import { pausedLine, resumeLine } from "./pause-copy";
 import { TripActions } from "./action-panel";

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { AnalyticsIntro } from "@/components/dashboard/analytics/analytics-intro";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { BreakdownBarChart, CalendarHeatmap, PartsDonut, TrendLineChart } from "@/components/dashboard/analytics/charts";
-import type { customersCalendar, customersCities, customersMix, customersSignups } from "@/lib/analytics/pages/customers.page-data";
+import type { CustomersPage } from "@/lib/analytics/pages/customers-core";
 import { DATE_BASIS_LABEL } from "@/lib/analytics/scope-types";
 
 type Loaded<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
@@ -35,18 +35,18 @@ export function CustomersFrame({ unit, stats, signups, calendar, mix, cities }: 
   );
 }
 
-export function SignupsView({ data }: { data: Loaded<typeof customersSignups> }) {
+export function SignupsView({ data }: { data: Loaded<CustomersPage["customersSignups"]> }) {
   return <TrendLineChart data={data.rows} xKey="period" tipKey="tip" yKey="n" label="New accounts" average={data.daily} />;
 }
 
-export function SignupCalendarView({ data }: { data: Loaded<typeof customersCalendar> }) {
+export function SignupCalendarView({ data }: { data: Loaded<CustomersPage["customersCalendar"]> }) {
   return <CalendarHeatmap {...data} label="New accounts" />;
 }
 
-export function MixView({ parts }: { parts: Loaded<typeof customersMix> }) {
+export function MixView({ parts }: { parts: Loaded<CustomersPage["customersMix"]> }) {
   return <PartsDonut caption="Orders" max={6} parts={parts} />;
 }
 
-export function CitiesView({ rows }: { rows: Loaded<typeof customersCities> }) {
+export function CitiesView({ rows }: { rows: Loaded<CustomersPage["customersCities"]> }) {
   return <BreakdownBarChart data={rows} xKey="city" yKey="n" label="Customers" />;
 }

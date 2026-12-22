@@ -8,7 +8,7 @@ import { useAppCurrency } from "@/components/app-currency";
 import { formatDiscount } from "@/lib/format/currency";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
-import type { AvailableCoupon } from "@/lib/coupons/coupons.service";
+import type { AvailableCoupon } from "@/lib/coupons/coupons.service.d1";
 
 export function discountLine(c: Pick<AvailableCoupon, "kind" | "valuePct" | "valueAmount">, currency: string): string {
   switch (c.kind) {

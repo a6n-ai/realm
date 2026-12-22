@@ -1,4 +1,4 @@
-import type { AddonRequest } from "@/db/schema";
+import type { AddonRequest } from "@/db/schema/orders.types";
 import type { OrderPricingSnapshot } from "@/lib/pricing/types";
 
 export type Line = { label: string; amount: number };

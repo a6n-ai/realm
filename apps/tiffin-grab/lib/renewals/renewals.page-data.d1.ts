@@ -1,3 +1,5 @@
+import { countRenewals, getCustomerRenewal, listRenewals, listRenewedCustomers, type CustomerRenewal, type RenewalCounts, type RenewalRow, type RenewedCustomerRow } from "./renewals.service.d1";
+
 import { zonedDateIso } from "@foundry/commons";
 import { dayRange } from "@foundry/commons/util/dates";
 import { parseFilterState } from "@foundry/design-system/filters/parse-filter-state";
@@ -15,8 +17,7 @@ import { listAssignableStaff } from "@/lib/staff/assignable-staff.d1";
 import { customerRenewalEffectsD1 } from "./effects.d1";
 import { parseRenewalsFilter, resolveRange, type RenewalsFilter } from "./filters";
 import { renewalFacets } from "./renewals-facets";
-import { countRenewals, getCustomerRenewal, listRenewals, listRenewedCustomers } from "./renewals.service.d1";
-import type { CustomerRenewalView, RenewalCountsView, RenewalListRow, RenewedListRow } from "./renewals.page-data";
+
 
 // The service leaves a money field out when the viewer may not see it; the page types carry it as null.
 type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>;
@@ -91,3 +92,11 @@ export async function renewalCustomerPageDataD1(db: Db, publicId: string) {
   } as CustomerRenewalView;
   return { data, today, now: requestNow(), timezone, canWallet: wallet, canFinance: finance, canGive, renewUrl: `${appOrigin()}/me/renew` };
 }
+
+export type RenewedListRow = Omit<RenewedCustomerRow, "totalSpent"> & { totalSpent: string | null };
+
+export type RenewalListRow = Omit<RenewalRow, "walletCoins" | "totalSpent"> & { walletCoins: number | null; totalSpent: string | null };
+
+export type RenewalCountsView = Omit<RenewalCounts, "renewedNotPaid"> & { renewedNotPaid: number | null };
+
+export type CustomerRenewalView = Omit<CustomerRenewal, "walletCoins" | "totalSpent"> & { walletCoins: number | null; totalSpent: string | null };

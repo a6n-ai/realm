@@ -10,8 +10,8 @@ import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescripti
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { EmptyState } from "@/components/ds";
 import { addMemberAction, removeMemberAction } from "@/lib/wire/organizations-actions.d1";
-import type { RoleChoice } from "@/lib/auth/role-options";
-import type { UserSearchRow } from "@/lib/services/organizations.service";
+import type { RoleChoice } from "@/lib/auth/role-options.d1";
+import type { UserSearchRow } from "@/lib/services/organizations.service.d1";
 import { setMemberRolesIn } from "../../members/actions";
 import { UserPicker } from "../user-picker";
 

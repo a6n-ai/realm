@@ -10,7 +10,7 @@ import { WeekBoard } from "@/components/landing/week-board";
 import { MetaViewContent } from "@/components/meta/meta-view-content";
 import { dateOf } from "@/lib/landing/week-board";
 
-import type { menuPageData } from "@/lib/landing/menu-page.page-data";
+import type { menuPageDataD1 as menuPageData } from "@/lib/landing/menu-page.page-data.d1";
 
 
 export function MenuPageView({ weekStart, days, rows, weekend, tiffinDays, dishNames, fromRate, currency, schemas }: Awaited<ReturnType<typeof menuPageData>>) {

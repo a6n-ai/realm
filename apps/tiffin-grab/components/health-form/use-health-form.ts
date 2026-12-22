@@ -5,7 +5,7 @@ import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import type { DayOfWeek, PlanType } from "@/db/schema/enums";
 import type { CategoryRules } from "@/lib/catalog/category-rules";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
-import type { CheckoutProps } from "@/lib/checkout/load-props";
+import type { CheckoutProps } from "@/lib/checkout/load-props.types";
 import { startWindow as windowFor } from "@/lib/dates/start-date";
 import { dishDeliveries, healthSteps, mealOptions, mealStepReason, prunePicks, quickMealPicks, setDishPick, sizeChoice, type HealthTrial, type ReleasedMealWeek } from "@/lib/health-form/meal-form";
 import { fitSplit, moveMeal, plannedMealDeliveries, splitError, weeklyUnitsOf } from "@/lib/orders/ordering";

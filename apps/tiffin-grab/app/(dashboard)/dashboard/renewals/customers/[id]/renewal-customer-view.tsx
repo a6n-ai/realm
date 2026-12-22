@@ -1,6 +1,6 @@
 import { RefreshCwIcon } from "lucide-react";
 import { PageHeader, PageShell } from "@/components/ds";
-import type { renewalCustomerPageData } from "@/lib/renewals/renewals.page-data";
+import type { renewalCustomerPageDataD1 as renewalCustomerPageData } from "@/lib/renewals/renewals.page-data.d1";
 import { RenewalActions, RenewalSections } from "./renewal-body";
 
 export function RenewalCustomerView({ page }: { page: NonNullable<Awaited<ReturnType<typeof renewalCustomerPageData>>> }) {

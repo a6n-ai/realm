@@ -18,7 +18,7 @@ import type {
   CustomerActivityActorKind,
   CustomerActivityListRow,
   CustomerActivitySortColumn,
-} from "@/lib/customer-activity/customer-activities-list.service";
+} from "@/lib/customer-activity/customer-activities-list.shape";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 const COLUMNS: readonly Column<CustomerActivitySortColumn | "customer" | "activity" | "details" | "by">[] =

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { initialSelections, type WizardSelections } from "@/lib/wizard/selections";
 import { WIZARD_DISH_NAMES_KEY, WIZARD_ORIGIN_KEY, WIZARD_STORAGE_KEY } from "@/lib/wizard/session";
-import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
 import { healthCatalog } from "@/components/health-form/__tests__/fixtures";
 import { Checkout } from "../checkout";
 import { enterAddress } from "./address-helper";

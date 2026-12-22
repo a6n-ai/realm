@@ -6,7 +6,7 @@ import type { Db } from "@/db/d1/client";
 import type { RelayStream, RelayTemplateOverride } from "./client";
 import { overrideKey } from "./overrides";
 import { claimDue, nextDueIn, settle, type ClaimedRow, type SettleFields } from "./outbox-claim.d1";
-import type { RenderedEmail, RelayRenderRow } from "./render";
+import type { RenderedEmail, RelayRenderRow } from "@/lib/relay/render.pure";
 
 const log = createLogger("relay-forward");
 const DEFER_MS = 15_000;

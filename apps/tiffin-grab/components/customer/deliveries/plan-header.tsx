@@ -1,5 +1,5 @@
 "use client";
-import type { Subscription, SubscriptionWindow, TiffinCounts } from "@/lib/deliveries/customer-deliveries.service";
+import type { Subscription, SubscriptionWindow, TiffinCounts } from "@/lib/deliveries/customer-deliveries.service.d1";
 import { ORDER_STATUS_LABEL } from "@/components/ds/order-status-badge";
 import Link from "@/lib/web/link";
 import { cn } from "@/components/kit/cn";

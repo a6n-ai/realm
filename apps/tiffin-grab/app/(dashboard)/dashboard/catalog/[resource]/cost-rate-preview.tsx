@@ -2,7 +2,7 @@
 
 import { useFormatMoney } from "@/components/app-currency";
 import { formatTuHuman } from "@/lib/menu/format-tu";
-import type { EditorExtras } from "@/lib/catalog/resource-hooks";
+import type { EditorExtras } from "@/lib/catalog/resource-hooks.d1";
 
 function num(v: unknown): number {
   const n = Number(v);

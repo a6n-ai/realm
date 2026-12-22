@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { initialSelections, type WizardSelections } from "@/lib/wizard/selections";
-import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
 import { healthCatalog } from "@/components/health-form/__tests__/fixtures";
 import { Checkout } from "../checkout";
 import { enterAddress } from "./address-helper";

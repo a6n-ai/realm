@@ -5,7 +5,7 @@ import { revalidatePath } from "@/lib/web/cache";
 import { ValidationError } from "@foundry/commons";
 import { currentUserId } from "@/lib/services/session-user.d1";
 import { ownedOrderId } from "@/lib/account/customer.d1";
-import type { TicketCategory } from "@/lib/support/tickets.service";
+import type { TicketCategory } from "@/lib/support/tickets.service.d1";
 import { ticketsService } from "@/lib/wire/tickets.d1";
 import { uploadAttachments } from "@/lib/wire/attachments.d1";
 import { isTicketCategory, isValidPair } from "@/lib/support/ticket-taxonomy";

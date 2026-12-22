@@ -1,6 +1,6 @@
-import type { orders } from "@/db/schema";
+import type { orders } from "@/db/d1/schema";
 
-export type OrderStatus = (typeof orders.status.enumValues)[number];
+export type OrderStatus = (typeof orders.$inferSelect)["status"];
 
 /** Delivering now (or paused mid-plan): reserves its days, counts as running, manageable schedule. */
 export const RUNNING = ["active", "paused"] as const;

@@ -16,7 +16,7 @@ import type { RoleItem } from "@/app/(dashboard)/dashboard/organization/roles/ro
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { RESOURCE_LABELS, orgRoles } from "@/lib/auth/permissions";
-import type { RoleChoice, RoleOption } from "@/lib/auth/role-options";
+import type { RoleChoice, RoleOption } from "@/lib/auth/role-options.d1";
 import { getOrgAccessMatrix } from "@/lib/services/org-access-matrix.d1";
 import { summarizeAttention } from "@/lib/services/org-health";
 import { loadOrgHealthRows } from "@/lib/services/org-health-query.d1";

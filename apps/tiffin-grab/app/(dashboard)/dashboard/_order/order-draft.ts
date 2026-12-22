@@ -2,7 +2,7 @@ import { isWeekend, parseIsoDateUtc } from "@foundry/commons";
 import type { PlanType } from "@/db/schema/enums";
 import type { CatalogAddon } from "@/lib/catalog/types";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import type { CreateOrderInput } from "@/lib/orders/create-order";
+import type { CreateOrderInput } from "@/lib/orders/create-order.d1";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
 import type { OrderFormValues } from "./order-schema";
 import type { RepCouponInfo } from "./actions";

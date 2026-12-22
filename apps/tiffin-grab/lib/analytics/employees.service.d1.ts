@@ -6,13 +6,11 @@ import type { AnalyticsScope } from "@/lib/analytics/scope-types";
 import { ratePct } from "@/lib/money";
 import { isCustomerRole } from "@/lib/roles";
 import { orgScope } from "@/lib/tenant/org-scope.d1";
-import type { EmployeeRollup, EmployeeRow } from "./employees.service";
+
 import { leadWhere as scopedLeadWhere } from "./leads.service.d1";
 import { revenueBy } from "./metrics/money.d1";
 import { dateWhere, facetsWhere, intCount, noOrgs, ordersScope } from "./metrics/scope.d1";
 import { activityScopeWhere, renewalsDueSql, renewedSql } from "./round-metrics.d1";
-
-export type { EmployeeRow, EmployeeRollup };
 
 const leadWhere = (scope: AnalyticsScope) => and(isNotNull(s.inquiries.currentOwner), scopedLeadWhere(scope));
 
@@ -198,3 +196,22 @@ export async function getEmployeeRollup(db: Db, scope: AnalyticsScope): Promise<
     .sort((a, b) => b.revenueOwned - a.revenueOwned || b.actions - a.actions);
   return { rows, unassignedRevenue };
 }
+
+export type EmployeeRow = {
+  userId: string;
+  publicId: string | null;
+  name: string;
+  leadsWorked: number;
+  leadsConverted: number;
+  conversionRatePct: number;
+  ticketsResolved: number;
+  avgResolutionHours: number | null;
+  repDailyCoupons: number;
+  ordersOwned: number;
+  revenueOwned: number;
+  /** Share of owned orders with a later plan by the same customer; null with no owned orders. */
+  renewalRatePct: number | null;
+  actions: number;
+};
+
+export type EmployeeRollup = { rows: EmployeeRow[]; unassignedRevenue: number };

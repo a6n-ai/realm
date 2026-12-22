@@ -16,8 +16,8 @@ import {
 import { BillStatusPill } from "./bill-status-pill";
 import { formatEpoch, formatDateOnly } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
-import type { BillView as CustomerBill } from "@/lib/services/customer-finances.service";
-import type { ClaimPaymentContext } from "@/lib/payments/verification";
+import type { BillView as CustomerBill } from "@/lib/services/customer-finances.service.d1";
+import type { ClaimPaymentContext } from "@/lib/payments/verification.d1";
 import { emailReceiptAction, loadClaimPaymentContext } from "@/lib/payments/customer-actions";
 import { ClaimPayment } from "./claim-payment";
 import { cardBrandLabel } from "@/lib/billing/payment-labels";

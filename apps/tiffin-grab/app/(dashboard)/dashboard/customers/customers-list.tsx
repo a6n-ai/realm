@@ -13,7 +13,7 @@ import { DataTable, ListPagination, type Column, type FacetDef } from "@/compone
 import { ListSearchFilters } from "@/components/filters/reui-facet-filters";
 import { TableCell } from "@foundry/ui/table";
 import type { SortState } from "@foundry/design-system/list-sort";
-import type { CustomerRow, CustomerSortColumn } from "@/lib/services/customers.service";
+import type { CustomerRow, CustomerSortColumn } from "@/lib/wire/customers.d1";
 import { CustomerInviteCell } from "./customer-invite-cell";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 

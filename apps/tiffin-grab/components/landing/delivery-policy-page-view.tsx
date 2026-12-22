@@ -4,7 +4,7 @@ import { hourLabel } from "@/lib/landing/live-figures";
 import { dropOffNote } from "@/lib/landing/llms-text";
 import { Callout, Clause, LegalPage, List, Mail, Sub, type KeyPoint } from "@/components/marketing/legal";
 import type { ReactNode } from "react";
-import type { deliveryPolicyPageData } from "@/lib/landing/delivery-policy.page-data";
+import type { deliveryPolicyPageDataD1 as deliveryPolicyPageData } from "@/lib/landing/delivery-policy.page-data.d1";
 
 const SECTIONS = [
   "Service areas",

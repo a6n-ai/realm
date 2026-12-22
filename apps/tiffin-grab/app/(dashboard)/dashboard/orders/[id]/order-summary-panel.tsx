@@ -5,7 +5,7 @@ import { SectionCard } from "@/components/ds";
 import { OrderPricingBreakdown } from "@/app/(dashboard)/dashboard/_order/order-pricing-breakdown";
 import { formatEpoch } from "@/lib/format/datetime";
 import { planDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
-import type { OverviewOrder } from "@/lib/orders/order-detail.page-data";
+import type { OverviewOrder } from "@/lib/orders/order-detail.page-data.d1";
 import { isQuantityOrder, splitLabel, weeklyUnitsOf } from "@/lib/orders/ordering";
 
 // Both overview cards use this one row shape so their label columns line up side by side.

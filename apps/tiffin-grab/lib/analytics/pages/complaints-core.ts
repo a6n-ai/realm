@@ -1,7 +1,8 @@
+import type { Bound } from "@/lib/runtime/bound";
 import type { Tone } from "@/components/dashboard/analytics/chart-math";
 import { calendarDays } from "@/lib/analytics/calendar-days";
 import { calendarSkeletonHeight } from "@/lib/analytics/calendar-height";
-import type { getByCategory, getByPlan, getByZone, getComplaintDaily, getComplaintKpis, getNeedsAttention, getPriorityMix, getRepeatCustomers, getStatusMix, getTopIssues } from "@/lib/analytics/complaints.service";
+import type { getByCategory, getByPlan, getByZone, getComplaintDaily, getComplaintKpis, getNeedsAttention, getPriorityMix, getRepeatCustomers, getStatusMix, getTopIssues } from "@/lib/analytics/complaints.service.d1";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { formatEpoch } from "@/lib/format/datetime";
 import { complaintHref, NOT_LINKED, scopeToComplaintFilters, type ComplaintFilters } from "@/lib/support/complaint-filters.pure";
@@ -10,16 +11,16 @@ import type { StatWire } from "./stat-wire";
 
 /** What this page reads, so one body of logic serves both the Postgres and the D1 store. */
 export type Deps = {
-  getByCategory: typeof getByCategory;
-  getByPlan: typeof getByPlan;
-  getByZone: typeof getByZone;
-  getComplaintDaily: typeof getComplaintDaily;
-  getComplaintKpis: typeof getComplaintKpis;
-  getNeedsAttention: typeof getNeedsAttention;
-  getPriorityMix: typeof getPriorityMix;
-  getRepeatCustomers: typeof getRepeatCustomers;
-  getStatusMix: typeof getStatusMix;
-  getTopIssues: typeof getTopIssues;
+  getByCategory: Bound<typeof getByCategory>;
+  getByPlan: Bound<typeof getByPlan>;
+  getByZone: Bound<typeof getByZone>;
+  getComplaintDaily: Bound<typeof getComplaintDaily>;
+  getComplaintKpis: Bound<typeof getComplaintKpis>;
+  getNeedsAttention: Bound<typeof getNeedsAttention>;
+  getPriorityMix: Bound<typeof getPriorityMix>;
+  getRepeatCustomers: Bound<typeof getRepeatCustomers>;
+  getStatusMix: Bound<typeof getStatusMix>;
+  getTopIssues: Bound<typeof getTopIssues>;
 };
 
 
@@ -154,3 +155,5 @@ export const complaintsWith = (d: Deps) => {
     complaintsZones: bind(complaintsZones),
   };
 };
+
+export type ComplaintsPage = ReturnType<typeof complaintsWith>;

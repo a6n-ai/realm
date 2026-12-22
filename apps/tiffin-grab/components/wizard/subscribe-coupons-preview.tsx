@@ -5,7 +5,7 @@ import { formatDiscount } from "@/lib/format/currency";
 import { InfoBar } from "@/components/kit";
 import { TicketPercentIcon } from "lucide-react";
 import { Badge } from "@foundry/ui/badge";
-import type { AvailableCoupon } from "@/lib/coupons/coupons.service";
+import type { AvailableCoupon } from "@/lib/coupons/coupons.service.d1";
 
 function discountLine(c: AvailableCoupon, currency: string): string {
   switch (c.kind) {

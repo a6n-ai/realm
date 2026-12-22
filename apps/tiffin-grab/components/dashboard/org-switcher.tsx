@@ -12,7 +12,7 @@ import {
   MenuGroupLabel,
 } from "@foundry/ui/dropdown-menu";
 import { switchActiveOrganization } from "@/lib/auth/organization-actions";
-import type { MemberOrganization } from "@/lib/services/organizations.service";
+import type { MemberOrganization } from "@/lib/services/organizations.service.d1";
 
 export function OrgSwitcher({
   organizations,

@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TableCell } from "@foundry/ui/table";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
-import type { getCustomerInquiries } from "@/lib/services/customers.service";
+import type { getCustomerInquiries } from "@/lib/wire/customers.d1";
 import { displayName } from "@/lib/inquiries/display";
 
 type CustomerInquiryRow = Awaited<ReturnType<typeof getCustomerInquiries>>[number];

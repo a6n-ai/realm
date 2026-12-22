@@ -2,7 +2,7 @@ import Link from "@/lib/web/link";
 import { formatMoney } from "@foundry/commons";
 import { Button } from "@foundry/ui/button";
 import { OrderStatusBadge } from "@/components/ds";
-import type { NextOrderReason, NextOrderRow } from "@/lib/orders/next-order.service";
+import type { NextOrderReason, NextOrderRow } from "@/lib/orders/next-order.service.d1";
 import { NextItemEmpty, type OwnerChoice } from "@/components/dashboard/next-item/next-item-parts";
 import { ReasonBadge } from "@/components/dashboard/next-item/reason-badge";
 import { RecommendationGrid, type RecommendationItem } from "@/components/dashboard/next-item/recommendation-grid";

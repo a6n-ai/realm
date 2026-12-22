@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
-import type { ClaimPaymentContext } from "@/lib/payments/verification";
+
 import {
   claimPayment,
   getClaimPaymentContext,
@@ -18,7 +18,7 @@ import { refundOrder, reverseRewards, reverseRewardsStmts } from "./reward-rever
 import { completeRefund, recordRefundDelta } from "./stripe-refund.d1";
 import { VERIFY_STEPS, verifyPayment as verifyPaymentCore, type VerifyDeps } from "./verify.d1";
 
-export type { ClaimPaymentContext, PayActor, VerifyDeps };
+export type { PayActor, VerifyDeps };
 export {
   VERIFY_STEPS,
   claimPayment,
@@ -91,3 +91,19 @@ export async function verifyPayment(
 
   return res;
 }
+
+export type ClaimPaymentContext = {
+  paymentPublicId: string;
+  orderPublicId: string;
+  deploymentId: string;
+  amount: string;
+  status: (typeof s.payments.$inferSelect)["status"];
+  methodId: string;
+  methodLabel: string;
+  payeeHandle: string | null;
+  instructions: string | null;
+  requireProof: boolean;
+  rejectNote: string | null;
+  // Human-friendly memo the customer should include in the transfer.
+  referenceHint: string;
+};

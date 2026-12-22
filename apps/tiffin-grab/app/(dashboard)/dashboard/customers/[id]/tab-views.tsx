@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { StatCards } from "@/components/dashboard/stat-cards";
 import { EmptyState, SectionCard, type FacetDef } from "@/components/ds";
 import { Badge } from "@/components/reui/badge";
-import type { customerActivity, customerOrdersData, customerPaymentCards, customerPaymentTable, customerReferrals, customerWalletCards, customerWalletRows } from "@/lib/customers/customer-tabs.page-data";
+import type { customerActivityD1 as customerActivity, customerOrdersDataD1 as customerOrdersData, customerPaymentCardsD1 as customerPaymentCards, customerPaymentTableD1 as customerPaymentTable, customerReferralsD1 as customerReferrals, customerWalletCardsD1 as customerWalletCards, customerWalletRowsD1 as customerWalletRows } from "@/lib/customers/customer-tabs.page-data.d1";
 import { formatEpoch } from "@/lib/format/datetime";
 import { REFERRAL_STATUS } from "@/lib/referrals/status";
 import { CUSTOMER_ACTIVITY_FACETS } from "../../orders/[id]/activity-facets";

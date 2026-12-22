@@ -1,3 +1,4 @@
+import type { Bound } from "@/lib/runtime/bound";
 import type { ReactNode } from "react";
 import Link from "@/lib/web/link";
 import { ClipboardListIcon, InboxIcon, ListPlusIcon, PlusIcon, TrendingUpIcon, UsersIcon, XCircleIcon } from "lucide-react";
@@ -5,7 +6,7 @@ import { Button } from "@foundry/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import type { QueueTab } from "@/lib/inquiries/inquiries.service.d1";
-import type { inquiryStats, leadQueueData, newInquiryData, nextLeadsData, nextRenewalsData } from "@/lib/inquiries/inquiries-list.page-data";
+import type { inquiryStats, leadQueueData, newInquiryData, nextLeadsData, nextRenewalsData } from "@/lib/inquiries/inquiries-list.page-data.d1";
 import { inquirySpec } from "@/lib/inquiries/inquiry-facets";
 import { reassignInquiry } from "./actions";
 import { InquiriesExportButton } from "./inquiries-export-button";
@@ -29,11 +30,11 @@ const EMPTY_COPY: Record<QueueTab, string> = {
 
 const STAT_ICONS = { total: ClipboardListIcon, lead: InboxIcon, follow_up: UsersIcon, took: TrendingUpIcon, lost: XCircleIcon };
 
-export function InquiryStatsView({ items }: { items: Loaded<typeof inquiryStats> }) {
+export function InquiryStatsView({ items }: { items: Loaded<Bound<typeof inquiryStats>> }) {
   return <StatCards items={items.map(({ key, ...item }) => ({ ...item, icon: STAT_ICONS[key] }))} />;
 }
 
-function newInquirySheet(sheet: Loaded<typeof newInquiryData>["sheet"]) {
+function newInquirySheet(sheet: Loaded<Bound<typeof newInquiryData>>["sheet"]) {
   return (
     <AddInquirySheet
       {...sheet}
@@ -47,7 +48,7 @@ function newInquirySheet(sheet: Loaded<typeof newInquiryData>["sheet"]) {
   );
 }
 
-export function NewInquiryActions({ data: { sheet, canExport } }: { data: Loaded<typeof newInquiryData> }) {
+export function NewInquiryActions({ data: { sheet, canExport } }: { data: Loaded<Bound<typeof newInquiryData>> }) {
   return (
     <>
       {canExport && <InquiriesExportButton />}
@@ -65,11 +66,11 @@ export function NewInquiryActions({ data: { sheet, canExport } }: { data: Loaded
   );
 }
 
-export function NextLeadsView({ data }: { data: Loaded<typeof nextLeadsData> }) {
+export function NextLeadsView({ data }: { data: Loaded<Bound<typeof nextLeadsData>> }) {
   return <NextLeadsGrid {...data} />;
 }
 
-export function NextRenewalsView({ data }: { data: Loaded<typeof nextRenewalsData> }) {
+export function NextRenewalsView({ data }: { data: Loaded<Bound<typeof nextRenewalsData>> }) {
   return <NextRenewalsGrid {...data} />;
 }
 
@@ -97,7 +98,7 @@ export function InquiryQueueFrame({ view, canRenewals, owner, children }: { view
   );
 }
 
-export function LeadQueueView({ data: { queue, counts, options, sheet, ...list } }: { data: Loaded<typeof leadQueueData> }) {
+export function LeadQueueView({ data: { queue, counts, options, sheet, ...list } }: { data: Loaded<Bound<typeof leadQueueData>> }) {
   // A zone filter with no zones to pick is left out.
   const spec = inquirySpec(options).filter((f) => !("field" in f && f.field === "zone" && !options.zones.length));
   return (

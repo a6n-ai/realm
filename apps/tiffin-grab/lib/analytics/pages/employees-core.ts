@@ -1,15 +1,16 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { slotTone, TONE_COLOR } from "@/components/dashboard/analytics/chart-math";
 import { inquiriesHref } from "@/lib/analytics/drill";
-import type { getEmployeeRollup } from "@/lib/analytics/employees.service";
+import type { getEmployeeRollup } from "@/lib/analytics/employees.service.d1";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { ratePct } from "@/lib/money";
-import type { getMoneyFormatter } from "@/lib/settings";
+import type { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { once } from "./once";
 import type { StatWire } from "./stat-wire";
 
 /** What this page reads, so one body of logic serves both the Postgres and the D1 store. */
 export type Deps = {
-  getEmployeeRollup: typeof getEmployeeRollup;
+  getEmployeeRollup: Bound<typeof getEmployeeRollup>;
   getMoneyFormatter: typeof getMoneyFormatter;
 };
 
@@ -123,3 +124,5 @@ export const employeesWith = (d: Deps) => {
     employeesTable: bind(employeesTable),
   };
 };
+
+export type EmployeesPage = ReturnType<typeof employeesWith>;

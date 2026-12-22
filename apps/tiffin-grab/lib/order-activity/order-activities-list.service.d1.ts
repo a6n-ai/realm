@@ -11,7 +11,7 @@ import { FINANCE_HIDDEN_LOG_TYPES, LOG_ACTIVITY_CATEGORY_TYPES } from "@/lib/ord
 import { describeActivity, describeActivityActor } from "@/lib/order-activity/order-activity-describe";
 import { STAFF_ROLES } from "@/lib/roles";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
-import type { ActivityListRow, ActivitySortColumn } from "./order-activities-list.service";
+
 
 const actor = alias(s.users, "activity_actor");
 const SORT_COL = { time: s.orderActivities.createdAt, customer: s.orders.fullName, action: s.orderActivities.type, actor: actor.name } as const;
@@ -120,3 +120,22 @@ export async function listOrderActivitiesPageD1(
     total: count,
   };
 }
+
+export type ActivitySortColumn = "time" | "customer" | "action" | "actor";
+
+export type ActivityListRow = {
+  publicId: string;
+  type: string;
+  note: string | null;
+  fromStatus: string | null;
+  toStatus: string | null;
+  createdAt: number;
+  action: string;
+  actorLabel: string;
+  actorKind: "system" | "staff" | "customer";
+  actorName: string | null;
+  actorEmail: string | null;
+  customerName: string;
+  orderPublicId: string;
+  orderDeploymentId: string;
+};

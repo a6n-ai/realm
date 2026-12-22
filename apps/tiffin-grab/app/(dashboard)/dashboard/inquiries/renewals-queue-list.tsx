@@ -12,7 +12,7 @@ import { ListSearchFilters } from "@/components/filters/reui-facet-filters";
 import { humanDate } from "@/lib/deliveries/view";
 import type { RenewalQueue } from "@/lib/renewals/filters";
 import { isClosedTrack } from "@/lib/renewals/status";
-import type { RenewalListRow } from "@/lib/renewals/renewals.page-data";
+import type { RenewalListRow } from "@/lib/renewals/renewals.page-data.d1";
 import { TrackStatusMenu, TrackStatusPill } from "../renewals/_track/track-status";
 import { TrackNoteDialog, type TrackNoteKind } from "../renewals/_track/track-note-dialog";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";

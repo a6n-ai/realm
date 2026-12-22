@@ -1,10 +1,11 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { GaugeIcon } from "lucide-react";
 import { StatCard } from "@foundry/design-system";
-import type { campaignSesQuota } from "@/lib/notifications/campaigns.page-data";
+import type { campaignSesQuota } from "@/lib/notifications/campaigns.page-data.d1";
 
 // SES account limits, not a per-campaign figure — shown once above the list so
 // an admin can see headroom before a large send.
-export function SesQuotaCards({ quota }: { quota: Awaited<ReturnType<typeof campaignSesQuota>> }) {
+export function SesQuotaCards({ quota }: { quota: Awaited<ReturnType<Bound<typeof campaignSesQuota>>> }) {
   if (!quota) return null;
   const remaining = Math.max(0, quota.max24HourSend - quota.sentLast24Hours);
   return (

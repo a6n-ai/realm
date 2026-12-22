@@ -14,7 +14,7 @@ import type { SortState } from "@foundry/design-system/list-sort";
 import type {
   ActivityListRow,
   ActivitySortColumn,
-} from "@/lib/order-activity/order-activities-list.service";
+} from "@/lib/order-activity/order-activities-list.service.d1";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 const COLUMNS: readonly Column<ActivitySortColumn | "details">[] = [

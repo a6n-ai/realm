@@ -3,7 +3,7 @@ import type { HealthForm } from "@/components/health-form/health-form";
 import type { Wizard } from "@/components/wizard/wizard";
 import { siteForPlanType, type Brand } from "@/lib/brand";
 import type { CatalogSnapshot, ClientCatalogSnapshot } from "@/lib/catalog/types";
-import type { AvailableCoupon } from "@/lib/coupons/coupons.service";
+import type { AvailableCoupon } from "@/lib/coupons/coupons.service.d1";
 import type { HealthFormInputs } from "@/lib/health-form/inputs-core";
 import { formKind } from "@/lib/health-form/meal-form";
 import { modeOptions, quoteModeQuery, subscribeMeta, wizardPlanType } from "@/lib/health-form/page-meta";

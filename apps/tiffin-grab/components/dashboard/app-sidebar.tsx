@@ -39,7 +39,7 @@ import {
 } from "lucide-react";
 import { signOut } from "@/lib/auth/client";
 import { lockSession } from "@/lib/auth/lock-actions";
-import type { Section } from "@/lib/services/section-seen.service";
+import type { Section } from "@/lib/services/section-seen.service.d1";
 import Link, { useLinkStatus } from "@/lib/web/link";
 import { BrandMark, BrandWordmark } from "@/components/brand-logo";
 import { usePathname, useRouter } from "@/lib/web/navigation";

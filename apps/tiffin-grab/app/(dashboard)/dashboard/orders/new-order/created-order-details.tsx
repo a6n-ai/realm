@@ -1,7 +1,7 @@
 "use client";
 
 import type { PricingResult } from "@/lib/pricing";
-import type { CreateOrderInput } from "@/lib/orders/create-order";
+import type { CreateOrderInput } from "@/lib/orders/create-order.d1";
 import { OrderPricingBreakdown } from "@/app/(dashboard)/dashboard/_order/order-pricing-breakdown";
 import { formatMoney } from "@foundry/commons";
 import type { CategoryRules } from "@/lib/catalog/category-rules";

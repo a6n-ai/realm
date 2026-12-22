@@ -5,7 +5,7 @@ import { Tag, Ticket, TicketPercent } from "lucide-react";
 import { EmptyState, IconTile, ListGroup, ListRow, StatGroup, StatTile, buttonClass } from "@/components/kit";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
-import type { CustomerCouponUse } from "@/lib/services/customer-finances.service";
+import type { CustomerCouponUse } from "@/lib/services/customer-finances.service.d1";
 import { QuietPagination } from "./finance-kit";
 import { StatGroupSkeleton } from "@/components/kit/skeleton-parts";
 import { H2Skeleton, ListGroupSkeleton } from "@/components/kit/skeleton-parts";

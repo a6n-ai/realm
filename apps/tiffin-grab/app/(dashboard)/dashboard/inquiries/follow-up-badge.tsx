@@ -1,5 +1,5 @@
 import { formatEpoch } from "@/lib/format/datetime";
-import type { PipelineRow } from "@/lib/inquiries/inquiries.service";
+import type { PipelineRow } from "@/lib/inquiries/inquiries.service.d1";
 
 export function ago(ms: number, now: number): string {
   const mins = Math.max(0, Math.round((now - ms) / 60_000));

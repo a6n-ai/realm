@@ -5,7 +5,7 @@ import { BRAND_NAME, BUSINESS_ADDRESS, CONTACT_EMAIL, CONTACT_PHONE, HEALTH_BRAN
 import { pageOf } from "@/lib/routing/public-pages";
 import { LEGAL_ENTITY, ONLINE_ALWAYS } from "@/lib/landing/policy-facts";
 import { areaSlug } from "@/lib/landing/areas";
-import type { PublicChromeData, PublicFooterData, PublicSite } from "@/lib/landing/public-shell.page-data";
+import type { PublicChromeData, PublicFooterData, PublicSite } from "@/lib/landing/public-shell.page-data.d1";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { PageTransition } from "@/components/motion/page-transition";
 import { LandingHeader } from "@/components/landing/landing-header";

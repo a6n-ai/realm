@@ -1,6 +1,6 @@
 "use client";
 
-import type { ClientListRow } from "@/lib/services/organization.page-data";
+import type { ClientListRow } from "@/lib/services/organization.page-data.d1";
 import { useMemo } from "react";
 import Link from "@/lib/web/link";
 import { usePathname, useSearchParams } from "@/lib/web/navigation";

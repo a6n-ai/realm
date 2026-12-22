@@ -3,7 +3,7 @@ import { CalendarDaysIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { Badge } from "@/components/reui/badge";
-import type { menusData } from "@/lib/overview/overview.page-data";
+import type { OverviewData } from "@/lib/overview/overview-core";
 import { FooterLink } from "./footer-link";
 import { formatDateOnly } from "@/lib/format/datetime";
 
@@ -17,7 +17,7 @@ const STATE = {
 const weekLabel = (monday: string) =>
   formatDateOnly(monday, { mode: "short" });
 
-export function MenusCardView({ data: { rows, canEdit } }: { data: Awaited<ReturnType<typeof menusData>> }) {
+export function MenusCardView({ data: { rows, canEdit } }: { data: Awaited<ReturnType<OverviewData["menusData"]>> }) {
   return (
     <ChartCard title="Weekly menus" subtitle="Released weeks are what customers pick from">
       <ul className="flex flex-col divide-y">

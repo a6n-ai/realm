@@ -10,7 +10,7 @@ import { wizardSession } from "@/lib/wizard/session";
 import type { PlanType } from "@/db/schema/enums";
 import { useQuickRenew } from "@/components/renew/use-quick-renew";
 import type { QuickRenewData } from "@/lib/renewals/quick-renew-types";
-import type { CheckoutProps } from "@/lib/checkout/load-props";
+import type { CheckoutProps } from "@/lib/checkout/load-props.types";
 
 /**
  * Plan, Delivery and Payment slide in place and this component never unmounts, so picks survive Back; a refresh

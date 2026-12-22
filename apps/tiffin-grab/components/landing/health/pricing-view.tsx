@@ -2,7 +2,7 @@ import { dashless } from "@/components/landing/public-shell-view";
 import { Closing, HealthPricing, Included, PageHero } from "@/components/landing/health/sections";
 import { effectivePrice } from "@/lib/pricing";
 import { formatMoney } from "@foundry/commons";
-import type { healthPricingPageData } from "@/lib/landing/health-pricing.page-data";
+import type { healthPricingPageDataD1 as healthPricingPageData } from "@/lib/landing/health-pricing.page-data.d1";
 
 const WEEK_EXAMPLES = [3, 5, 7];
 

@@ -12,3 +12,5 @@ export async function orderInquiryCardDataD1(db: Db, orderId: string) {
     return { failed: true as const };
   }
 }
+
+export type OrderInquiryCardData = Awaited<ReturnType<typeof orderInquiryCardDataD1>>;

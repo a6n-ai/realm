@@ -10,7 +10,7 @@ import { StatCards } from "@/components/dashboard/stat-cards";
 import { ORDER_STATUS_LABEL, PageHeader, SectionCard } from "@/components/ds";
 import { humanDate } from "@/lib/deliveries/view";
 import { formatEpoch } from "@/lib/format/datetime";
-import type { OrderDetailPageData } from "@/lib/orders/order-detail.page-data";
+import type { OrderDetailPageData } from "@/lib/orders/order-detail.page-data.d1";
 import { reassignOrderAction } from "../actions";
 import { TrialPill } from "../trial-pill";
 import { ActivateCancelControls } from "./activate-cancel-controls";

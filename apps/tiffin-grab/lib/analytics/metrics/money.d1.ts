@@ -7,23 +7,6 @@ import * as s from "@/db/d1/schema";
 import type { AnalyticsScope } from "@/lib/analytics/scope-types";
 import { CAPTURED, PAID } from "@/lib/payments/status";
 import { dateWhere, intCount, noOrgs, ordersScope } from "./scope.d1";
-import type {
-  FreeTiffinReason,
-  FreeTiffins,
-  PaymentStatusRow,
-  RevenueBucket,
-  RevenueDim,
-  RevenueTotals,
-} from "./money";
-
-export type {
-  FreeTiffinReason,
-  FreeTiffins,
-  PaymentStatusRow,
-  RevenueBucket,
-  RevenueDim,
-  RevenueTotals,
-};
 
 /** The date money moved: capture, else row creation (same fallback the payments list uses). */
 export const moneyDate = sql`coalesce(${s.payments.capturedAt}, ${s.payments.createdAt})`;
@@ -311,3 +294,29 @@ export async function freeTiffins(db: Db, scope: AnalyticsScope, now = Date.now(
     byReason,
   };
 }
+
+export type RevenueTotals = {
+  gross: number;
+  tax: number;
+  net: number;
+  refunds: number;
+  refundsExTax: number;
+  /** Refunds on the paid basis (surcharge removed, tax kept): gross minus this is net collected. */
+  refundsExSurcharge: number;
+  surcharge: number;
+  payments: number;
+  /** Refund ledger rows in the window that cannot be tied to a payment, scoped through their order when they have one. */
+  unlinkedRefunds: number;
+  /** Refunded payments with no ledger refund row (refunded before the ledger wrote them): counted as revenue, not deducted. */
+  refundedWithoutLedger: number;
+};
+
+export type RevenueDim = "day" | "method" | "plan" | "mealSize" | "mealSizeWeeks" | "cohort" | "owner";
+
+export type RevenueBucket = { key: string; gross: number; net: number; refundsExTax: number; refundsExSurcharge: number; payments: number; settledPayments: number };
+
+export type PaymentStatusRow = { status: string; count: number; amount: number };
+
+export type FreeTiffins = { count: number; orders: number; valued: number; notValued: number; amount: number; byReason: FreeTiffinReason[] };
+
+export type FreeTiffinReason = { reason: string; count: number; amount: number };

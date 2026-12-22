@@ -1,6 +1,6 @@
 import type { Region } from "@foundry/region-map";
 import { DeliveryCheck } from "@/components/landing/delivery-check";
-import type { deliverySectionData } from "@/lib/landing/delivery-section.page-data";
+import type { deliverySectionDataD1 as deliverySectionData } from "@/lib/landing/delivery-section.page-data.d1";
 // Built by @foundry/region-map's build-region script.
 import gta from "@/public/landing/maps/gta.json";
 

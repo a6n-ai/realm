@@ -1,7 +1,7 @@
 import { CalendarCheckIcon, CalendarX2Icon, HourglassIcon, PackageIcon, WalletIcon } from "lucide-react";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import { renewalsQuery, type RenewalsFilter } from "@/lib/renewals/filters";
-import type { RenewalCountsView } from "@/lib/renewals/renewals.page-data";
+import type { RenewalCountsView } from "@/lib/renewals/renewals.page-data.d1";
 
 export function RenewalCards({ f, timezone, c }: { f: RenewalsFilter; timezone: string; c: RenewalCountsView }) {
   const type = f.type ?? "regular";

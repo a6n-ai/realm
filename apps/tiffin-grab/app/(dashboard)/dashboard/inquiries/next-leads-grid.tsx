@@ -2,7 +2,7 @@ import Link from "@/lib/web/link";
 import { Button } from "@foundry/ui/button";
 import { displayName } from "@/lib/inquiries/display";
 import { isClosed } from "@/lib/inquiries/status";
-import type { PipelineRow } from "@/lib/inquiries/inquiries.service";
+import type { PipelineRow } from "@/lib/inquiries/inquiries.service.d1";
 import { NextItemEmpty } from "@/components/dashboard/next-item/next-item-parts";
 import { RecommendationGrid, type RecommendationOwner, type RecommendationItem } from "@/components/dashboard/next-item/recommendation-grid";
 import { StatusMenu } from "./_leads/status-dialog";

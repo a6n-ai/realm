@@ -5,7 +5,7 @@ import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { DivergingBarChart, WaterfallChart } from "@/components/dashboard/analytics/charts";
 import { ManualRefresh } from "@/components/dashboard/analytics/manual-refresh";
 import { Alert, AlertDescription } from "@/components/reui/alert";
-import type { profitabilityCards, profitabilityCosts, profitabilityNav, profitabilityOrderWeeks, profitabilityTrend } from "@/lib/analytics/pages/profitability.page-data";
+import type { ProfitabilityPage } from "@/lib/analytics/pages/profitability-core";
 import type { Grain } from "@/lib/analytics/profitability";
 import { DayCards } from "./day-cards";
 import { GrainNav } from "./grain-nav";
@@ -54,7 +54,7 @@ export function ProfitabilityFrame({ grain, nav, assumptions, headline, migrated
   );
 }
 
-export function NavView({ data }: { data: Loaded<typeof profitabilityNav> }) {
+export function NavView({ data }: { data: Loaded<ProfitabilityPage["profitabilityNav"]> }) {
   return <GrainNav {...data} aside={<ManualRefresh />} />;
 }
 
@@ -76,18 +76,18 @@ export function UnratedView({ text }: { text: string | null }) {
   );
 }
 
-export function CardsView({ data }: { data: Loaded<typeof profitabilityCards> }) {
+export function CardsView({ data }: { data: Loaded<ProfitabilityPage["profitabilityCards"]> }) {
   return <DayCards {...data} />;
 }
 
-export function ProfitTrendView({ data }: { data: Loaded<typeof profitabilityTrend> }) {
+export function ProfitTrendView({ data }: { data: Loaded<ProfitabilityPage["profitabilityTrend"]> }) {
   return <DivergingBarChart data={data} xKey="period" tipKey="tip" yKey="profit" label="Profit" format="currency" />;
 }
 
-export function CostsView({ data }: { data: Loaded<typeof profitabilityCosts> }) {
+export function CostsView({ data }: { data: Loaded<ProfitabilityPage["profitabilityCosts"]> }) {
   return <WaterfallChart format="currency" {...data} />;
 }
 
-export function OrderWeeksView({ data }: { data: Loaded<typeof profitabilityOrderWeeks> }) {
+export function OrderWeeksView({ data }: { data: Loaded<ProfitabilityPage["profitabilityOrderWeeks"]> }) {
   return <OrderWeeksTable {...data} />;
 }

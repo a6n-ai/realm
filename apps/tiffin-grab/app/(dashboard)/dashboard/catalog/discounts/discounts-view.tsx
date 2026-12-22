@@ -1,7 +1,8 @@
+import type { Bound } from "@/lib/runtime/bound";
 import type { ReactNode } from "react";
 import { TicketPercentIcon } from "lucide-react";
 import { PageHeader, PageShell, SectionCard } from "@/components/ds";
-import type { discountsPageData } from "@/lib/catalog/catalog-rules.page-data";
+import type { discountsPageData } from "@/lib/catalog/catalog-rules.page-data.d1";
 import { GroupedResourceTabs } from "../grouped-resource-tabs";
 import { AllDiscountsTable } from "./all-discounts-table";
 import { WaiversTable } from "./waivers-table";
@@ -18,7 +19,7 @@ export function DiscountsView({ cap, all }: { cap: ReactNode; all: ReactNode }) 
   );
 }
 
-export function DiscountTabs({ rows, options, moreCoupons, waivers, strategies, categories, now }: Awaited<ReturnType<typeof discountsPageData>>) {
+export function DiscountTabs({ rows, options, moreCoupons, waivers, strategies, categories, now }: Awaited<ReturnType<Bound<typeof discountsPageData>>>) {
   return (
     <GroupedResourceTabs
       tabs={[

@@ -5,7 +5,7 @@ import Link from "@/lib/web/link";
 import { ArrowRight } from "lucide-react";
 import { BuildTiffinLink } from "@/components/landing/build-tiffin-link";
 import { referHeadline } from "@/lib/referrals/headline";
-import type { OfferFigure, ReferralOffer } from "@/lib/referrals/offer";
+import type { OfferFigure, ReferralOffer } from "@/lib/referrals/offer.pure";
 import { rewardOf, tagFaces } from "./friend-copy";
 import { ReferCta } from "./refer-cta";
 import { ReferDock } from "./refer-dock";

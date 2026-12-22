@@ -1,7 +1,7 @@
 import { cardBrandLabel } from "@/lib/billing/payment-labels";
 import { formatMoney } from "@foundry/commons";
 import { paymentMethodLabel } from "@/lib/payments/method-label";
-import type { payments } from "@/db/schema";
+import type { payments } from "@/db/d1/schema";
 
 /** Receipt extras for payment_approved: card fee, taxes (Stripe Tax lines included), the card used and the total charged. */
 export function receiptVars(

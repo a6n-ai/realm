@@ -3,7 +3,7 @@
 import { getAuthD1 } from "@/lib/auth/index.d1";
 import { headers } from "@/lib/web/headers";
 import { linkCapture } from "./link-capture";
-import type { InviteLinkMetadata, PaymentReminderVars } from "./security-events";
+import type { InviteLinkMetadata, PaymentReminderVars } from "./security-events.d1";
 
 async function issue(email: string, callbackURL: string, errorCallbackURL: string, metadata: InviteLinkMetadata) {
   await getAuthD1().api.signInMagicLink({ body: { email, callbackURL, errorCallbackURL, metadata }, headers: await headers() });

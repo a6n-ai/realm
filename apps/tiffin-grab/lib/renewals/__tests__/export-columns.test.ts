@@ -7,7 +7,7 @@ import {
   parseExportColumns,
   planRowToExcelRecord,
 } from "../export-columns";
-import type { RenewalRow, RenewedCustomerRow } from "@/lib/renewals/renewals.service";
+import type { RenewalRow, RenewedCustomerRow } from "@/lib/renewals/renewals.service.d1";
 
 const plan: RenewalRow = {
   orderPublicId: "ord_1",

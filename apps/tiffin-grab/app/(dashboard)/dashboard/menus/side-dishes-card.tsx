@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { DAY_NAME } from "@/lib/dates/weekdays";
 import { sanitizeClientError } from "@foundry/commons/util/client-error";
-import type { DaySide, DaySideValue, SideRole, SideSlot } from "@/lib/menu/menu-sides.service";
+import type { DaySide, DaySideValue, SideRole, SideSlot } from "@/lib/menu/menu-sides.service.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { setDaySide, setSideDefault } from "./actions";
 export type SideCategory = { key: string; label: string };

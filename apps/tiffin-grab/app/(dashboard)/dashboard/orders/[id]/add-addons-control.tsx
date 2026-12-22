@@ -7,7 +7,7 @@ import { toast } from "@foundry/ui/toast";
 import { formatMoney } from "@foundry/commons";
 import { Button } from "@foundry/ui/button";
 import { makeImageThumbnail, ResponsiveDialog } from "@/components/ds";
-import type { AddonLinkShare, AddonQuote } from "@/lib/orders/order-addons.service";
+import type { AddonLinkShare, AddonQuote } from "@/lib/orders/order-addons.service.types";
 import { DialogActions } from "@/components/ds/dialog-actions";
 import { AdminOrderCreatedPanel } from "../../_order/admin-order-created-dialog";
 import { addOrderAddonsAction, quoteOrderAddonsAction } from "./actions";

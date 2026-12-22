@@ -1,27 +1,30 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { zonedDateIso } from "@foundry/commons";
 import { addDaysIso, mondayOfIso } from "@foundry/commons/util/dates";
 import { deliveryGroup } from "@/app/(dashboard)/dashboard/_overview/delivery-groups";
 import { once } from "@/lib/analytics/pages/once";
-import type { can } from "@/lib/auth/guards";
-import type { foodCategoryRef } from "@/lib/catalog/food-category-ref";
+import type { can } from "@/lib/auth/guards.d1";
+import type { foodCategoryRef } from "@/lib/catalog/food-category-ref.d1";
 import { zonedRangeMs } from "@/lib/dates/epoch-window";
 import { dateQs, rangeParams } from "@/lib/dates/range-params";
 import { requestNow } from "@/lib/dates/request-now";
 import { parseWeekParam } from "@/lib/deliveries/view/week";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { ordersListHref } from "@/lib/list/orders-drill";
-import type { dayServiceSummary } from "@/lib/menu/daily-labels.service";
+import type { dayServiceSummary } from "@/lib/menu/daily-labels.service.d1";
 import { weekStartFor } from "@/lib/menu/week";
 import type { OptimoRouteStatus } from "@/lib/optimoroute/config";
-import type { RoutePushStatus } from "@/lib/optimoroute/push-status";
-import type { DriverLane } from "@/lib/overview/overview.service";
+import type { RoutePushStatus } from "@/lib/optimoroute/push-status.types";
+import type { DriverLane } from "@/lib/overview/overview.service.d1";
 import type { KitchenWeekRow } from "@/lib/overview/kitchen-week";
 import type { OverviewSeries } from "@/lib/overview/overview-series.shape";
 import { inStatuses, PENDING } from "@/lib/payments/status";
-import type { getAppSettings } from "@/lib/settings";
+import type { getAppSettings } from "@/lib/wire/settings.d1";
 import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 import type { KitchenCount } from "@/lib/menu/daily-labels.pure";
-import type { coversAllOrgs, getTodayCounts, getTodayQueue, TodayCounts } from "@/lib/today/today.service";
+import type { coversAllOrgs } from "@/lib/today/today.service.d1";
+import type { getTodayCountsD1, getTodayQueueD1 } from "@/lib/today/today.service.d1";
+import type { TodayCounts } from "@/lib/today/today-core";
 import type { ReviewPayment } from "@/lib/today/today-core";
 import { isTodayKind, OVERVIEW_KINDS, type TodayKind, type TodayPayment } from "@/lib/today/types";
 
@@ -31,15 +34,15 @@ export type OverviewDeps<S extends { user: { email: string } }> = {
   can(perms: Parameters<typeof can>[0]): Promise<boolean>;
   settings(): Promise<Pick<Awaited<ReturnType<typeof getAppSettings>>, "timezone" | "cutoffHour">>;
   staffFirstName(email: string): Promise<string | null>;
-  coversAllOrgs: typeof coversAllOrgs;
+  coversAllOrgs: Bound<typeof coversAllOrgs>;
   getOverviewSeries(visible: Visible, today: string, now: number): Promise<OverviewSeries>;
-  getTodayCounts: typeof getTodayCounts;
-  getTodayQueue: typeof getTodayQueue;
+  getTodayCounts: Bound<typeof getTodayCountsD1>;
+  getTodayQueue: Bound<typeof getTodayQueueD1>;
   listReviewPayments(visible: Visible, limit: number): Promise<ReviewPayment[]>;
-  foodCategoryRef: typeof foodCategoryRef;
+  foodCategoryRef: Bound<typeof foodCategoryRef>;
   listWeeks(category: string): Promise<{ publicId: string; weekStart: string; status: string; itemCount: number }[]>;
   listUnfixable(visible: Visible): Promise<{ orderPublicId: string; deliveryDate: string }[]>;
-  dayServiceSummary: typeof dayServiceSummary;
+  dayServiceSummary: (today: string) => ReturnType<typeof dayServiceSummary>;
   getOptimoRouteStatus(): Promise<OptimoRouteStatus>;
   nextRoutePushStatus(today: string): Promise<RoutePushStatus | null>;
   getDriverLanes(date: string): Promise<DriverLane[]>;
@@ -285,3 +288,5 @@ export const overviewWith = <S extends { user: { email: string } }>(d: OverviewD
   kitchenData: (visible: Visible, monday: string, thisMonday: string, today: string, seesAll: boolean) => kitchenData(d as AnyDeps, visible, monday, thisMonday, today, seesAll),
   overviewPageData: (session: S, search: { type?: string; week?: string }) => overviewPageData(d, session, search),
 });
+
+export type OverviewData = ReturnType<typeof overviewWith<{ user: { email: string } }>>;

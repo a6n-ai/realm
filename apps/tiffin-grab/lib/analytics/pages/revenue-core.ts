@@ -1,14 +1,15 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { slotTone, topWithOther, type Tone } from "@/components/dashboard/analytics/chart-math";
 import { calendarSkeletonHeight } from "@/lib/analytics/calendar-height";
 import { discountLogsHref, freeTiffinOrdersHref, paymentsHref } from "@/lib/analytics/drill";
 import { REVIEW_REASON_LABEL } from "@/lib/analytics/metrics/needs-review.pure";
-import type { needsReviewRows } from "@/lib/analytics/metrics/needs-review";
+import type { needsReviewRows } from "@/lib/analytics/metrics/needs-review.d1";
 import { grainUnitForRange, type DiscountLine, type DiscountSource } from "@/lib/analytics/revenue";
-import type { getRevenueReport } from "@/lib/analytics/revenue.service";
+import type { getRevenueReport } from "@/lib/analytics/revenue.service.d1";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { requestNow } from "@/lib/dates/request-now";
 import { PAID } from "@/lib/payments/status";
-import type { getMoneyFormatter } from "@/lib/settings";
+import type { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { isoDateInZone, isoToUtcDate } from "@foundry/commons/util/dates";
 import { round2 } from "@foundry/commons/util/money";
 import { once } from "./once";
@@ -17,8 +18,8 @@ import type { StatWire } from "./stat-wire";
 /** What this page reads, so one body of logic serves both the Postgres and the D1 store. */
 export type Deps = {
   getMoneyFormatter: typeof getMoneyFormatter;
-  getRevenueReport: typeof getRevenueReport;
-  needsReviewRows: typeof needsReviewRows;
+  getRevenueReport: Bound<typeof getRevenueReport>;
+  needsReviewRows: Bound<typeof needsReviewRows>;
 };
 
 
@@ -250,3 +251,5 @@ export const revenueWith = (d: Deps) => {
     revenueNeedsReview: bind(revenueNeedsReview),
   };
 };
+
+export type RevenuePage = ReturnType<typeof revenueWith>;

@@ -1,6 +1,6 @@
 import { Skeleton } from "@foundry/ui/skeleton";
 import { SectionCard } from "@/components/ds";
-import type { OrderDeliveries } from "@/lib/orders/order-detail.page-data";
+import type { OrderDeliveries } from "@/lib/orders/order-detail.page-data.d1";
 import { OrderWeekHub } from "./order-week/order-week-hub";
 import type { OptimoRouteRow } from "./optimoroute-panel";
 

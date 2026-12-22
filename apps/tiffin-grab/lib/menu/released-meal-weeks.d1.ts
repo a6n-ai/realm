@@ -3,7 +3,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { PlanType } from "@/db/schema/enums";
 import type { ReleasedMealWeek } from "@/lib/health-form/meal-form";
-import type { MealNutrition } from "@/lib/landing/health-dishes";
+import type { MealNutrition } from "@/lib/landing/health-dishes.pure";
 import { dishPhoto } from "@/lib/landing/health-photos";
 import { weekStartFor } from "@/lib/menu/week";
 

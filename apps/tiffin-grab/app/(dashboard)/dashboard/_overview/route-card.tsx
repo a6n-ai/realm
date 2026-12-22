@@ -1,7 +1,7 @@
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { TickBar } from "@/components/dashboard/analytics/tick-bar";
 import { Badge } from "@/components/reui/badge";
-import type { routeData } from "@/lib/overview/overview.page-data";
+import type { OverviewData } from "@/lib/overview/overview-core";
 import { PushDayButton } from "./push-day-button";
 import { FooterLink } from "./footer-link";
 import { formatDateOnly } from "@/lib/format/datetime";
@@ -11,7 +11,7 @@ const dayLabel = (iso: string) =>
   formatDateOnly(iso, { mode: "weekdayMd" });
 
 /** Next delivery day and how much of it is on OptimoRoute. Hidden when OptimoRoute is not installed. */
-export function RouteCardView({ data }: { data: Awaited<ReturnType<typeof routeData>> }) {
+export function RouteCardView({ data }: { data: Awaited<ReturnType<OverviewData["routeData"]>> }) {
   if (!data) return null;
   const { status, drivers, hasApiKey } = data;
   const pct = status && status.total > 0 ? Math.round((status.pushed / status.total) * 100) : 0;

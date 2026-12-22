@@ -1,7 +1,8 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { ORDER_TONE } from "@/components/dashboard/analytics/status-tones";
 import { calendarDays } from "@/lib/analytics/calendar-days";
 import { calendarSkeletonHeight } from "@/lib/analytics/calendar-height";
-import type { getCustomerStats, getSignupDaily, getSignupTrend, getSubscriptionMix, getTopCities } from "@/lib/analytics/customers.service";
+import type { getCustomerStats, getSignupDaily, getSignupTrend, getSubscriptionMix, getTopCities } from "@/lib/analytics/customers.service.d1";
 import { ordersDrillHref } from "@/lib/analytics/drill";
 import { grainUnitForRange } from "@/lib/analytics/revenue";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
@@ -9,11 +10,11 @@ import type { StatWire } from "./stat-wire";
 
 /** What this page reads, so one body of logic serves both the Postgres and the D1 store. */
 export type Deps = {
-  getCustomerStats: typeof getCustomerStats;
-  getSignupDaily: typeof getSignupDaily;
-  getSignupTrend: typeof getSignupTrend;
-  getSubscriptionMix: typeof getSubscriptionMix;
-  getTopCities: typeof getTopCities;
+  getCustomerStats: Bound<typeof getCustomerStats>;
+  getSignupDaily: Bound<typeof getSignupDaily>;
+  getSignupTrend: Bound<typeof getSignupTrend>;
+  getSubscriptionMix: Bound<typeof getSubscriptionMix>;
+  getTopCities: Bound<typeof getTopCities>;
 };
 
 
@@ -72,3 +73,5 @@ export const customersWith = (d: Deps) => {
     customersCities: bind(customersCities),
   };
 };
+
+export type CustomersPage = ReturnType<typeof customersWith>;

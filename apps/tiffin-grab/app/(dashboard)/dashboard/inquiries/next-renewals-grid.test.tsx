@@ -4,7 +4,10 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
-import type { NextRenewalRow } from "@/lib/renewals/next-renewal.service";
+import type { NextRenewalRow as Base } from "@/lib/renewals/next-renewal.service.d1";
+import type { RenewalListRow } from "@/lib/renewals/renewals.page-data.d1";
+
+type NextRenewalRow = Base & RenewalListRow;
 import { NextRenewalsGrid, type NextRenewalsGridProps } from "./next-renewals-grid";
 
 vi.mock("../_order/estimate-dialog", () => ({ EstimateDialog: ({ fromOrder }: { fromOrder: string }) => <div role="dialog">Estimate {fromOrder}</div> }));

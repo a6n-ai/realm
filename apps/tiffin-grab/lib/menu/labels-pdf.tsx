@@ -1,5 +1,5 @@
 import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
-import type { DailyLabelSheet, DeliveryLabel } from "@/lib/menu/daily-labels.service";
+import type { DailyLabelSheet, DeliveryLabel } from "@/lib/menu/daily-labels.service.d1";
 import { labelLineTexts } from "@/lib/menu/packing-requirement";
 
 // 2 x 5 on A4, not a named Avery template: the label stock is unknown, and a 5-item thali plus rotis

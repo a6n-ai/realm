@@ -3,15 +3,15 @@ import { and, like, matches, or, type Condition } from "@foundry/commons";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { UNASSIGNED_OWNER } from "@/lib/list/presets";
 import type { RenewalRange, RenewalsFilter, TrackFilter } from "./filters";
-import type { PlanFact } from "./renewal-facts";
-import type { DayBounds } from "./renewals.service";
+import type { PlanFact } from "./renewal-facts.d1";
+import type { DayBounds } from "@/lib/renewals/renewals.service.pure";
 
 const RUNNING = new Set(["active", "paused"]);
 const RUNNING_OR_DONE = new Set(["active", "paused", "completed"]);
 const CLOSED_TRACK = new Set(["renewed", "not_renewed"]);
 
 /** `ownerId`: the resolved id when `f.owner` is a publicId (null when it matched no one). */
-export type FilterContext = { today: string; range: RenewalRange; day: DayBounds; ownerId: bigint | null };
+export type FilterContext = { today: string; range: RenewalRange; day: DayBounds; ownerId: string | null };
 
 const between = (v: string | null, from: string, to: string) => v != null && v >= from && v <= to;
 

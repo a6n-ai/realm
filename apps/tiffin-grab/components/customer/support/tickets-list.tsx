@@ -2,7 +2,7 @@
 
 import { MessageCircle } from "lucide-react";
 import { formatEpoch } from "@/lib/format/datetime";
-import type { CustomerTicketRow } from "@/lib/support/tickets.service";
+import type { CustomerTicketRow } from "@/lib/support/tickets.service.d1";
 
 type ListedTicket = Pick<CustomerTicketRow, "publicId" | "status" | "category" | "subject" | "createdAt">;
 import type { TicketStatusValue as TicketStatus } from "@/lib/support/ticket-status";

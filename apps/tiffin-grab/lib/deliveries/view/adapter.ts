@@ -1,9 +1,9 @@
-import type { CustomerStartChange } from "@/lib/orders/orders.service";
+import type { CustomerStartChange } from "@/lib/orders/orders.service.d1";
 import type { SavedAddress } from "@foundry/address";
 import type { DropOffCatalog, DropOffValue } from "@/lib/catalog/drop-off";
 import { swapLabel, type SwapCategory } from "@/lib/menu/swap-rules";
 import type { CalendarDayInput, PlanContext } from "@/lib/deliveries/view";
-import type { CalendarDay, CustomerDelivery, Subscription, TiffinCounts } from "@/lib/deliveries/customer-deliveries.service";
+import type { CalendarDay, CustomerDelivery, Subscription, TiffinCounts } from "@/lib/deliveries/customer-deliveries.service.d1";
 import { daysBetween } from "@foundry/commons/util/dates";
 import type { Ordering } from "@/db/schema/enums";
 import { isQuantityOrder } from "@/lib/orders/ordering";

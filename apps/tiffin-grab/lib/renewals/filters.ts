@@ -1,6 +1,6 @@
 // No "use client" and no db: the server parses with it and builds the facet spec from the options.
 import { zonedDateIso } from "@foundry/commons";
-import type { RenewalStatus } from "@/lib/orders/queries";
+import type { RenewalStatus } from "@/lib/orders/queries.d1";
 import { rangeParams } from "@/lib/dates/range-params";
 import { TRACK_STATUSES, type TrackStatus } from "@/lib/renewals/status";
 

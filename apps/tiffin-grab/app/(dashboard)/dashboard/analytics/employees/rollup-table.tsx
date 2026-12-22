@@ -5,7 +5,7 @@ import { UsersIcon } from "lucide-react";
 import { DataTable, type Column } from "@/components/ds";
 import { TableCell } from "@foundry/ui/table";
 import { useFormatMoney } from "@/components/app-currency";
-import type { employeesTable } from "@/lib/analytics/pages/employees.page-data";
+import type { EmployeesPage } from "@/lib/analytics/pages/employees-core";
 import { HoverHint } from "@/components/ds/hover-hint";
 
 const COLUMNS: readonly Column<"rep" | "revenue" | "orders" | "renewal" | "actions" | "leads" | "converted" | "rate" | "tickets" | "resolution" | "coupons">[] = [
@@ -22,7 +22,7 @@ const COLUMNS: readonly Column<"rep" | "revenue" | "orders" | "renewal" | "actio
   { key: "coupons", label: "Rep-daily coupons", align: "right" },
 ];
 
-type Row = Awaited<ReturnType<typeof employeesTable>>[number];
+type Row = Awaited<ReturnType<EmployeesPage["employeesTable"]>>[number];
 
 const linked = (href: string | null, content: React.ReactNode) =>
   href ? <Link href={href} className="hover:underline">{content}</Link> : content;

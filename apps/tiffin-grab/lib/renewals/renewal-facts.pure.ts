@@ -1,5 +1,5 @@
 import type { LostReason } from "@/lib/inquiries/lost-reason";
-import type { RenewalStatus } from "@/lib/orders/queries";
+import type { RenewalStatus } from "@/lib/orders/queries.d1";
 import { effectiveTrackStatus, type TrackStatus } from "@/lib/renewals/status";
 import type { Visible } from "@/lib/tenant/org-scope";
 

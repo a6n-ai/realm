@@ -1,9 +1,10 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { SectionCard } from "@/components/ds";
-import type { rolesPageData } from "@/lib/services/organization.page-data";
+import type { rolesPageData } from "@/lib/services/organization.page-data.d1";
 import { RoleEditor } from "./role-editor";
 import { RolesTable } from "./roles-table";
 
-export function RolesView({ selected, roles, resources, grantable, canCreate, canUpdate, canDelete, members }: Awaited<ReturnType<typeof rolesPageData>> & { selected?: string }) {
+export function RolesView({ selected, roles, resources, grantable, canCreate, canUpdate, canDelete, members }: Awaited<ReturnType<Bound<typeof rolesPageData>>> & { selected?: string }) {
   const current = roles.find((r) => r.name === selected);
 
   if (current) {

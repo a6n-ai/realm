@@ -5,7 +5,7 @@ import { chartColor } from "@/components/dashboard/analytics/chart-math";
 import { HeatmapGrid, PartsDonut, TreemapChart } from "@/components/dashboard/analytics/charts";
 import { RankCards } from "@/components/dashboard/analytics/rank-cards";
 import { TotalLine } from "@/components/dashboard/analytics/total-line";
-import type { productsAddons, productsDishes, productsLengths, productsSales, productsSizes, productsTierByDiet, productsTiers } from "@/lib/analytics/pages/products.page-data";
+import type { ProductsPage } from "@/lib/analytics/pages/products-core";
 import { DATE_BASIS_LABEL } from "@/lib/analytics/scope-types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@foundry/ui/tabs";
 
@@ -76,7 +76,7 @@ export function ContextLine({ text }: { text: string }) {
   return <p className="text-muted-foreground text-sm">{text}</p>;
 }
 
-type Metrics = Loaded<typeof productsSizes>;
+type Metrics = Loaded<ProductsPage["productsSizes"]>;
 const format = (value: Metrics[number]["value"]) => (value === "revenue" ? "currency" : "number");
 
 function MetricTabs({ metrics, render }: { metrics: Metrics; render: (metric: Metrics[number]) => ReactNode }) {
@@ -106,25 +106,25 @@ export function PlanSplitView({ metrics }: { metrics: Metrics }) {
   return <MetricTabs metrics={metrics} render={(m) => <PartsDonut format={format(m.value)} parts={m.tree.map((g) => ({ label: g.name, value: g.children.reduce((s, c) => s + c.value, 0) }))} />} />;
 }
 
-export function TiersView({ parts }: { parts: Loaded<typeof productsTiers> | null }) {
+export function TiersView({ parts }: { parts: Loaded<ProductsPage["productsTiers"]> | null }) {
   return parts ? <PartsDonut format="currency" parts={parts} /> : null;
 }
 
-export function TierByDietView({ data }: { data: Loaded<typeof productsTierByDiet> | null }) {
+export function TierByDietView({ data }: { data: Loaded<ProductsPage["productsTierByDiet"]> | null }) {
   return data ? <HeatmapGrid {...data} format="currency" /> : null;
 }
 
-export function AddonsView({ data }: { data: Loaded<typeof productsAddons> | null }) {
+export function AddonsView({ data }: { data: Loaded<ProductsPage["productsAddons"]> | null }) {
   return data ? <PartsDonut format="currency" max={5} parts={data.parts} listParts={data.list} /> : null;
 }
 
-export function LengthsView({ data }: { data: Loaded<typeof productsLengths> | null }) {
+export function LengthsView({ data }: { data: Loaded<ProductsPage["productsLengths"]> | null }) {
   return data ? <PartsDonut parts={data.parts} listParts={data.list} /> : null;
 }
 
 const nothing = (text: string) => <p className="text-muted-foreground py-8 text-center text-sm">{text}</p>;
 
-export function SalesView({ data }: { data: Loaded<typeof productsSales> | null }) {
+export function SalesView({ data }: { data: Loaded<ProductsPage["productsSales"]> | null }) {
   if (!data) return nothing("No orders in this range.");
   return (
     <div className="flex flex-col gap-3">
@@ -135,7 +135,7 @@ export function SalesView({ data }: { data: Loaded<typeof productsSales> | null 
   );
 }
 
-export function DishesView({ data }: { data: Loaded<typeof productsDishes> | null }) {
+export function DishesView({ data }: { data: Loaded<ProductsPage["productsDishes"]> | null }) {
   if (!data) return nothing("No dish picks in this range.");
   return (
     <div className="flex flex-col gap-3">

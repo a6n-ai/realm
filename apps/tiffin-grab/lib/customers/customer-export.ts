@@ -1,5 +1,5 @@
 import { formatEpoch } from "@/lib/format/datetime";
-import type { CustomerRow } from "@/lib/services/customers.service";
+import type { CustomerRow } from "@/lib/services/customers.service.types";
 
 export const CUSTOMER_EXPORT_COLUMNS = [
   { key: "name", label: "Name" },

@@ -11,7 +11,7 @@ import { eventLabel } from "@relay/engine/ui/template-status";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import type { SortState } from "@foundry/design-system/list-sort";
-import type { LogSortColumn } from "@/lib/notifications/logs-query";
+import type { LogSortColumn } from "@/lib/notifications/logs-query.pure";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 
 type Row = {

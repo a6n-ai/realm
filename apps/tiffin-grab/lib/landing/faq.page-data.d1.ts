@@ -1,6 +1,6 @@
 import type { Db } from "@/db/d1/client";
 import { loadFaqGroupsD1 } from "@/lib/landing/faq-data.d1";
-import type { PublicSite } from "@/lib/landing/public-shell.page-data";
+import type { PublicSite } from "@/lib/landing/public-shell.page-data.d1";
 import { healthOrigin, publicOrigin } from "@/lib/routing/apex";
 
 /** The FAQ page of either site; null is no page (HealthGrab has none until a question is saved). */

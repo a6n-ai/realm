@@ -3,7 +3,7 @@ import { CheckCircle2Icon, ClockIcon, HourglassIcon } from "lucide-react";
 import { Card } from "@foundry/ui/card";
 import { ClaimPayment } from "@/components/customer/wallet/claim-payment";
 import { StaticMapClient } from "@/components/maps/static-map-client";
-import type { activatePageData } from "@/lib/account/activate.page-data";
+import type { activatePageDataD1 as activatePageData } from "@/lib/account/activate.page-data.d1";
 
 const STATES = {
   waitlisted: { Icon: HourglassIcon, title: "You're on the waitlist", body: "Delivery isn't open in your area yet. We'll email you the moment it is." },

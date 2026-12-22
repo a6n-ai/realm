@@ -3,7 +3,7 @@ import type { Brand } from "@/lib/brand";
 import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { healthFaqsExistD1 } from "@/lib/landing/faq-data.d1";
 import { loadLandingPromosD1 } from "@/lib/landing/promos.d1";
-import type { PublicSite } from "@/lib/landing/public-shell.page-data";
+
 import { reviewsD1 } from "@/lib/landing/reviews.d1";
 import { referHeadline } from "@/lib/referrals/headline";
 import { loadReferralOfferD1 } from "@/lib/referrals/offer.d1";
@@ -47,3 +47,9 @@ export async function publicShellDataD1(db: Db, site: PublicSite) {
   const [chrome, footer, summary, { currency }] = await Promise.all([publicChromeDataD1(db, site), publicFooterDataD1(db, site), reviewsD1(db).summaryOrNull(brandOf(site)), getAppSettingsD1(db)]);
   return { site, chrome, footer, rating: summary ? { rating: summary.rating, total: summary.total } : null, currency };
 }
+
+export type PublicSite = "tiffin" | "health";
+
+export type PublicFooterData = Awaited<ReturnType<typeof publicFooterDataD1>>;
+
+export type PublicChromeData = Awaited<ReturnType<typeof publicChromeDataD1>>;

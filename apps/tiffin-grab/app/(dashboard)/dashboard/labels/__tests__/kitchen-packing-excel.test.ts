@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { KitchenPackingSheet } from "@/lib/menu/kitchen-packing-sheet.service";
+import type { KitchenPackingSheet } from "@/lib/menu/kitchen-packing-sheet.service.d1";
 import { kitchenSummaryAoA, packingSheetAoA } from "../kitchen-packing-excel";
 
 const sheet: KitchenPackingSheet = {

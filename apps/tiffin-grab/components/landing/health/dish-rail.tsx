@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DishCard } from "@/components/landing/health/dish-card";
-import type { HealthDish } from "@/lib/landing/health-dishes";
+import type { HealthDish } from "@/lib/landing/health-dishes.pure";
 import { isRedMeat } from "@/lib/landing/health-photos";
 
 const SHOWN = 10;

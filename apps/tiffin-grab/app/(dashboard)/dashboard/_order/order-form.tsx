@@ -5,7 +5,7 @@ import { Loader2Icon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
-import type { CreateOrderInput } from "@/lib/orders/create-order";
+import type { CreateOrderInput } from "@/lib/orders/create-order.d1";
 import {
   AdminOrderCreatedDialog,
   type AdminOrderCreated,

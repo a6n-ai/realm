@@ -2,7 +2,7 @@ import type { Db } from "@/db/d1/client";
 import { foodCategoryRef, templateFor } from "@/lib/catalog/food-category-ref.d1";
 import { comingWeekStartIso, thisWeekStartIso } from "@/lib/deliveries/schedule/delivery-dates";
 import { menuPublicD1 } from "@/lib/menu/menu-public.d1";
-import type { WeekScope } from "@/lib/menu/browse-published-week";
+
 
 type Week = Awaited<ReturnType<ReturnType<typeof menuPublicD1>["getPublishedWeek"]>>;
 
@@ -28,3 +28,5 @@ export async function browsePublishedWeekD1(
   if (thisWeek) return { week: thisWeek, scope: "this", scopes };
   return { week: null, scope: null, scopes: [] };
 }
+
+export type WeekScope = "this" | "next";

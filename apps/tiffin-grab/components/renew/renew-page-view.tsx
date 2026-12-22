@@ -5,9 +5,9 @@ import { HealthForm } from "@/components/health-form/health-form";
 import { PageShell } from "@/components/ds";
 import { UnpaidRenewalNotice } from "@/components/renew/unpaid-renewal-notice";
 import { Wizard } from "@/components/wizard/wizard";
-import type { renewPageData } from "@/lib/renewals/renew.page-data";
+import type { renewPageDataD1 } from "@/lib/renewals/renew.page-data.d1";
 
-export function RenewPageView({ data }: { data: Awaited<ReturnType<typeof renewPageData>> }) {
+export function RenewPageView({ data }: { data: Awaited<ReturnType<ReturnType<typeof renewPageDataD1>>> }) {
   if (data.kind === "unpaid") return <PageShell><UnpaidRenewalNotice payPublicId={data.payPublicId} /></PageShell>;
   if (data.kind === "unavailable") return <CheckoutUnavailable />;
   if (data.kind === "quick") {

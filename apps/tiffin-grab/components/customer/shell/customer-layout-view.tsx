@@ -6,7 +6,7 @@ import { ConsentNudge } from "@/components/customer/consent-nudge";
 import { OrbNavOverlay } from "@/components/customer/orb-loading";
 import { CustomerShell } from "@/components/customer/shell/customer-shell";
 import { MotionProvider } from "@/components/motion/motion-provider";
-import type { CustomerShellData } from "@/lib/account/customer-shell.page-data";
+import type { CustomerShellData } from "@/lib/account/customer-shell.page-data.d1";
 
 /** `review` is the top-bar review request. */
 export function CustomerLayoutView({ data, review, children }: { data: CustomerShellData; review: ReactNode; children: ReactNode }) {

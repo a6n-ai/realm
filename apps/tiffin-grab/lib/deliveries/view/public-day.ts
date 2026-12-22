@@ -1,4 +1,4 @@
-import type { CalendarDay, ResolvedMeal, Subscription } from "@/lib/deliveries/customer-deliveries.service";
+import type { CalendarDay, ResolvedMeal, Subscription } from "@/lib/deliveries/customer-deliveries.service.d1";
 
 // The browser reads public ids and names only, so both keep their type for the components that draw them.
 const publicMeal = (meal: ResolvedMeal) => meal.map((c) => ({ ...c, picks: c.picks.map(({ dishId: _dishId, ...pick }) => pick) }));

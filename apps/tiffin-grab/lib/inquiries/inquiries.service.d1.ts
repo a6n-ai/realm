@@ -898,3 +898,5 @@ export async function resolveForSource(
   }, fx);
   return inq.id;
 }
+
+export type PipelineRow = Awaited<ReturnType<typeof listForPipeline>>["items"][number];

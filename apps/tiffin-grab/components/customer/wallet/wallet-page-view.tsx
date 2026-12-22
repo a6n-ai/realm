@@ -4,7 +4,7 @@ import { CouponsSection } from "@/components/customer/home/coupons-section";
 import { CouponHistory, CouponStats } from "@/components/customer/wallet/coupon-history";
 import { WalletHero } from "@/components/customer/wallet/wallet-hero";
 import { WalletLog } from "@/components/customer/wallet/wallet-log";
-import type { coinsTabData, couponsTabData } from "@/lib/wallet/wallet.page-data";
+import type { coinsTabDataD1 as coinsTabData, couponsTabDataD1 as couponsTabData } from "@/lib/wallet/wallet.page-data.d1";
 
 export function CoinsPanelView({ data }: { data: Awaited<ReturnType<typeof coinsTabData>> }) {
   return (

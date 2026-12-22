@@ -16,7 +16,7 @@ import { groupResources } from "@/lib/auth/permission-groups";
 import { addMemberAction, removeMemberAction } from "@/lib/wire/organizations-actions.d1";
 import { createRole } from "../roles/actions";
 import { setMemberRoles, setUserStatus } from "./actions";
-import type { MemberPanelData } from "./member-panel-data";
+import type { MemberPanelData } from "./member-panel-data.types";
 import { ResetPasswordButton, StatusSelect } from "./user-row";
 
 type Confirm = "remove" | "suspend" | null;

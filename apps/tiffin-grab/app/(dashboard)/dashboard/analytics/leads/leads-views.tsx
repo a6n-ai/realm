@@ -4,7 +4,7 @@ import { AnalyticsIntro } from "@/components/dashboard/analytics/analytics-intro
 import { BreakdownList } from "@/components/dashboard/analytics/breakdown-list";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { FunnelChart, SankeyChart } from "@/components/dashboard/analytics/charts";
-import type { leadsBySource, leadsFlow, leadsLostReasons, leadsRenewalRounds, leadsStages } from "@/lib/analytics/pages/leads.page-data";
+import type { LeadsPage } from "@/lib/analytics/pages/leads-core";
 
 type Loaded<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
 type Slot = "stats" | "stages" | "flow" | "sources" | "lost" | "rounds";
@@ -39,7 +39,7 @@ export function LeadsFrame({ stats, stages, flow, sources, lost, rounds }: Recor
   );
 }
 
-export function StagesView({ data }: { data: Loaded<typeof leadsStages> }) {
+export function StagesView({ data }: { data: Loaded<LeadsPage["leadsStages"]> }) {
   return (
     <FunnelChart
       steps={data.steps}
@@ -52,15 +52,15 @@ export function StagesView({ data }: { data: Loaded<typeof leadsStages> }) {
   );
 }
 
-export function FlowView({ data }: { data: Loaded<typeof leadsFlow> }) {
+export function FlowView({ data }: { data: Loaded<LeadsPage["leadsFlow"]> }) {
   return <SankeyChart {...data} />;
 }
 
-export function SourcesView({ rows }: { rows: Loaded<typeof leadsBySource> }) {
+export function SourcesView({ rows }: { rows: Loaded<LeadsPage["leadsBySource"]> }) {
   return <BreakdownList rows={rows} emptyLabel="No leads yet." />;
 }
 
-export function LostReasonsView({ data }: { data: Loaded<typeof leadsLostReasons> }) {
+export function LostReasonsView({ data }: { data: Loaded<LeadsPage["leadsLostReasons"]> }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -75,6 +75,6 @@ export function LostReasonsView({ data }: { data: Loaded<typeof leadsLostReasons
   );
 }
 
-export function RenewalRoundsView({ rows }: { rows: Loaded<typeof leadsRenewalRounds> }) {
+export function RenewalRoundsView({ rows }: { rows: Loaded<LeadsPage["leadsRenewalRounds"]> }) {
   return <BreakdownList rows={rows} emptyLabel="No renewals due in range." />;
 }

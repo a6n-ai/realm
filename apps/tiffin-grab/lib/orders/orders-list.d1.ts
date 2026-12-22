@@ -9,7 +9,7 @@ import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import { orderPaymentStatuses } from "@/lib/payments/order-payments.d1";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { ordersListWhere, type OrdersListOpts } from "./queries.d1";
-import type { OrderListRow, OrderSortColumn } from "./orders.service";
+import type { OrderListRow, OrderSortColumn } from "./orders.service.d1";
 
 const SORT_COL = {
   name: s.orders.fullName,

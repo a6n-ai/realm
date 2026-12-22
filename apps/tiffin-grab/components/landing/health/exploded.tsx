@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties } from "react";
 import { MacroBar, type Macros } from "@/components/landing/health/dish-card";
-import type { HealthDish } from "@/lib/landing/health-dishes";
+import type { HealthDish } from "@/lib/landing/health-dishes.pure";
 
 // The cut-outs are of one dish, so the section is skipped when it is not on the menu.
 export const EXPLODED_DISH = "Chicken Shawarma Bowl";

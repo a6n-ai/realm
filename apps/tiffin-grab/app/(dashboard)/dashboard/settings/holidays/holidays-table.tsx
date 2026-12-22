@@ -10,7 +10,7 @@ import { DataTable, RowActions, TonePill, type Column, type FacetDef, type Tone 
 import { ReuiFacetFilters } from "@/components/filters/reui-facet-filters";
 import { humanDate } from "@/lib/deliveries/view";
 import { parseSort, sortRows } from "@foundry/design-system/list-sort";
-import type { HolidayClosedRow, HolidayOutcome, HolidayRow, NeedsPlacingRow } from "@/lib/deliveries/holidays.service";
+import type { HolidayClosedRow, HolidayOutcome, HolidayRow, NeedsPlacingRow } from "@/lib/deliveries/holidays.service.d1";
 import { HolidayRowActions } from "./holiday-row-actions";
 import { PlacingActions } from "./placing-actions";
 import { PlacingWhy } from "./placing-why";

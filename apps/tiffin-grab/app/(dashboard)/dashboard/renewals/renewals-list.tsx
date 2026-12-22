@@ -16,7 +16,7 @@ import { ListSearchFilters } from "@/components/filters/reui-facet-filters";
 import { humanDate } from "@/lib/deliveries/view";
 import { rowStatus, statusLabel, type RenewalRowStatus } from "@/lib/renewals/filters";
 import { LOST_REASON_LABELS } from "@/lib/inquiries/lost-reason.d1";
-import type { RenewalListRow as RenewalRow, RenewedListRow as RenewedCustomerRow } from "@/lib/renewals/renewals.page-data";
+import type { RenewalListRow as RenewalRow, RenewedListRow as RenewedCustomerRow } from "@/lib/renewals/renewals.page-data.d1";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { EstimateButton } from "./estimate-button";

@@ -12,9 +12,9 @@ import { Elements, ExpressCheckoutElement, useElements, useStripe } from "@strip
 import { useTheme } from "@foundry/themes";
 import { Button as BarButton } from "@/components/kit";
 import { Skeleton } from "@foundry/ui/skeleton";
-import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
 import { stripeAppearance } from "@/lib/payments/stripe-appearance";
-import type { CardSource, PayByCardResult } from "@/lib/payments/payment-stripe";
+import type { CardSource, PayByCardResult } from "@/lib/payments/payment-stripe.d1";
 import { CardDialog } from "./card-dialog";
 import { ErrorAlert, SurchargeConfirm, type PayOutcome } from "./card-parts";
 import { TrustLine } from "./trust-line";

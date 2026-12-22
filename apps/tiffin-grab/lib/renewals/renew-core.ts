@@ -1,6 +1,6 @@
 import type { HealthForm } from "@/components/health-form/health-form";
-import type { CheckoutProps } from "@/lib/checkout/load-props";
-import type { RenewalWindow, SubSummary } from "@/lib/deliveries/customer-deliveries.service";
+import type { CheckoutProps } from "@/lib/checkout/load-props.types";
+import type { RenewalWindow, SubSummary } from "@/lib/deliveries/customer-deliveries.service.d1";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
 import type { PlanType } from "@/db/schema/enums";
 import type { HealthFormInputs } from "@/lib/health-form/inputs-core";

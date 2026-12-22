@@ -7,7 +7,7 @@ import { DayOrdersDialog } from "@/components/dashboard/analytics/day-orders-dia
 import { useFormatMoney } from "@/components/app-currency";
 import { dayGrid } from "@/lib/analytics/day-grid";
 import { addDaysIso, isoToUtcDate, mondayIndex } from "@foundry/commons/util/dates";
-import type { OrderCostRow } from "@/lib/analytics/order-weeks.service";
+import type { OrderCostRow } from "@/lib/analytics/order-weeks.service.d1";
 
 export type ScorecardDay = {
   date: string;

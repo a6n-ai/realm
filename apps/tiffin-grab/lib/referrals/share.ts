@@ -1,4 +1,4 @@
-import type { ReferralSettings } from "@/lib/referrals/referral-settings";
+import type { ReferralSettings } from "@/lib/referrals/referral-settings.pure";
 import { formatMoney } from "@foundry/commons";
 
 export type CoinRate = { perCoin: number; currency: string } | null;

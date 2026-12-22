@@ -7,7 +7,7 @@ import { MealSizePrice } from "@/components/wizard/meal-size-price";
 import { dropOffNote } from "@/lib/landing/llms-text";
 import { sizeAnchor } from "@/lib/routing/apex";
 import { formatMoney } from "@foundry/commons";
-import type { sizePageData } from "@/lib/landing/size.page-data";
+import type { sizePageDataD1 as sizePageData } from "@/lib/landing/size.page-data.d1";
 
 export function SizePageView({ sizeKey, trial, size, item, currency, minPlan, dropOff, delivery, schemas }: Omit<NonNullable<Awaited<ReturnType<typeof sizePageData>>>, "key" | "text"> & { sizeKey: string }) {
   const money = (amount: number) => formatMoney(amount, currency);

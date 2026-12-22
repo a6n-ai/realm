@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
 import { render } from "@/lib/web/test-render";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
-import type { RenewalListRow } from "@/lib/renewals/renewals.page-data";
+import type { RenewalListRow } from "@/lib/renewals/renewals.page-data.d1";
 import { RenewalsList } from "./renewals-list";
 vi.mock("./actions", () => ({}));
 vi.mock("@/lib/web/navigation", () => ({

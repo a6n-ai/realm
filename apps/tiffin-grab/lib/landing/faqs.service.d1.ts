@@ -7,7 +7,7 @@ import type { Brand } from "@/lib/brand";
 import { publicPagesCache } from "@/lib/landing/public-cache.shared";
 import { evictPublicPagesD1 } from "@/lib/landing/public-cache.d1";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
-import type { Faq } from "./faqs.service";
+
 
 const newFaqId = makePublicId("faq");
 const rowToFaq = (r: { id: string; question: string; answer: string; sortOrder: number; active: boolean }): Faq =>
@@ -51,3 +51,5 @@ export async function saveFaqD1(db: Db, publicId: string | null, values: { quest
 export async function retireFaqD1(db: Db, publicId: string, actorId: string | null): Promise<Faq> {
   return saveFaqD1(db, publicId, { active: false }, actorId);
 }
+
+export type Faq = { publicId: string; question: string; answer: string; sortOrder: number; active: boolean };

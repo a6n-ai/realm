@@ -7,7 +7,7 @@ import { DataTable, type Column } from "@/components/ds";
 import { TableCell } from "@foundry/ui/table";
 import { useFormatMoney } from "@/components/app-currency";
 import { cn } from "@foundry/ui/cn";
-import type { OrderCostRow } from "@/lib/analytics/order-weeks.service";
+import type { OrderCostRow } from "@/lib/analytics/order-weeks.service.d1";
 
 type Key = "order" | "tiffins" | "price" | "selling" | "deductions" | "revenue" | "food" | "driver" | "cost" | "profit";
 

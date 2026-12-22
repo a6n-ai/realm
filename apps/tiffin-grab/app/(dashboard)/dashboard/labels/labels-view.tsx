@@ -15,7 +15,7 @@ import {
 } from "@/components/ds";
 import { sortRows } from "@foundry/design-system/list-sort";
 import { formatCountTotal, formatPortionLabel, labelLineTexts } from "@/lib/menu/packing-requirement";
-import type { DailyLabelSheet, DeliveryLabel, KitchenCount } from "@/lib/menu/daily-labels.service";
+import type { DailyLabelSheet, DeliveryLabel, KitchenCount } from "@/lib/menu/daily-labels.service.d1";
 import { useTableParams } from "./use-table-params";
 import { groupKitchenCounts } from "@/lib/menu/kitchen-groups";
 import { HoverHint } from "@/components/ds/hover-hint";

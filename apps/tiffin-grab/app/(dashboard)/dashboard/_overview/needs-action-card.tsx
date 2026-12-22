@@ -5,7 +5,8 @@ import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { Badge } from "@/components/reui/badge";
 import { PushDayButton } from "./push-day-button";
 import { VerifyPaymentButton } from "./verify-payment-button";
-import type { ActionLine, needsActionData } from "@/lib/overview/overview.page-data";
+import type { ActionLine } from "@/lib/overview/overview-core";
+import type { OverviewData } from "@/lib/overview/overview-core";
 
 const ICONS: Record<ActionLine["kind"], LucideIcon> = {
   payment: CreditCardIcon,
@@ -34,7 +35,7 @@ function action({ verify, push, link }: ActionLine) {
   return link ? go(link.href, link.text) : null;
 }
 
-export function NeedsActionCardView({ data }: { data: Awaited<ReturnType<typeof needsActionData>> }) {
+export function NeedsActionCardView({ data }: { data: Awaited<ReturnType<OverviewData["needsActionData"]>> }) {
   if (!data) return null;
   const { lines } = data;
   const open = lines.filter((l) => (l.count ?? 0) > 0).length;

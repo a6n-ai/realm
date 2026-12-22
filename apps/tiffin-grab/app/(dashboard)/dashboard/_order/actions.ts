@@ -11,7 +11,7 @@ import { db } from "@/db/d1/client";
 import { coupons, orders } from "@/db/d1/schema";
 import { inquiriesService } from "@/lib/wire/inquiries.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
-import type { CreateOrderInput } from "@/lib/orders/create-order";
+import type { CreateOrderInput } from "@/lib/orders/create-order.d1";
 import { postCatalogSubtotal } from "@/lib/pricing/discounts";
 import { maxDiscountAboveCost } from "@/lib/pricing/cost-floor";
 import type { AppliedCoupon } from "@/lib/wizard/actions";

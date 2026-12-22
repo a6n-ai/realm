@@ -5,7 +5,7 @@ import * as React from "react";
 import { useRouter } from "@/lib/web/navigation";
 import { toast } from "@foundry/ui/toast";
 import { SlidersHorizontalIcon } from "lucide-react";
-import type { CouponKind } from "@/db/schema/coupons";
+import type { CouponKind } from "@/db/schema/coupons.types";
 import type { DiscountPolicy } from "@/db/schema/types";
 import { DataTable, SectionCard, type Column, type FacetDef } from "@/components/ds";
 import { ListSearchFilters } from "@/components/filters/reui-facet-filters";

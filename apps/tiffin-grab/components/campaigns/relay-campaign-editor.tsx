@@ -4,7 +4,7 @@ import type { ListSummary } from "@relay/sdk";
 import { CampaignEditor } from "@relay/ui";
 import type { RelayCampaign, RelayCampaignFooter } from "@/lib/relay/client";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
-import type { AudienceOptions } from "@/lib/relay/audience-options";
+import type { AudienceOptions } from "@/lib/relay/audience-options.d1";
 import { relayPath } from "@/lib/relay/embed-paths";
 import { useRouter } from "@/lib/web/navigation";
 import { countRelayAudience, createRelayCampaign, runRelayCampaign, updateRelayCampaign, type Brand } from "@/src/lib/relay-embed.fns";

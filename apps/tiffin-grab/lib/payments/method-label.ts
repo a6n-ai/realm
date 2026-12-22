@@ -1,6 +1,6 @@
-import type { payments } from "@/db/schema";
+import type { payments } from "@/db/d1/schema";
 
-export type PaymentMethod = (typeof payments.method.enumValues)[number];
+export type PaymentMethod = (typeof payments.$inferSelect)["method"];
 
 /** full: emails and the order payments panel. short: staff tables, filters and the Today feed. customer: the customer's own bills. */
 const LABELS = {

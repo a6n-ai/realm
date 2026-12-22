@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
 
 const panel = vi.hoisted(() => ({ amount: null as number | null }));
 vi.mock("../../../../../../lib/payments/pay-actions", () => ({ submitCardPayment: vi.fn(), confirmReturn: vi.fn(), abandonCard: vi.fn(), newCustomerSession: vi.fn() }));

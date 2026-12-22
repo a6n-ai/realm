@@ -4,7 +4,7 @@ import { formatMoney as fmt } from "@foundry/commons";
 import { SectionCard } from "@/components/ds";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import { humanDate } from "@/lib/deliveries/view";
-import type { CustomerRenewalView } from "@/lib/renewals/renewals.page-data";
+import type { CustomerRenewalView } from "@/lib/renewals/renewals.page-data.d1";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { formatEpoch } from "@/lib/format/datetime";
 import { EstimateButton } from "../../estimate-button";

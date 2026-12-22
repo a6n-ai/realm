@@ -3,7 +3,7 @@
 import type { FaqGroup } from "@/lib/landing/faq-list";
 import { deliveryLine } from "@/lib/landing/llms-text";
 import { BRAND_NAME, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/brand";
-import type { SiteFacts } from "@/lib/landing/site-facts";
+import type { SiteFacts } from "@/lib/landing/site-facts.pure";
 
 export function faqMd(groups: FaqGroup[], origin: string): string {
   const out = [`# ${BRAND_NAME} FAQ`, "", `Source: ${origin}/faq`, ""];

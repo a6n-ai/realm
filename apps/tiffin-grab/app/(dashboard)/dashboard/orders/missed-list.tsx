@@ -12,7 +12,7 @@ import { DataTable, ResponsiveDialog, RowActionTooltipButton, type Column, type 
 import { ListSearchFilters } from "@/components/filters/reui-facet-filters";
 import { MISSED_WHY } from "@/lib/deliveries/missed-filter";
 import { humanDate } from "@/lib/deliveries/view";
-import type { MissedDeliveryRow } from "@/lib/deliveries/missed-deliveries.service";
+import type { MissedDeliveryRow } from "@/lib/deliveries/missed-deliveries.service.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { setDeliveryStatusAction } from "./[id]/actions";
 import { moveMissedAction, reconcileMissedAction } from "./missed-actions";

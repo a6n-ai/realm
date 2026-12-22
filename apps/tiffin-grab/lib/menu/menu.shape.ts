@@ -1,6 +1,6 @@
 import { formatDateOnly } from "@/lib/format/datetime";
 import { buildCustomerWeek, dietLegend, initialDay, planOf, weekEnd } from "@/lib/menu/customer-week";
-import type { WeekScope } from "@/lib/menu/browse-published-week";
+import type { WeekScope } from "@/lib/menu/browse-published-week.d1";
 
 type Week = Parameters<typeof buildCustomerWeek>[0];
 type Mine = Parameters<typeof buildCustomerWeek>[1];

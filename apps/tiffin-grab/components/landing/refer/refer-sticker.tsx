@@ -1,4 +1,4 @@
-import type { OfferFigure } from "@/lib/referrals/offer";
+import type { OfferFigure } from "@/lib/referrals/offer.pure";
 
 // The bottom-right segment (15° to 75°) is drawn folded back as the peel.
 const BODY = "M125.1,193.7 A97,97 0 1,1 193.7,125.1 Z";

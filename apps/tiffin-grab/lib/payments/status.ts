@@ -1,6 +1,6 @@
-import type { payments } from "@/db/schema";
+import type { payments } from "@/db/d1/schema";
 
-export type PaymentStatus = (typeof payments.status.enumValues)[number];
+export type PaymentStatus = (typeof payments.$inferSelect)["status"];
 
 /** Staff wording for each stored status, used by tables, filters, exports and revenue. */
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {

@@ -30,3 +30,5 @@ export async function accountPageDataD1(db: Db, user: User, role: RoleValue, sec
   const dropOff = catalog ? dropOffCatalog(toClientCatalog(catalog).deliveryCharges, catalog.waivers) : undefined;
   return shapeAccount({ role, activeKey: active?.key ?? null, addresses, cardsOn, cards, dropOff, dropOffs, user, hasPin: await hasPin(db, user.id), google });
 }
+
+export type AccountPageData = Awaited<ReturnType<typeof accountPageDataD1>>;

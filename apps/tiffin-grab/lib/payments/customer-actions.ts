@@ -4,7 +4,7 @@ import { revalidateOrder } from "@/lib/revalidate";
 import { revalidatePath } from "@/lib/web/cache";
 import { NotFoundError } from "@foundry/commons";
 import { claimPayment, getClaimPaymentContext, uploadPaymentProof } from "@/lib/wire/payments.d1";
-import type { ClaimPaymentContext } from "@/lib/payments/verification";
+import type { ClaimPaymentContext } from "@/lib/payments/verification.d1";
 import { assertCanManageOrder, assertOwnsOrder } from "@/lib/wire/order-access.d1";
 import { currentUserId } from "@/lib/services/session-user.d1";
 import { requireCustomerId } from "@/lib/account/customer.d1";

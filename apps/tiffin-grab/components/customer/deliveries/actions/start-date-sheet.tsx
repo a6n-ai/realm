@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { IconButton, MonthGrid } from "@/components/kit";
 import { NETWORK_CLIENT_ERROR, sanitizeClientError } from "@foundry/commons/util/client-error";
 import { changeMyStartDate } from "@/lib/deliveries/customer-actions";
-import type { CustomerStartChange } from "@/lib/orders/orders.service";
+import type { CustomerStartChange } from "@/lib/orders/orders.service.d1";
 import { humanDate } from "@/lib/deliveries/view";
 import { KIT_UI } from "./sheet-ui";
 

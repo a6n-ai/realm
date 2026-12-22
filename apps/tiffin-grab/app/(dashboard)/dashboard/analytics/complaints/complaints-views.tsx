@@ -5,16 +5,7 @@ import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { BreakdownBarChart, CalendarHeatmap, PartsDonut } from "@/components/dashboard/analytics/charts";
 import { RankCards } from "@/components/dashboard/analytics/rank-cards";
 import { Badge } from "@/components/reui/badge";
-import type {
-  complaintsAttention,
-  complaintsCalendar,
-  complaintsCategories,
-  complaintsPlans,
-  complaintsRepeats,
-  complaintsStatuses,
-  complaintsSubcategories,
-  complaintsZones,
-} from "@/lib/analytics/pages/complaints.page-data";
+import type { ComplaintsPage } from "@/lib/analytics/pages/complaints-core";
 import { Card, CardContent } from "@foundry/ui/card";
 
 type Loaded<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
@@ -59,7 +50,7 @@ export function ComplaintsFrame({ kpis, attention, calendar, zones, categories, 
   );
 }
 
-export function AttentionView({ cards }: { cards: Loaded<typeof complaintsAttention> }) {
+export function AttentionView({ cards }: { cards: Loaded<ComplaintsPage["complaintsAttention"]> }) {
   if (!cards) return null;
   return (
     <section className="flex flex-col gap-3">
@@ -87,31 +78,31 @@ export function AttentionView({ cards }: { cards: Loaded<typeof complaintsAttent
   );
 }
 
-export function ComplaintCalendarView({ data }: { data: Loaded<typeof complaintsCalendar> }) {
+export function ComplaintCalendarView({ data }: { data: Loaded<ComplaintsPage["complaintsCalendar"]> }) {
   return <CalendarHeatmap {...data} label="Complaints" />;
 }
 
-export function ZonesView({ rows }: { rows: Loaded<typeof complaintsZones> }) {
+export function ZonesView({ rows }: { rows: Loaded<ComplaintsPage["complaintsZones"]> }) {
   return <BreakdownBarChart data={rows} xKey="label" yKey="n" label="Complaints" hrefKey="href" mutedKey="muted" />;
 }
 
-export function CategoriesView({ rows }: { rows: Loaded<typeof complaintsCategories> }) {
+export function CategoriesView({ rows }: { rows: Loaded<ComplaintsPage["complaintsCategories"]> }) {
   return <BreakdownBarChart data={rows} xKey="category" yKey="n" label="Complaints" hrefKey="href" mutedKey="muted" limit={9} />;
 }
 
-export function SubcategoriesView({ rows }: { rows: Loaded<typeof complaintsSubcategories> }) {
+export function SubcategoriesView({ rows }: { rows: Loaded<ComplaintsPage["complaintsSubcategories"]> }) {
   return <BreakdownBarChart data={rows} xKey="label" yKey="n" label="Complaints" hrefKey="href" limit={10} />;
 }
 
-export function ComplaintStatusesView({ parts }: { parts: Loaded<typeof complaintsStatuses> }) {
+export function ComplaintStatusesView({ parts }: { parts: Loaded<ComplaintsPage["complaintsStatuses"]> }) {
   return <PartsDonut caption="Complaints" max={6} emptyLabel="No complaints in this range." parts={parts} />;
 }
 
-export function ComplaintPlansView({ parts }: { parts: Loaded<typeof complaintsPlans> }) {
+export function ComplaintPlansView({ parts }: { parts: Loaded<ComplaintsPage["complaintsPlans"]> }) {
   return <PartsDonut caption="Complaints" max={5} emptyLabel="No complaints in this range." parts={parts} />;
 }
 
-export function RepeatsView({ items }: { items: Loaded<typeof complaintsRepeats> }) {
+export function RepeatsView({ items }: { items: Loaded<ComplaintsPage["complaintsRepeats"]> }) {
   if (items.length === 0) return <p className="text-muted-foreground py-8 text-center text-sm">No repeat complaints in this range.</p>;
   return <RankCards cols={5} items={items} />;
 }

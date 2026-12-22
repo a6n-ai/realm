@@ -1,18 +1,19 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { ORDER_TONE } from "@/components/dashboard/analytics/status-tones";
-import type { getComplaintKpis } from "@/lib/analytics/complaints.service";
-import type { getSubscriptionMix } from "@/lib/analytics/customers.service";
+import type { getComplaintKpis } from "@/lib/analytics/complaints.service.d1";
+import type { getSubscriptionMix } from "@/lib/analytics/customers.service.d1";
 import { ordersDrillHref, paymentsHref } from "@/lib/analytics/drill";
-import type { countCustomers, countOrders } from "@/lib/analytics/metrics/orders";
-import type { getOrderCostsByDay } from "@/lib/analytics/order-weeks.service";
-import type { getDailyScorecard, getTrialToPlanConversion } from "@/lib/analytics/overview.service";
-import type { getProfitabilityReport } from "@/lib/analytics/profitability.service";
+import type { countCustomers, countOrders } from "@/lib/analytics/metrics/orders.d1";
+import type { getOrderCostsByDay } from "@/lib/analytics/order-weeks.service.d1";
+import type { getDailyScorecard, getTrialToPlanConversion } from "@/lib/analytics/overview.service.d1";
+import type { getProfitabilityReport } from "@/lib/analytics/profitability.service.d1";
 import { grainUnitForRange } from "@/lib/analytics/revenue";
-import type { getRevenueCohortMix, getRevenueReport } from "@/lib/analytics/revenue.service";
+import type { getRevenueCohortMix, getRevenueReport } from "@/lib/analytics/revenue.service.d1";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { analyticsHref, type AnalyticsSearchParams } from "@/lib/analytics/shared-filter-params";
 import { currentMonth } from "@/lib/dates/epoch-window";
 import { PAID } from "@/lib/payments/status";
-import type { getMoneyFormatter } from "@/lib/settings";
+import type { getMoneyFormatter } from "@/lib/wire/settings.d1";
 import { complaintHref, scopeToComplaintFilters } from "@/lib/support/complaint-filters.pure";
 import { OPEN_STATUSES } from "@/lib/support/ticket-status";
 import { isoDateInZone } from "@foundry/commons/util/dates";
@@ -21,17 +22,17 @@ import type { StatWire } from "./stat-wire";
 
 /** What this page reads, so one body of logic serves both the Postgres and the D1 store. */
 export type Deps = {
-  countCustomers: typeof countCustomers;
-  countOrders: typeof countOrders;
-  getComplaintKpis: typeof getComplaintKpis;
-  getDailyScorecard: typeof getDailyScorecard;
+  countCustomers: Bound<typeof countCustomers>;
+  countOrders: Bound<typeof countOrders>;
+  getComplaintKpis: Bound<typeof getComplaintKpis>;
+  getDailyScorecard: Bound<typeof getDailyScorecard>;
   getMoneyFormatter: typeof getMoneyFormatter;
-  getOrderCostsByDay: typeof getOrderCostsByDay;
-  getProfitabilityReport: typeof getProfitabilityReport;
-  getRevenueCohortMix: typeof getRevenueCohortMix;
-  getRevenueReport: typeof getRevenueReport;
-  getSubscriptionMix: typeof getSubscriptionMix;
-  getTrialToPlanConversion: typeof getTrialToPlanConversion;
+  getOrderCostsByDay: Bound<typeof getOrderCostsByDay>;
+  getProfitabilityReport: Bound<typeof getProfitabilityReport>;
+  getRevenueCohortMix: Bound<typeof getRevenueCohortMix>;
+  getRevenueReport: Bound<typeof getRevenueReport>;
+  getSubscriptionMix: Bound<typeof getSubscriptionMix>;
+  getTrialToPlanConversion: Bound<typeof getTrialToPlanConversion>;
 };
 
 
@@ -175,3 +176,5 @@ export const overviewWith = (d: Deps) => {
     overviewScorecard: bind(overviewScorecard),
   };
 };
+
+export type OverviewPage = ReturnType<typeof overviewWith>;

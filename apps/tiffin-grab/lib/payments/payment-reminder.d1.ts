@@ -3,7 +3,7 @@ import { findMethod, type PaymentConfig } from "@foundry/payments";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import type { PaymentReminderVars } from "@/lib/auth/security-events";
+import type { PaymentReminderVars } from "@/lib/auth/security-events.d1";
 import { noVisibleOrgs, orgScope, type Visible } from "@/lib/tenant/org-scope.d1";
 import { cardPayClosed } from "./card-pay-closed";
 import { paymentTemplateVars } from "./email-vars";

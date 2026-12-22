@@ -3,7 +3,7 @@ import { Closing, DishGrid, HealthFlow, HealthHero, HealthPricing, Packed, PrepL
 import { Faq } from "@/components/landing/home/sections";
 import type { ReactNode } from "react";
 import { formatMoney } from "@foundry/commons";
-import type { healthHomePageData } from "@/lib/landing/health-home.page-data";
+import type { healthHomePageDataD1 as healthHomePageData } from "@/lib/landing/health-home.page-data.d1";
 
 const WEEK_EXAMPLES = [3, 5, 7];
 

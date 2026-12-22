@@ -2,7 +2,7 @@ import { TEMPLATES } from "@/lib/catalog/templates";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { supportHoursText } from "@/components/marketing/support-hours-line";
-import type { PublicSite } from "@/lib/landing/public-shell.page-data";
+import type { PublicSite } from "@/lib/landing/public-shell.page-data.d1";
 import { aboutPageData, contactPageData, deliveryPolicyPageData, deliverySectionData, faqPageData, friendPageData, healthHomePageData, healthMenuPageData, healthPricingPageData, homeBusinessLd, homePageData, homePageText, locationsPageData, menuPageData, pricingPageData, pricingPageText, publicChromeData, publicFooterData, publicShellData, referPageData, reviewsPageData, sizePageData, summaryOrNull } from "@/lib/wire/landing-pages.d1";
 import { referPageText } from "@/lib/landing/refer-meta";
 import { healthOrigin, planTypeForHost, publicOrigin } from "@/lib/routing/apex";

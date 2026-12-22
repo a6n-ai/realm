@@ -11,7 +11,7 @@ import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { dropOffCatalog, NO_DROP_OFF, validDropOff, type DropOffValue } from "@/lib/catalog/drop-off";
 import type { PricingResult } from "@/lib/pricing";
 import { unwrapAction } from "@/lib/actions/unwrap";
-import type { CreateOrderInput } from "@/lib/orders/create-order";
+import type { CreateOrderInput } from "@/lib/orders/create-order.d1";
 import {
   listCheckoutPaymentMethods,
   type CheckoutPaymentMethod,

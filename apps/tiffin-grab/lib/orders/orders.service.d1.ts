@@ -10,6 +10,8 @@ import { addDaysIso, daysBetween, utcIso } from "@foundry/commons/util/dates";
 import { and, asc, desc, eq, gt, inArray, like, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
+import type { PaymentProof } from "@/db/d1/schema/orders";
+import type { AddonRequest } from "@/db/schema/orders.types";
 import { appToday, assertFirstDeliveryOpen, frequencyStartDays, startWindow, validateStartDate } from "@/lib/dates/start-date";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { orderToday } from "@/lib/dates/order-today";
@@ -518,3 +520,52 @@ export async function cancelOrder(db: Db, actor: StaffActor, orderId: string, o:
   await visibleOrder(db, orderId, actor.visible);
   return cancelOrderD1(db, orderId, { ...o, actorId: actor.userId });
 }
+
+export type OrderSortColumn = "name" | "deployment" | "status" | "start" | "total" | "created" | "flagged";
+
+export type OrderListRow = {
+  publicId: string;
+  deploymentId: string;
+  fullName: string;
+  city: string;
+  planKey: string;
+  status: string;
+  /** Latest payment row status when present — drives the Payment review badge overlay. */
+  paymentStatus: string | null;
+  startDate: string;
+  total: string;
+  createdAt: number;
+  ownerId: string | null;
+  ownerName: string | null;
+  trial: boolean;
+  lookOut: boolean;
+  lookOutNote: string | null;
+  lookOutAt: number | null;
+  /** Free tiffins staff gave on top of the plan. */
+  freeTiffins: number;
+};
+
+export type OrderPaymentDetail = {
+  publicId: string;
+  amount: string;
+  status: (typeof s.payments.$inferSelect)["status"];
+  method: (typeof s.payments.$inferSelect)["method"];
+  reference: string | null;
+  proof: PaymentProof | null;
+  claimedAt: number | null;
+  capturedAt: number | null;
+  createdAt: number;
+  note: string | null;
+  // Public thumb URL for inline display; null when no proof.
+  proofThumbUrl: string | null;
+  // Token-gated href for the secured original; null when no proof.
+  proofHref: string | null;
+  cardBrand: string | null;
+  cardLast4: string | null;
+  surchargeAmount: string;
+  taxSource: string | null;
+  providerRef: string | null;
+  providerCheckedAt: number | null;
+  expiresAt: number | null;
+  addonRequest: AddonRequest | null;
+};

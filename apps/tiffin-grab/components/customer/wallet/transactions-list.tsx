@@ -7,7 +7,7 @@ import { toast } from "@foundry/ui/toast";
 import { EmptyState, IconTile, ListGroup, buttonClass, type IconTint } from "@/components/kit";
 import { formatEpoch } from "@/lib/format/datetime";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
-import type { MoneyLedgerTx } from "@/lib/services/customer-finances.service";
+import type { MoneyLedgerTx } from "@/lib/services/customer-finances.service.d1";
 import { MONEY_LEDGER_FACETS } from "./money-ledger-facets";
 import { MethodName } from "@/components/payments/stripe-mark";
 import { paymentMethodDisplay } from "@/lib/billing/payment-labels";

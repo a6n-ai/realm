@@ -6,7 +6,7 @@ import { CalendarHeatmap, GaugeChart, PartsDonut } from "@/components/dashboard/
 import { ManualRefresh } from "@/components/dashboard/analytics/manual-refresh";
 import { TotalLine } from "@/components/dashboard/analytics/total-line";
 import { StripeMark } from "@/components/payments/stripe-mark";
-import type { revenueCalendar, revenueDiscounts, revenueFree, revenueMethods, revenueOwed, revenueStatuses } from "@/lib/analytics/pages/revenue.page-data";
+import type { RevenuePage } from "@/lib/analytics/pages/revenue-core";
 import { DATE_BASIS_LABEL } from "@/lib/analytics/scope-types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@foundry/ui/tabs";
 
@@ -83,11 +83,11 @@ export function RangeView({ label }: { label: string }) {
   );
 }
 
-export function CalendarView({ data }: { data: Loaded<typeof revenueCalendar> }) {
+export function CalendarView({ data }: { data: Loaded<RevenuePage["revenueCalendar"]> }) {
   return <CalendarHeatmap {...data} label="Net revenue" format="currency" />;
 }
 
-export function OwedView({ data }: { data: Loaded<typeof revenueOwed> }) {
+export function OwedView({ data }: { data: Loaded<RevenuePage["revenueOwed"]> }) {
   return (
     <GaugeChart
       format="currency"
@@ -100,15 +100,15 @@ export function OwedView({ data }: { data: Loaded<typeof revenueOwed> }) {
   );
 }
 
-export function StatusesView({ parts }: { parts: Loaded<typeof revenueStatuses> }) {
+export function StatusesView({ parts }: { parts: Loaded<RevenuePage["revenueStatuses"]> }) {
   return <PartsDonut format="currency" caption="Payments" max={7} parts={parts} />;
 }
 
-export function MethodsView({ parts }: { parts: Loaded<typeof revenueMethods> }) {
+export function MethodsView({ parts }: { parts: Loaded<RevenuePage["revenueMethods"]> }) {
   return <PartsDonut format="currency" caption="Net revenue" parts={parts.map(({ key, ...p }) => ({ ...p, icon: key === "stripe" ? <StripeMark /> : undefined }))} />;
 }
 
-export function DiscountsView({ data }: { data: Loaded<typeof revenueDiscounts> }) {
+export function DiscountsView({ data }: { data: Loaded<RevenuePage["revenueDiscounts"]> }) {
   return (
     <PartsDonut
       format="currency"
@@ -133,7 +133,7 @@ export function DiscountsView({ data }: { data: Loaded<typeof revenueDiscounts> 
   );
 }
 
-export function FreeView({ data }: { data: Loaded<typeof revenueFree> }) {
+export function FreeView({ data }: { data: Loaded<RevenuePage["revenueFree"]> }) {
   return (
     <ChartCard title="Free tiffins" subtitle={data.subtitle} info={data.info}>
       <PartsDonut caption={data.caption} label={data.label} max={5} emptyLabel="No free tiffins in this range." footnote={<TotalLine label="Total free tiffins" value={data.total} />} parts={data.parts} listParts={data.list} />

@@ -7,7 +7,7 @@ import { useFormatMoney } from "@/components/app-currency";
 import { signedMoney } from "@/components/dashboard/analytics/day-card";
 import { OrderCostTable } from "@/components/dashboard/analytics/order-cost-table";
 import { cn } from "@foundry/ui/cn";
-import type { OrderCostRow } from "@/lib/analytics/order-weeks.service";
+import type { OrderCostRow } from "@/lib/analytics/order-weeks.service.d1";
 
 type Props = {
   title: string;

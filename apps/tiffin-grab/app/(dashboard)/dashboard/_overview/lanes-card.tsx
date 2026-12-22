@@ -1,6 +1,6 @@
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { ProgressBar } from "@/components/dashboard/analytics/progress-bar";
-import type { DriverLane } from "@/lib/overview/overview.service";
+import type { DriverLane } from "@/lib/overview/overview.service.d1";
 import { FooterLink } from "./footer-link";
 
 export function LanesCardView({ lanes }: { lanes: DriverLane[] }) {

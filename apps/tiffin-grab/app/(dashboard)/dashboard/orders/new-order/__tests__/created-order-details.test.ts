@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CreateOrderInput } from "@/lib/orders/create-order";
+import type { CreateOrderInput } from "@/lib/orders/create-order.d1";
 import { createdOrderFacts } from "../created-order-details";
 
 const catalog = {

@@ -20,7 +20,7 @@ import type { SendState } from "@/lib/notifications/send-state";
 import { inOrderStatuses, RUNNING } from "@/lib/orders/status";
 import { totalSpent as ledgerTotalSpent } from "@/lib/payments/ledger.service.d1";
 import { inStatuses, PAID, PENDING, UNPAID } from "@/lib/payments/status";
-import type { DeliveryState } from "@/lib/relay/delivery-state";
+import type { DeliveryState } from "@/lib/relay/delivery-state.pure";
 import { isCustomerRole } from "@/lib/roles";
 import { parseCustomerContact, requireEmail } from "@/lib/services/contact";
 import { customerReachable, customerVisible } from "@/lib/tenant/customer-scope.d1";

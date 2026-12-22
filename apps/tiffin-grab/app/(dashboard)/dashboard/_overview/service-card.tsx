@@ -1,14 +1,14 @@
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import type { Part } from "@/components/dashboard/analytics/chart-math";
 import { SegmentedBar } from "@/components/dashboard/analytics/charts";
-import type { serviceData } from "@/lib/overview/overview.page-data";
+import type { OverviewData } from "@/lib/overview/overview-core";
 import { FooterLink } from "./footer-link";
 import { Badge } from "@/components/reui/badge";
 import Link from "@/lib/web/link";
 
 const hourLabel = (h: number) => `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
 
-export function ServiceCardView({ data }: { data: Awaited<ReturnType<typeof serviceData>> }) {
+export function ServiceCardView({ data }: { data: Awaited<ReturnType<OverviewData["serviceData"]>> }) {
   const { kitchen, scheduled, delivered } = data;
   return (
     <ChartCard title="Today's service" subtitle={`Order cutoff ${hourLabel(data.cutoffHour)} the evening before`}>

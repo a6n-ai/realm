@@ -1,5 +1,5 @@
 import Link from "@/lib/web/link";
-import type { OfferFigure } from "@/lib/referrals/offer";
+import type { OfferFigure } from "@/lib/referrals/offer.pure";
 import type { PromoSavings } from "@/lib/landing/promo-types";
 import { friendGiftLine, friendHeadline } from "./friend-copy";
 import { ReferTicket } from "./refer-content";

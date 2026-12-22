@@ -3,7 +3,7 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import { Badge } from "@/components/reui/badge";
 import { SectionCard, StageBadge } from "@/components/ds";
 import { formatEpoch } from "@/lib/format/datetime";
-import type { OrderInquiryCardData } from "@/lib/orders/order-inquiry-card.page-data";
+import type { OrderInquiryCardData } from "@/lib/orders/order-inquiry-card.page-data.d1";
 import { trackLabel } from "@/lib/renewals/status";
 
 const link = "text-primary text-sm underline-offset-2 hover:underline";

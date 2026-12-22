@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { AnalyticsIntro } from "@/components/dashboard/analytics/analytics-intro";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
 import { BreakdownBarChart, CalendarHeatmap, GaugeChart, PartsDonut } from "@/components/dashboard/analytics/charts";
-import type { operationsCalendar, operationsDrivers, operationsSkips, operationsStatuses } from "@/lib/analytics/pages/operations.page-data";
+import type { OperationsPage } from "@/lib/analytics/pages/operations-core";
 import { DATE_BASIS_LABEL } from "@/lib/analytics/scope-types";
 
 type Loaded<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
@@ -36,15 +36,15 @@ export function OperationsFrame({ stats, calendar, drivers, skips, statuses }: R
 }
 
 // No `today`: deliveries are scheduled ahead, so future days must stay visible.
-export function DeliveriesCalendarView({ data }: { data: Loaded<typeof operationsCalendar> }) {
+export function DeliveriesCalendarView({ data }: { data: Loaded<OperationsPage["operationsCalendar"]> }) {
   return <CalendarHeatmap {...data} label="Deliveries" />;
 }
 
-export function DriversView({ rows }: { rows: Loaded<typeof operationsDrivers> }) {
+export function DriversView({ rows }: { rows: Loaded<OperationsPage["operationsDrivers"]> }) {
   return <BreakdownBarChart data={rows} xKey="driver" yKey="n" label="Stops" />;
 }
 
-export function SkipsView({ data }: { data: Loaded<typeof operationsSkips> }) {
+export function SkipsView({ data }: { data: Loaded<OperationsPage["operationsSkips"]> }) {
   const { skipped, total } = data;
   return (
     <GaugeChart
@@ -58,6 +58,6 @@ export function SkipsView({ data }: { data: Loaded<typeof operationsSkips> }) {
   );
 }
 
-export function DeliveryStatusesView({ parts }: { parts: Loaded<typeof operationsStatuses> }) {
+export function DeliveryStatusesView({ parts }: { parts: Loaded<OperationsPage["operationsStatuses"]> }) {
   return <PartsDonut caption="Deliveries" max={6} parts={parts} />;
 }

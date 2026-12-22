@@ -1,7 +1,7 @@
 import { BRAND_NAME } from "@/lib/brand";
 import type { PageText } from "@/lib/landing/meta";
 import { referHeadline } from "@/lib/referrals/headline";
-import type { ReferralOffer } from "@/lib/referrals/offer";
+import type { ReferralOffer } from "@/lib/referrals/offer.d1";
 
 export function referPageText(offer: ReferralOffer): PageText {
   const description = offer.on ? `${referHeadline(offer)} Share your ${BRAND_NAME} link; when a friend pays for their first plan, you both get coins.` : "TiffinGrab referrals are paused right now.";

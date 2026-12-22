@@ -1,5 +1,5 @@
 // Item1…ItemN headers are positional; dish names are in the cells.
-import type { KitchenPackingSheet } from "@/lib/menu/kitchen-packing-sheet.service";
+import type { KitchenPackingSheet } from "@/lib/menu/kitchen-packing-sheet.service.d1";
 import { formatPortionUnit } from "@/lib/menu/packing-requirement";
 
 const FIXED_HEADERS = [

@@ -5,7 +5,7 @@ import { and, eq, notInArray, sql } from "drizzle-orm";
 import { randomInt } from "node:crypto";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import type { CouponKind } from "@/db/schema/coupons";
+import type { CouponKind } from "@/db/schema/coupons.types";
 import type { DiscountPolicy } from "@/db/schema/types";
 import type { AuditHook } from "@/lib/menu/batch.d1";
 import { createCouponPricing, type D1Coupon } from "./coupon-pricing.d1";

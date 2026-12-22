@@ -1,6 +1,7 @@
+import type { Bound } from "@/lib/runtime/bound";
 import { DELIVERY_TONE } from "@/components/dashboard/analytics/status-tones";
 import { calendarSkeletonHeight } from "@/lib/analytics/calendar-height";
-import type { getDeliveriesDaily, getDeliveryStatusMix, getOperationsStats, getRouteLoadByDriver } from "@/lib/analytics/operations.service";
+import type { getDeliveriesDaily, getDeliveryStatusMix, getOperationsStats, getRouteLoadByDriver } from "@/lib/analytics/operations.service.d1";
 import { DATE_BASIS_LABEL, type AnalyticsScope } from "@/lib/analytics/scope-types";
 import { isoDateInZone } from "@foundry/commons/util/dates";
 import { once } from "./once";
@@ -8,10 +9,10 @@ import type { StatWire } from "./stat-wire";
 
 /** What this page reads, so one body of logic serves both the Postgres and the D1 store. */
 export type Deps = {
-  getDeliveriesDaily: typeof getDeliveriesDaily;
-  getDeliveryStatusMix: typeof getDeliveryStatusMix;
-  getOperationsStats: typeof getOperationsStats;
-  getRouteLoadByDriver: typeof getRouteLoadByDriver;
+  getDeliveriesDaily: Bound<typeof getDeliveriesDaily>;
+  getDeliveryStatusMix: Bound<typeof getDeliveryStatusMix>;
+  getOperationsStats: Bound<typeof getOperationsStats>;
+  getRouteLoadByDriver: Bound<typeof getRouteLoadByDriver>;
 };
 
 
@@ -90,3 +91,5 @@ export const operationsWith = (d: Deps) => {
     operationsDrivers: bind(operationsDrivers),
   };
 };
+
+export type OperationsPage = ReturnType<typeof operationsWith>;

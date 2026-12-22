@@ -60,7 +60,7 @@ import { PillChoice } from "./pill-choice";
 import { WebsitePreview } from "./website-preview";
 import { CostRatePreview } from "./cost-rate-preview";
 
-import type { EditorExtras } from "@/lib/catalog/resource-hooks";
+import type { EditorExtras } from "@/lib/catalog/resource-hooks.d1";
 import { HoverHint } from "@/components/ds/hover-hint";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
 

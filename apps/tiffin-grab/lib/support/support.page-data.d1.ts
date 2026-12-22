@@ -38,3 +38,7 @@ export async function supportThreadDataD1(db: Db, publicId: string) {
   const [{ timezone }, hours, messages] = await Promise.all([getAppSettingsD1(db), loadSupportHoursViewD1(db), withAttachmentViews(rows, `tickets/${ticket.publicId}`)]);
   return shapeSupportThread(ticket, messages, timezone, hours);
 }
+
+export type SupportOrderOptions = Awaited<ReturnType<typeof supportOrderOptionsD1>>;
+
+export type SupportThreadData = NonNullable<Awaited<ReturnType<typeof supportThreadDataD1>>>;

@@ -14,7 +14,7 @@ import {
 } from "@foundry/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import { searchUsersByEmailAction } from "@/lib/wire/organizations-actions.d1";
-import type { UserSearchRow } from "@/lib/services/organizations.service";
+import type { UserSearchRow } from "@/lib/services/organizations.service.d1";
 
 export function UserPicker({ onSelect }: { onSelect: (user: UserSearchRow) => void }) {
   const [open, setOpen] = useState(false);

@@ -1,7 +1,7 @@
 "use server";
 
 import { isCustomerRole } from "@/lib/roles";
-import type { CouponErrorCode } from "@/lib/coupons/coupons.service";
+import type { CouponErrorCode } from "@/lib/coupons/coupon-error";
 import { round2 } from "@foundry/commons/util/money";
 import { eq } from "drizzle-orm";
 import { findMethod } from "@foundry/payments";
@@ -23,7 +23,7 @@ import { cookies } from "@/lib/web/headers";
 import { getSession } from "@/lib/auth/session.d1";
 import { publicWriteRefusal } from "@/lib/wire/order-form.d1";
 import { checkoutPaymentMethods } from "@/lib/wire/checkout.d1";
-import type { CheckoutPaymentMethod } from "@/lib/checkout/payment-methods";
+import type { CheckoutPaymentMethod } from "@/lib/checkout/payment-methods.d1";
 import { db } from "@/db/d1/client";
 import { users } from "@/db/d1/schema";
 

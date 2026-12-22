@@ -6,13 +6,13 @@ const day = (date: string, o: Record<string, unknown> = {}) => ({
   date, status: "scheduled" as const, locked: false, isMakeup: false, menuWeekId: null, meal: null, options: [],
   units: 1, covers: [date], coversLabel: null, combinedInto: null, eatingDays: [{ date, appliedSwaps: [], swapPairs: [] }], ...o,
 });
-const row = (publicId: string, deliveryDate: string, o: Record<string, unknown> = {}) => ({ publicId, id: BigInt(publicId.length), deliveryDate, cutoffAt: 1_000, deliveryStrategyPublicIds: [], optimoCompletionStatus: null, ...o });
+const row = (publicId: string, deliveryDate: string, o: Record<string, unknown> = {}) => ({ publicId, id: String(publicId.length), deliveryDate, cutoffAt: 1_000, deliveryStrategyPublicIds: [], optimoCompletionStatus: null, ...o });
 
 describe("toCalendarInputs", () => {
   it("joins delivery rows by date: id, cutoff, rescheduled (has make-up)", () => {
     const out = toCalendarInputs({
       days: [day("2026-09-23"), day("2026-09-25", { status: "skipped" })],
-      rows: [row("a", "2026-09-23"), row("b", "2026-09-25", { id: 7n })],
+      rows: [row("a", "2026-09-23"), row("b", "2026-09-25", { id: "7" })],
       makeupSources: new Set(["7"]),
       categoryLabels: {},
     });

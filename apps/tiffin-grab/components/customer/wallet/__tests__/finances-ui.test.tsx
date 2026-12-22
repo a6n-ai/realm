@@ -34,7 +34,7 @@ import { BillsList } from "../bills-list";
 import { TransactionsList } from "../transactions-list";
 import { FinancesTabs } from "../finances-tabs";
 import { parseFinancesTab } from "../finances-tab";
-import type { CustomerBill, MoneyLedgerTx } from "@/lib/services/customer-finances.service";
+import type { CustomerBill, MoneyLedgerTx } from "@/lib/services/customer-finances.service.d1";
 
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => ({}) }));

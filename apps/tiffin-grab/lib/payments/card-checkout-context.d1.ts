@@ -1,9 +1,12 @@
+import type { SavedCard } from "@foundry/payments/stripe";
+import type { BillingAddress } from "@/lib/payments/billing-address";
+
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { billingAddress, e164, type AddressInput } from "./billing-address";
-import type { CardCheckoutContext } from "./card-checkout-context";
+
 import { listSavedCards } from "./payment-stripe.d1";
 import { customerStore, stripeRuntime } from "./stripe.d1";
 
@@ -51,3 +54,12 @@ export async function customerSessionSecret(userId: string): Promise<string | nu
     return null;
   }
 }
+
+export type CardCheckoutContext = {
+  publishableKey: string | null;
+  methodLabel: string;
+  savedCards: SavedCard[];
+  /** Billing details sent with the card; the card form collects none of them. Phone is E.164. */
+  prefill: { email: string; name: string; phone: string | null; address: BillingAddress };
+  feeNote: string | null;
+};

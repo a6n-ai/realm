@@ -1,7 +1,7 @@
 import Link from "@/lib/web/link";
 import { Button, Card, Notice, Pill } from "@/components/kit";
 import { FONT } from "@/components/kit/cn";
-import type { EndedPlan, WaitlistedSubscription } from "@/lib/deliveries/customer-deliveries.service";
+import type { EndedPlan, WaitlistedSubscription } from "@/lib/deliveries/customer-deliveries.service.d1";
 import { formatDateOnly } from "@/lib/format/datetime";
 
 const shortDate = (iso: string) =>
