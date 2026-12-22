@@ -3,6 +3,7 @@ import { getRequestHeaders, setResponseStatus } from "@tanstack/react-start/serv
 import { env } from "cloudflare:workers";
 import { type Actor, requireActor } from "./auth/actor";
 import type { Permission } from "./auth/permissions";
+import { evictPublicCatalogue } from "./catalog/public-cache";
 
 type Need = { permission?: Permission; write?: boolean };
 
@@ -20,7 +21,20 @@ const guard = createGuard<Need, Actor>({ actor: (need) => requireActor(env, getR
 export const read = <T>(permission: Permission, fn: (actor: Actor) => Promise<T>) => guard.read({ permission }, fn);
 // Any member of the active organisation.
 export const readAny = <T>(fn: (actor: Actor) => Promise<T>) => guard.read({}, fn);
-export const refusing = guard.refuse;
+// Writes that change what the public dish list shows (dishes, recipes, plans, sizes, settings). Evicted even when the write throws part-way.
+const CHANGES_CATALOGUE = new Set<Permission>(["kitchen:update", "settings:update"]);
+export const refusing: typeof guard.refuse = (need, fn, expected) =>
+  guard.refuse(
+    need,
+    async (actor) => {
+      try {
+        return await fn(actor);
+      } finally {
+        if (need.write && need.permission && CHANGES_CATALOGUE.has(need.permission)) await evictPublicCatalogue();
+      }
+    },
+    expected,
+  );
 export const { fail } = guard;
 
 export const WRITE = (permission: Permission) => ({ permission, write: true });

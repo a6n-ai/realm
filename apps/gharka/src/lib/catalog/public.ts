@@ -4,6 +4,7 @@ import { round, totals } from "../kitchen/nutrition";
 import { allMeals } from "../subscribe/choices";
 import { publicOffer } from "../subscribe/public";
 import type { PlanBadgeData } from "./plan-badge";
+import { cachedForOrg } from "./public-cache";
 import { createCatalogService } from "./service";
 
 // What anyone on the internet may read about a dish. Every field is picked by hand: recipes also
@@ -50,6 +51,10 @@ const unique = (xs: string[]) => [...new Set(xs)];
 const label = sql`COALESCE(NULLIF(TRIM(i.menu_wording), ''), i.name)`;
 
 async function list(db: CrmDb, org: string): Promise<(PublicDish & { id: string })[]> {
+  return cachedForOrg(org, () => read(db, org));
+}
+
+async function read(db: CrmDb, org: string): Promise<(PublicDish & { id: string })[]> {
   const [rows, parts] = await Promise.all([
     db.all<{ id: string; code: string; name: string; veg: number; region: string | null; description: string | null; image: string | null; category: string; category_label: string; plan_key: string }>(
       sql`SELECT d.id, d.code, d.name, d.veg, d.region, d.description, d.image, d.category, c.label AS category_label, p.key AS plan_key

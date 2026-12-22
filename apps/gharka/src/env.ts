@@ -24,6 +24,8 @@ declare global {
       REALTIME_SECRET?: SecretValue;
       // Support chat attachments and uploaded pictures (keys under public/ are open, the rest need staff; src/routes/api/files).
       FILES: R2Bucket;
+      // Shared cache for reads that staff change rarely (src/lib/cache.ts). Misses and failures fall back to D1.
+      CACHE: KVNamespace;
     }
   }
 }

@@ -2,6 +2,7 @@ import { env, SELF as WORKER } from "cloudflare:test";
 import { beforeAll, expect, test } from "vitest";
 import { getDb } from "../src/db/client";
 import { publicDish, publicDishes } from "../src/lib/catalog/public";
+import { evictPublicCatalogue } from "../src/lib/catalog/public-cache";
 import { siteOrgId } from "../src/lib/site-org";
 import { importCatalogue, stockDishes } from "./helpers";
 import { applyMigrations } from "./migrate";
@@ -114,6 +115,7 @@ test("plan and dish pages show ingredients and prices, and nothing the kitchen k
   // A plan's page names only what is in that plan's recipe.
   await env.DB.prepare("update ingredients set menu_wording = 'vegetarian-only spice' where key = 'idli'").run();
   await env.DB.prepare("delete from recipe_lines where plan_key = 'balanced' and ingredient_id = (select id from ingredients where key = 'idli')").run();
+  await evictPublicCatalogue();
   expect(await get("http://localhost/plans/vegetarian")).toContain("vegetarian-only spice");
   const balanced = (await get("http://localhost/plans/balanced")).replaceAll("<!-- -->", "");
   const breakfasts = balanced.split("Balanced breakfast</h2>")[1].split("</ul>")[0];
@@ -126,5 +128,6 @@ test("plan and dish pages show ingredients and prices, and nothing the kitchen k
   expect((await SELF.fetch("http://localhost/plans/muscle-gain")).status).toBe(404);
   expect((await SELF.fetch("http://localhost/dishes/nope")).status).toBe(404);
   await env.DB.prepare("delete from dish_plans where dish_id = (select id from dishes where code = 'D01-LN-N1')").run();
+  await evictPublicCatalogue();
   expect((await SELF.fetch(`http://localhost/dishes/${slug}`)).status).toBe(404);
 });
