@@ -1,2 +1,0 @@
-CREATE INDEX "notification_outbox_recipient_event_idx" ON "notification_outbox" USING btree ("recipient_email","event","created_at" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "relay_outbox_recipient_event_idx" ON "relay_outbox" USING btree ("recipient_email","event","created_at" DESC NULLS LAST);

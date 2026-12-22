@@ -1,1 +1,0 @@
-ALTER TABLE "meal_sizes" ADD COLUMN "metadata" jsonb DEFAULT '{}'::jsonb NOT NULL;

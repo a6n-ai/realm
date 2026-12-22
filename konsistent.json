@@ -81,6 +81,7 @@
         "apps/*/*",
         "!apps/*/package.json",
         "!apps/*/tsconfig.json",
+        "!apps/*/tsconfig.d1.json",
         "!apps/*/components.json",
         "!apps/*/*.config.ts",
         "!apps/*/*.config.mjs",

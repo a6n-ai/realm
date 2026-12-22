@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requirePagePermission = vi.fn(async (_perms: Record<string, string[]>) => {});
-vi.mock("@/lib/auth/guards", () => ({ requirePagePermission }));
+vi.mock("@/lib/auth/guards.d1", () => ({ requirePagePermission }));
 
 const { guard, publicAccess } = await import("../lib/guarded");
 

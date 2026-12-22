@@ -19,8 +19,8 @@ describe("TanStack skeleton config", () => {
     expect(start.workers_dev).toBe(false);
   });
 
-  it("binds the same database and cache as the production Worker", () => {
-    expect(start.hyperdrive[0].id).toBe(production.hyperdrive[0].id);
+  it("binds a D1 database and the same cache as the production Worker", () => {
+    expect(start.d1_databases[0].binding).toBe(production.d1_databases[0].binding);
     expect(start.kv_namespaces[0].id).toBe(production.kv_namespaces[0].id);
     expect(start.compatibility_flags).toEqual(production.compatibility_flags);
   });

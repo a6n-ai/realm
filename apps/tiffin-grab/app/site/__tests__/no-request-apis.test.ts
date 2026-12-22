@@ -38,6 +38,9 @@ describe("app/site", () => {
       // The base every service extends (lib/menu, lib/settings ... reach it directly). It reads the
       // session only inside write/audit methods, never at import or render, like the services above it.
       if (file.endsWith("/lib/services/session-service.ts")) continue;
+      // The wire layer binds the D1 db and the request-scoped helpers for the pages. Like the services, it reads
+      // the session inside functions the page calls per request; the Worker renders every page per request.
+      if (file.includes("/lib/wire/")) continue;
       const isClient = /^\s*["']use client["']/.test(src);
       if (FORBIDDEN.some((re) => re.test(src)) || (!isClient && SERVER_GET_SESSION.test(src))) {
         const chain: string[] = [];

@@ -40,7 +40,7 @@ describe("MealCountSheet", () => {
     expect(screen.getByText("We'll choose 5 meals for you")).toBeInTheDocument();
     click("Increase Fx Meal 1");
     click("Save meals");
-    expect(save).toHaveBeenCalledWith("del-1", [2, 1, 0, 0, 0].map((quantity, i) => ({ dishPublicId: `p${i}`, quantity })));
+    expect(save).toHaveBeenCalledWith("del-1", [2, 1, 0, 0, 0].map((quantity, i) => ({ dishId: `p${i}`, quantity })));
     await vi.waitFor(() => expect(onDone).toHaveBeenCalledWith("Meals saved for Sun, Sep 27."));
   });
 

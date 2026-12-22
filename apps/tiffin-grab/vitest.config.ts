@@ -2,16 +2,12 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
-import { databaseUrl } from "./lib/runtime/env";
 import { nextAliases } from "./vite/next-aliases";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const SKIP_DIRS = new Set(["node_modules", ".next", "dist", "skeleton-audit", ".turbo"]);
-const SKIP_FILE = /^e2e\/.*\.spec\.ts$|^e2e\/auth\.setup/;
-// A file that reaches Postgres (directly, or through a service) runs in the serial `db` project.
-// ponytail: an import scan, not a module graph; a pure test that only reaches the DB through a component
-// lands in `unit` and fails loudly there. Add a `// @vitest-db` line to such a file to move it.
-const TOUCHES_DB = /@vitest-db|@\/db\b|db\/client|db\/schema|test-helpers|\.service"|lib\/services\/|from "(\.\.\/)+db|from "(\.\.?\/)+client"/;
+// The D1 suite (db/d1, *.d1.test.ts) needs a local D1; vitest.d1.config.ts runs it.
+const SKIP_FILE = /^e2e\/.*\.spec\.ts$|^e2e\/auth\.setup|^db\/d1\/|\.d1\.test\.tsx?$/;
 // Files that swap modules or globals need their own module copy; the rest share one per worker.
 const SWAPS_MODULES = /vi\.(mock|unmock|doMock|doUnmock|stubGlobal|stubEnv)\(/;
 
@@ -23,10 +19,8 @@ function testFiles(dir = ROOT): string[] {
   });
 }
 const files = testFiles().map((f) => ({ f, src: readFileSync(join(ROOT, f), "utf8") }));
-const dbFiles = files.filter((x) => TOUCHES_DB.test(x.src)).map((x) => x.f);
-const pure = files.filter((x) => !TOUCHES_DB.test(x.src));
-const mockedFiles = pure.filter((x) => SWAPS_MODULES.test(x.src)).map((x) => x.f);
-const sharedFiles = pure.filter((x) => !SWAPS_MODULES.test(x.src)).map((x) => x.f);
+const mockedFiles = files.filter((x) => SWAPS_MODULES.test(x.src)).map((x) => x.f);
+const sharedFiles = files.filter((x) => !SWAPS_MODULES.test(x.src)).map((x) => x.f);
 
 export default defineConfig({
   resolve: {
@@ -43,31 +37,16 @@ export default defineConfig({
   test: {
     environment: "node",
     env: {
-      DATABASE_URL: databaseUrl(),
       // Always set in deployed envs. Without it better-auth has no baseURL for a
       // server-side auth.api call (no request to infer one from), and magic-link
       // issuance throws on `new URL("")`.
       BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
     },
-    // Three projects: pure tests run in parallel (shared module copy when they swap nothing), live-DB tests
-    // serially. `vitest run --project unit --project unit-mocked` needs no Postgres (CI runs that).
+    // Two projects: tests that swap modules or globals get their own module copy, the rest share one per worker.
+    // The D1 suite (db/d1, lib/**/*.d1.test.ts) runs through vitest.d1.config.ts.
     projects: [
       { extends: true, test: { name: "unit", include: sharedFiles, setupFiles: ["./vitest.setup.base.ts"], isolate: false } },
       { extends: true, test: { name: "unit-mocked", include: mockedFiles, setupFiles: ["./vitest.setup.base.ts"] } },
-      {
-        extends: true,
-        test: {
-          name: "db",
-          include: dbFiles,
-          setupFiles: ["./vitest.setup.base.ts", "./vitest.setup.ts"],
-          // Pre-run wallet-FK cleanup (setup) + post-run reseed of the LOCAL dev DB
-          // only (teardown) — guarded by isLocalDb() so it never seeds prod on main/CI.
-          globalSetup: ["./vitest.teardown.ts"],
-          // Integration tests share one Postgres table; run files serially so their
-          // truncate-in-beforeEach does not race across parallel workers.
-          fileParallelism: false,
-        },
-      },
     ],
   },
 });

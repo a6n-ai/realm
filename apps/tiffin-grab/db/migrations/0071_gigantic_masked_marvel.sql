@@ -1,1 +1,0 @@
-ALTER TABLE "delivery_frequencies" ADD COLUMN "plan_type" "plan_type";

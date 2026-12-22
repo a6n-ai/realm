@@ -38,15 +38,6 @@
   "triggers": { "crons": [] },
   // Deployment id, read by cloudflare/bootstrap.js so the wake chains restart once per deploy, not per isolate.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
-  // Create the Hyperdrive config with caching DISABLED (--caching-disabled true): the default
-  // caches SELECTs for ~60 s and a page read right after a write would show old data.
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "126477e03eb34846819031b66a0b74e2", // tiffin-grab-prod, caching disabled, user tiffin_app
-      "localConnectionString": "postgres://tiffin:local@localhost:5432/tiffin"
-    }
-  ],
   // Cloudflare D1 (enam, next to the placement region): the app's database after the move off RDS.
   "d1_databases": [{ "binding": "DB", "database_name": "tiffin-grab-prod", "database_id": "e5ac4a3e-e138-4045-9d11-3709db7ce5c5", "migrations_dir": "db/d1/migrations" }],
   "kv_namespaces": [{ "binding": "CACHE", "id": "c74de8bc0b00407992ad1650561866bf" }], // tiffin-grab-cache

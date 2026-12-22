@@ -51,9 +51,14 @@ const SESSION_SCOPED_ROUTES: Record<string, string> = {
   "app/api/address/suggest/route.ts": "session-only via the proxy, always 200 by design (throttled results are not errors)",
 };
 
-// Customer self-service exports: the caller's own session scopes every read and write, but no guard call
-// appears in the export's body. Keyed file:export, so a new export in the same file is scanned again.
+// Exports whose body holds no guard call: customer self-service (the caller's own session scopes every read and write),
+// and wire exports that hand the guards to a service, which calls them first. Keyed file:export, so a new export in the same file is scanned again.
 const CUSTOMER_SELF_SERVICE_ACTIONS: Record<string, string> = {
+  "lib/wire/organizations-actions.d1.ts:createClient": "lib/services/organizations-actions.d1.ts calls guards.requirePermissionIn first",
+  "lib/wire/organizations-actions.d1.ts:addMemberAction": "lib/services/organizations-actions.d1.ts calls guards.requirePermissionIn first",
+  "lib/wire/organizations-actions.d1.ts:updateOrganizationAction": "lib/services/organizations-actions.d1.ts calls guards.requirePermissionIn first",
+  "lib/wire/organizations-actions.d1.ts:removeMemberAction": "lib/services/organizations-actions.d1.ts calls guards.requirePermissionIn first",
+  "lib/wire/organizations-actions.d1.ts:searchUsersByEmailAction": "lib/services/organizations-actions.d1.ts calls guards.requirePermissionIn first",
   "app/(auth)/login/actions.ts:verifyPinAction": "getSession, PIN check for the caller's own session",
   "app/(auth)/set-password/actions.ts:setInitialPassword": "getSession, sets the caller's own password",
   "app/(customer)/me/review-nudge-actions.ts:markReviewNudgeDone": "getSession, marks the caller's own review nudge",

@@ -19,13 +19,6 @@
     // Caravan's RPC entrypoint: the Dispatch page's "Send to Caravan".
     { "binding": "CARAVAN", "service": "caravan", "entrypoint": "CaravanRpc" },
   ],
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "126477e03eb34846819031b66a0b74e2", // tiffin-grab-prod, caching disabled, user tiffin_app
-      "localConnectionString": "postgres://tiffin:local@localhost:5432/tiffin",
-    },
-  ],
   // Local and e2e only: wrangler dev keeps this D1 in .wrangler. The production database is created at cutover, with the owner's yes.
   "d1_databases": [{ "binding": "DB", "database_name": "tiffin-grab-local", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "db/d1/migrations" }],
   "kv_namespaces": [{ "binding": "CACHE", "id": "c74de8bc0b00407992ad1650561866bf" }], // tiffin-grab-cache
