@@ -52,7 +52,7 @@ const unitsPerExtra = (cal: Calendar, sourceUnits: number) => (isQuantityOrder(c
  * The next `n` free plan weekdays strictly after `after`: no row of this order on the date (a cancelled, held or paused row keeps its date),
  * not a holiday, cutoff still ahead. Null when the plan's weekdays cannot supply them.
  */
-async function freePlanDays(cal: Calendar, deps: CalendarDeps, after: string, n: number, holidays: ReadonlyMap<string, Holiday>, cut: CutoffSettings): Promise<string[] | null> {
+async function freePlanDaysUpTo(cal: Calendar, deps: CalendarDeps, after: string, n: number, holidays: ReadonlyMap<string, Holiday>, cut: CutoffSettings): Promise<string[]> {
   const weekdays = await deps.planDays(cal.order, { trial: "sendDays", weekdaysOnly: true });
   const taken = new Set([...cal.deliveries.values()].map((r) => r.deliveryDate));
   const { found } = await openPlanDays(after, n, {
@@ -60,6 +60,11 @@ async function freePlanDays(cal: Calendar, deps: CalendarDeps, after: string, n:
     maxPlanDays: 120,
     skip: (date) => taken.has(date) || holidays.has(date) || isCutoffPassed(cutoffAtFor(date, cut), cal.now),
   });
+  return found;
+}
+
+async function freePlanDays(cal: Calendar, deps: CalendarDeps, after: string, n: number, holidays: ReadonlyMap<string, Holiday>, cut: CutoffSettings): Promise<string[] | null> {
+  const found = await freePlanDaysUpTo(cal, deps, after, n, holidays, cut);
   return found.length === n ? found : null;
 }
 
@@ -204,11 +209,16 @@ export async function placeHolidayExtras(cal: Calendar, deps: CalendarDeps, sour
   return dates;
 }
 
+/** How many free days past the tiffins' own Place offers to start from. */
+const PLACE_OPTIONS = 10;
+
 export type PlacementPreview = {
   /** Why the system did not place the day itself. */
   why: string;
   /** Days Place would use from the date asked; null when the plan's weekdays supply none. */
   days: string[] | null;
+  /** The next free plan days from the date asked (a few weeks' worth): the days staff may start Place from. */
+  options: string[];
   /** Those days that another plan of the customer already holds, with that plan's start date. */
   clash: { date: string; planStart: string }[];
 };
@@ -222,23 +232,24 @@ export async function previewPlacement(cal: Calendar, deps: CalendarDeps, tiffin
   const cut = await deps.settings(order);
   const holidays = cal.holidaysFrom(zonedDateIso(cal.now, cut.timezone));
   const per = unitsPerExtra(cal, tiffinUnits);
-  if (tiffinUnits % per !== 0) return { why: "The tiffin count does not divide by persons, so it cannot be placed automatically.", days: null, clash: [] };
+  if (tiffinUnits % per !== 0) return { why: "The tiffin count does not divide by persons, so it cannot be placed automatically.", days: null, options: [], clash: [] };
   const n = tiffinUnits / per;
   const others = order.userId == null ? null : await deps.otherPlans(order);
   const clashOf = (days: string[]) => days.flatMap((date) => { const planStart = others?.onTrip(date); return planStart ? [{ date, planStart }] : []; });
 
-  const days = await freePlanDays(cal, deps, addDaysIso(fromDate, -1), n, holidays, cut);
+  const options = await freePlanDaysUpTo(cal, deps, addDaysIso(fromDate, -1), n + PLACE_OPTIONS, holidays, cut);
+  const days = options.length >= n ? options.slice(0, n) : null;
   const clash = days ? clashOf(days) : [];
-  if (order.trialLength != null) return { why: "Trial: never placed automatically.", days, clash };
+  if (order.trialLength != null) return { why: "Trial: never placed automatically.", days, options, clash };
 
   const tail = [...cal.deliveries.values()].filter((r) => r.status !== "cancelled").reduce((m, r) => (r.deliveryDate > m ? r.deliveryDate : m), "");
   const auto = await freePlanDays(cal, deps, tail, n, holidays, cut);
-  if (!auto) return { why: `No free delivery day after the plan's last delivery (${humanDate(tail)}).`, days, clash };
+  if (!auto) return { why: `No free delivery day after the plan's last delivery (${humanDate(tail)}).`, days, options, clash };
   const blocked = clashOf(auto);
   if (blocked.length > 0) {
-    return { why: `The plan's next free days (${auto.map(humanDate).join(", ")}) fall on another plan of this customer that starts ${humanDate(blocked[0]!.planStart)}.`, days, clash };
+    return { why: `The plan's next free days (${auto.map(humanDate).join(", ")}) fall on another plan of this customer that starts ${humanDate(blocked[0]!.planStart)}.`, days, options, clash };
   }
-  return { why: "Nothing blocks it now; Place will add it.", days, clash };
+  return { why: "Nothing blocks it now; Place will add it.", days, options, clash };
 }
 
 /** Each runs under the order's lock on a freshly loaded calendar and commits once. */

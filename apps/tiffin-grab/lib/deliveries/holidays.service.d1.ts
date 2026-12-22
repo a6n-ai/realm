@@ -40,6 +40,8 @@ export type NeedsPlacingRow = {
   why: string;
   /** Where Place would put it from `minDate`; null when the plan has no free weekday in reach. */
   canGo: string[] | null;
+  /** Every day Place may start from: the plan's next free days from `minDate`. */
+  options: string[];
   /** Days of `canGo` that another plan of the customer already holds. */
   clash: string[];
   /** First day the customer's cutoff still allows; the Place picker starts here. */
@@ -269,11 +271,11 @@ export async function listNeedsPlacing(db: Db, visible: Visible, now = Date.now(
     const plan = await previewPlacementForOrder(db, orderId, deps, r.tiffins, minDate, now).catch((err) => {
       log.error({ err, order: orderCode }, "placement preview failed");
       return null;
-    }) ?? { why: "Could not work out where it can go.", days: null, clash: [] };
+    }) ?? { why: "Could not work out where it can go.", days: null, options: [], clash: [] };
     return {
       ...r, orderCode: orderCode ?? "", minDate, trial: trialLength != null, held: status === "skipped",
       why: status === "skipped" && trialLength == null ? "Kitchen was closed that day; the tiffin is still held." : plan.why,
-      canGo: plan.days, clash: plan.clash.map((c) => c.date),
+      canGo: plan.days, options: plan.options, clash: plan.clash.map((c) => c.date),
       mail: notices.filter((n) => n.userId === userId).find((n) => noticeCovers(n.key, r.orderPublicId, r.holidayPublicId, r.date)) ?? null,
     };
   }));

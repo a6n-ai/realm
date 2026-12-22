@@ -161,7 +161,7 @@ export function NeedsPlacingTable({ rows, today }: { rows: NeedsPlacingRow[]; to
           <TableCell><MailPill mail={w.mail} /></TableCell>
           <TableCell><CanGo row={w} /></TableCell>
           <TableCell><PlacingWhy row={w} /></TableCell>
-          <TableCell><PlacingActions deliveryPublicId={w.deliveryPublicId} orderPublicId={w.orderPublicId} label={`${w.customerName} · ${w.orderCode}`} date={w.date} canGo={w.canGo} /></TableCell>
+          <TableCell><PlacingActions deliveryPublicId={w.deliveryPublicId} orderPublicId={w.orderPublicId} label={`${w.customerName} · ${w.orderCode}`} date={w.date} canGo={w.canGo} options={w.options} /></TableCell>
         </>
       )}
     />

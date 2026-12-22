@@ -92,6 +92,9 @@ describe("readers", () => {
     expect(waiting[0]).toMatchObject({ why: "Trial: never placed automatically.", mail: null });
     expect(waiting[0]!.canGo).toHaveLength(1);
     expect(waiting[0]!.minDate <= waiting[0]!.canGo![0]!).toBe(true);
+    expect(waiting[0]!.options.length).toBeGreaterThan(1);
+    expect(waiting[0]!.options.slice(0, 1)).toEqual(waiting[0]!.canGo);
+    expect([...waiting[0]!.options].sort()).toEqual(waiting[0]!.options);
     expect(await listNeedsPlacing(h.db, [])).toEqual([]);
     expect((await getHolidayDetail(h.db, "id" in res ? res.id : "", "all")).rows[0]!.outcome).toEqual({ kind: "needs_placing", trial: true });
     await dismissHolidayDay(h.db, waiting[0]!.deliveryPublicId, "usr_x", [a.org.id], NOW_2029);
