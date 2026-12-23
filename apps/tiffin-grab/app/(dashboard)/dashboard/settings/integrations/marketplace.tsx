@@ -1,5 +1,6 @@
 "use client";
 
+import { CARAVAN_PLUGIN_ID } from "@foundry/caravan/plugin";
 import Link from "@/lib/web/link";
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
@@ -105,6 +106,9 @@ function PluginCard({ meta, status }: { meta: PluginMeta; status: PluginCatalogS
       router.refresh();
       if (installed) {
         toast.success(`${meta.label} installed`, meta.settingsHref ? { action: { label: "Set up", onAction: () => router.push(meta.settingsHref!) } } : undefined);
+      } else if (meta.id === CARAVAN_PLUGIN_ID) {
+        // Removing wipes the key, so there is nothing to undo.
+        toast.success(`${meta.label} removed. Its API key was deleted.`);
       } else {
         // Removing keeps the plugin's saved settings, so Undo is a real undo.
         toast.success(`${meta.label} removed`, { action: { label: "Undo", onAction: () => setInstalled(true) } });

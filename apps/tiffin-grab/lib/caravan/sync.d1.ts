@@ -1,3 +1,4 @@
+import { ValidationError } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref.d1";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
@@ -11,6 +12,11 @@ import { toDeliveryInput, type CaravanRow } from "./map";
 
 // Only TiffinGrab's own deliveries are ever removed; hand-made and CSV ones in Caravan stay.
 const OWN_PREFIX = "dlv_";
+
+// Only an AppError's message reaches the operator; a plain Error reads as "Unable to complete request".
+function refusal(failed: { status: number; error: string }): ValidationError {
+  return new ValidationError(failed.status === 401 ? "Caravan no longer accepts the API key. Update it in Settings > Integrations." : failed.error);
+}
 
 export type SyncResult = { date: string; sent: number; removed: number; refused: { externalId: string; error: string }[] };
 
@@ -49,14 +55,14 @@ export async function loadCaravanRows(db: Db, date: string, visible: Visible): P
 export async function syncDay(db: Db, date: string, visible: Visible, now: number = Math.floor(Date.now() / 1000)): Promise<SyncResult> {
   const client = await caravanClient();
   const held = await client.listDeliveries(date);
-  if (!held.ok) throw new Error(held.error);
+  if (!held.ok) throw refusal(held);
 
   const rows = await loadCaravanRows(db, date, visible);
   const result: SyncResult = { date, sent: 0, removed: 0, refused: [] };
 
   if (rows.length > 0) {
     const put = await client.putDeliveries(rows.map((r) => toDeliveryInput(r, now)));
-    if (!put.ok) throw new Error(put.error);
+    if (!put.ok) throw refusal(put);
     for (const r of put.data) {
       if (r.result === "saved" || r.result === "unchanged") result.sent++;
       else if (r.result === "invalid") result.refused.push({ externalId: r.externalId, error: r.error ?? "Refused" });
@@ -69,7 +75,7 @@ export async function syncDay(db: Db, date: string, visible: Visible, now: numbe
   const stale = held.data.map((d) => d.externalId).filter((id) => id.startsWith(OWN_PREFIX) && !scheduled.has(id));
   if (stale.length > 0) {
     const removal = await client.removeDeliveries(stale.map((externalId) => ({ externalId, revision: now })));
-    if (!removal.ok) throw new Error(removal.error);
+    if (!removal.ok) throw refusal(removal);
     result.removed = removal.data.filter((r) => r.result === "removed").length;
   }
   return result;
