@@ -321,11 +321,12 @@ export async function listCustomersPage(
   );
 
   const paidSql = sql.join(PAID.map((v) => sql`${v}`), sql`, `);
+  // cross join pins the loop order: left to itself the planner walks every paid payment and every scheduled delivery once per customer.
   // payments.amount is stored in integer cents (scale 2); aggregate in cents and convert once at the edge.
-  const totalPaidCents = sql<number>`cast((select coalesce(sum(p.amount), 0) from ${s.payments} p join ${s.orders} o on o.id = p.order_id
+  const totalPaidCents = sql<number>`cast((select coalesce(sum(p.amount), 0) from ${s.orders} o cross join ${s.payments} p on p.order_id = o.id
     where o.user_id = ${s.users.id} and ${oScope} and p.status in (${paidSql})) as integer)`;
   const latestOrderAt = sql<number | null>`max(${s.orders.createdAt})`;
-  const lastDelivered = sql<string | null>`(select max(d.delivery_date) from ${s.deliveries} d join ${s.orders} o on o.id = d.order_id
+  const lastDelivered = sql<string | null>`(select max(d.delivery_date) from ${s.orders} o cross join ${s.deliveries} d on d.order_id = o.id
     where o.user_id = ${s.users.id} and ${oScope} and d.status = 'scheduled' and d.optimo_completion_status = 'success')`;
   const freeTiffins = sql<number>`cast(coalesce(sum(${s.orders.complimentaryTiffins}), 0) as integer)`;
   const cancelledOrders = sql<number>`cast(coalesce(sum(case when ${s.orders.status} = 'cancelled' then 1 else 0 end), 0) as integer)`;
