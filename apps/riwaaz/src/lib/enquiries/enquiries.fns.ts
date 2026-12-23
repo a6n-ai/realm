@@ -1,22 +1,66 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
-import { getDb } from "../../db/client";
-import { requireStaff } from "../auth";
+import { depsFor } from "../deps";
+import { open, read, refusing, WRITE } from "../guarded.fns";
+import { createLeadSourceService } from "../lead-sources/service";
 import { validate } from "../schemas";
-import { enquiryInput } from "./schemas";
-import { createEnquiry, listEnquiries } from "./service";
+import { siteOrgId } from "../site-org";
+import { assignSchema, createEnquirySchema, enquiryIdSchema, enquiryInput, enquiryListSchema, noteSchema, stageSchema, updateEnquirySchema } from "./schemas";
+import { createEnquiryService } from "./service";
 
+const svc = (organizationId: string) => createEnquiryService(depsFor(env).db, organizationId);
+const sourcesFor = (organizationId: string) => createLeadSourceService(depsFor(env).db, organizationId).list();
+
+// Public. The honeypot answers like a success so a bot learns nothing.
 export const submitEnquiryFn = createServerFn({ method: "POST" })
   .validator(validate(enquiryInput))
-  .handler(async ({ data }) => {
-    // A bot gets the same answer as a visitor and nothing is stored.
-    if (data.website) return { ok: true };
-    await createEnquiry(getDb(env), data);
-    return { ok: true };
-  });
+  .handler(({ data }) =>
+    open(async () => {
+      if (data.website) return { ok: true as const };
+      const org = await siteOrgId(depsFor(env).db);
+      if (!org) throw new Error("shop is not set up");
+      await svc(org).submit(data);
+      return { ok: true as const };
+    }),
+  );
 
-export const listEnquiriesFn = createServerFn({ method: "GET" }).handler(async () => {
-  await requireStaff(env, getRequestHeaders());
-  return listEnquiries(getDb(env));
-});
+export const enquiriesFn = createServerFn({ method: "GET" })
+  .validator(validate(enquiryListSchema))
+  .handler(({ data }) =>
+    read("enquiry:read", async (actor) => {
+      const s = svc(actor.organizationId);
+      const [list, counts, sources] = await Promise.all([s.list(data), s.counts(), sourcesFor(actor.organizationId)]);
+      return { ...list, counts, sources, now: Date.now(), canCreate: actor.permissions.includes("enquiry:create") };
+    }),
+  );
+
+export const enquiryFn = createServerFn({ method: "GET" })
+  .validator(validate(enquiryIdSchema))
+  .handler(({ data }) =>
+    read("enquiry:read", async (actor) => ({
+      enquiry: await svc(actor.organizationId).get(data.id),
+      sources: await sourcesFor(actor.organizationId),
+      now: Date.now(),
+      canUpdate: actor.permissions.includes("enquiry:update"),
+    })),
+  );
+
+export const createEnquiryFn = createServerFn({ method: "POST" })
+  .validator(validate(createEnquirySchema))
+  .handler(({ data }) => refusing(WRITE("enquiry:create"), (actor) => svc(actor.organizationId).create(data, actor)));
+
+export const updateEnquiryFn = createServerFn({ method: "POST" })
+  .validator(validate(updateEnquirySchema))
+  .handler(({ data }) => refusing(WRITE("enquiry:update"), (actor) => svc(actor.organizationId).update(data, actor)));
+
+export const setStageFn = createServerFn({ method: "POST" })
+  .validator(validate(stageSchema))
+  .handler(({ data }) => refusing(WRITE("enquiry:update"), (actor) => svc(actor.organizationId).setStage(data, actor)));
+
+export const addNoteFn = createServerFn({ method: "POST" })
+  .validator(validate(noteSchema))
+  .handler(({ data }) => refusing(WRITE("enquiry:update"), (actor) => svc(actor.organizationId).addNote(data, actor)));
+
+export const assignEnquiryFn = createServerFn({ method: "POST" })
+  .validator(validate(assignSchema))
+  .handler(({ data }) => refusing(WRITE("enquiry:update"), (actor) => svc(actor.organizationId).assign(data, actor)));

@@ -1,29 +1,115 @@
+import { workerAuthOptions, type WorkerAuthStore } from "@foundry/auth/tanstack";
+import { newId } from "@foundry/database";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
-import { getDb } from "../../db/client";
-import * as schema from "../../db/schema";
+import { waitUntil } from "cloudflare:workers";
+import { desc, eq } from "drizzle-orm";
+import { getDb, type CrmDb } from "../../db/client";
+import {
+  accounts,
+  invitations,
+  members,
+  organizationRoles,
+  organizations,
+  rateLimits,
+  sessions,
+  teamMembers,
+  teams,
+  users,
+  verifications,
+} from "../../db/schema";
 import type { Env } from "../../env";
+import { mailerFor } from "../mail/mailer";
+import { trustedIpHeaders } from "../runtime/platform";
 import { readSecret } from "../secrets";
+import { orgAc, orgRoles } from "./permissions";
 
-// Staff only: there is no public sign-up. The first owner is created outside the app (see AGENTS.md).
-export async function createAuth(env: Env) {
-  return betterAuth({
+const ID_PREFIX: Record<string, string> = {
+  user: "usr",
+  session: "ses",
+  account: "acc",
+  verification: "ver",
+  rateLimit: "rlm",
+  organization: "org",
+  member: "mem",
+  invitation: "ivt",
+  team: "tea",
+  teamMember: "tmm",
+  organizationRole: "orl",
+};
+
+export function prefixFor(model: string): string {
+  const prefix = ID_PREFIX[model];
+  if (!prefix) throw new Error(`no id prefix for Better Auth model "${model}"`);
+  return prefix;
+}
+
+// The adapter looks up singular keys while the tables are plural.
+export const authSchemaMap = {
+  user: users,
+  session: sessions,
+  account: accounts,
+  verification: verifications,
+  rateLimit: rateLimits,
+  organization: organizations,
+  member: members,
+  invitation: invitations,
+  team: teams,
+  teamMember: teamMembers,
+  organizationRole: organizationRoles,
+};
+
+function authStore(db: CrmDb): WorkerAuthStore {
+  return {
+    statusByEmail: async (email) => (await db.select({ status: users.status }).from(users).where(eq(users.email, email)))[0]?.status ?? null,
+    statusById: async (id) => (await db.select({ status: users.status }).from(users).where(eq(users.id, id)))[0]?.status ?? null,
+    newestOrganizationId: async (userId) =>
+      (
+        await db
+          .select({ organizationId: members.organizationId })
+          .from(members)
+          .where(eq(members.userId, userId))
+          .orderBy(desc(members.createdAt))
+          .limit(1)
+      )[0]?.organizationId ?? null,
+    markPasswordSet: async (userId) => {
+      await db.update(users).set({ passwordSet: true }).where(eq(users.id, userId));
+    },
+    touchSignIn: async (userId) => {
+      await db.update(users).set({ lastSignInAt: new Date() }).where(eq(users.id, userId));
+    },
+  };
+}
+
+// The one options source: createAuth builds from it and the schema test reads its plugins.
+export function authOptions(env: Env, secret: string | undefined) {
+  const db = getDb(env);
+  const options = workerAuthOptions({
     appName: "Ribbons & Riwaaz",
+    secret,
     baseURL: env.BETTER_AUTH_URL,
-    secret: await readSecret(env.BETTER_AUTH_SECRET),
-    database: drizzleAdapter(getDb(env), { provider: "sqlite", schema }),
-    emailAndPassword: { enabled: true, disableSignUp: true },
-    // Cloudflare sets cf-connecting-ip itself, so a client cannot choose its own bucket.
-    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
-    rateLimit: { enabled: true, storage: "database", window: 60, max: 100, customRules: { "/sign-in/email": { window: 600, max: 10 } } },
+    database: drizzleAdapter(db, { provider: "sqlite", schema: authSchemaMap }),
+    store: authStore(db),
+    generateId: (model) => newId(prefixFor(model)),
+    ipAddressHeaders: trustedIpHeaders(),
+    waitUntil: (promise) => waitUntil(promise),
+    // Resolved at send time so a missing Relay binding never breaks password sign-in.
+    sendCode: (email, otp, type) => mailerFor(env).sendSignInCode(email, otp, type),
+    organization: {
+      ac: orgAc,
+      roles: orgRoles,
+      teams: { enabled: true, defaultTeam: { enabled: false } },
+      dynamicAccessControl: { enabled: true },
+    },
     // Last, as better-auth requires: it writes Set-Cookie through TanStack's response.
     plugins: [tanstackStartCookies()],
   });
+  return options;
 }
 
-export async function requireStaff(env: Env, headers: Headers) {
-  const session = await (await createAuth(env)).api.getSession({ headers, query: { disableCookieCache: true } });
-  if (!session) throw new Response("Unauthorized", { status: 401 });
-  return session.user;
+export async function createAuth(env: Env) {
+  return betterAuth(authOptions(env, await readSecret(env.BETTER_AUTH_SECRET)));
 }
+
+export type Auth = Awaited<ReturnType<typeof createAuth>>;
