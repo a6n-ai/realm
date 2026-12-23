@@ -14,6 +14,9 @@ export async function createAuth(env: Env) {
     secret: await readSecret(env.BETTER_AUTH_SECRET),
     database: drizzleAdapter(getDb(env), { provider: "sqlite", schema }),
     emailAndPassword: { enabled: true, disableSignUp: true },
+    // Cloudflare sets cf-connecting-ip itself, so a client cannot choose its own bucket.
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+    rateLimit: { enabled: true, storage: "database", window: 60, max: 100, customRules: { "/sign-in/email": { window: 600, max: 10 } } },
     // Last, as better-auth requires: it writes Set-Cookie through TanStack's response.
     plugins: [tanstackStartCookies()],
   });

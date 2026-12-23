@@ -57,6 +57,14 @@ export const verification = sqliteTable("verification", {
   updatedAt: at("updated_at").notNull(),
 });
 
+// Better Auth's database rate limiter: Workers isolates do not share memory, so the default in-memory store never trips.
+export const rateLimit = sqliteTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: integer("last_request").notNull(),
+});
+
 export const ENQUIRY_STATUSES = ["new", "contacted", "closed"] as const;
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
 
