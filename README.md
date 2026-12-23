@@ -62,6 +62,6 @@ Turborepo + pnpm · Next.js 16 (App Router) · React 19 · TypeScript · Tailwin
 Realm is dual-licensed:
 
 - [Server Side Public License v1](LICENSE) (SSPL-1.0).
-- A commercial license, for anyone who cannot accept the SSPL. Email hrithikraj1997@gmail.com.
+- A commercial license, available on demand for anyone who cannot accept the SSPL. Email hrithikraj1997@gmail.com.
 
-Shared UI and data packages live in [a6n-ai/foundry](https://github.com/a6n-ai/foundry) under Apache 2.0. Notifications live in [a6n-ai/relay](https://github.com/a6n-ai/relay), under AGPL-3.0. Importing Foundry does not relicense Foundry.
+Shared UI and data packages live in [a6n-ai/foundry](https://github.com/a6n-ai/foundry) under Apache 2.0. Notifications live in [a6n-ai/relay](https://github.com/a6n-ai/relay), also SSPL-1.0 or commercial. Importing Foundry does not relicense Foundry.
