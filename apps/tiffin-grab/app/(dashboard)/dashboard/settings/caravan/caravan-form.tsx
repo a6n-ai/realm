@@ -36,7 +36,7 @@ export function CaravanForm({ status }: { status: CaravanStatus }) {
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        run(() => connectCaravanAction(apiKey), "Caravan connected");
+        run(() => connectCaravanAction(apiKey), status.installed ? "Caravan connected" : "Key saved. Install Caravan to use it.");
       }}
     >
       <div>

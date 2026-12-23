@@ -79,6 +79,11 @@ export const ADMIN_SETTINGS_ROUTES: AdminRoute[] = [
     heading: /OptimoRoute/i,
   },
   {
+    id: "settings-caravan",
+    path: "/dashboard/settings/caravan",
+    heading: /Caravan/i,
+  },
+  {
     id: "settings-google",
     path: "/dashboard/settings/google",
     heading: /Google/i,

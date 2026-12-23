@@ -47,7 +47,7 @@ const READ_ONLY = `
   dashboard/organization/settings/$id dashboard/organization/settings/index dashboard/payments/ledger dashboard/payments/logs
   dashboard/renewals/customers/$id dashboard/renewals/index dashboard/route dashboard/settings/costing dashboard/settings/cutoff dashboard/settings/email-tracking/advanced
   dashboard/settings/email-tracking/index dashboard/settings/email-tracking/tracked dashboard/settings/general dashboard/settings/google-analytics
-  dashboard/settings/google dashboard/settings/holidays/$id dashboard/settings/holidays/index dashboard/settings/index
+  dashboard/settings/caravan dashboard/settings/google dashboard/settings/holidays/$id dashboard/settings/holidays/index dashboard/settings/index
   dashboard/settings/integrations/index dashboard/settings/lead-sources dashboard/settings/logs/customers dashboard/settings/logs/index
   dashboard/settings/logs/route dashboard/settings/meal-types dashboard/settings/meta-pixel dashboard/settings/optimoroute
   dashboard/settings/owner-assignment dashboard/settings/payments/add dashboard/settings/payments/checkout-rules dashboard/settings/promotions/$id
