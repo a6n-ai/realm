@@ -1,0 +1,125 @@
+@import "@fontsource/gloock";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource/tiro-devanagari-hindi/devanagari-400.css";
+
+:root {
+  --paper: #f6efe3;
+  --ink: #2a1420;
+  --muted: #6b4a58;
+  --teal: #0f5257;
+  --field: #ffffff;
+  --blush: #f0d2d0;
+  --sindoor: #b3261e;
+  --sindoor-dark: #7e1a15;
+  --marigold: #e8a33d;
+  --on-red: #fff8ee;
+}
+
+[data-theme="dark"] {
+  --paper: #1a0f15;
+  --ink: #f3e7d6;
+  --muted: #bfa8b2;
+  --teal: #6fc2bc;
+  --field: #2a1a22;
+  --blush: #3a2230;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Bricolage Grotesque Variable", sans-serif;
+}
+
+a {
+  color: var(--sindoor);
+}
+a:hover {
+  color: var(--sindoor-dark);
+}
+
+::selection {
+  background: var(--marigold);
+  color: #2a1420;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--marigold);
+  outline-offset: 2px;
+}
+
+@keyframes rr-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rr-marquee {
+    animation: none !important;
+  }
+}
+
+.rr-nav-link {
+  color: var(--ink);
+  text-decoration: none;
+}
+.rr-nav-link:hover {
+  color: var(--sindoor);
+}
+
+.rr-primary {
+  background: var(--sindoor);
+  color: var(--on-red);
+  text-decoration: none;
+}
+.rr-primary:hover {
+  background: var(--sindoor-dark);
+  color: var(--on-red);
+}
+
+.rr-outline {
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+}
+.rr-outline:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.rr-dark {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+.rr-dark:hover {
+  background: var(--sindoor);
+  color: var(--on-red);
+}
+
+.rr-gold {
+  background: var(--marigold);
+  color: #2a1420;
+}
+.rr-gold:hover {
+  background: var(--paper);
+}
+
+.rr-occasion {
+  color: var(--paper);
+  text-decoration: none;
+}
+.rr-occasion:hover {
+  color: var(--marigold);
+}
