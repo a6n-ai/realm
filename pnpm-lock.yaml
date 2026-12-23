@@ -1412,7 +1412,7 @@ packages:
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
   '@caravan/sdk@https://codeload.github.com/a6n-ai/caravan/tar.gz/5bb84d7a07b39ad6c504cc4ffe54ea8e303a03dc#path:packages/sdk':
-    resolution: {gitHosted: true, path: packages/sdk, tarball: https://codeload.github.com/a6n-ai/caravan/tar.gz/5bb84d7a07b39ad6c504cc4ffe54ea8e303a03dc}
+    resolution: {gitHosted: true, integrity: sha512-8/fC/lYHEoffksSm0tCQj0Zv+2u1ttM8M3d5imHJ6X1cfc3qZLTmy39x4ARzZC8eXEyce8l45u0osXFfgHyEOg==, path: packages/sdk, tarball: https://codeload.github.com/a6n-ai/caravan/tar.gz/5bb84d7a07b39ad6c504cc4ffe54ea8e303a03dc}
     version: 0.0.0
 
   '@cf-wasm/og@0.5.0':
