@@ -3,6 +3,7 @@ import { PAYMENTS_PLUGIN } from "@foundry/payments/plugin";
 import { CLOVER_PLUGIN_META } from "@foundry/clover/plugin";
 import { GOOGLE_REVIEWS_PLUGIN_META } from "@foundry/google-reviews/plugin";
 import { OPTIMOROUTE_PLUGIN_META } from "./optimoroute/plugin";
+import { CARAVAN_PLUGIN_META } from "@foundry/caravan/plugin";
 import { META_PIXEL_PLUGIN_META } from "@foundry/meta-pixel/plugin";
 import { WHATSAPP_PLUGIN_META } from "@foundry/whatsapp/plugin";
 import { GA_PLUGIN_META } from "@foundry/google-analytics/plugin";
@@ -21,6 +22,7 @@ export const PLUGIN_METAS: readonly AppPluginMeta[] = [
   { ...GOOGLE_REVIEWS_PLUGIN_META, family: "Google" },
   { ...GA_PLUGIN_META, family: "Google" },
   OPTIMOROUTE_PLUGIN_META,
+  CARAVAN_PLUGIN_META,
   META_PIXEL_PLUGIN_META,
   WHATSAPP_PLUGIN_META,
 ];

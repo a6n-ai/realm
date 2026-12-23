@@ -23,8 +23,8 @@ const weekOf = (iso: string) => {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-// The three OptimoRoute steps in the order a dispatcher runs them, then the separate Caravan send; each step keeps its own last result.
-export function DayActions({ date, labelsCount, unassigned }: { date: string; labelsCount: number; unassigned: string[] }) {
+// The three OptimoRoute steps in the order a dispatcher runs them, then the separate Caravan send when connected; each step keeps its own last result.
+export function DayActions({ date, labelsCount, unassigned, caravanConnected }: { date: string; labelsCount: number; unassigned: string[]; caravanConnected: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [push, setPush] = useState<PushResult | null>(null);
@@ -210,24 +210,26 @@ export function DayActions({ date, labelsCount, unassigned }: { date: string; la
           ) : null}
         </Step>
 
-        <Step
-          n={4}
-          title="Send to Caravan"
-          help="Sends the day's deliveries to Caravan for the drivers. Deliveries that were cancelled or moved are taken off the list."
-          action={
-            <Button variant="outline" onClick={sendCaravan} disabled={pending}>
-              <TruckIcon data-icon="inline-start" /> Send to Caravan
-            </Button>
-          }
-        >
-          {caravan ? (
-            <>
-              <Badge variant="success-light">Sent {caravan.sent}</Badge>
-              {caravan.removed > 0 ? <Badge variant="secondary">Removed {caravan.removed}</Badge> : null}
-              {caravan.refused.length > 0 ? <Badge variant="destructive-light">Refused {caravan.refused.length}</Badge> : null}
-            </>
-          ) : null}
-        </Step>
+        {caravanConnected ? (
+          <Step
+            n={4}
+            title="Send to Caravan"
+            help="Sends the day's deliveries to Caravan for the drivers. Deliveries that were cancelled or moved are taken off the list."
+            action={
+              <Button variant="outline" onClick={sendCaravan} disabled={pending}>
+                <TruckIcon data-icon="inline-start" /> Send to Caravan
+              </Button>
+            }
+          >
+            {caravan ? (
+              <>
+                <Badge variant="success-light">Sent {caravan.sent}</Badge>
+                {caravan.removed > 0 ? <Badge variant="secondary">Removed {caravan.removed}</Badge> : null}
+                {caravan.refused.length > 0 ? <Badge variant="destructive-light">Refused {caravan.refused.length}</Badge> : null}
+              </>
+            ) : null}
+          </Step>
+        ) : null}
       </div>
 
       {push && push.failed > 0 ? (

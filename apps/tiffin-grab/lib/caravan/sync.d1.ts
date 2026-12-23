@@ -47,7 +47,7 @@ export async function loadCaravanRows(db: Db, date: string, visible: Visible): P
  * some clients sends theirs and removes nothing: the stale list would include the other clients' stops.
  */
 export async function syncDay(db: Db, date: string, visible: Visible, now: number = Math.floor(Date.now() / 1000)): Promise<SyncResult> {
-  const client = caravanClient();
+  const client = await caravanClient();
   const held = await client.listDeliveries(date);
   if (!held.ok) throw new Error(held.error);
 

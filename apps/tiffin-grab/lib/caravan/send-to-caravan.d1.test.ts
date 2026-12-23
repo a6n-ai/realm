@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const visibleMock = vi.fn<() => Promise<"all" | string[]>>(async () => "all");
 const syncDayMock = vi.fn(async (_db: unknown, date: string, _visible: "all" | string[]) => ({ date, sent: 2, removed: 1, refused: [] }));
 
+const connectedMock = vi.fn(async () => undefined);
+
+vi.mock("@/lib/caravan/connection", () => ({ assertCaravanConnected: () => connectedMock() }));
 vi.mock("@/lib/web/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/auth/guards.d1", () => ({ requirePermission: async () => undefined, can: async () => true }));
 vi.mock("@/lib/auth/visible-orgs.d1", () => ({ resolveSessionVisibleOrgIds: () => visibleMock() }));
@@ -24,6 +27,16 @@ describe("sendToCaravanAction", () => {
     const result = await sendToCaravanAction("tomorrow");
 
     expect(result).toMatchObject({ error: expect.any(String) });
+    expect(syncDayMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses and sends nothing when Caravan is not connected", async () => {
+    const { ValidationError } = await import("@foundry/commons");
+    connectedMock.mockRejectedValueOnce(new ValidationError("Caravan is not connected. Add it in Settings > Integrations."));
+
+    const result = await sendToCaravanAction("2026-01-01");
+
+    expect(result).toMatchObject({ error: "Caravan is not connected. Add it in Settings > Integrations." });
     expect(syncDayMock).not.toHaveBeenCalled();
   });
 
