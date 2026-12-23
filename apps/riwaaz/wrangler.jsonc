@@ -26,7 +26,7 @@
     "dev": {
       "d1_databases": [{ "binding": "DB", "database_name": "riwaaz", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle" }],
       "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
-      "vars": { "BETTER_AUTH_URL": "http://localhost:3005", "MAILER": "console" },
+      "vars": { "BETTER_AUTH_URL": "http://app.localhost:3005", "MAILER": "console" },
       "secrets_store_secrets": [],
     },
     // Vitest (vitest.config.ts): the test pool supplies D1, vars and plain-string secrets.

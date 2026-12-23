@@ -1,7 +1,7 @@
 import type { Env } from "../../env";
 import { createAuth } from "./index";
 
-// Organisation roles live on members, not here. No organisation means a customer.
+// Organisation roles live on members, not here. No organisation means no access.
 export type SessionUser = {
   id: string;
   name: string;

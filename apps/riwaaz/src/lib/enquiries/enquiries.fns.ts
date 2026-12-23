@@ -37,12 +37,12 @@ export const enquiriesFn = createServerFn({ method: "GET" })
 export const enquiryFn = createServerFn({ method: "GET" })
   .validator(validate(enquiryIdSchema))
   .handler(({ data }) =>
-    read("enquiry:read", async (actor) => ({
-      enquiry: await svc(actor.organizationId).get(data.id),
-      sources: await sourcesFor(actor.organizationId),
-      now: Date.now(),
-      canUpdate: actor.permissions.includes("enquiry:update"),
-    })),
+    read("enquiry:read", async (actor) => {
+      const s = svc(actor.organizationId);
+      const canUpdate = actor.permissions.includes("enquiry:update");
+      const [enquiry, sources, staff] = await Promise.all([s.get(data.id), sourcesFor(actor.organizationId), canUpdate ? s.staff() : []]);
+      return { enquiry, sources, staff, now: Date.now(), canUpdate };
+    }),
   );
 
 export const createEnquiryFn = createServerFn({ method: "POST" })

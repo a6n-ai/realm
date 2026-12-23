@@ -1,0 +1,316 @@
+@layer ui-sdk;
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "tailwindcss";
+@import "@foundry/themes/tokens.css";
+@source "../node_modules/@foundry/ui/src";
+@source "../node_modules/@foundry/auth-ui/src";
+
+/* Loaded on staff and sign-in pages only: the storefront keeps its own inline look and never sees Tailwind's reset. */
+@custom-variant dark (&:is(.admin-ui, .admin-ui *):where(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--app-font);
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-heading: var(--app-font);
+  --color-brand: var(--brand);
+  --color-brand-soft: #4d8654;
+  --color-brand-foreground: var(--brand-foreground);
+  --color-ink: var(--ink);
+  --color-cream: #f1e7d7;
+  --color-tint: var(--tint);
+  --color-terracotta: #d75227;
+  --color-terracotta-tint: var(--terracotta-tint);
+  --color-sky-tint: var(--sky-tint);
+  --color-sky-ink: var(--sky-ink);
+  --color-plum-tint: var(--plum-tint);
+  --color-plum-ink: var(--plum-ink);
+  --color-amber-tint: var(--amber-tint);
+  --color-amber-ink: var(--amber-ink);
+  --color-on-dark-soft: #dcecdf;
+  /* Holds the hero thali's place while the photo downloads; the plate covers it completely. */
+  --color-brass: #d9bc86;
+  --color-veg: #2b7347;
+  --color-nonveg: #b5451f;
+  --shadow-card: 0 12px 32px rgb(24 47 37 / 0.07);
+  --shadow-plate: 0 14px 24px rgb(24 47 37 / 0.22);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-warn-hover: var(--warn-hover);
+  --color-accent-badge: var(--accent-badge);
+  --color-accent-badge-hover: var(--accent-badge-hover);
+  --color-accent-badge-foreground: var(--accent-badge-foreground);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.admin-ui {
+  color-scheme: light;
+  --app-font: "Geist Variable", system-ui, sans-serif;
+  --brand: #171717;
+  --brand-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
+  --secondary: #f2f2f2;
+  --secondary-foreground: #171717;
+  --muted: #f2f2f2;
+  --muted-foreground: #666666;
+  --accent: #f2f2f2;
+  --accent-foreground: #171717;
+  --destructive: #d93036;
+  --border: #ebebeb;
+  --input: #ebebeb;
+  --ring: #006bff;
+  --chart-1: #171717;
+  --chart-2: #666666;
+  --chart-3: #a8a8a8;
+  --chart-4: #d4d4d4;
+  --chart-5: #006bff;
+  --radius: 0.375rem;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2f2f2;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #ebebeb;
+  --sidebar-ring: #006bff;
+  --ok: #107d32;
+  --warn: #a35200;
+  --warn-hover: #8a4600;
+  --bad: #d93036;
+  --success: var(--ok);
+  --success-foreground: #ffffff;
+  --warning: var(--warn);
+  --warning-foreground: #ffffff;
+  --info: #006bff;
+  --info-foreground: #ffffff;
+  --destructive-foreground: #ffffff;
+  --accent-badge: #171717;
+  --accent-badge-hover: #2e2e2e;
+  --accent-badge-foreground: #ffffff;
+  --tag-blue: #006bff;
+  --tag-green: #107d32;
+  --tag-orange: #c35f00;
+  --tag-yellow: #a35200;
+  --tag-red: #d93036;
+  --strong: #0a0a0a;
+  --link: var(--info);
+  --page: #ffffff;
+}
+
+
+/* Ribbons & Riwaaz accent on the neutral admin look. */
+.admin-ui {
+  --brand: #b3261e;
+  --brand-foreground: #fff8ee;
+  --ring: #b3261e;
+  --link: #b3261e;
+  --info: #b3261e;
+  --accent-badge: #b3261e;
+  --accent-badge-hover: #7e1a15;
+  --accent-badge-foreground: #fff8ee;
+}
+
+/* Staff dark mode. Dark is the default (src/lib/theme.ts); colour only carries meaning. */
+/* Screen only: paper gets the light tokens. */
+@media screen {
+  html:has(body.admin-ui).dark {
+    color-scheme: dark;
+  }
+  .dark .admin-ui {
+    color-scheme: dark;
+    --brand: #ff8a80;
+    --brand-foreground: #2a0f07;
+    --background: #0c1611;
+    --foreground: #ecf1ec;
+    --card: #111d17;
+    --card-foreground: #ecf1ec;
+    --popover: #111d17;
+    --popover-foreground: #ecf1ec;
+    --primary: #f1e7d7;
+    --primary-foreground: #0c1611;
+    --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
+    --secondary: #172620;
+    --secondary-foreground: #ecf1ec;
+    --muted: #172620;
+    --muted-foreground: #9db0a4;
+    --accent: #172620;
+    --accent-foreground: #ecf1ec;
+    --destructive: #ff7a59;
+    --border: #26382e;
+    --input: #26382e;
+    --ring: #ff8a80;
+    --chart-1: #ff8a80;
+    --chart-2: #9db0a4;
+    --chart-3: #66786d;
+    --chart-4: #3a4d41;
+    --chart-5: #ff7a59;
+    --sidebar: #0c1611;
+    --sidebar-foreground: #ecf1ec;
+    --sidebar-primary: #f1e7d7;
+    --sidebar-primary-foreground: #0c1611;
+    --sidebar-accent: #172620;
+    --sidebar-accent-foreground: #ecf1ec;
+    --sidebar-border: #26382e;
+    --sidebar-ring: #ff8a80;
+    --ok: #5fb37f;
+    --warn: #f5a524;
+    --warn-hover: #f7b955;
+    --bad: #ff7a59;
+    --success: var(--ok);
+    --success-foreground: #04200c;
+    --warning: var(--warn);
+    --warning-foreground: #2a1700;
+    --info: #ff8a80;
+    --info-foreground: #07140d;
+    --destructive-foreground: #2a0f07;
+    --accent-badge: #ff8a80;
+    --accent-badge-hover: #ffb3ac;
+    --accent-badge-foreground: #2a0f07;
+    --tag-blue: #52a8ff;
+    --tag-green: #5fb37f;
+    --tag-orange: #f5a524;
+    --tag-yellow: #f5d90a;
+    --tag-red: #ff7a59;
+    --strong: #ffffff;
+    --link: #ff8a80;
+    --page: #0c1611;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-(--page) text-foreground font-sans antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading tracking-tight text-(--strong);
+  }
+  code, kbd, pre, samp {
+    @apply font-mono;
+  }
+}
+
+:is(form, [role="dialog"]) [data-slot="select-trigger"] {
+  width: 100%;
+}
+/* A form that marks itself data-wide-form gets a wider dialog on a desktop screen; the shared dialog has one fixed width. */
+@media (min-width: 1024px) {
+  [role="dialog"]:has([data-wide-form]) {
+    max-width: min(56rem, calc(100% - 2rem));
+  }
+}
+:is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active="false"]:not(:hover, :focus-visible, [data-open]) {
+  background-color: transparent;
+  color: var(--sidebar-foreground);
+  font-weight: 400;
+}
+.admin-ui, body:has(.admin-ui) {
+  --ui-primary-hover: var(--primary-hover);
+  --ui-table-font-size: 0.875rem;
+  --ui-table-head-size: 0.875rem;
+  --ui-table-row-height: 2.5rem;
+  --ui-card-title-size: 1.25rem;
+  --ui-card-title-weight: 600;
+  --ui-card-description-size: 0.875rem;
+  --ui-tabs-size: 0.875rem;
+}
+body:has(.admin-ui) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+/* A select's height comes from data-size, not an h-8 class, so it is named too: fields in a row stay level. */
+:is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], [data-slot="sidebar-menu-button"]).h-8,
+[data-slot="select-trigger"][data-size="default"] {
+  height: 2.25rem;
+}
+/* Row actions, the "..." menus too: the icon grows a little under the pointer and dips when pressed. */
+[data-slot="table-cell"]:last-child :is(button, a) svg {
+  transition: scale 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="table-cell"]:last-child :is(button, a):hover svg {
+  scale: 1.2;
+}
+[data-slot="table-cell"]:last-child :is(button, a):active svg {
+  scale: 0.95;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="table-cell"]:last-child :is(button, a) svg {
+    transition: none;
+  }
+}
+[data-slot="sidebar-menu-button"] {
+  border-radius: var(--ui-radius-control);
+}
+[data-slot="sidebar"] [data-slot="sidebar-menu-button"] {
+  font-size: 0.875rem;
+}
+
+@keyframes top-progress {
+  0% { transform: translateX(-100%) scaleX(0.3); }
+  50% { transform: translateX(15%) scaleX(0.6); }
+  100% { transform: translateX(100%) scaleX(0.2); }
+}

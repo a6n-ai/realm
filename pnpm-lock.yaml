@@ -403,6 +403,12 @@ importers:
       '@fontsource-variable/bricolage-grotesque':
         specifier: ^5.2.0
         version: 5.3.2
+      '@fontsource-variable/geist':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource-variable/geist-mono':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@fontsource/gloock':
         specifier: ^5.2.0
         version: 5.3.1
@@ -412,12 +418,21 @@ importers:
       '@foundry/auth':
         specifier: github:a6n-ai/foundry#path:packages/auth
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/auth(better-auth@1.7.29(e1b80a87bec782a56326049bb78f3f98))(react@19.3.1)
+      '@foundry/auth-ui':
+        specifier: github:a6n-ai/foundry#path:packages/auth-ui
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/auth-ui(@standard-schema/spec@1.1.0)(@types/react@19.3.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(better-auth@1.7.29(e1b80a87bec782a56326049bb78f3f98))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@foundry/commons':
         specifier: github:a6n-ai/foundry#path:packages/commons
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
       '@foundry/database':
         specifier: github:a6n-ai/foundry#path:packages/database
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/database(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(postgres@3.4.9)
+      '@foundry/themes':
+        specifier: github:a6n-ai/foundry#path:packages/themes
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/themes(react@19.3.1)
+      '@foundry/ui':
+        specifier: github:a6n-ai/foundry#path:packages/ui
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-router':
         specifier: ^1.170.46
         version: 1.170.46(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -430,6 +445,9 @@ importers:
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9)
+      lucide-react:
+        specifier: ^1.70.0
+        version: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -449,6 +467,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^5.20261114.1
         version: 5.20261125.1
+      '@tailwindcss/vite':
+        specifier: ^4.3.5
+        version: 4.3.5(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.15)(yaml@2.9.1))
       '@types/react':
         specifier: 19.3.0
         version: 19.3.0
@@ -461,6 +482,9 @@ importers:
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -10709,7 +10733,7 @@ snapshots:
       '@foundry/design-system': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/design-system(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
     transitivePeerDependencies:
       - '@libsql/client'
@@ -10724,7 +10748,7 @@ snapshots:
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@hookform/resolvers': 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.2.4))(zod@4.6.7)
       better-auth: 1.7.29(8fe2d5507f591c2a2c7b7df65f68df9c)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       react: 19.2.4
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.2.4)
       zod: 4.6.7
@@ -10761,7 +10785,7 @@ snapshots:
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hookform/resolvers': 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
       better-auth: 1.7.29(cdc6705961a5cd0e132187c37313238d)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
       zod: 4.6.7
@@ -10798,7 +10822,7 @@ snapshots:
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hookform/resolvers': 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.2.4))(zod@4.6.7)
       better-auth: 1.7.29(e1b80a87bec782a56326049bb78f3f98)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
       zod: 4.6.7
@@ -10835,7 +10859,44 @@ snapshots:
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hookform/resolvers': 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
       better-auth: 1.7.29(cdc6705961a5cd0e132187c37313238d)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
+      react: 19.3.1
+      react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@sinclair/typebox'
+      - '@standard-schema/spec'
+      - '@types/react'
+      - '@typeschema/main'
+      - '@vinejs/vine'
+      - ajv
+      - ajv-errors
+      - ajv-formats
+      - arktype
+      - ata-validator
+      - class-transformer
+      - class-validator
+      - computed-types
+      - effect
+      - fluentvalidation-ts
+      - fp-ts
+      - io-ts
+      - joi
+      - nope-validator
+      - react-dom
+      - superstruct
+      - typanion
+      - valibot
+      - vest
+      - yup
+
+  '@foundry/auth-ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/auth-ui(@standard-schema/spec@1.1.0)(@types/react@19.3.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(better-auth@1.7.29(e1b80a87bec782a56326049bb78f3f98))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
+      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@hookform/resolvers': 6.0.0(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
+      better-auth: 1.7.29(e1b80a87bec782a56326049bb78f3f98)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
       zod: 4.6.7
@@ -10911,7 +10972,7 @@ snapshots:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
       '@foundry/design-system': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/design-system(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       react: 19.2.4
       zod: 4.6.7
     transitivePeerDependencies:
@@ -10923,7 +10984,7 @@ snapshots:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
       '@foundry/design-system': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/design-system(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -10991,7 +11052,7 @@ snapshots:
     dependencies:
       '@foundry/themes': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/themes(react@19.3.1)
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -11010,7 +11071,7 @@ snapshots:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
       '@foundry/design-system': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/design-system(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       react: 19.2.4
     transitivePeerDependencies:
       - '@types/react'
@@ -11021,7 +11082,7 @@ snapshots:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
       '@foundry/design-system': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/design-system(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
     transitivePeerDependencies:
       - '@types/react'
@@ -11032,7 +11093,7 @@ snapshots:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
       '@foundry/design-system': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/design-system(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
     transitivePeerDependencies:
       - '@types/react'
@@ -11063,7 +11124,7 @@ snapshots:
       '@foundry/design-system': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/design-system(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       maplibre-gl: 6.15.0
       react: 19.3.1
     transitivePeerDependencies:
@@ -11080,7 +11141,7 @@ snapshots:
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       class-variance-authority: 0.7.1
       date-fns: 4.4.0
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       maplibre-gl: 6.15.0
       react: 19.2.4
     transitivePeerDependencies:
@@ -11094,7 +11155,7 @@ snapshots:
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
       date-fns: 4.4.0
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       maplibre-gl: 6.15.0
       react: 19.3.1
     transitivePeerDependencies:
@@ -11108,7 +11169,7 @@ snapshots:
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       class-variance-authority: 0.7.1
       date-fns: 4.4.0
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       maplibre-gl: 6.15.0
       react: 19.2.4
     transitivePeerDependencies:
@@ -11122,7 +11183,7 @@ snapshots:
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
       date-fns: 4.4.0
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       maplibre-gl: 6.15.0
       react: 19.3.1
     transitivePeerDependencies:
@@ -11197,7 +11258,7 @@ snapshots:
   '@foundry/google-analytics@https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/google-analytics(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -11208,7 +11269,7 @@ snapshots:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       react: 19.2.4
       zod: 4.6.7
     transitivePeerDependencies:
@@ -11221,7 +11282,7 @@ snapshots:
       '@foundry/database': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/database(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(postgres@3.4.9)
       '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/ui(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9)
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -11234,7 +11295,7 @@ snapshots:
   '@foundry/meta-pixel@https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/meta-pixel(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -11243,7 +11304,7 @@ snapshots:
   '@foundry/payments@https://codeload.github.com/a6n-ai/foundry/tar.gz/3c2b1b9ee6090b14fb78c8323a5c0ab20a5b4998#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react@19.2.4)':
     dependencies:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       stripe: 23.0.1(@types/node@26.6.5)
       zod: 4.6.7
     transitivePeerDependencies:
@@ -11254,7 +11315,7 @@ snapshots:
   '@foundry/payments@https://codeload.github.com/a6n-ai/foundry/tar.gz/3c2b1b9ee6090b14fb78c8323a5c0ab20a5b4998#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       stripe: 23.0.1(@types/node@26.6.5)
       zod: 4.6.7
     transitivePeerDependencies:
@@ -11265,7 +11326,7 @@ snapshots:
   '@foundry/payments@https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       stripe: 23.0.1(@types/node@26.6.5)
       zod: 4.6.7
     transitivePeerDependencies:
@@ -11403,7 +11464,7 @@ snapshots:
       '@ui-sdk/react': 0.1.0-beta.10(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.10)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.2.4)
@@ -11420,7 +11481,7 @@ snapshots:
       '@ui-sdk/react': 0.1.0-beta.10(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
@@ -11437,7 +11498,7 @@ snapshots:
       '@ui-sdk/react': 0.1.0-beta.10(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.10)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.2.4)
@@ -11454,7 +11515,7 @@ snapshots:
       '@ui-sdk/react': 0.1.0-beta.10(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
@@ -11486,7 +11547,7 @@ snapshots:
   '@foundry/whatsapp@https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/whatsapp(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/eabe22f51e698181f6ff8b73862911272a1aeabe#path:packages/commons
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -12252,7 +12313,7 @@ snapshots:
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9)
       entities: 9.0.0
       htmlparser2: 12.0.0
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.2.4)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.2.4)
       prettier: 3.9.10
       react: 19.2.4
       react-email: 6.11.16(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(supports-color@10.2.2)
@@ -12293,7 +12354,7 @@ snapshots:
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9)
       entities: 9.0.0
       htmlparser2: 12.0.0
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       prettier: 3.9.10
       react: 19.3.1
       react-email: 6.11.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
@@ -12334,7 +12395,7 @@ snapshots:
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9)
       entities: 9.0.0
       htmlparser2: 12.0.0
-      lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      lucide-react: 1.94.0(@types/react@19.3.0)(react@19.3.1)
       prettier: 3.9.10
       react: 19.3.1
       react-email: 6.11.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
@@ -16669,15 +16730,15 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  lucide-react@1.77.0(@types/react@19.3.0)(react@19.2.4):
-    dependencies:
-      react: 19.2.4
-    optionalDependencies:
-      '@types/react': 19.3.0
-
   lucide-react@1.77.0(@types/react@19.3.0)(react@19.3.1):
     dependencies:
       react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.0
+
+  lucide-react@1.94.0(@types/react@19.3.0)(react@19.2.4):
+    dependencies:
+      react: 19.2.4
     optionalDependencies:
       '@types/react': 19.3.0
 

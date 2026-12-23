@@ -173,6 +173,12 @@ export function createEnquiryService(db: CrmDb, org: string, now: () => number =
       return { ok: true, id: input.id };
     },
 
+    /** Active members who can own an enquiry. */
+    async staff(): Promise<{ id: string; name: string }[]> {
+      return db.all<{ id: string; name: string }>(sql`SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id
+        WHERE m.organization_id = ${org} AND u.status = 'active' ORDER BY u.name`);
+    },
+
     /** The owner must work in this organisation; null clears it. */
     async assign(input: { id: string; ownerId: string | null }, actor: Actor): Promise<EnquiryResult> {
       const [e] = await db.all<{ id: string }>(sql`SELECT id FROM enquiries WHERE id = ${input.id} AND organization_id = ${org}`);
