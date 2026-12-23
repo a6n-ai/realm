@@ -3,7 +3,7 @@ import { ValidationError } from "@foundry/commons";
 import type { CaravanBinding } from "@caravan/sdk";
 import { cfEnv, type CfEnv } from "@/lib/runtime/cf-env";
 import { integrationsMasterKey } from "@/lib/runtime/env";
-import { integrationsConfigReadStore, integrationsConfigStore } from "@/lib/wire/config-modules.d1";
+import { integrationsConfigReadStore, integrationsKeyStore } from "@/lib/wire/config-modules.d1";
 
 export const CARAVAN_NOT_CONNECTED = "Caravan is not connected. Add it in Settings > Integrations.";
 
@@ -17,7 +17,7 @@ function caravanBinding(): CaravanBinding {
   return env.CARAVAN as unknown as CaravanBinding;
 }
 
-export const caravanDeps = { store: integrationsConfigStore, readStore: integrationsConfigReadStore, masterKey: integrationsMasterKey };
+export const caravanDeps = { store: integrationsKeyStore("caravan"), readStore: integrationsConfigReadStore, masterKey: integrationsMasterKey };
 
 export const caravanConnection = createCaravanConnection({ ...caravanDeps, transport: () => ({ binding: caravanBinding() }) });
 
