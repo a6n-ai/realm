@@ -5,7 +5,7 @@ const config = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("@/lib/runtime/cf-env", () => ({ cfEnv: () => env.current }));
 vi.mock("@/lib/wire/config-modules.d1", () => {
   const store = { get: async () => config.current, set: async (next: Record<string, unknown>) => void (config.current = next) };
-  return { integrationsConfigStore: store, integrationsConfigReadStore: store };
+  return { integrationsKeyStore: () => store, integrationsConfigReadStore: store };
 });
 
 import { generateKeyB64 } from "@foundry/commons/secret-box";
