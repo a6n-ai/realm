@@ -4,7 +4,7 @@ import { notFound as tanstackNotFound, redirect as tanstackRedirect, useParams a
 import { createServerOnlyFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
 import { useMemo } from "react";
-import { isAppPath } from "@/lib/routing/apex";
+import { apexRedirects } from "@/lib/routing/apex";
 import { isPortedPath } from "@/lib/routing/ported";
 import { FORBIDDEN_MESSAGE } from "@/lib/web/rethrow";
 import { parseSearch } from "@/src/search";
@@ -34,11 +34,11 @@ export function forbidden(): never {
   throw new Error(FORBIDDEN_MESSAGE);
 }
 
-// The path this Worker can navigate to on the client, or null. A page of the other stylesheet loads in full, as
-// AreaBoundary does for links. "?view=done" is the page we are on; the router needs it whole.
+// The path this Worker can navigate to on the client, or null. A page the apex redirects to app. loads in full, as
+// HostBoundary does for links. "?view=done" is the page we are on; the router needs it whole.
 const local = (href: string) => {
   if (href.startsWith("?")) return `${window.location.pathname}${href}`;
-  return isPortedPath(href) && isAppPath(href.split(/[?#]/)[0]!) === isAppPath(window.location.pathname) ? href : null;
+  return isPortedPath(href) && !apexRedirects(href.split(/[?#]/)[0]!, window.location.hostname) ? href : null;
 };
 
 // transitionTypes is accepted for callers that pass it; view transitions are not wired here.

@@ -3,10 +3,10 @@ import { ThemeProvider, themeInitScript } from "@foundry/themes";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { NavigationProvider } from "@foundry/ui/navigation";
 import { Toaster } from "@foundry/ui/toast";
-import { AreaBoundary } from "@/components/area-boundary";
 import { BrowserChrome } from "@/components/browser-chrome";
 import { CookieConsent } from "@/components/consent/cookie-consent";
 import { CrossHostSplash } from "@/components/cross-host-splash";
+import { HostBoundary } from "@/components/host-boundary";
 import { NavPending } from "@/components/landing/nav-pending";
 import { NotFoundContent } from "@/components/landing/not-found-content";
 import { RootErrorView } from "@/components/landing/root-error-view";
@@ -16,17 +16,15 @@ import { StaleDeployReloader } from "@/components/stale-deploy-reloader";
 import favicon from "@/app/favicon.ico?url";
 import iconSvg from "@/app/icon.svg?url";
 import appCss from "@/app/styles/app.css?url";
-import publicCss from "@/app/styles/public.css?url";
 import { geistPixelCircle } from "@/app/fonts";
 import { BRAND_NAME, SITE_DESCRIPTION } from "@/lib/brand";
-import { isAppPath } from "@/lib/routing/apex";
 import { brandGroundCss, splashInitScript } from "@/lib/splash/handoff";
 import fontsCss from "../shims/fonts.css?url";
 import { tanstackNavigation } from "../navigation";
 import { isForbiddenError } from "@/lib/web/navigation";
 
 export const Route = createRootRoute({
-  head: ({ matches }) => ({
+  head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -36,8 +34,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: fontsCss },
-      // Never both Tailwind builds in one document (components/area-boundary.tsx).
-      { rel: "stylesheet", href: isAppPath(matches.at(-1)?.pathname ?? "/") ? appCss : publicCss },
+      { rel: "stylesheet", href: appCss },
       { rel: "icon", href: favicon, sizes: "any" },
       { rel: "icon", href: iconSvg, type: "image/svg+xml" },
     ],
@@ -74,7 +71,7 @@ function Document({ children }: { children: React.ReactNode }) {
             <BrowserChrome />
             <CrossHostSplash />
             <CookieConsent />
-            <AreaBoundary />
+            <HostBoundary />
           </ThemeProvider>
         </NavigationProvider>
         <MetaPageViews />

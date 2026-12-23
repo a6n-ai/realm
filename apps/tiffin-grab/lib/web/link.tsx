@@ -2,7 +2,7 @@
 // A path this Worker does not serve is a plain anchor, a full load.
 import { Link as TanstackLink, useRouter, useRouterState } from "@tanstack/react-router";
 import { createContext, useContext, type AnchorHTMLAttributes, type Ref } from "react";
-import { isAppPath } from "@/lib/routing/apex";
+import { apexRedirects } from "@/lib/routing/apex";
 import { isPortedPath } from "@/lib/routing/ported";
 import { parseSearch } from "@/src/search";
 
@@ -27,9 +27,9 @@ export function useLinkStatus(): { pending: boolean } {
   return { pending };
 }
 
-// A click into the other area is a full load (AreaBoundary), and a preload would pull its stylesheet into this one.
-export function linkPreload(prefetch: boolean | null | undefined, to: string, from: string): false | undefined {
-  return prefetch === false || isAppPath(to) !== isAppPath(from) ? false : undefined;
+// A page the apex redirects to app. loads in full (HostBoundary), so there is nothing to preload.
+export function linkPreload(prefetch: boolean | null | undefined, to: string, hostname: string | null): false | undefined {
+  return prefetch === false || (hostname !== null && apexRedirects(to, hostname)) ? false : undefined;
 }
 
 type PortedProps = Omit<Props, "href" | "transitionTypes"> & { url: string };
@@ -37,7 +37,7 @@ type PortedProps = Omit<Props, "href" | "transitionTypes"> & { url: string };
 function PortedLink({ url, prefetch, replace, scroll, children, ...rest }: PortedProps) {
   // TanStack takes the pieces apart: a query inside `to` is not parsed.
   const { pathname, search, hash } = new URL(url, "http://localhost");
-  const preload = useRouterState({ select: (s) => linkPreload(prefetch, pathname, s.location.pathname) });
+  const preload = linkPreload(prefetch, pathname, typeof location === "undefined" ? null : location.hostname);
   return (
     <TanstackLink to={pathname} search={parseSearch(search)} hash={hash.slice(1)} replace={replace} resetScroll={scroll !== false} preload={preload} {...rest}>
       <LinkPath.Provider value={pathname}>{children}</LinkPath.Provider>

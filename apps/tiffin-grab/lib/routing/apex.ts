@@ -1,4 +1,5 @@
 import { appUrlOr, DEFAULT_ORIGIN } from "@/lib/runtime/env";
+import { apexOf } from "@/lib/splash/handoff";
 import publicPages from "./public-pages.json";
 import healthPages from "./health-pages.json";
 import { PLAN_TYPES, type PlanType } from "@/db/schema/enums";
@@ -91,8 +92,7 @@ export function skipsOrgResolution(pathname: string): boolean {
   return NO_ORG_ROOTS.includes(rootOf(pathname));
 }
 
-/** A page in the app Tailwind build (public pages are the other build); /api is neither. */
-export function isAppPath(pathname: string): boolean {
-  const root = rootOf(pathname);
-  return root !== "api" && APP_ROOTS.has(root);
+/** On the apex, a path it does not serve is redirected to app.: following it is a full load, not a client navigation. */
+export function apexRedirects(pathname: string, hostname: string): boolean {
+  return hostname === apexOf(hostname) && !apexServes(pathname);
 }

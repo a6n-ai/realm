@@ -62,13 +62,12 @@ describe("next/navigation shim: control flow", () => {
 });
 
 describe("next/navigation shim: hooks", () => {
-  // Separate stylesheets: a client navigation between public site and app would paint unstyled.
   beforeEach(() => window.history.replaceState({}, "", "/dashboard/x"));
 
-  it("loads a page of the other stylesheet in full", () => {
+  it("loads a page the apex redirects to app. in full", () => {
     window.history.replaceState({}, "", "/faq");
     const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, pathname: "/faq", assign, replace: vi.fn() });
+    vi.stubGlobal("location", { ...window.location, hostname: "tiffingrab.ca", pathname: "/faq", assign, replace: vi.fn() });
     renderHook(() => nav.useRouter()).result.current.push("/dashboard/notifications/analytics");
     expect(assign).toHaveBeenCalledWith("/dashboard/notifications/analytics");
     expect(history.push).not.toHaveBeenCalled();
@@ -89,7 +88,7 @@ describe("next/navigation shim: hooks", () => {
   it("useRouter push and replace do a full page load for a path the Next app serves", () => {
     const assign = vi.fn();
     const replace = vi.fn();
-    Object.defineProperty(window, "location", { value: { assign, replace }, writable: true, configurable: true });
+    Object.defineProperty(window, "location", { value: { hostname: "localhost", assign, replace }, writable: true, configurable: true });
     const { result } = renderHook(() => nav.useRouter());
     result.current.push("/dashboard/not-ported");
     result.current.replace("/me/not-ported");
@@ -100,7 +99,7 @@ describe("next/navigation shim: hooks", () => {
   });
   it("useRouter treats a bare query as the page we are on: a client navigation, not a reload", () => {
     const replace = vi.fn();
-    Object.defineProperty(window, "location", { value: { pathname: "/dashboard/dispatch", assign: vi.fn(), replace }, writable: true, configurable: true });
+    Object.defineProperty(window, "location", { value: { hostname: "localhost", pathname: "/dashboard/dispatch", assign: vi.fn(), replace }, writable: true, configurable: true });
     const { result } = renderHook(() => nav.useRouter());
     result.current.replace("?view=done");
     result.current.push("?view=cleanup");
@@ -109,7 +108,7 @@ describe("next/navigation shim: hooks", () => {
     expect(replace).not.toHaveBeenCalled();
   });
   it("useRouter keeps the scroll position when told scroll: false, as Next does", () => {
-    Object.defineProperty(window, "location", { value: { pathname: "/dashboard/dispatch", assign: vi.fn(), replace: vi.fn() }, writable: true, configurable: true });
+    Object.defineProperty(window, "location", { value: { hostname: "localhost", pathname: "/dashboard/dispatch", assign: vi.fn(), replace: vi.fn() }, writable: true, configurable: true });
     const { result } = renderHook(() => nav.useRouter());
     result.current.replace("?view=done", { scroll: false });
     result.current.push("/dashboard/notifications/analytics?a=1#top", { scroll: false });
