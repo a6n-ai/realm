@@ -1,6 +1,4 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, type ErrorComponentProps } from "@tanstack/react-router";
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
 import { ThemeProvider, THEME_STORAGE_KEY, themeInitScript } from "@foundry/themes";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { NavigationProvider } from "@foundry/ui/navigation";
@@ -42,7 +40,7 @@ export const Route = createRootRoute({
 
 function Document({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <InlineScript html={THEME_BOOT} />
         <HeadContent />

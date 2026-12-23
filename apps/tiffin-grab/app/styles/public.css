@@ -1,4 +1,5 @@
 @import "tailwindcss" source(none);
+@import "@foundry/themes/font.css";
 @import "../globals.css";
 @import "../../components/landing/styles/core.css";
 @import "@foundry/region-map/region-map.css";

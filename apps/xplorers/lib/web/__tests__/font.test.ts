@@ -8,7 +8,7 @@ const css = readFileSync("src/shims/fonts.css", "utf8");
 describe("next/font shim", () => {
   it("hands back the class that sets the font's CSS variable", () => {
     expect(DM_Sans({ variable: "--font-xl-body" })).toMatchObject({ className: "xp-font-xl-body", variable: "xp-font-xl-body" });
-    expect(localFont({ variable: "--font-geist-sans" }).variable).toBe("xp-font-geist-sans");
+    expect(localFont({ variable: "--font-xl-display" }).variable).toBe("xp-font-xl-display");
     expect(Bricolage_Grotesque({ variable: "--font-x" }).variable).toBe("xp-font-x");
   });
 
@@ -19,7 +19,6 @@ describe("next/font shim", () => {
       return /next\/font/.test(src) ? [...src.matchAll(/variable:\s*"--([\w-]+)"/g)].map((m) => m[1]!) : [];
     });
     expect(variables.length).toBeGreaterThanOrEqual(4);
-    // geist/font/* declares these two inside the package, through next/font/local.
-    for (const v of new Set([...variables, "font-geist-sans", "font-geist-mono"])) expect(css, v).toMatch(new RegExp(`\\.xp-${v}\\s*\\{[^}]*--${v}:`));
+    for (const v of new Set(variables)) expect(css, v).toMatch(new RegExp(`\\.xp-${v}\\s*\\{[^}]*--${v}:`));
   });
 });
