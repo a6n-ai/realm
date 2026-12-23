@@ -43,8 +43,6 @@ export type CfEnv = {
   /** Worker secret for HealthGrab's own Relay workspace. */
   RELAY_API_KEY_HEALTH?: string;
   CARAVAN?: Record<string, (...args: unknown[]) => Promise<unknown>>;
-  /** Worker secret, not a wrangler binding. */
-  CARAVAN_API_KEY?: string;
   /** Plain variable: "off" (or unset), "health" or "all". Which brands build and send campaigns in Relay. */
   CAMPAIGNS_ON_RELAY?: string;
 };

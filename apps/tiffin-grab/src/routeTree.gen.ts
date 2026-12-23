@@ -183,6 +183,7 @@ import { Route as DashboardPaymentsRequestsRouteImport } from './routes/dashboar
 import { Route as DashboardPaymentsStripeRouteImport } from './routes/dashboard/payments/stripe'
 import { Route as DashboardRenewalsIndexRouteImport } from './routes/dashboard/renewals/index'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
+import { Route as DashboardSettingsCaravanRouteImport } from './routes/dashboard/settings/caravan'
 import { Route as DashboardSettingsCloverRouteImport } from './routes/dashboard/settings/clover'
 import { Route as DashboardSettingsCostingRouteImport } from './routes/dashboard/settings/costing'
 import { Route as DashboardSettingsCutoffRouteImport } from './routes/dashboard/settings/cutoff'
@@ -1219,6 +1220,12 @@ const DashboardSettingsIndexRoute = DashboardSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardSettingsRouteRoute,
 } as any)
+const DashboardSettingsCaravanRoute =
+  DashboardSettingsCaravanRouteImport.update({
+    id: '/caravan',
+    path: '/caravan',
+    getParentRoute: () => DashboardSettingsRouteRoute,
+  } as any)
 const DashboardSettingsCloverRoute = DashboardSettingsCloverRouteImport.update({
   id: '/clover',
   path: '/clover',
@@ -2091,6 +2098,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/payments/logs': typeof DashboardPaymentsLogsRoute
   '/dashboard/payments/requests': typeof DashboardPaymentsRequestsRoute
   '/dashboard/payments/stripe': typeof DashboardPaymentsStripeRoute
+  '/dashboard/settings/caravan': typeof DashboardSettingsCaravanRoute
   '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/cutoff': typeof DashboardSettingsCutoffRoute
@@ -2371,6 +2379,7 @@ export interface FileRoutesByTo {
   '/dashboard/payments/logs': typeof DashboardPaymentsLogsRoute
   '/dashboard/payments/requests': typeof DashboardPaymentsRequestsRoute
   '/dashboard/payments/stripe': typeof DashboardPaymentsStripeRoute
+  '/dashboard/settings/caravan': typeof DashboardSettingsCaravanRoute
   '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/cutoff': typeof DashboardSettingsCutoffRoute
@@ -2672,6 +2681,7 @@ export interface FileRoutesById {
   '/dashboard/payments/logs': typeof DashboardPaymentsLogsRoute
   '/dashboard/payments/requests': typeof DashboardPaymentsRequestsRoute
   '/dashboard/payments/stripe': typeof DashboardPaymentsStripeRoute
+  '/dashboard/settings/caravan': typeof DashboardSettingsCaravanRoute
   '/dashboard/settings/clover': typeof DashboardSettingsCloverRoute
   '/dashboard/settings/costing': typeof DashboardSettingsCostingRoute
   '/dashboard/settings/cutoff': typeof DashboardSettingsCutoffRoute
@@ -2971,6 +2981,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments/logs'
     | '/dashboard/payments/requests'
     | '/dashboard/payments/stripe'
+    | '/dashboard/settings/caravan'
     | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/cutoff'
@@ -3251,6 +3262,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments/logs'
     | '/dashboard/payments/requests'
     | '/dashboard/payments/stripe'
+    | '/dashboard/settings/caravan'
     | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/cutoff'
@@ -3551,6 +3563,7 @@ export interface FileRouteTypes {
     | '/dashboard/payments/logs'
     | '/dashboard/payments/requests'
     | '/dashboard/payments/stripe'
+    | '/dashboard/settings/caravan'
     | '/dashboard/settings/clover'
     | '/dashboard/settings/costing'
     | '/dashboard/settings/cutoff'
@@ -5020,6 +5033,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSettingsIndexRouteImport
       parentRoute: typeof DashboardSettingsRouteRoute
     }
+    '/dashboard/settings/caravan': {
+      id: '/dashboard/settings/caravan'
+      path: '/caravan'
+      fullPath: '/dashboard/settings/caravan'
+      preLoaderRoute: typeof DashboardSettingsCaravanRouteImport
+      parentRoute: typeof DashboardSettingsRouteRoute
+    }
     '/dashboard/settings/clover': {
       id: '/dashboard/settings/clover'
       path: '/clover'
@@ -6198,6 +6218,7 @@ interface DashboardSettingsRouteRouteChildren {
   DashboardSettingsIntegrationsRouteRoute: typeof DashboardSettingsIntegrationsRouteRouteWithChildren
   DashboardSettingsLogsRouteRoute: typeof DashboardSettingsLogsRouteRouteWithChildren
   DashboardSettingsPaymentsRouteRoute: typeof DashboardSettingsPaymentsRouteRouteWithChildren
+  DashboardSettingsCaravanRoute: typeof DashboardSettingsCaravanRoute
   DashboardSettingsCloverRoute: typeof DashboardSettingsCloverRoute
   DashboardSettingsCostingRoute: typeof DashboardSettingsCostingRoute
   DashboardSettingsCutoffRoute: typeof DashboardSettingsCutoffRoute
@@ -6233,6 +6254,7 @@ const DashboardSettingsRouteRouteChildren: DashboardSettingsRouteRouteChildren =
       DashboardSettingsLogsRouteRouteWithChildren,
     DashboardSettingsPaymentsRouteRoute:
       DashboardSettingsPaymentsRouteRouteWithChildren,
+    DashboardSettingsCaravanRoute: DashboardSettingsCaravanRoute,
     DashboardSettingsCloverRoute: DashboardSettingsCloverRoute,
     DashboardSettingsCostingRoute: DashboardSettingsCostingRoute,
     DashboardSettingsCutoffRoute: DashboardSettingsCutoffRoute,

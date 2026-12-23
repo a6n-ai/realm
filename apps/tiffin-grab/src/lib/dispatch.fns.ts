@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { zonedDateIso } from "@foundry/commons";
 import { z } from "zod";
 import { db } from "@/db/d1/client";
+import { caravanConnection } from "@/lib/caravan/connection";
 import { can } from "@/lib/auth/guards.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
@@ -21,7 +22,7 @@ type Closed = { name: string; organizationName: string }[];
 type DayResult =
   | { state: "unconfigured"; date: string; today: string; closed: Closed }
   | { state: "unreachable"; date: string; today: string; closed: Closed; message: string }
-  | { state: "ok"; date: string; today: string; closed: Closed; ledger: DayLedger; exportRows: DispatchRow[] };
+  | { state: "ok"; date: string; today: string; closed: Closed; ledger: DayLedger; exportRows: DispatchRow[]; caravanConnected: boolean };
 type DriversResult =
   | { state: "ok"; date: string; today: string; rows: DispatchRow[]; drivers: KnownDriver[] }
   | { state: "unavailable"; date: string; today: string; message: string };
@@ -42,12 +43,12 @@ export const loadDispatchDay = createServerFn({ method: "GET" })
     const closed = (await holidaysOn(date, visible)).map((h) => ({ name: h.name, organizationName: h.organizationName }));
     if (!status.installed || !status.hasApiKey) return { state: "unconfigured", date, today, closed } as DayResult;
     try {
-      let [ledger, exportRows] = await Promise.all([buildDayLedger(db, date, today, visible), buildDispatchRows(db, d1CalendarDeps(db), date, visible)]);
+      let [ledger, exportRows, caravan] = await Promise.all([buildDayLedger(db, date, today, visible), buildDispatchRows(db, d1CalendarDeps(db), date, visible), caravanConnection.status()]);
       if (!(await can({ customer: ["read"] }))) {
         ledger = { ...ledger, rows: withoutPhones(ledger.rows) };
         exportRows = withoutPhones(exportRows);
       }
-      return { state: "ok", date, today, closed, ledger, exportRows } as DayResult;
+      return { state: "ok", date, today, closed, ledger, exportRows, caravanConnected: caravan.connected } as DayResult;
     } catch (e) {
       return { state: "unreachable", date, today, closed, message: message(e) } as DayResult;
     }

@@ -10,6 +10,7 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { staffAction } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
+import { assertCaravanConnected } from "@/lib/caravan/connection";
 import { syncDay, type SyncResult } from "@/lib/caravan/sync.d1";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { assertOptimoInstalled } from "@/lib/optimoroute/config";
@@ -141,6 +142,7 @@ export async function undoEarlyAction(routeDate: string): Promise<ActionResult<{
 export async function sendToCaravanAction(date: string): Promise<ActionResult<SyncResult>> {
   return staffAction({ guard: { delivery: ["write"] }, revalidate: [DISPATCH] }, async () => {
     requireDate(date);
+    await assertCaravanConnected();
     return syncDay(db, date, await resolveSessionVisibleOrgIds(await getSession()));
   });
 }

@@ -59,7 +59,7 @@ function Day({ day }: { day: Awaited<ReturnType<typeof loadDispatchDay>> }) {
     );
   }
 
-  const { ledger, exportRows } = day;
+  const { ledger, exportRows, caravanConnected } = day;
   const unassigned = ledger.rows
     .filter((r) => r.onLabels && r.deliveryPublicId && (r.action === "send" || (r.group === "needs_action" && !r.driver)))
     .map((r) => r.deliveryPublicId!);
@@ -87,7 +87,7 @@ function Day({ day }: { day: Awaited<ReturnType<typeof loadDispatchDay>> }) {
         ]}
       />
       <SectionCard title="Send to OptimoRoute">
-        <DayActions date={date} labelsCount={ledger.labelsCount} unassigned={unassigned} />
+        <DayActions date={date} labelsCount={ledger.labelsCount} unassigned={unassigned} caravanConnected={caravanConnected} />
       </SectionCard>
       <SectionCard title="Stops">
         <LedgerTable date={date} ledger={ledger} />

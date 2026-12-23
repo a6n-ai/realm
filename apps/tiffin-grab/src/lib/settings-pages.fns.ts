@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { parseSite } from "@/lib/brand";
 import { db } from "@/db/d1/client";
+import { caravanConnection } from "@/lib/caravan/connection";
 import { listAllFaqsD1 } from "@/lib/landing/faqs.service.d1";
 import { getProfitabilityAssumptions as getProfitabilityD1 } from "@/lib/analytics/profitability-settings.d1";
 import { getOptimoRouteStatusD1 } from "@/lib/optimoroute/status.d1";
@@ -22,6 +23,11 @@ export const loadCutoffSettings = createServerFn({ method: "GET" }).handler(asyn
   await guard({ settings: ["read"] });
   const [{ cutoffHour }, changes, categories] = await Promise.all([getAppSettings(), cutoffChangesPageData(), listCategoryCutoffs()]);
   return { cutoffHour, categories, ...changes };
+});
+
+export const loadCaravanSettings = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ settings: ["read"] });
+  return caravanConnection.status();
 });
 
 export const loadMealTypes = createServerFn({ method: "GET" }).handler(async () => {
