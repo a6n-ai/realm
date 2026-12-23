@@ -32,6 +32,7 @@
     "@foundry/address": "github:a6n-ai/foundry#path:packages/address",
     "@foundry/auth": "github:a6n-ai/foundry#path:packages/auth",
     "@foundry/auth-ui": "github:a6n-ai/foundry#path:packages/auth-ui",
+    "@foundry/caravan": "github:a6n-ai/foundry#path:packages/caravan",
     "@foundry/cloud": "github:a6n-ai/foundry#path:packages/cloud",
     "@foundry/clover": "github:a6n-ai/foundry#path:packages/clover",
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",
