@@ -1,0 +1,67 @@
+// Built from invitation and member timestamps (last 30 days), not audit_log, which has no organizationId.
+import Link from "@/lib/web/link";
+import { ActivityIcon, MailIcon, UserPlusIcon } from "lucide-react";
+import { Button } from "@foundry/ui/button";
+import { Skeleton } from "@foundry/ui/skeleton";
+import { AppDate } from "@/components/dashboard/app-date";
+import { EmptyState } from "@/components/ds";
+
+export type ActivityItem =
+  | { kind: "invited"; email: string; at: string }
+  | { kind: "joined"; name: string | null; email: string | null; at: string };
+
+export function RecentActivity({ items }: { items: ActivityItem[] }) {
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon={ActivityIcon}
+        message="No invites or new members yet."
+        action={
+          <Button size="sm" variant="outline" render={<Link href="/dashboard/organization/people" />}>Invite staff</Button>
+        }
+      />
+    );
+  }
+  return (
+    <ul className="divide-y">
+      {items.map((item, i) => {
+        const Icon = item.kind === "invited" ? MailIcon : UserPlusIcon;
+        return (
+          <li key={i} className="flex items-center gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
+            <span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full">
+              <Icon className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1 truncate">
+              {item.kind === "invited" ? (
+                <>
+                  Invited <span className="font-medium">{item.email}</span>
+                </>
+              ) : (
+                <>
+                  <span className="font-medium">{item.name ?? item.email}</span> joined
+                </>
+              )}
+            </span>
+            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+              <AppDate value={item.at} />
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function RecentActivitySkeleton() {
+  return (
+    <div className="flex flex-col gap-3">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="flex items-center gap-3">
+          <Skeleton className="size-8 rounded-full" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+      ))}
+    </div>
+  );
+}

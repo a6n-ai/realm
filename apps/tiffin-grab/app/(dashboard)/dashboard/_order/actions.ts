@@ -1,0 +1,328 @@
+"use server";
+
+import { appTodayIso } from "@/lib/dates/today";
+import { and, eq, inArray } from "drizzle-orm";
+import { emailSchema, phoneSchema } from "@foundry/commons";
+import { requirePermission } from "@/lib/auth/guards.d1";
+import type { ActionResult } from "@/lib/actions/action-result";
+import { staffAction } from "@/lib/actions/staff-action.d1";
+import { getSession } from "@/lib/auth/session.d1";
+import { db } from "@/db/d1/client";
+import { coupons, orders } from "@/db/d1/schema";
+import { inquiriesService } from "@/lib/wire/inquiries.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
+import type { CreateOrderInput } from "@/lib/orders/create-order.d1";
+import { postCatalogSubtotal } from "@/lib/pricing/discounts";
+import { maxDiscountAboveCost } from "@/lib/pricing/cost-floor";
+import type { AppliedCoupon } from "@/lib/wizard/actions";
+import { couponsService, getDiscountPolicy, getPaymentConfig, repAllowanceZone } from "@/lib/wire/discounts.d1";
+import { coinCapMessage } from "@/lib/pricing/coin-cap";
+import { round2 } from "@foundry/commons/util/money";
+import { walletService } from "@/lib/wire/wallet.d1";
+import { findMethod } from "@foundry/payments";
+import { applyDiscountLane, assertInquiriesVisible, dropOffsFor, earliestNewPlanStart, getDefaultOrgId, getTrialSettings, listAvailable, listSavedAddresses, loadOrderCosting, priceWithTax, runningPlans, type AvailableCoupon, type RunningPlan } from "@/lib/wire/order-form.d1";
+import { matchCustomerAccounts } from "@/lib/wire/customers.d1";
+import { requireStaffOrg } from "@/lib/auth/org-access.d1";
+import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
+import { toClientCatalog } from "@/lib/catalog/types";
+import type { DropOffValue } from "@/lib/catalog/drop-off";
+import type { SavedAddress } from "@foundry/address";
+import { type PricingLine, type PricingResult } from "@/lib/pricing";
+import { currentUserId } from "@/lib/services/session-user.d1";
+import { findUnpaid as findUnpaidPayment, stripePayLink } from "@/lib/wire/payments.d1";
+import { sendPaymentReminder } from "@/lib/wire/payments-admin.d1";
+import { coinQuote, loadCoinConfig, priceCart } from "@/lib/wire/checkout.d1";
+import { orderAction } from "@/lib/orders/order-action.d1";
+
+
+// The acting staff member's id (the session's, never a client-sent one): the rep coupon's owner is matched against it.
+async function actingStaffId(): Promise<string | null> {
+  return (await getSession())?.user?.id ?? null;
+}
+
+export type RepCouponInfo =
+  | { available: false; reason: "disabled" | "none-today" | "used" | "expired" }
+  | { available: true; code: string; name: string; capPct: number; capAmount: number };
+
+// The acting rep's own valid daily coupon (the only one they own today). Drives
+// the staff discount panel: the panel offers exactly this coupon and bounds the
+// amount to the server-computed ceiling. Reps cannot apply anyone else's coupon.
+export async function repCouponInfo(): Promise<RepCouponInfo> {
+  await requirePermission({ order: ["read"] });
+  const policy = await getDiscountPolicy();
+  if (!policy.repDaily.enabled) return { available: false, reason: "disabled" };
+
+  const actorId = await actingStaffId();
+  if (actorId == null) return { available: false, reason: "none-today" };
+
+  const istDate = appTodayIso(await repAllowanceZone());
+  const [c] = await db
+    .select({
+      code: coupons.code,
+      name: coupons.name,
+      capPct: coupons.capPct,
+      capAmount: coupons.capAmount,
+      maxRedemptions: coupons.maxRedemptions,
+      startsAt: coupons.startsAt,
+      expiresAt: coupons.expiresAt,
+    })
+    .from(coupons)
+    .where(
+      and(
+        eq(coupons.ownerUserId, actorId),
+        eq(coupons.kind, "rep_daily"),
+        eq(coupons.istDate, istDate),
+        eq(coupons.active, true),
+      ),
+    )
+    .limit(1);
+
+  if (!c) return { available: false, reason: "none-today" };
+  // The day's budget covers codes the rep issued as well as uses of this coupon.
+  if ((await couponsService.repUsesToday(db, actorId, istDate)) >= (c.maxRedemptions ?? 1)) return { available: false, reason: "used" };
+  const now = Date.now();
+  if ((c.startsAt != null && now < c.startsAt) || (c.expiresAt != null && now > c.expiresAt)) {
+    return { available: false, reason: "expired" };
+  }
+  return {
+    available: true,
+    code: c.code,
+    name: c.name,
+    capPct: c.capPct == null ? 0 : Number(c.capPct),
+    capAmount: c.capAmount == null ? 0 : Number(c.capAmount),
+  };
+}
+
+export async function trialFormSettings(foodCategory = "tiffin") {
+  await requirePermission({ order: ["read"] });
+  return getTrialSettings(await requireStaffOrg(), foodCategory);
+}
+
+export type CustomerOrderContext = {
+  /** First day a new plan may start (after their running plans), or null. Same rule createOrder enforces. */
+  renewFrom: string | null;
+  /** The plans holding those days, earliest first. */
+  plans: Omit<RunningPlan, "organizationId">[];
+  /** The phone is one customer's and the email another's: createOrder will refuse this order. */
+  conflict: boolean;
+  addresses: (SavedAddress & { dropOff: DropOffValue | null })[];
+};
+
+const NO_CONTEXT: CustomerOrderContext = { renewFrom: null, plans: [], conflict: false, addresses: [] };
+
+// The accounts this phone or email matches (as createOrder does) that the acting staff member may know about.
+async function knownCustomerAccounts(email: string, phone: string) {
+  const visible = await resolveSessionVisibleOrgIds(await getSession());
+  // Unparseable input matches nobody: the form calls this while staff are still typing.
+  const parsedEmail = emailSchema.safeParse(email.trim());
+  const parsedPhone = phoneSchema().safeParse(phone);
+  if (!parsedEmail.success && !parsedPhone.success) return { known: [], visible };
+  const matches = await matchCustomerAccounts(parsedPhone.success ? parsedPhone.data : "", parsedEmail.success ? parsedEmail.data : "");
+  // Only reveal anything about an account, even that one exists, to staff who can already
+  // see one of its orders. An account they cannot see is dropped here, so it answers exactly
+  // as a phone or email that matches nobody would: no conflict flag, and no change to what
+  // is shown for the account they can see.
+  if (visible === "all" || matches.length === 0) return { known: matches, visible };
+  if (visible.length === 0) return { known: [], visible };
+  const seen = await db.selectDistinct({ userId: orders.userId }).from(orders)
+    .where(and(inArray(orders.userId, matches), inArray(orders.organizationId, visible)));
+  return { known: matches.filter((id) => seen.some((s) => s.userId === id)), visible };
+}
+
+export async function customerOrderContext(email: string, phone = "", foodCategory = "tiffin"): Promise<CustomerOrderContext> {
+  await requirePermission({ order: ["read"] });
+  const { known, visible } = await knownCustomerAccounts(email, phone);
+  if (known.length > 1) return { ...NO_CONTEXT, conflict: true };
+  const userId = known[0];
+  if (!userId) return NO_CONTEXT;
+  const [renewFrom, plans, saved] = await Promise.all([
+    earliestNewPlanStart(userId, foodCategory),
+    runningPlans(userId, foodCategory),
+    listSavedAddresses(userId, await requireStaffOrg()),
+  ]);
+  const dropOffs = await dropOffsFor(saved.map((a) => a.publicId));
+  return {
+    renewFrom,
+    // A plan in an organization this staff member cannot open still moves renewFrom, but is not listed.
+    plans: plans
+      .filter((p) => visible === "all" || (p.organizationId != null && visible.includes(p.organizationId)))
+      .map(({ organizationId: _org, ...p }) => p),
+    conflict: false,
+    addresses: saved.map((a) => ({ ...a, dropOff: dropOffs[a.publicId] ?? null })),
+  };
+}
+
+export async function orderFormDeliveryOptions() {
+  await requirePermission({ order: ["read"] });
+  const client = toClientCatalog(await loadCatalogSnapshot());
+  return { deliveryCharges: client.deliveryCharges ?? null, waivers: client.waivers ?? [] };
+}
+
+// Returned, not thrown: production strips a thrown action's message, and staff
+// need the real reason the order can't be priced.
+export async function previewPrice(
+  input: CreateOrderInput,
+  couponCode?: string,
+  requestedAmount?: number,
+  coins?: number | "max",
+): Promise<ActionResult<StaffPricePreview>> {
+  return staffAction({ guard: { order: ["read"] } }, () => quotePrice(input, couponCode, requestedAmount, coins));
+}
+
+// The customer coupon lane as createOrder will resolve it: what landed on the price, why the
+// entered code did not, and the codes checkout suggests to this customer.
+export type StaffCouponPreview = {
+  applied: AppliedCoupon[];
+  // Not tied to one typed code (the rep discount pairing rule).
+  error?: string;
+  // Per typed code: why it was refused, or why a valid one was left out of the best set.
+  codeErrors: { code: string; error: string }[];
+  notApplied: { code: string; reason: string }[];
+  available: AvailableCoupon[];
+};
+/** The matched customer's wallet on this quote: what they hold, the most this order takes, and what is applied. */
+export type StaffCoinPreview = { balance: number; maxCoins: number; used: number; value: number; message: string | null };
+export type StaffPricePreview = {
+  preview: PricingResult;
+  coupons: StaffCouponPreview;
+  coins: StaffCoinPreview | null;
+  /** Kitchen COGS for this quote (cost × tiffins); null when the meal size has no cost price. */
+  costFloor: number | null;
+  /**
+   * Largest staff discount that still stays above cost after the other coupons and coins.
+   * Null when cost is unset (allowance ceiling alone applies).
+   */
+  maxStaffDiscount: number | null;
+  /** Plan cost and margin for staff; null when no cost is known (no rates and no cost price). */
+  costing: {
+    cost: number;
+    /** Pre-tax total after every discount on this quote. */
+    net: number;
+    marginPct: number | null;
+    targetMarginPct: number;
+    minMarginPct: number;
+    /** Largest staff discount (after other coupons and coins) that keeps the target margin. */
+    recommendedMaxDiscount: number;
+  } | null;
+};
+
+// The account createOrder would bill, when the contact matches exactly one. Usage-capped and
+// first-order coupons are judged against it; no match leaves those gates to createOrder. An
+// account this staff member cannot see counts as no match, or a coupon's rejection reason
+// would say that it exists.
+async function previewCustomerId(contact: CreateOrderInput["contact"]): Promise<string | null> {
+  const { known } = await knownCustomerAccounts(contact.email, contact.phone);
+  return known.length === 1 ? known[0]! : null;
+}
+
+async function quotePrice(
+  input: CreateOrderInput,
+  couponCode?: string,
+  requestedAmount?: number,
+  coins?: number | "max",
+): Promise<StaffPricePreview> {
+  const snap = await loadCatalogSnapshot();
+  const { catalog, pricedSelections: selections } = await priceCart(snap, input.selections);
+  // Same tax resolution as createOrder (delivery postal code + the method's own taxes), so the
+  // total staff see and copy to the customer is the total charged.
+  const method = input.paymentMethodId ? findMethod(await getPaymentConfig(), input.paymentMethodId) : undefined;
+  const methodTaxes = method?.enabled ? method.taxes : [];
+  const address = { line1: input.contact.addressLine, city: input.contact.city, postalCode: input.contact.postalCode };
+  const quote = async (adjustments: PricingLine[]) =>
+    (await priceWithTax({ selections, catalog, adjustments, address, methodTaxes, reference: "admin-preview", cache: true })).pricing;
+  const base = await quote([]);
+  const plan = snap.plans.find((p) => p.key === input.planKey);
+  // What the kitchen pays is the default client's business, not another client's staff's.
+  const activeClient = (await getSession())?.session.activeOrganizationId;
+  const costing = !activeClient || activeClient === (await getDefaultOrgId()) ? await loadOrderCosting(input.selections.mealSizeId, base.tiffinCount) : null;
+  const costFloor = costing?.floor ?? null;
+
+  // Customer coupons, then the rep discount on top: the lane createOrder prices through, against
+  // the subtotal after catalog discounts.
+  const postCatalog = postCatalogSubtotal(base.subtotal, base.adjustments);
+  const customerId = await previewCustomerId(input.contact);
+  const code = couponCode?.trim();
+  const repAmount = requestedAmount ?? 0;
+  const actorId = code && repAmount > 0 ? await actingStaffId() : null;
+  const lane = await applyDiscountLane({
+    postCatalog,
+    foodCategory: plan?.foodCategory,
+    userId: customerId,
+    paymentMethodId: method?.enabled ? method.id : "simulated",
+    manualCode: input.couponCode,
+    manualCodes: input.couponCodes,
+    rep: code ? { code, requestedAmount: repAmount, actorId } : undefined,
+    strict: false,
+  });
+  const { best, error, lines } = lane;
+  const applied: AppliedCoupon[] = lane.applied.map((r) => ({ code: r.coupon.code, name: r.coupon.name, amount: r.amount, auto: r.coupon.autoApply }));
+
+  // Coins last, against what the coupons left, with the cap and clamp checkout and createOrder
+  // use. Only a matched account has a wallet; unset `coins` (the order create forms) skips them.
+  let coinPreview: StaffCoinPreview | null = null;
+  if (coins != null && customerId != null) {
+    const balance = await walletService.balance(customerId);
+    const remaining = postCatalogSubtotal(postCatalog, lines);
+    const cq = coinQuote(await loadCoinConfig(), { balance, postCatalog, remaining });
+    const { cap, maxPct, maxRedeemPctOfBalance } = cq;
+    const want = Math.max(0, Math.min(coins === "max" ? cap.maxCoins : Math.floor(coins), cap.maxCoins));
+    const redemption = want > 0 ? cq.redeem(want) : { coinsSpent: 0, currencyValue: 0 };
+    if (redemption.currencyValue > 0) lines.push({ label: `Coins (${redemption.coinsSpent})`, amount: redemption.currencyValue });
+    coinPreview = {
+      balance,
+      maxCoins: cap.maxCoins,
+      used: redemption.currencyValue > 0 ? redemption.coinsSpent : 0,
+      value: redemption.currencyValue,
+      message: coinCapMessage(cap, { balance, maxPct, maxRedeemPctOfBalance }),
+    };
+  }
+
+  // Room left for a staff code after every other coupon and the coins, so the Max button and the
+  // margin cap never stack a staff discount on top of discounts already on the quote.
+  const net = postCatalogSubtotal(postCatalog, lines);
+  const staffAmount = (lane.rep?.amount ?? 0) + lane.applied.filter((a) => a.coupon.kind === "rep_code").reduce((s, a) => s + a.amount, 0);
+  const beforeStaff = round2(net + staffAmount);
+  const maxStaffDiscount = maxDiscountAboveCost(beforeStaff, costFloor);
+
+  return {
+    preview: lines.length > 0 ? await quote(lines) : base,
+    coins: coinPreview,
+    costFloor,
+    maxStaffDiscount,
+    costing: costing && {
+      cost: costing.cost,
+      net,
+      marginPct: net > 0 ? round2(((net - costing.cost) / net) * 100) : null,
+      targetMarginPct: costing.targetMarginPct,
+      minMarginPct: costing.minMarginPct,
+      recommendedMaxDiscount: maxDiscountAboveCost(beforeStaff, costing.target) ?? 0,
+    },
+    coupons: {
+      applied,
+      error,
+      codeErrors: best.manualErrors,
+      notApplied: best.notApplied,
+      available: (await listAvailable(customerId)).filter((c) => !c.autoApply),
+    },
+  };
+}
+
+export async function convertInquiry(
+  inquiryId: string,
+  input: CreateOrderInput,
+): Promise<ActionResult<{ publicId: string; deploymentId: string; paymentPublicId: string; payUrl: string | null }>> {
+  const revalidate = ["/dashboard/orders", "/dashboard/inquiries", `/dashboard/inquiries/${inquiryId}`];
+  return staffAction({ guard: { order: ["write"] }, revalidate }, async () => {
+    await assertInquiriesVisible([inquiryId], await resolveSessionVisibleOrgIds(await getSession()));
+    const result = await inquiriesService.convert(inquiryId, { ...input });
+    return { ...result, payUrl: await stripePayLink(result.paymentPublicId) };
+  });
+}
+
+// Optional, staff-clicked: emails the customer a sign-in link to pay this new order.
+// A Stripe order passes its paymentPublicId (the link is that payment's page); others default to the order's unpaid payment.
+export async function emailPaymentLinkAction(orderPublicId: string, paymentPublicId?: string): Promise<ActionResult> {
+  return orderAction({ guard: { order: ["write"] }, order: orderPublicId, orderPage: orderPublicId }, async () => {
+    await sendPaymentReminder(orderPublicId, paymentPublicId ?? (await findUnpaidPayment(orderPublicId)), await currentUserId());
+  });
+}

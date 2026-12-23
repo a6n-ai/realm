@@ -1,0 +1,28 @@
+import { createServerFn } from "@tanstack/react-start";
+import { notFound } from "@/lib/web/navigation";
+import { z } from "zod";
+import { inquiriesPageData, inquiryDetailData, inquiryImportSources } from "@/lib/wire/inquiries-pages.d1";
+import { guard } from "./guarded";
+
+const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
+
+export const loadInquiries = createServerFn({ method: "GET" })
+  .validator(query)
+  .handler(async ({ data }) => {
+    await guard({ inquiry: ["read"] });
+    return inquiriesPageData(data);
+  });
+
+export const loadInquiryImport = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ inquiry: ["import"] });
+  return inquiryImportSources();
+});
+
+export const loadInquiry = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => z.string().parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ inquiry: ["read"] });
+    const detail = await inquiryDetailData(data);
+    if (!detail) notFound();
+    return detail;
+  });

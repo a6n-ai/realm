@@ -1,0 +1,188 @@
+# Foundry git-assert → Relay git-assert → apps typecheck.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Public repo: a committed secret is published the moment it is pushed.
+  # Binary instead of gitleaks-action, which needs a paid license for org repos.
+  # Full history scans in ~2s; reviewed false positives live in .gitleaksignore.
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: |
+          v=8.30.1
+          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_linux_x64.tar.gz"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_checksums.txt" | grep linux_x64 | sha256sum -c -
+          tar xzf "gitleaks_${v}_linux_x64.tar.gz" gitleaks
+          ./gitleaks git . --redact --no-banner --verbose
+
+  # A half-resolved merge or stash pop (<<<<<<< markers) fails here in seconds,
+  # instead of minutes into the deploy build.
+  conflicts:
+    name: Conflict markers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash scripts/check-conflict-markers.sh
+
+  foundry:
+    name: Foundry git deps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/assert-foundry-from-git.mjs
+      # @foundry/* typecheck and test on a6n-ai/foundry CI.
+
+  relay:
+    name: Relay git deps
+    needs: foundry
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/assert-relay-from-git.mjs
+      # @relay/* typecheck and test on a6n-ai/relay CI. The Relay operator
+      # app lives in that repo, not here.
+
+  apps:
+    name: Realm apps
+    needs: [relay, foundry]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Migration `when` values are written only by drizzle-kit generate; this
+      # fails on an edited/back-dated/hand-typed one (silently skipped on deploy).
+      - name: Check migration journals
+        run: node scripts/check-migration-journal.mjs ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-no-blocknote-xl.mjs
+      # Structural conventions from konsistent.json: stray top-level files,
+      # component file/export naming, schema barrels.
+      - run: pnpm konsistent
+      - run: pnpm turbo typecheck --filter=tiffin-grab --filter=xplorers --filter=a6n --filter=gharka
+
+  app-unit-tests:
+    name: tiffin-grab unit tests (${{ matrix.shard }}/3)
+    needs: [relay, foundry]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter tiffin-grab exec vitest run --project unit --project unit-mocked --shard=${{ matrix.shard }}/3
+
+  # The D1 suite (db/d1 and every *.d1.test.ts) runs on local D1 through Miniflare; no database service is needed.
+  app-d1-tests:
+    name: tiffin-grab D1 tests (${{ matrix.shard }}/3)
+    needs: [relay, foundry]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter tiffin-grab test:d1 --shard=${{ matrix.shard }}/3
+
+  # a6n is TanStack Start on Workers with D1. Its tests run in the Workers pool on Miniflare D1;
+  # `vite build` catches server code leaking into the client bundle. `node scripts/*.ts` needs
+  # Node's type stripping (22.18+; "22" resolves to the latest 22.x).
+  a6n:
+    name: a6n test and build
+    needs: [relay, foundry]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter a6n test
+      - run: pnpm --filter a6n build
+
+  # gharka has the same shape as a6n: Workers pool tests on Miniflare D1, then a build.
+  gharka:
+    name: gharka test and build
+    needs: [relay, foundry]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter gharka test
+      - run: pnpm --filter gharka build
+
+  # xplorers is TanStack Start on Workers (Postgres through Hyperdrive). Only the DB-free tests run here
+  # (the rest need a seeded Postgres: run `pnpm --filter xplorers test` locally); `start:build` catches
+  # server code leaking into the client bundle and checks the built site url.
+  xplorers:
+    name: xplorers build
+    needs: [relay, foundry]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter xplorers exec vitest run src vite lib/routing lib/seo
+      - run: pnpm --filter xplorers start:build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://xplorers.a6n.ai
+          NODE_OPTIONS: --max-old-space-size=4096

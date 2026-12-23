@@ -1,0 +1,24 @@
+import { SectionCard } from "@/components/ds";
+import { Label } from "@foundry/ui/label";
+import { Skeleton } from "@foundry/ui/skeleton";
+
+export function CoinRateFormSkeleton() {
+  return (
+    <SectionCard
+      title="Coin rate"
+      subtitle="Sets the CAD value of one coin. Each save creates a versioned rate record; historical rates are preserved."
+    >
+      <div className="grid max-w-sm gap-4">
+        <div className="grid gap-1.5">
+          <Label>Currency</Label>
+          <Skeleton className="h-5 w-12" />
+        </div>
+        <div className="grid gap-1.5">
+          <Label>Value per coin (CAD)</Label>
+          <Skeleton className="h-9 w-full" />
+        </div>
+        <Skeleton className="h-9 w-24" />
+      </div>
+    </SectionCard>
+  );
+}

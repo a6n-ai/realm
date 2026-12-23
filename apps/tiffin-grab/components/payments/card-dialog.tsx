@@ -1,0 +1,168 @@
+"use client";
+
+import { useAppCurrency, useFormatMoney } from "@/components/app-currency";
+import { sanitizeClientError } from "@foundry/commons/util/client-error";
+import { useEffect, useRef, useState } from "react";
+import type { Appearance, Stripe } from "@stripe/stripe-js";
+import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
+import { ResponsiveDialog } from "@foundry/design-system";
+import { Button } from "@/components/kit";
+import { Skeleton } from "@foundry/ui/skeleton";
+import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
+import type { CardSource } from "@/lib/payments/payment-stripe.d1";
+import { ErrorAlert, SurchargeConfirm, type PayOutcome } from "./card-parts";
+import { SavedCardNotice } from "./saved-card-notice";
+import { TrustLine } from "./trust-line";
+
+
+type Session = { key: number; secret: string | null };
+type CommonProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  ctx: CardCheckoutContext;
+  amountCents: number;
+  pay: (source: CardSource, acceptSurcharge: boolean) => Promise<PayOutcome>;
+  stripePromise: Promise<Stripe | null>;
+  appearance: Appearance;
+};
+
+/** The saved-cards session is minted when the form opens (earlier would expire); if Stripe can't load with it,
+ * remount once without it. */
+export function CardDialog(p: CommonProps & {
+  loadSession?: () => Promise<string | null>;
+}) {
+  const { open, loadSession, stripePromise, appearance, amountCents } = p;
+  const currency = useAppCurrency();
+  const [session, setSession] = useState<Session | null>(null);
+  const count = useRef(0);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    void (loadSession ? loadSession().catch(() => null) : Promise.resolve(null)).then((secret) => {
+      if (live) setSession({ key: ++count.current, secret });
+    });
+    return () => { live = false; setSession(null); };
+  }, [open, loadSession]);
+
+  if (!session) return null;
+  return (
+    <Elements
+      key={session.key}
+      stripe={stripePromise}
+      options={{
+        mode: "payment", amount: amountCents, currency: currency.toLowerCase(), setupFutureUsage: "off_session", appearance,
+        ...(session.secret ? { customerSessionClientSecret: session.secret } : {}),
+      }}
+    >
+      <CardForm
+        {...p}
+        onLoadError={() => setSession((s) => (s?.secret ? { key: ++count.current, secret: null } : s))}
+      />
+    </Elements>
+  );
+}
+
+function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: CommonProps & { onLoadError: () => void }) {
+  const money = useFormatMoney();
+  const stripe = useStripe();
+  const elements = useElements();
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fee, setFee] = useState<{ surcharge: string; newTotal: string; tokenId: string } | null>(null);
+  // A saved card's billing details and redisplay flag belong to the card, not this token.
+  const [savedPicked, setSavedPicked] = useState(false);
+
+  function close(next: boolean) {
+    if (busy) return;
+    if (!next) {
+      setReady(false);
+      setError(null);
+      setFee(null);
+    }
+    onOpenChange(next);
+  }
+
+  async function run(accept: boolean) {
+    if (!stripe || !elements || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      let tokenId = fee?.tokenId;
+      if (!tokenId) {
+        const { error: submitError } = await elements.submit();
+        if (submitError) return setError(submitError.message ?? "Check your card details");
+        const { name, email, phone, address } = ctx.prefill;
+        const { error: tokErr, confirmationToken } = await stripe.createConfirmationToken({
+          elements,
+          // Billing fields are hidden, so Stripe needs them here. "always" lets a saved card show up again.
+          ...(savedPicked ? {} : { params: { payment_method_data: { allow_redisplay: "always" as const, billing_details: { name, email, phone: phone ?? "", address } } } }),
+        });
+        if (tokErr || !confirmationToken) return setError(tokErr?.message ?? "Could not read your card");
+        tokenId = confirmationToken.id;
+      }
+      const r = await pay({ confirmationTokenId: tokenId }, accept);
+      if (r.kind === "busy") return;
+      // The charge settled: close() would refuse while busy.
+      if (r.kind === "done") return onOpenChange(false);
+      if (r.kind === "confirm_surcharge") return setFee({ surcharge: r.surcharge, newTotal: r.newTotal, tokenId });
+      setFee(null);
+      setError(r.message);
+    } catch (e) {
+      setError(sanitizeClientError(e));
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={close}
+      direction="bottom"
+      title="Pay by card"
+      description="Your card is entered securely with Stripe."
+      footer={
+        fee ? null : (
+          <Button variant="primary" size="lg" pending={busy} disabled={!stripe || !ready || busy} onClick={() => run(false)}>
+            Pay {money(amountCents / 100)}
+          </Button>
+        )
+      }
+    >
+      <div className="flex flex-col gap-4 pt-1">
+        <div className={fee ? "hidden" : "flex flex-col gap-4"}>
+          {!ready && <Skeleton className="h-40 w-full" />}
+          <PaymentElement
+            onReady={() => setReady(true)}
+            onLoadError={onLoadError}
+            onChange={(e) => setSavedPicked(!!e.value.payment_method)}
+            options={{
+              layout: "tabs",
+              wallets: { applePay: "never", googlePay: "never" },
+              // Prefilled so Link's opt-in is one tick.
+              fields: { billingDetails: { name: "never", email: "never", phone: "never", address: "never" } },
+              defaultValues: { billingDetails: { name: ctx.prefill.name, email: ctx.prefill.email, phone: ctx.prefill.phone ?? undefined, address: ctx.prefill.address } },
+            }}
+          />
+          <SavedCardNotice />
+          {ctx.feeNote && <p className="text-xs text-muted-foreground">{ctx.feeNote}. Debit cards have no fee.</p>}
+        </div>
+        {fee && (
+          <SurchargeConfirm
+            surcharge={fee.surcharge}
+            newTotal={fee.newTotal}
+            busy={busy}
+            onConfirm={() => run(true)}
+            onCancel={() => setFee(null)}
+          />
+        )}
+        {error && <ErrorAlert message={error} busy={busy} onRetry={fee ? undefined : () => run(false)} />}
+        <TrustLine />
+      </div>
+    </ResponsiveDialog>
+  );
+}

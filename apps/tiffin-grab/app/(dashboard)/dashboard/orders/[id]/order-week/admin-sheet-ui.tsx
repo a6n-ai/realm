@@ -1,0 +1,197 @@
+"use client";
+
+import { useId, type ReactNode } from "react";
+import { CircleAlert, Info } from "lucide-react";
+import { AddressFields as FoundryAddressFields } from "@foundry/address/ui";
+import { Button } from "@foundry/ui/button";
+import { Input } from "@foundry/ui/input";
+import { Label } from "@foundry/ui/label";
+import { Skeleton } from "@foundry/ui/skeleton";
+import { Switch } from "@foundry/ui/switch";
+import { cn } from "@foundry/ui/cn";
+import { ResponsiveDialog, Tabs, TabsList, TabsTrigger } from "@/components/ds/index";
+import type { SheetUi } from "@/components/customer/deliveries/actions/sheet-ui";
+import type { RowChoice } from "@/components/customer/deliveries/actions/choice-row";
+import { DeliveryAreaNote, useDeliveryArea } from "@/components/address/delivery-area";
+
+// The delivery action sheets (Edit meal, Move, Change address) drawn in the CRM's shadcn
+// language. Every rule and server call stays in the shared sheets; this file is look only.
+
+function ChoiceRow({
+  label,
+  hint,
+  choices,
+  value,
+  onChange,
+  nested = false,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  choices: RowChoice[];
+  value: string;
+  onChange: (value: string) => void;
+  nested?: boolean;
+  children?: ReactNode;
+}) {
+  // Desktop staff view: why a choice is unavailable is printed on it as an error, not behind
+  // a hover/tap icon — staff are guiding a customer and need the reason at a glance.
+  return (
+    <div className={nested ? "ml-3 grid gap-2 border-l-2 pl-3" : "grid gap-2"}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className={nested ? "text-muted-foreground text-xs font-medium" : "text-sm font-medium"}>{label}</p>
+        {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
+      </div>
+      <div role="radiogroup" aria-label={label} className="grid gap-2 sm:grid-cols-2">
+        {choices.map((c) => {
+          const on = c.value === value;
+          const errorId = c.reason ? `${label}-${c.value}-why` : undefined;
+          return (
+            <button
+              key={c.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-describedby={errorId}
+              disabled={c.disabled}
+              onClick={() => !on && onChange(c.value)}
+              className={cn(
+                "flex min-h-10 w-full items-start gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors",
+                "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
+                on ? "border-primary bg-primary/5 font-medium" : "hover:bg-muted/60",
+                c.disabled && "cursor-not-allowed hover:bg-transparent",
+                c.reason && "border-destructive/40 bg-destructive/5",
+              )}
+            >
+              <span className={cn("mt-0.5 size-3.5 shrink-0 rounded-full border", on && "border-primary border-4", c.disabled && "opacity-50")} aria-hidden />
+              <span className="grid min-w-0 flex-1 gap-0.5 leading-snug">
+                <span className={cn(c.disabled && "text-muted-foreground")}>{c.label}</span>
+                {c.reason && (
+                  <span id={errorId} className="text-destructive flex items-start gap-1 text-xs font-medium text-pretty">
+                    <CircleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+                    {c.reason}
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+
+export const ADMIN_SHEET_UI: SheetUi = {
+  Shell: ({ open, onClose, title, footer, children }) => (
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={title}
+      description="Same choices the customer sees. Saved as the staff member."
+      contentClassName="sm:max-w-2xl"
+      footer={footer}
+    >
+      {children}
+    </ResponsiveDialog>
+  ),
+  PrimaryButton: ({ pending, disabled, disabledReason, onClick, children }) => (
+    <div className="flex w-full items-center justify-end gap-3">
+      {disabledReason && <span className="text-muted-foreground mr-auto text-xs">{disabledReason}</span>}
+      <Button disabled={disabled || !!disabledReason || pending} onClick={onClick}>{pending ? "Saving…" : children}</Button>
+    </div>
+  ),
+  SecondaryButton: ({ pending, onClick, children }) => (
+    <Button variant="outline" size="sm" disabled={pending} onClick={onClick}>{children}</Button>
+  ),
+  Notice: ({ tone = "info", children }) => (
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={cn("rounded-md border px-3 py-2 text-sm", tone === "error" ? "border-destructive/40 bg-destructive/5 text-destructive" : "bg-muted/50")}
+    >
+      {children}
+    </div>
+  ),
+  Reason: ({ children }) => (
+    <p className="text-muted-foreground flex items-start gap-2 text-sm">
+      <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span>{children}</span>
+    </p>
+  ),
+  Loading: () => (
+    <div className="grid gap-3" aria-busy="true" aria-label="Loading menu">
+      <Skeleton className="h-9 w-48" />
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-16 w-full" />
+      ))}
+    </div>
+  ),
+  Segmented: ({ label, value, onChange, items }) => (
+    <Tabs value={value} onValueChange={(next) => next && onChange(next)}>
+      <TabsList aria-label={label}>
+        {items.map((it) => (
+          <TabsTrigger key={it.id} value={it.id}>{it.label}</TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  ),
+  ChoiceRow,
+  // The shared sheet wraps sections in a clipped, divided, rounded list: pad inside it so option
+  // borders and the selected ring are never cut, and let each row's own label name it (no second heading).
+  CategorySection: ({ label, children }) => (
+    <section aria-label={label} className="grid gap-4 p-4">{children}</section>
+  ),
+  OptionCard: ({ selected, className, children, type = "button", ...rest }) => (
+    <button
+      {...rest}
+      type={type}
+      aria-checked={rest.role === "radio" ? selected : undefined}
+      aria-pressed={rest.role === "radio" ? undefined : selected}
+      className={cn(
+        "w-full rounded-lg border text-left text-sm transition-colors",
+        selected ? "border-primary bg-primary/5" : "hover:bg-muted/60",
+        "disabled:cursor-not-allowed disabled:opacity-50",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  ),
+  PillToggle: ({ on, className, children, type = "button", ...rest }) => (
+    <button
+      {...rest}
+      type={type}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm transition-colors",
+        on ? "border-primary bg-primary/10 font-medium" : "hover:bg-muted/60",
+        "disabled:cursor-not-allowed disabled:opacity-50",
+        className,
+        // The kit sizes pills with its own type scale; keep the CRM's.
+        "text-sm sm:text-sm",
+      )}
+    >
+      {children}
+    </button>
+  ),
+  Field: function Field({ label, error, onChange, ...rest }) {
+    const id = useId();
+    return (
+      <div className="grid gap-1.5">
+        <Label htmlFor={id}>{label}</Label>
+        <Input id={id} aria-invalid={!!error || undefined} onChange={onChange} {...rest} />
+        {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
+      </div>
+    );
+  },
+  AddressFields: function AddressFields({ checkArea = true, className, ...props }) {
+    const area = useDeliveryArea(checkArea ? props.values.postalCode : null);
+    return (
+      <div className="grid gap-2">
+        <FoundryAddressFields {...props} className={cn("gap-4", className)} />
+        <DeliveryAreaNote area={area} />
+      </div>
+    );
+  },
+  Switch: ({ label, checked, disabled, onChange }) => <Switch aria-label={label} checked={checked} disabled={disabled} onCheckedChange={onChange} />,
+};

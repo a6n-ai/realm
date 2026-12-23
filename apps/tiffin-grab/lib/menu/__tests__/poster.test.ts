@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { buildPosterColumns } from "../poster";
+
+const tiffinSlots = [{ key: "lunch", label: "Lunch" }];
+const healthySlots = [
+  { key: "breakfast", label: "Breakfast" },
+  { key: "lunch", label: "Lunch" },
+  { key: "dinner", label: "Dinner" },
+];
+
+describe("buildPosterColumns", () => {
+  it("single slot => flat group (slotLabel null), weekend merged, ordered by position", () => {
+    const cols = buildPosterColumns(tiffinSlots, [
+      { dayOfWeek: "mon", slot: "lunch", dishName: "Dal", position: 1 },
+      { dayOfWeek: "mon", slot: "lunch", dishName: "Paneer", position: 0 },
+      { dayOfWeek: "sun", slot: "lunch", dishName: "Chicken Pasta", position: 1 },
+      { dayOfWeek: "sat", slot: "lunch", dishName: "Veg Pasta", position: 0 },
+    ]);
+    const mon = cols.find((c) => c.label === "Monday")!;
+    expect(mon.groups).toHaveLength(1);
+    expect(mon.groups[0].slotLabel).toBeNull();
+    expect(mon.groups[0].dishes.map((d) => d.name)).toEqual(["Paneer", "Dal"]);
+    const weekend = cols.find((c) => c.label === "Weekends")!;
+    expect(weekend.groups[0].dishes.map((d) => d.name)).toEqual(["Veg Pasta", "Chicken Pasta"]);
+  });
+
+  it("lists a dish once in the merged weekend column when sat and sun carry the same menu", () => {
+    // Sat and Sun are stored separately and usually hold identical dishes; the one Weekends column must not print each twice.
+    const cols = buildPosterColumns(tiffinSlots, [
+      { dayOfWeek: "sat", slot: "lunch", dishName: "Veg Pasta", position: 0 },
+      { dayOfWeek: "sun", slot: "lunch", dishName: "Veg Pasta", position: 0 },
+      { dayOfWeek: "sun", slot: "lunch", dishName: "Chicken Pasta", position: 1 },
+    ]);
+    const weekend = cols.find((c) => c.label === "Weekends")!;
+    expect(weekend.groups[0].dishes.map((d) => d.name)).toEqual(["Veg Pasta", "Chicken Pasta"]);
+  });
+
+  it("multi slot => only the categories that actually have a dish, in slot order", () => {
+    const cols = buildPosterColumns(healthySlots, [
+      { dayOfWeek: "mon", slot: "dinner", dishName: "Soup", position: 0 },
+      { dayOfWeek: "mon", slot: "breakfast", dishName: "Poha", position: 0 },
+    ]);
+    const mon = cols.find((c) => c.label === "Monday")!;
+    // Lunch has nothing on Monday, so it is omitted rather than rendered empty — the
+    // public menu shows what IS served, not a column of placeholders.
+    expect(mon.groups.map((g) => g.slotLabel)).toEqual(["Breakfast", "Dinner"]);
+    expect(mon.groups[0].dishes.map((d) => d.name)).toEqual(["Poha"]);
+    expect(mon.groups[1].dishes.map((d) => d.name)).toEqual(["Soup"]);
+  });
+
+  it("a day with nothing on it yields no groups at all", () => {
+    const cols = buildPosterColumns(healthySlots, [
+      { dayOfWeek: "mon", slot: "breakfast", dishName: "Poha", position: 0 },
+    ]);
+    expect(cols.find((c) => c.label === "Tuesday")!.groups).toEqual([]);
+  });
+});
+
+describe("buildPosterColumns for a meal week", () => {
+  const sunday = [
+    { dayOfWeek: "sun" as const, slot: "lunch", dishName: "Pesto Bowl", position: 1 },
+    { dayOfWeek: "sun" as const, slot: "lunch", dishName: "Harissa Chicken", position: 0 },
+  ];
+
+  it("is one This week column holding every dish", () => {
+    expect(buildPosterColumns(tiffinSlots, sunday, "quantity")).toEqual([
+      { label: "This week", groups: [{ slotLabel: null, dishes: [{ name: "Harissa Chicken" }, { name: "Pesto Bowl" }] }] },
+    ]);
+  });
+
+  it("keeps the six day columns by default", () => {
+    expect(buildPosterColumns(tiffinSlots, sunday).map((c) => c.label)).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Weekends"]);
+  });
+});

@@ -1,0 +1,7 @@
+import { earnCoins } from "@/lib/wallet/earn-coins";
+
+export function referralCoins(input: { mode: "flat" | "pct"; value: number; total: number; taxTotal: number; valuePerCoin: number | null }): number {
+  if (input.value <= 0) return 0;
+  if (input.mode === "flat") return input.value;
+  return earnCoins({ total: input.total, taxTotal: input.taxTotal, pct: input.value, valuePerCoin: input.valuePerCoin });
+}

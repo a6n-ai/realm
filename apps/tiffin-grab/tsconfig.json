@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts"
+  ],
+  "exclude": ["node_modules", "db/d1", "lib/deliveries/calendar", "**/*.d1.ts", "**/*.d1.tsx", "**/*.d1.test.ts", "**/*.d1.mts", "**/*.compare.ts", "vitest.compare.config.ts", "vitest.d1.config.ts", "scripts/d1", "lib/payments/d1-seams.ts", "lib/deliveries/__tests__/calendar-fixture.ts"]
+}

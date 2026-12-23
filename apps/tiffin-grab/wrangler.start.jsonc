@@ -1,0 +1,36 @@
+// The TanStack Start Worker for local runs and e2e (`pnpm start:dev`, `pnpm start:build`, `pnpm start:preview`); production
+// uses wrangler.production.jsonc. No public route. Bindings mirror it by name and id; queue consumers, workflows and
+// Durable Objects exist on the production Worker only.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tiffin-grab-start",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "binding": "ASSETS" },
+  "images": { "binding": "IMAGES" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "placement": { "mode": "targeted", "region": "aws:us-east-1" },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "tiffin-grab" },
+    { "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" },
+    // Caravan's RPC entrypoint: the Dispatch page's "Send to Caravan".
+    { "binding": "CARAVAN", "service": "caravan", "entrypoint": "CaravanRpc" },
+  ],
+  // Local and e2e only: wrangler dev keeps this D1 in .wrangler. The production database is created at cutover, with the owner's yes.
+  "d1_databases": [{ "binding": "DB", "database_name": "tiffin-grab-local", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "db/d1/migrations" }],
+  "kv_namespaces": [{ "binding": "CACHE", "id": "c74de8bc0b00407992ad1650561866bf" }], // tiffin-grab-cache
+  "queues": { "producers": [{ "binding": "OUTBOX", "queue": "tiffin-outbox" }] },
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" }, { "binding": "MAPS", "bucket_name": "a6n-maps" }],
+  "vars": {
+    "NODE_ENV": "production",
+    "LOG_LEVEL": "info",
+    "AWS_REGION": "us-east-1",
+    "NOTIFY_FROM_NAME": "TiffinGrab",
+    "BETTER_AUTH_URL": "https://app.tiffingrab.ca",
+    "REALTIME_URL": "https://rt.tiffingrab.ca",
+    "OPTIMO_EVENTS": "off",
+  },
+}

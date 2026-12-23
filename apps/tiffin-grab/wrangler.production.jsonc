@@ -1,0 +1,73 @@
+// The production Worker. Durable Object migrations v1 and v2 stay as they are, so a rollback to an earlier version works.
+// Bindings match wrangler.start.jsonc (src/__tests__/skeleton.test.ts checks). Build: `pnpm start:build:production`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": "src/server.ts",
+  "name": "tiffin-grab",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // The Vite plugin points this at dist/client.
+  "assets": { "binding": "ASSETS" },
+  // Cloudflare rejects more than 60 MiB of encoded sourcemaps; the plugin turns them on unless told otherwise.
+  "upload_source_maps": false,
+  "images": { "binding": "IMAGES" },
+  // Logs for every request; traces sampled at 10% (logs + traces share the Observability allowance).
+  "observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 0.1 } },
+  // Trace events go to R2 (bucket app-logs) through the log-sink Tail Worker (foundry/services/log-sink), for later data processing.
+  "tail_consumers": [{ "service": "log-sink" }],
+  // Run next to RDS (us-east-1): pages make many queries, so DB round trips dominate.
+  "placement": { "mode": "targeted", "region": "aws:us-east-1" },
+  "workers_dev": false,
+  "preview_urls": false,
+  // lib/routing/front-door.ts splits apex (public pages) from app. (auth, console, /me).
+  "routes": [
+    { "pattern": "tiffingrab.ca", "custom_domain": true },
+    { "pattern": "www.tiffingrab.ca", "custom_domain": true },
+    { "pattern": "app.tiffingrab.ca", "custom_domain": true },
+    { "pattern": "health.tiffingrab.ca", "custom_domain": true }
+  ],
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "tiffin-grab" },
+    // Relay's RPC entrypoint. Nothing calls it while EMAIL_VIA_RELAY is off.
+    { "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" },
+    // Caravan's RPC entrypoint: the Dispatch page's "Send to Caravan".
+    { "binding": "CARAVAN", "service": "caravan", "entrypoint": "CaravanRpc" },
+  ],
+  // No scheduled() handler: Workflows do the timed work. An omitted
+  // "triggers" key leaves an old cron in place, firing a failing invocation every minute.
+  "triggers": { "crons": [] },
+  // Deployment id, read by cloudflare/bootstrap.js so the wake chains restart once per deploy, not per isolate.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  // Cloudflare D1 (enam, next to the placement region): the app's database after the move off RDS.
+  "d1_databases": [{ "binding": "DB", "database_name": "tiffin-grab-prod", "database_id": "e5ac4a3e-e138-4045-9d11-3709db7ce5c5", "migrations_dir": "db/d1/migrations" }],
+  "kv_namespaces": [{ "binding": "CACHE", "id": "c74de8bc0b00407992ad1650561866bf" }], // tiffin-grab-cache
+  "queues": {
+    "producers": [{ "binding": "OUTBOX", "queue": "tiffin-outbox" }],
+    // max_batch_timeout 0: start the consumer as soon as a signal arrives (the 5 s default delayed every email).
+    "consumers": [{ "queue": "tiffin-outbox", "max_batch_size": 10, "max_batch_timeout": 0, "max_retries": 5, "dead_letter_queue": "tiffin-outbox-dlq" }]
+  },
+  "r2_buckets": [
+    // User files; served via files.tiffingrab.ca behind a WAF HMAC rule. Inert until FILES_URL_SIGNING_SECRET is set.
+    { "binding": "FILES", "bucket_name": "tiffin-grab-files-enam" }, { "binding": "MAPS", "bucket_name": "a6n-maps" }
+  ],
+  "workflows": [
+    { "name": "tiffin-campaign-wake", "binding": "CAMPAIGN_WAKE", "class_name": "CampaignWake" },
+    { "name": "tiffin-site-refresh-wake", "binding": "SITE_REFRESH_WAKE", "class_name": "SiteRefreshWake" },
+    { "name": "tiffin-meal-fill-wake", "binding": "MEAL_FILL_WAKE", "class_name": "MealFillWake" },
+    // Daily passes that GitHub's cron used to start: 02:00 UTC closes plans, 13:00 UTC sends renewal reminders.
+    { "name": "tiffin-complete-plans-wake", "binding": "COMPLETE_PLANS_WAKE", "class_name": "CompletePlansWake" },
+    { "name": "tiffin-renewal-reminders-wake", "binding": "RENEWAL_REMINDERS_WAKE", "class_name": "RenewalRemindersWake" }
+  ],
+  "durable_objects": { "bindings": [{ "name": "OPTIMO_POLLER", "class_name": "OptimoPoller" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OptimoPoller"] }, { "tag": "v2", "new_sqlite_classes": ["DOQueueHandler"] }, { "tag": "v3", "deleted_classes": ["DOQueueHandler"] }],
+  "vars": {
+    "NODE_ENV": "production",
+    "LOG_LEVEL": "info",
+    "AWS_REGION": "us-east-1",
+    "NOTIFY_FROM_NAME": "TiffinGrab",
+    "BETTER_AUTH_URL": "https://app.tiffingrab.ca",
+    "REALTIME_URL": "https://rt.tiffingrab.ca",
+    "OPTIMO_EVENTS": "off",
+    "CAMPAIGNS_ON_RELAY": "all"
+  }
+}

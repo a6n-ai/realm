@@ -1,0 +1,103 @@
+"use client";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, Truck } from "lucide-react";
+import { STATUS_COLOR, STATUS_LABEL } from "@/lib/deliveries/status";
+import { cn, FOCUS } from "@/components/kit/cn";
+import { unitCount } from "@/lib/orders/ordering";
+import type { Unit } from "@/lib/deliveries/view";
+import { weekColumns, weekDays, weekStartLike, weekTimeline, type Agenda } from "@/lib/deliveries/view/week";
+import { ARROW, Legend } from "./week-timeline";
+import { useSwipePages } from "@/components/kit/use-swipe-pages";
+import { addDaysIso, isoToUtcDate } from "@foundry/commons/util/dates";
+import { DATE_LONG, MONTH_DAY_SHORT, WEEKDAY_SHORT } from "@/components/kit/date-formats";
+
+const at = (iso: string) => isoToUtcDate(iso);
+
+interface Props {
+  firstWeek: string;
+  lastWeek: string;
+  week: string;
+  today: string;
+  selectedDay: string | null;
+  agenda: Agenda;
+  now: number;
+  onPickDay: (iso: string) => void;
+  onWeek: (monday: string) => void;
+  unit?: Unit;
+}
+
+export function WeekStrip({ firstWeek, lastWeek, week: propWeek, today, selectedDay, agenda, onPickDay, onWeek, unit = "tiffin" }: Props) {
+  // Draws the next week on swipe and lets the URL catch up; a new week from the parent takes over.
+  const [week, setWeek] = useState(propWeek);
+  const [seen, setSeen] = useState(propWeek);
+  if (seen !== propWeek) {
+    setSeen(propWeek);
+    setWeek(propWeek);
+  }
+  const { trips, dayStatus } = weekTimeline(agenda, week);
+  const isos = weekDays(week);
+  const cols = weekColumns(week);
+  const thisWeek = weekStartLike(today, week);
+  const arrives = new Map(trips.map((t) => [t.day, t.units]));
+  const canPrev = week > firstWeek;
+  const canNext = week < lastWeek;
+  const { ref: grid, bind, go: swipe } = useSwipePages({ page: week, canPrev, canNext, step: (dir) => {
+    const next = addDaysIso(week, 7 * dir);
+    setWeek(next);
+    onWeek(next);
+  } });
+  
+  return (
+    <section aria-label="Delivery week" data-testid="week-timeline" className="c-surface overflow-x-clip rounded-[20px] bg-[var(--card,#fff)] px-3 pb-2 pt-3 sm:px-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--muted-foreground)]">
+          {MONTH_DAY_SHORT.format(at(week))} – {MONTH_DAY_SHORT.format(at(addDaysIso(week, 6)))}{week === thisWeek ? " · This week" : ""}
+        </p>
+        <span className="flex items-center">
+          <Legend unit={unit} />
+          <button type="button" aria-label="Previous week" disabled={!canPrev} onClick={() => swipe(-1)} className={ARROW}><ChevronLeft aria-hidden className="size-5" /></button>
+          <button type="button" aria-label="Next week" disabled={!canNext} onClick={() => swipe(1)} className={ARROW}><ChevronRight aria-hidden className="size-5" /></button>
+        </span>
+      </div>
+      {/* pan-y keeps vertical scrolling with the browser. */}
+      <div
+        ref={grid}
+        className="mt-1 grid grid-cols-7 gap-1 [touch-action:pan-y] motion-reduce:!transform-none"
+        {...bind}
+      >
+        {isos.map((iso, i) => {
+          const s = dayStatus[cols[i]!];
+          const units = arrives.get(cols[i]!);
+          const selected = iso === selectedDay;
+          const holiday = s === "holiday" ? agenda[iso]?.find((x) => x.holiday)?.holiday : null;
+          return (
+            <button
+              key={iso}
+              type="button"
+              aria-pressed={selected}
+              aria-label={`${DATE_LONG.format(at(iso))}${s ? `, eating, ${STATUS_LABEL[s]}${holiday ? `: ${holiday}` : ""}` : ", nothing planned"}${units ? `, delivery arrives with ${unitCount(units, unit)}` : ""}`}
+              onClick={() => onPickDay(iso)}
+              className={cn(
+                FOCUS,
+                "flex cursor-pointer flex-col items-center gap-1 rounded-2xl py-2 transition-colors [touch-action:manipulation]",
+                selected ? "bg-[var(--primary-wash,#FBE3D2)] text-foreground" : cn("hover:bg-muted", iso < today && "opacity-45"),
+              )}
+            >
+              <span className="text-caption-2 font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">{WEEKDAY_SHORT.format(at(iso)).slice(0, 3)}</span>
+              <span className={cn("grid size-8 place-items-center rounded-full text-subhead font-semibold tabular-nums", iso === today && "ring-[1.5px] ring-primary")}>{at(iso).getUTCDate()}</span>
+              <span aria-hidden className="size-1.5 rounded-full" style={{ background: s ? STATUS_COLOR[s] : "transparent" }} />
+              <span aria-hidden className="flex h-3.5 items-center gap-0.5 text-caption-2 font-semibold tabular-nums text-[var(--muted-foreground)]">
+                {units ? (
+                  <>
+                    <Truck className="size-3.5" />
+                    {units > 1 && units}
+                  </>
+                ) : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

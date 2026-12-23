@@ -1,0 +1,64 @@
+"use client";
+
+import { createContext, useContext, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
+import { cn } from "@foundry/ui/cn";
+import { transitions } from "@/lib/motion/tokens";
+
+interface RevealProps { children: ReactNode; className?: string; delay?: number; }
+
+const RevealGroupContext = createContext(false);
+
+const groupVariants = {
+  hidden: {},
+  show: { transition: { staggerChildren: transitions.stagger } },
+};
+const itemVariants = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: transitions.easeBase },
+};
+
+// "some": a fraction never fires when the target is taller than the viewport.
+export const revealViewport = { once: true, amount: "some" } as const;
+
+export function Reveal({ children, className, delay = 0 }: RevealProps) {
+  const reduce = useReducedMotion();
+  const inGroup = useContext(RevealGroupContext);
+  if (reduce) return <div className={cn(className)}>{children}</div>;
+  if (inGroup) {
+    return (
+      <m.div className={cn(className)} variants={itemVariants}>
+        {children}
+      </m.div>
+    );
+  }
+  return (
+    <m.div
+      className={cn(className)}
+      variants={itemVariants}
+      initial="hidden"
+      whileInView="show"
+      viewport={revealViewport}
+      transition={{ ...transitions.easeBase, delay }}
+    >
+      {children}
+    </m.div>
+  );
+}
+
+Reveal.Group = function RevealGroup({ children, className }: { children: ReactNode; className?: string }) {
+  const reduce = useReducedMotion();
+  if (reduce) return <div className={cn(className)}>{children}</div>;
+  return (
+    <m.div
+      className={cn(className)}
+      variants={groupVariants}
+      initial="hidden"
+      whileInView="show"
+      viewport={revealViewport}
+    >
+      <RevealGroupContext.Provider value={true}>{children}</RevealGroupContext.Provider>
+    </m.div>
+  );
+};

@@ -1,0 +1,66 @@
+# tiffin-grab on Cloudflare Workers + D1. Push to main deploys production; a manual run on main redeploys it.
+#
+# Repo secrets: CLOUDFLARE_API_TOKEN (needs D1 Edit and Workers Scripts Edit), CLOUDFLARE_ACCOUNT_ID.
+# Order: conflict markers, migration journal check, D1 migrations, build, deploy, edge cache purge. A migration only adds
+# structure, so the Worker that is still live keeps working until the deploy replaces it.
+name: deploy-tiffin-grab-workers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/tiffin-grab/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - ".github/workflows/deploy-tiffin-grab-workers.yml"
+
+concurrency:
+  group: deploy-tiffin-grab-workers
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Check conflict markers
+        run: bash scripts/check-conflict-markers.sh
+      - name: Check migration journals
+        run: node scripts/check-migration-journal.mjs ${{ github.event.before }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrate D1
+        run: pnpm --filter tiffin-grab exec wrangler d1 migrations apply tiffin-grab-prod --remote -c wrangler.production.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Build
+        run: pnpm --filter tiffin-grab start:build:production
+        env:
+          NEXT_PUBLIC_SITE_URL: ""
+          NEXT_PUBLIC_BETTER_AUTH_URL: ""
+          # Build only: page-data collection imports lib/auth, which rejects a missing secret. The Worker uses its real
+          # secret at runtime, and authSecret() refuses this value for any signing (lib/runtime/env.ts BUILD_PLACEHOLDER_SECRET).
+          BETTER_AUTH_SECRET: build-time-placeholder-not-used-at-runtime
+      - name: Deploy
+        run: pnpm --filter tiffin-grab start:deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Straight after the deploy: edge-cached pages still point at the previous build's chunks.
+      - name: Edge cache purge
+        run: node scripts/cloudflare-cache.mjs purge
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

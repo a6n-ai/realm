@@ -1,0 +1,344 @@
+"use client";
+import { ArrowDownLeft, ArrowUpRight, CalendarCheck, Check, House, Info, MapPin, Pencil, Truck } from "lucide-react";
+import { Pill, Sheet, StatusDot, type Tone } from "@/components/kit";
+import { STATUS_TONE, type DeliveryStatus } from "@/lib/deliveries/status";
+import { cn, FOCUS } from "@/components/kit/cn";
+import { humanDate, isPastPause, type Trip, type Unit } from "@/lib/deliveries/view";
+import { unitCount } from "@/lib/orders/ordering";
+import type { CalendarMeals } from "@/lib/deliveries/customer-deliveries.service.d1";
+import { dayNote, deliveryLine, isDone, moveNotes, weekdayShort, type EatingRow } from "@/lib/deliveries/view/eating";
+import { dateTimeFormat } from "@foundry/commons/util/intl-format";
+import { WEEKDAY_SHORT } from "@/components/kit/date-formats";
+import type { PlanView } from "@/lib/deliveries/view/adapter";
+import type { SubscriptionAddon } from "@/lib/menu/order-addon-items.d1";
+import { isoToUtcDate } from "@foundry/commons/util/dates";
+
+const d = (iso: string) => isoToUtcDate(iso);
+export const weekday = (iso: string) => WEEKDAY_SHORT.format(d(iso));
+
+export function statusMeta(t: Trip): { label: string; tone: Tone; dot: DeliveryStatus | null } {
+  const m = (label: string, dot: DeliveryStatus, tone: Tone = STATUS_TONE[dot]) => ({ label, tone, dot });
+  // A day a holiday closed reads Holiday whatever its row status.
+  if (t.holidayName) return m("Holiday", "holiday");
+  switch (t.status) {
+    case "upcoming": return m(t.isMakeup ? "Make-up" : "Upcoming", "upcoming");
+    case "delivered": return m("Delivered", "delivered");
+    case "unconfirmed": return m("Awaiting confirmation", "upcoming", "neutral");
+    case "cutoff-passed": return m("Being prepared", "delivered");
+    case "rescheduled": return m("Moved", "hold");
+    case "locked": return m("Closed", "hold", "neutral");
+    case "paused": return m("Paused", "paused");
+    case "combined-into": return m("Moved", "combined");
+    case "holiday": return m("Holiday", "holiday");
+    case "failed": return isPastPause(t) ? m("Paused", "paused") : m("Not delivered", "hold");
+  }
+}
+
+const MOVED_TRIP: Trip["status"][] = ["rescheduled", "combined-into", "holiday"];
+
+/** Reads "Moved" even while its old trip delivers other days. */
+export function rowMeta(row: EatingRow): ReturnType<typeof statusMeta> {
+  if (row.trip.holidayName) return statusMeta(row.trip);
+  return row.movedTo && !MOVED_TRIP.includes(row.trip.status) ? { label: "Moved", tone: STATUS_TONE.combined, dot: "combined" } : statusMeta(row.trip);
+}
+
+export const movedFact = (row: EatingRow, unit: Unit = "tiffin"): string =>
+  unit === "meal" ? `${weekdayShort(row.date)}'s meals now come ${humanDate(row.movedTo!)}` : `${weekdayShort(row.date)}'s tiffin is eaten ${humanDate(row.movedTo!)} now, with that day's meal`;
+
+export type PlanTagInfo = { color: string; label: string };
+export function PlanTag({ plan }: { plan: PlanTagInfo }) {
+  return (
+    <span data-testid="plan-tag" className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-foreground/8 px-2 py-0.5 text-xs font-semibold text-foreground">
+      <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: plan.color }} />
+      <span className="truncate">{plan.label}</span>
+    </span>
+  );
+}
+
+const hasMeals = (meals: CalendarMeals | null | undefined): meals is CalendarMeals => !!meals?.dishes.some((m) => m.chosen + m.auto > 0);
+
+export function MealCounts({ meals, staff = false }: { meals: CalendarMeals; staff?: boolean }) {
+  if (!hasMeals(meals)) return null;
+  return (
+    <ul aria-label="Meals" className="space-y-1" data-testid="meal-counts">
+      {meals.dishes.filter((m) => m.chosen + m.auto > 0).map((m) => (
+        <li key={m.dishPublicId} className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="min-w-0 text-sm font-semibold">{m.name} ×{m.chosen + m.auto}</span>
+          {m.auto > 0 && <span className="text-xs text-[var(--muted-foreground)]">{staff ? `${m.auto} auto` : `${m.auto} picked for you`}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function MealsOrMenuNote({ meals, staff = false }: { meals?: CalendarMeals | null; staff?: boolean }) {
+  return hasMeals(meals) ? <MealCounts meals={meals} staff={staff} /> : <p className="text-sm text-[var(--muted-foreground)]">Menu not released yet</p>;
+}
+
+export function dedupeDishes(summary: string | null): string[] {
+  const counts = new Map<string, number>();
+  for (const n of summary ? summary.split(", ") : []) counts.set(n, (counts.get(n) ?? 0) + 1);
+  return [...counts].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n));
+}
+
+const GOES_OUT = new Set<Trip["status"]>(["upcoming", "cutoff-passed", "unconfirmed", "delivered", "locked", "failed"]);
+
+/** No live tracking: the stage comes from the trip's status alone. */
+// We only know the cutoff passed, not that cooking started, so there is no "Preparing" stop.
+const STAGE: Partial<Record<Trip["status"], number>> = { upcoming: 0, "cutoff-passed": 0, locked: 0, unconfirmed: 1, delivered: 2 };
+const STOPS = [
+  { label: "Scheduled", Icon: CalendarCheck },
+  { label: "On the way", Icon: Truck },
+  { label: "Delivered", Icon: House },
+] as const;
+
+export function Journey({ status, pushed, caption }: { status: Trip["status"]; pushed?: boolean; caption?: string | null }) {
+  // On the way only once its stop is on a route, whatever the date.
+  const at = status === "unconfirmed" && !pushed ? 0 : STAGE[status];
+  if (at == null) return null;
+  const done = at === STOPS.length - 1;
+  const tone = done ? "var(--s-delivered,#10b981)" : "var(--s-upcoming,#0ea5e9)";
+  return (
+    <div role="img" aria-label={`${STOPS[at]!.label} delivery`} data-testid="journey">
+      <ol aria-hidden className="relative grid grid-cols-3">
+        <span className="absolute left-[16.667%] right-[16.667%] top-5 h-[3px] -translate-y-1/2 rounded-full bg-border" />
+        <span className="absolute left-[16.667%] top-5 h-[3px] -translate-y-1/2 rounded-full transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${at * 33.333}%`, background: tone }} />
+        {STOPS.map(({ label, Icon }, i) => {
+          const now = i === at;
+          const past = i < at;
+          return (
+            <li key={label} className="relative flex flex-col items-center gap-1.5">
+              <span
+                className={cn("grid place-items-center rounded-full transition-colors", now ? "size-10 text-white shadow-md" : "mt-1 size-8 ring-[1.5px]", !now && !past && "bg-card text-[var(--muted-foreground)] ring-border")}
+                style={now ? { background: tone } : past ? { background: "var(--card)", color: tone, ["--tw-ring-color" as string]: tone } : undefined}
+              >
+                {past ? <Check className="size-4" /> : <Icon className={now ? "size-5" : "size-4"} />}
+              </span>
+              <span className={cn("text-center text-caption leading-tight", now ? "font-bold" : "font-medium text-[var(--muted-foreground)]")} style={now ? { color: tone } : undefined}>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {caption && <p className="mt-2 text-center text-footnote text-[var(--muted-foreground)]">{caption}</p>}
+    </div>
+  );
+}
+
+const JOURNEY_NOTE: Partial<Record<Trip["status"], string>> = { "cutoff-passed": "Changes closed", locked: "Changes closed" };
+
+export function moveChips(row: EatingRow, history = false): { kind: "in" | "out"; text: string }[] {
+  if (row.movedTo) return row.trip.holidayName ? [] : [{ kind: "out", text: `Out to ${humanDate(row.movedTo)}` }];
+  if (isDone(row) && !history) return [];
+  return [
+    ...(row.movedFrom ?? []).map((d) => ({ kind: "in" as const, text: d ? `In from ${humanDate(d)}` : "In from a held day" })),
+    ...(row.movedOut ? [{ kind: "out" as const, text: `Out to ${humanDate(row.movedOut)}` }] : []),
+  ];
+}
+
+export const cutoffFmt = (ms: number, tz: string) => dateTimeFormat("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: tz }).format(ms);
+
+export function EatingCard({ row, tz, reason, plan, address, eyebrow, menuOut, onDetails, onEditAddress, meal, addonTiles, unit = "tiffin", children }: { unit?: Unit; row: EatingRow; tz: string; reason: string | null; plan?: PlanTagInfo; address?: { text: string; changed: boolean } | null; eyebrow?: string | null; menuOut?: boolean; onDetails?: () => void; onEditAddress?: () => void; meal?: MealCategory[]; addonTiles?: MealCategory[]; children?: React.ReactNode }) {
+  const { trip } = row;
+  const m = rowMeta(row);
+  // A holiday day has its own note.
+  const facts = row.movedTo || trip.holidayName ? []
+    : trip.status === "failed" ? [isPastPause(trip) ? "Paused. Move it to another day." : "Not delivered. Move it to another day."]
+    : isDone(row) ? [reason] : [trip.status === "upcoming" ? null : reason];
+  const moves = moveChips(row);
+  const note = dayNote(row, false, unit);
+  const arriving = !row.movedTo && GOES_OUT.has(trip.status) && trip.status !== "failed";
+  const [first, ...rest] = dedupeDishes(row.dish);
+  const count = unitCount(trip.units, unit);
+  const mealsOut = menuOut || (!!trip.meals && !hasMeals(trip.meals));
+  const meta = arriving ? [
+    trip.date !== row.date ? `${trip.status === "delivered" ? "Came" : "Comes"} with the ${humanDate(trip.date)} delivery` : null,
+    trip.status === "upcoming" && trip.cutoffAt ? `Changes until ${cutoffFmt(trip.cutoffAt, tz)}` : null,
+  ].filter(Boolean).join(" · ") || null : null;
+  const label = (text: string, color: string) => <h3 className="mb-3 text-caption-2 font-semibold uppercase tracking-[0.18em]" style={{ color }}>{text}</h3>;
+  const MUTED = "var(--muted-foreground)";
+  return (
+    <section aria-live="polite" data-testid="delivery-block" className="space-y-9">
+      <div>
+        {label("Delivery", "var(--s-upcoming,#0ea5e9)")}
+        <h2 className="text-title-1 font-bold leading-tight tracking-[-0.03em] lg:text-large-title">{humanDate(row.date)}</h2>
+        {meta && <p className="mt-1 text-sm tabular-nums text-[var(--muted-foreground)]" data-testid="delivery-pills">{meta}</p>}
+        {plan && <span className="mt-1 inline-block"><PlanTag plan={plan} /></span>}
+        {trip.complimentaryNote && (
+          <p className="mt-2 text-sm" data-testid="complimentary-note">
+            <Pill tone="brand" className="mr-2 h-7 px-2.5 text-caption">Complimentary</Pill>
+            <span className="text-[var(--muted-foreground)]">{trip.complimentaryNote}</span>
+          </p>
+        )}
+        {!row.movedTo && STAGE[trip.status] != null ? <div className="mt-6"><Journey status={trip.status} pushed={trip.routePushed} caption={JOURNEY_NOTE[trip.status]} /></div> : (
+          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-[var(--muted-foreground)]">
+            {m.dot && <StatusDot decorative status={m.dot} />}
+            {eyebrow ?? m.label}
+          </p>
+        )}
+        {note.length > 0 && (
+          <div className="mt-3 space-y-0.5 break-words text-sm text-[var(--muted-foreground)]" data-testid="holiday-note">
+            {note.map((l) => <p key={l}>{l}</p>)}
+          </div>
+        )}
+        {moves.length > 0 && (
+          <div className="mt-5 flex flex-wrap gap-2" data-testid="move-pills">
+            {moves.map((f) => {
+              const Icon = f.kind === "in" ? ArrowDownLeft : ArrowUpRight;
+              return (
+                <Pill key={f.text} tone={f.kind === "in" ? "brand" : "soft"} icon={<Icon aria-hidden className="size-4 shrink-0" />} className="h-9 px-3.5 text-footnote">
+                  {f.text}
+                </Pill>
+              );
+            })}
+          </div>
+        )}
+        {facts.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm text-[var(--muted-foreground)]">
+            {facts.map((f) => <li key={f}>{f}</li>)}
+          </ul>
+        )}
+      </div>
+
+      {!row.movedTo && !trip.holidayName && (
+        <div>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-caption-2 font-semibold uppercase tracking-[0.18em] text-primary">{trip.meals ? "Your meals" : "Your meal"}</h3>
+            {onDetails && (
+              <button type="button" onClick={onDetails} aria-label={`Details for ${humanDate(row.date)}`} className={cn(FOCUS, "-my-3 grid size-11 place-items-center rounded-full text-[var(--muted-foreground)] [touch-action:manipulation]")}>
+                <Info aria-hidden className="size-4" />
+              </button>
+            )}
+          </div>
+          {mealsOut ? <p className="text-subhead text-[var(--muted-foreground)]">Menu not released yet</p> : trip.meals ? <MealCounts meals={trip.meals} /> : meal && meal.length > 0 ? (
+            <>
+              <MealTiles cats={meal} />
+              {addonTiles && addonTiles.length > 0 && (
+                <>
+                  <h4 className="mb-2 mt-4 text-caption-2 font-semibold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Add-ons</h4>
+                  <MealTiles cats={addonTiles} />
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <ul className="space-y-0.5">
+                <li className="text-body font-semibold leading-snug">{first ?? "Default menu"}</li>
+                {rest.map((d) => <li key={d} className="text-subhead text-[var(--muted-foreground)]">{d}</li>)}
+              </ul>
+            </>
+          )}
+          {arriving && <p className="mt-2 text-sm text-[var(--muted-foreground)]">{count}</p>}
+        </div>
+      )}
+
+      {address && !row.movedTo && !trip.holidayName && GOES_OUT.has(trip.status) && (
+        <div>
+          {label("Destination", MUTED)}
+          <p className="flex items-center gap-2 text-subhead" data-testid="delivery-address">
+            <MapPin aria-hidden className="size-4 shrink-0 text-[var(--muted-foreground)]" />
+            <span className="min-w-0 flex-1 truncate">{address.text}{address.changed ? " (this delivery only)" : ""}</span>
+            {onEditAddress && (
+              <button type="button" onClick={onEditAddress} aria-label="Change address" className={cn(FOCUS, "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold text-primary [touch-action:manipulation]")}>
+                <Pencil aria-hidden className="size-3.5" />
+                Edit
+              </button>
+            )}
+          </p>
+        </div>
+      )}
+
+      {children}
+    </section>
+  );
+}
+
+export type MealCategory = { category: string; label: string; items: { name: string; portion: string | null }[] };
+type MealPlan = Pick<PlanView, "days" | "portionsByDate" | "categoryPortionSlots" | "categoryPortions">;
+
+export function mealCategories(row: EatingRow, plan: MealPlan): MealCategory[] {
+  const source = plan.days.find((d) => d.date === row.trip.date);
+  const meal = row.own ? source?.meal : source?.carriedMeals?.[row.date];
+  const portion = (category: string, i: number): string | null => {
+    const swapped = plan.portionsByDate?.[row.date]?.[category];
+    if (swapped?.length) return swapped[i] ?? swapped.at(-1) ?? null;
+    const slots = plan.categoryPortionSlots?.[category];
+    if (slots?.length) return slots[i] ?? slots.at(-1) ?? null;
+    return plan.categoryPortions[category] ?? null;
+  };
+  return (meal ?? []).filter((c) => c.picks.length > 0).map((c) => ({
+    category: c.category,
+    label: c.label,
+    items: c.picks.map((p, i) => ({ name: p.name, portion: portion(c.category, i) })),
+  }));
+}
+
+/** A row add-on is the category's last pick(s); a folded one (extra roti) is a separate line. */
+export function splitMealAddons(cats: MealCategory[], addons: SubscriptionAddon[] = []): { meal: MealCategory[]; addons: MealCategory[] } {
+  const meal = cats.map((c) => ({ ...c, items: [...c.items] }));
+  const extra = new Map<string, MealCategory>();
+  for (const a of addons) {
+    const own = meal.find((c) => c.category === a.category);
+    const tile = extra.get(a.category) ?? { category: a.category, label: own?.label ?? a.name, items: [] };
+    if (a.folded) tile.items.push({ name: own?.items[0]?.name ?? a.name, portion: a.portion });
+    else if (own) tile.items.push(...own.items.splice(Math.max(0, own.items.length - a.qty)));
+    if (tile.items.length) extra.set(a.category, tile);
+  }
+  return { meal: meal.filter((c) => c.items.length > 0), addons: [...extra.values()] };
+}
+
+/** Kitchen counts group by category; a customer reads their tiffin item by item. */
+export function MealTiles({ cats }: { cats: MealCategory[] }) {
+  const tiles = cats.flatMap((c) => c.items.map((it, i) => ({ key: `${c.category}:${i}`, label: c.label, ...it })));
+  return (
+    <ul aria-label="Meal" className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="meal-tiles">
+      {tiles.map((t) => (
+        <li key={t.key} className="min-w-0 rounded-xl bg-muted/60 px-3 py-2">
+          <p className="truncate text-caption-2 font-semibold uppercase tracking-[0.1em] text-[var(--muted-foreground)]">
+            {t.label}{t.portion ? ` · ${t.portion}` : ""}
+          </p>
+          <p className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{t.name}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function TripInfoSheet({ row, plan, open, onClose, unit = "tiffin" }: { unit?: Unit; row: EatingRow; tz: string; plan?: PlanView; open: boolean; onClose: () => void }) {
+  const t = row.trip;
+  const cats = plan ? mealCategories(row, plan) : [];
+  const delivery = row.movedTo ? [deliveryLine(row, unit), movedFact(row, unit)].join(" · ") : [
+    deliveryLine(row, unit),
+    t.meals ? unitCount(t.units, unit) : `${unitCount(t.units, unit)} covering ${t.coversDates.map(weekdayShort).join(" + ")}`,
+    ...moveNotes(row, false, unit),
+  ].filter(Boolean).join(" · ");
+  return (
+    <Sheet open={open} onClose={onClose} title={`${humanDate(row.date)} · your ${t.meals ? "meals" : "meal"}`}>
+      <div className="space-y-4 pb-2 text-subhead">
+        {t.meals ? (
+          <MealsOrMenuNote meals={t.meals} />
+        ) : cats.length > 0 ? (
+          <ul className="divide-y divide-border c-surface overflow-hidden rounded-2xl bg-card" aria-label="Meal">
+            {cats.map((c) => (
+              <li key={c.category} className="px-4 py-3">
+                <span className="text-footnote font-semibold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">{c.label}</span>
+                {c.items.map((p, i) => (
+                  <span key={`${p.name}-${i}`} className="mt-0.5 block font-semibold">
+                    {p.name}
+                    {p.portion ? <span className="font-normal text-[var(--muted-foreground)]"> · {p.portion}</span> : null}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{dedupeDishes(row.dish).join(", ") || "Default menu. Dishes show once the menu is out."}</p>
+        )}
+        <p className="flex items-start gap-2 text-footnote text-[var(--muted-foreground)]" data-testid="info-delivery">
+          <Truck aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>{delivery}</span>
+        </p>
+      </div>
+    </Sheet>
+  );
+}
+

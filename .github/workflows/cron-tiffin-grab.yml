@@ -1,0 +1,95 @@
+name: cron-tiffin-grab
+
+# Manual runs of tiffin-grab's protected cron routes. The schedule moved into the Worker on 2026-12-21: the CompletePlansWake
+# (02:00 UTC: completion pull, then plan closing) and RenewalRemindersWake (13:00 UTC) Workflows, see apps/tiffin-grab/cloudflare/workflows.js.
+# No abandoned-order sweep: unpaid orders stay open until staff cancel them
+# (they send payment reminders instead).
+#
+# GitHub's schedule trigger is best-effort — a run can be delayed by several
+# minutes under load, and very occasionally skipped. That is fine here: the
+# pass is idempotent and windowed, so a late or missed run costs a delay,
+# never a duplicate.
+#
+# The bearer must match the app's CRON_SECRET in prod. Without it the request
+# is refused (the route is fail-closed), which surfaces here as a red run
+# rather than as silence.
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Which pass to run by hand"
+        type: choice
+        options: [pull-completions, complete-plans, renewal-reminders]
+        default: pull-completions
+
+concurrency:
+  group: cron-tiffin-grab
+  cancel-in-progress: false
+
+jobs:
+  # OptimoRoute's success/failed per stop is what marks a delivery delivered or not delivered;
+  # an open or unmatched stop is left awaiting confirmation for staff.
+  pull-completions:
+    if: github.event.schedule == '0 2 * * *' || inputs.job == 'pull-completions'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull today's OptimoRoute completions
+        env:
+          CRON_SECRET: ${{ secrets.TIFFIN_GRAB_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/response.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://app.tiffingrab.ca/api/cron/pull-completions)
+          echo "HTTP ${code}"
+          # The route returns counts only (no customer names) and records the run for Settings.
+          cat /tmp/response.json
+          echo
+          if [ "${code}" != "200" ]; then
+            echo "::error::pull-completions returned HTTP ${code}"
+            exit 1
+          fi
+
+  # Closes plans that are over, after the completion pull has recorded today's deliveries.
+  complete-plans:
+    needs: pull-completions
+    if: always() && (github.event.schedule == '0 2 * * *' || inputs.job == 'complete-plans')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close finished plans
+        env:
+          CRON_SECRET: ${{ secrets.TIFFIN_GRAB_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/response.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://app.tiffingrab.ca/api/cron/complete-plans)
+          echo "HTTP ${code}"
+          cat /tmp/response.json
+          echo
+          if [ "${code}" != "200" ]; then
+            echo "::error::complete-plans returned HTTP ${code}"
+            exit 1
+          fi
+
+  renewal-reminders:
+    if: github.event.schedule == '0 13 * * *' || inputs.job == 'renewal-reminders'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send renewal reminder emails
+        env:
+          CRON_SECRET: ${{ secrets.TIFFIN_GRAB_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/response.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://app.tiffingrab.ca/api/cron/renewal-reminders)
+          echo "HTTP ${code}"
+          # Counts only (plans reminded per day-offset), no customer names.
+          cat /tmp/response.json
+          echo
+          if [ "${code}" != "200" ]; then
+            echo "::error::renewal-reminders returned HTTP ${code}"
+            exit 1
+          fi

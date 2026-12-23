@@ -1,0 +1,34 @@
+import { createServerFn } from "@tanstack/react-start";
+import { and, eq } from "drizzle-orm";
+import { notFound, redirect } from "@/lib/web/navigation";
+import { db } from "@/db/d1/client";
+import { deliveries, orders } from "@/db/d1/schema";
+import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
+import { orgScope } from "@/lib/tenant/org-scope.d1";
+import { deliveryChargesPageData } from "@/lib/wire/catalog-pages.d1";
+import { guard } from "./guarded";
+
+export const loadDeliveryCharges = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ delivery: ["manage"] });
+  return deliveryChargesPageData();
+});
+
+export const loadDesignDemo = createServerFn({ method: "GET" }).handler(async () => {
+  await guard({ settings: ["read"] });
+});
+
+/** Takes any delivery, order or old reference id. */
+export const goToOrder = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => String(raw).trim())
+  .handler(async ({ data: id }) => {
+    await guard({ order: ["read"] });
+    // Same org scope as the order page, so another client's id doesn't resolve.
+    const inScope = orgScope(orders.organizationId, await resolveSessionVisibleOrgIds(await getSession()));
+    const match = id.startsWith("dlv_") ? eq(deliveries.id, id) : id.startsWith("ord_") ? eq(orders.id, id) : eq(orders.deploymentId, id);
+    const [row] = id.startsWith("dlv_")
+      ? await db.select({ publicId: orders.id }).from(deliveries).innerJoin(orders, eq(deliveries.orderId, orders.id)).where(and(match, inScope)).limit(1)
+      : await db.select({ publicId: orders.id }).from(orders).where(and(match, inScope)).limit(1);
+    if (!row) notFound();
+    redirect(`/dashboard/orders/${row.publicId}?tab=deliveries`);
+  });

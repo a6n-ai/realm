@@ -1,0 +1,341 @@
+"use client";
+import { isCutoffPassed } from "@/lib/dates/cutoff";
+import { NETWORK_CLIENT_ERROR, sanitizeClientError } from "@foundry/commons/util/client-error";
+import { ArrowLeftRight, Minus, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { applyMyDeliverySwap, loadMySwapOptions, removeMyDeliverySwap } from "@/lib/deliveries/customer-actions";
+import { Button, Chip, Notice, Reason, Segmented, Sheet, Skeleton, panelId } from "@/components/kit";
+import { cn } from "@/components/kit/cn";
+import { actionAvailability, humanDate } from "@/lib/deliveries/view";
+import type { SwapOption } from "@/lib/menu/meal-validation";
+import { swapLabel } from "@/lib/menu/swap-rules";
+import type { ResolvedCategory } from "@/lib/menu/resolve-delivery-meal.d1";
+import type { ActionSheetProps } from "./types";
+
+const PREFIX = "swap";
+const shortDay = (iso: string) => humanDate(iso).replace(",", "");
+const pairKey = (from: string, to: string) => `${from}>${to}`;
+const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** Steps through backend `validBundles`; never invents intermediate quantities. */
+function BundleStepper({
+  option,
+  index,
+  onChange,
+  disabled,
+}: {
+  option: SwapOption;
+  index: number;
+  onChange: (next: number) => void;
+  disabled?: boolean;
+}) {
+  const bundles = option.validBundles;
+  const bundle = bundles[index];
+  if (!bundle) return null;
+  const label = option.fromCategory;
+  const atMin = index <= 0;
+  const atMax = index >= bundles.length - 1;
+  const btn = cn(FOCUS, "grid size-11 place-items-center rounded-full aria-disabled:opacity-35 active:bg-muted");
+  return (
+    <div className="c-surface inline-flex items-center rounded-full bg-card">
+      <button
+        type="button"
+        className={btn}
+        aria-label={`Decrease ${label}`}
+        aria-disabled={atMin || disabled || undefined}
+        disabled={atMin || disabled}
+        onClick={() => !atMin && onChange(index - 1)}
+      >
+        <Minus aria-hidden className="size-4" />
+      </button>
+      <span aria-live="polite" className="min-w-14 px-1 text-center text-sm font-semibold tabular-nums">
+        {bundle.giveNatural ?? `${bundle.fromPicks}`}
+      </span>
+      <button
+        type="button"
+        className={btn}
+        aria-label={`Increase ${label}`}
+        aria-disabled={atMax || disabled || undefined}
+        disabled={atMax || disabled}
+        onClick={() => !atMax && onChange(index + 1)}
+      >
+        <Plus aria-hidden className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+function MealSummary({ meal, portions }: { meal: ResolvedCategory[] | null | undefined; portions: Record<string, string> }) {
+  if (!meal?.length) return null;
+  return (
+    <section aria-label="Your meal" className="c-surface flex flex-col gap-2 rounded-3xl bg-muted/40 p-3">
+      <h3 className="text-sm font-semibold">Your meal</h3>
+      <ul className="flex flex-col gap-2">
+        {meal.map((cat) => (
+          <li key={cat.category}>
+            <p className="text-footnote font-semibold text-[var(--muted-foreground)]">{cat.label}</p>
+            <ul className="mt-0.5 list-disc pl-4 text-subhead">
+              {!cat.selectable && portions[cat.category]
+                ? <li>{portions[cat.category]}</li>
+                : cat.picks.length > 0
+                  ? cat.picks.map((p) => <li key={`${cat.category}-${p.dishPublicId}-${p.name}`}>{p.name}</li>)
+                  : <li>{portions[cat.category] ?? cat.label}</li>}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function SwapSheet({ trip, plan, open, day: startDay, onDone, onChanged }: ActionSheetProps) {
+  const days = trip.coversDates.length ? trip.coversDates : [trip.date];
+  const [day, setDay] = useState(startDay && days.includes(startDay) ? startDay : days[0]);
+  const [pair, setPair] = useState<string | null>(null);
+  const [bundleIdx, setBundleIdx] = useState(0);
+  const [pending, setPending] = useState<"apply" | string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [options, setOptions] = useState<SwapOption[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadKey, setLoadKey] = useState(0);
+  const [now] = useState(() => Date.now());
+
+  const av = actionAvailability(trip, now, plan.ctx).swap;
+  const closed = isCutoffPassed(trip.cutoffAt, now);
+  const lockReason = !av.ok ? av.why : closed ? "Changes closed. This trip is being prepared." : null;
+
+  const source = plan.days.find((d) => d.date === trip.date);
+  const eating = source?.eatingDays?.find((e) => e.date === day);
+  const label = (k: string) => plan.categoryLabels[k] ?? k;
+  const applied = eating?.appliedSwaps ?? [];
+  const cats = plan.swapCategories;
+  const lockLine = trip.eatingDays.find((e) => e.date === day)?.locksWith;
+  const dayMeal: ResolvedCategory[] | null | undefined =
+    day === trip.date ? source?.meal : (source?.carriedMeals?.[day] ?? source?.meal);
+
+  const reloadOptions = useCallback(() => {
+    setLoadKey((k) => k + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!open || lockReason || !trip.deliveryId) return;
+    let live = true;
+    loadMySwapOptions(trip.deliveryId, day)
+      .then((r) => {
+        if (!live) return;
+        if ("error" in r) {
+          setOptions(null);
+          setLoadError(r.error);
+        } else {
+          setLoadError(null);
+          setOptions(r.options);
+        }
+      })
+      .catch(() => {
+        if (!live) return;
+        setOptions(null);
+        setLoadError("Couldn't load available swaps. Try again.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [open, lockReason, trip.deliveryId, day, loadKey]);
+
+  const chosen = options?.find((o) => pairKey(o.fromCategory, o.toCategory) === pair) ?? null;
+  const bundles = chosen?.validBundles ?? [];
+  const shownIdx = bundles.length ? Math.min(bundleIdx, bundles.length - 1) : 0;
+  const bundle = bundles[shownIdx] ?? null;
+
+  const run = async (key: string, call: () => Promise<{ ok: true } | { error: string }>, msg: string) => {
+    if (pending || !trip.deliveryId) return;
+    setPending(key);
+    setError(null);
+    try {
+      const r = await call();
+      if ("error" in r) {
+        setError(sanitizeClientError(r.error));
+        reloadOptions();
+      } else {
+        setPair(null);
+        setBundleIdx(0);
+        setOptions(null);
+        reloadOptions();
+        if (onChanged) onChanged(msg);
+        else onDone(msg);
+      }
+    } catch {
+      setError(NETWORK_CLIENT_ERROR);
+      reloadOptions();
+    } finally {
+      setPending(null);
+    }
+  };
+
+  const onApply = () => {
+    if (!chosen || !bundle) return;
+    return run(
+      "apply",
+      () => applyMyDeliverySwap(trip.deliveryId!, chosen.fromCategory, chosen.toCategory, bundle.fromPicks, day),
+      `Swap applied to ${humanDate(day)}.`,
+    );
+  };
+
+  const selectPair = (key: string) => {
+    setPair(key);
+    setBundleIdx(0);
+    setError(null);
+  };
+
+  const canApply = !!chosen && !!bundle && !lockReason && !pending;
+  const showApplyFooter = !lockReason && options !== null && options.length > 0;
+
+  return (
+    <Sheet
+      open={open}
+      onClose={() => onDone()}
+      title="Swap items"
+      footer={
+        showApplyFooter ? (
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full"
+            pending={pending === "apply"}
+            disabled={!canApply}
+            onClick={onApply}
+          >
+            Apply swap
+          </Button>
+        ) : undefined
+      }
+    >
+      <div className="flex flex-col gap-4 pb-2">
+        {days.length > 1 && (
+          <Segmented
+            label="Eating day"
+            idPrefix={PREFIX}
+            items={days.map((d) => ({ id: d, label: shortDay(d) }))}
+            value={day}
+            onChange={(d) => {
+              setDay(d);
+              setPair(null);
+              setBundleIdx(0);
+              setError(null);
+              setOptions(null);
+              setLoadError(null);
+            }}
+          />
+        )}
+        <div role={days.length > 1 ? "tabpanel" : undefined} id={panelId(PREFIX, day)} className="flex flex-col gap-4">
+          <p className="text-subhead font-semibold">Swap for {humanDate(day)}</p>
+          {lockLine && <Reason>Locks with {humanDate(lockLine)}&apos;s delivery.</Reason>}
+          {lockReason ? (
+            <Notice>{lockReason}</Notice>
+          ) : (
+            <>
+              <MealSummary meal={dayMeal} portions={plan.categoryPortions} />
+              {applied.length > 0 && (
+                <section aria-label="Applied swaps" className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">Applied on this day</h3>
+                  {applied.map((s) => {
+                    const text = swapLabel(s, label, cats);
+                    return (
+                      <div key={s.publicId} className="flex items-center justify-between gap-2 rounded-2xl bg-muted py-1 pl-4 pr-1">
+                        <Chip tone="swap">{text}</Chip>
+                        <Button
+                          variant="quiet"
+                          pending={pending === s.publicId}
+                          disabled={!!pending}
+                          aria-label={`Remove swap ${text}`}
+                          onClick={() =>
+                            run(s.publicId, () => removeMyDeliverySwap(trip.deliveryId!, s.publicId, day), `Swap removed from ${humanDate(day)}.`)
+                          }
+                        >
+                          <X aria-hidden className="size-4" />
+                          Remove
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </section>
+              )}
+              <section aria-label="Available swaps" className="flex flex-col gap-2">
+                <h3 className="text-sm font-semibold">Swap options</h3>
+                {options === null && !loadError && (
+                  <div className="flex flex-col gap-2" aria-busy="true" aria-label="Finding available swaps">
+                    <p className="text-footnote text-[var(--muted-foreground)]">Finding available swaps...</p>
+                    <Skeleton className="h-16 w-full rounded-3xl" />
+                    <Skeleton className="h-16 w-full rounded-3xl" />
+                  </div>
+                )}
+                {loadError && (
+                  <Notice tone="error">
+                    {loadError}{" "}
+                    <button type="button" className="underline" onClick={reloadOptions}>
+                      Retry
+                    </button>
+                  </Notice>
+                )}
+                {options && options.length === 0 && <Notice>No swaps are available for this meal.</Notice>}
+                {options?.map((o) => {
+                  const key = pairKey(o.fromCategory, o.toCategory);
+                  const on = key === pair;
+                  const name = `${label(o.fromCategory)} → ${label(o.toCategory)}`;
+                  const preview =
+                    o.giveNatural && o.getNatural
+                      ? `${o.giveNatural} → ${o.getNatural}`
+                      : o.giveNatural ?? "";
+                  return (
+                    <div
+                      key={key}
+                      className={cn(
+                        "rounded-3xl p-3",
+                        on ? "ring-[1.5px] ring-primary bg-[var(--primary-wash,#FBE3D2)]/40" : "c-surface bg-card",
+                      )}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        aria-label={name}
+                        disabled={!!pending}
+                        onClick={() => !pending && selectPair(key)}
+                        className="flex min-h-11 w-full items-center gap-3 text-left [touch-action:manipulation] disabled:opacity-50"
+                      >
+                        <ArrowLeftRight aria-hidden className="size-5 shrink-0 text-primary" />
+                        <span className="flex flex-1 flex-col gap-0.5">
+                          <span className="text-subhead font-semibold">{name}</span>
+                          {preview && (
+                            <span className="text-footnote text-[var(--muted-foreground)]">{preview}</span>
+                          )}
+                        </span>
+                        <span className="text-footnote font-medium text-primary">{on ? "Selected" : "Select"}</span>
+                      </button>
+                      {on && bundle && (
+                        <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-3">
+                          <p className="text-sm">
+                            Give up <b>{bundle.giveNatural ?? `${bundle.fromPicks} ${label(o.fromCategory)}`}</b>
+                            {", get "}
+                            <b>+{bundle.getNatural ?? `${bundle.toPicks} ${label(o.toCategory)}`}</b>
+                          </p>
+                          {bundles.length > 1 && (
+                            <BundleStepper
+                              option={o}
+                              index={shownIdx}
+                              onChange={setBundleIdx}
+                              disabled={!!pending}
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+            </>
+          )}
+          {error && <Notice tone="error">{error}</Notice>}
+        </div>
+      </div>
+    </Sheet>
+  );
+}

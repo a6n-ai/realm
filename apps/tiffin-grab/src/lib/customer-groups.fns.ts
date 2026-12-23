@@ -1,0 +1,67 @@
+import { createServerFn } from "@tanstack/react-start";
+import { notFound } from "@/lib/web/navigation";
+import { z } from "zod";
+import { parseFilterState } from "@/components/ds";
+import { can } from "@/lib/auth/guards.d1";
+import { customerGroupStats, getCustomerGroup, groupStats, listCustomerGroups, listGroupActions, listOrderCities, MAX_REVIEW_ROWS, type GroupActionRow } from "@/lib/wire/groups-wallet.d1";
+import { hrefWithDates } from "@/lib/dates/range-params";
+import { epochRange, withDefaultMonth, withListDates } from "@/lib/wire/list-dates.d1";
+import { getAppSettings } from "@/lib/wire/settings.d1";
+import { guard } from "./guarded";
+
+const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
+
+// `unknown` alone does not pass the serializer's type check.
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+type WireAction = Omit<GroupActionRow, "params" | "result"> & { params: Record<string, Json>; result: Record<string, Json> };
+
+export const loadCustomerGroups = createServerFn({ method: "GET" })
+  .validator(query)
+  .handler(async ({ data }) => {
+    await guard({ customer: ["manage"] });
+    const statsQuery = await withDefaultMonth(data as { from?: string; to?: string; q?: string; page?: string; size?: string });
+    const sp = await withListDates(data as { from?: string; to?: string; q?: string; page?: string; size?: string });
+    const { page } = parseFilterState([{ kind: "search", fields: ["name"] }], sp);
+    const wallet = await can({ wallet: ["read"] });
+    const [stats, { rows, total }, cities] = await Promise.all([
+      customerGroupStats(epochRange(statsQuery), { wallet }),
+      listCustomerGroups({ page: page.page, size: page.size, range: epochRange(sp), q: sp.q }),
+      listOrderCities(),
+    ]);
+    return {
+      stats: {
+        groups: stats.groups,
+        members: stats.members,
+        emailsSent: stats.emailsSent,
+        wallet: wallet ? { actions: stats.actions, coinsViaGroups: stats.coinsViaGroups } : null,
+      },
+      groupsHref: hrefWithDates("/dashboard/customer-groups", statsQuery),
+      rows,
+      total,
+      page: page.page,
+      size: page.size,
+      cities,
+      maxRows: MAX_REVIEW_ROWS,
+    };
+  });
+
+export const loadCustomerGroup = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => z.string().parse(raw))
+  .handler(async ({ data }) => {
+    await guard({ customer: ["manage"] });
+    const [canWallet, canFinance] = await Promise.all([can({ wallet: ["read"] }), can({ finance: ["read"] })]);
+    const detail = await getCustomerGroup(data, { wallet: canWallet, finance: canFinance });
+    if (!detail) notFound();
+    const [actions, { timezone }] = await Promise.all([listGroupActions(data, { wallet: canWallet }), getAppSettings()]);
+    const s = groupStats(detail, actions, { wallet: canWallet });
+    const { publicId, name, createdAt, createdBy, memberCount, lastAction } = detail.group;
+    return {
+      group: { publicId, name, createdAt, createdBy, memberCount, lastAction },
+      members: detail.members,
+      actions: actions as unknown as WireAction[],
+      stats: { members: s.members, emailOn: s.emailOn, coinsGiven: canWallet ? s.coinsGiven : null, actionsRun: s.actionsRun, lastAction: s.lastAction },
+      timezone,
+      canWallet,
+      canFinance,
+    };
+  });

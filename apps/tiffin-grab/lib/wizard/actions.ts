@@ -1,0 +1,302 @@
+"use server";
+
+import { isCustomerRole } from "@/lib/roles";
+import type { CouponErrorCode } from "@/lib/coupons/coupon-error";
+import { round2 } from "@foundry/commons/util/money";
+import { eq } from "drizzle-orm";
+import { findMethod } from "@foundry/payments";
+import { emailSchema, ValidationError } from "@foundry/commons";
+import { findZone } from "@/lib/wire/order-form.d1";
+import { loadCatalogSnapshot } from "@/lib/wire/public-site.d1";
+import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { type PricingResult, type PricingSelections } from "@/lib/pricing";
+import { applyDiscountLane, priceWithTax } from "@/lib/wire/order-form.d1";
+import { getCoinEarnPct, getMaxWalletBalance, walletService } from "@/lib/wire/wallet.d1";
+import { getPaymentConfig } from "@/lib/wire/discounts.d1";
+import { coinsUnderCap, earnCoins } from "@/lib/wallet/earn-coins";
+import { coinCapMessage } from "@/lib/pricing/coin-cap";
+import { coinQuote, loadCoinConfig, priceCart } from "@/lib/wire/checkout.d1";
+import { provisionCustomerByEmail } from "@/lib/wire/customers.d1";
+import { findReferrerByCode } from "@/lib/wire/groups-wallet.d1";
+import { REFERRAL_COOKIE, normalizeReferralCode, setReferralCookie } from "@/lib/referrals/cookie";
+import { cookies } from "@/lib/web/headers";
+import { getSession } from "@/lib/auth/session.d1";
+import { publicWriteRefusal } from "@/lib/wire/order-form.d1";
+import { checkoutPaymentMethods } from "@/lib/wire/checkout.d1";
+import type { CheckoutPaymentMethod } from "@/lib/checkout/payment-methods.d1";
+import { db } from "@/db/d1/client";
+import { users } from "@/db/d1/schema";
+
+// An applied discount line, projected for the wizard's breakdown. `auto` is true
+// for coupons that auto-applied (festival/launch promos), false for a manually
+// entered code — so the UI can label which is which.
+export interface AppliedCoupon {
+  code: string;
+  name: string;
+  amount: number;
+  auto: boolean;
+  /** A first-order coupon priced for a signed-out visitor: it holds only if the account turns out to be new. */
+  newCustomersOnly?: boolean;
+}
+
+export type { CheckoutPaymentMethod };
+
+// Pricing carries the best valid set of auto-apply coupons; a typed code joins it if stackable or replaces it if better
+// alone, and a refused one yields an error
+// while pricing keeps the auto best. The client's amount is never trusted: createOrder re-resolves.
+export interface RepriceResult {
+  pricing: PricingResult;
+  appliedCoupons: AppliedCoupon[];
+  couponError?: string;
+  couponErrorCode?: CouponErrorCode;
+  // Per typed code: why it was refused, or why a valid one was left out of the best set.
+  couponErrors?: { code: string; error: string; errorCode?: CouponErrorCode }[];
+  couponsNotApplied?: { code: string; reason: string }[];
+  paymentMethods: CheckoutPaymentMethod[];
+  // Signed-out checkout has no wallet to spend from — null tells the UI to hide
+  // the coins control entirely rather than show a 0 balance.
+  coinBalance: number | null;
+  // Coins this order would earn once paid, from the same earnCoins the award
+  // uses. null when signed out; 0 hides the line.
+  coinsToEarn: number | null;
+  // Set when the requested coin count exceeds the balance, mirroring
+  // couponError — the UI surfaces this instead of silently dropping the request
+  // (which createOrder would otherwise reject, failing the whole order).
+  coinsError?: string;
+  // How many coins this order can take and, when that is less than the balance,
+  // why — the admin percentage limit or the order already being fully covered.
+  // null for a signed-out checkout (no wallet).
+  coinCap: { maxCoins: number; maxPct: number | null; message: string | null } | null;
+  // The coins actually taken off this quote (may be fewer than asked when the order needs less).
+  coinsApplied?: { coins: number; amount: number };
+}
+
+export async function listCheckoutPaymentMethods(): Promise<CheckoutPaymentMethod[]> {
+  return checkoutPaymentMethods();
+}
+
+export type RepriceOutcome = RepriceResult | { error: string };
+
+/**
+ * A cart the catalog can't price (stale length, retired meal size) comes back as `{ error }`: a thrown message may not
+ * reach the browser.
+ */
+export async function reprice(...args: Parameters<typeof quote>): Promise<RepriceOutcome> {
+  try {
+    return await quote(...args);
+  } catch (err) {
+    if (!(err instanceof ValidationError)) throw err;
+    console.warn("reprice: unpriceable cart", err.message, JSON.stringify(args[0]));
+    return { error: err.message };
+  }
+}
+
+async function quote(
+  selections: PricingSelections,
+  // One typed code or several; normalized and capped by the resolver.
+  couponCodes?: string | string[],
+  planKey?: string,
+  paymentMethodId?: string | null,
+  coins?: number,
+  // Delivery postal code, once the customer has entered one. Without it the
+  // preview can't know the province, so it shows no province tax yet — the
+  // receipt on the payment step always has it, since that step needs an address.
+  postalCode?: string,
+  // Used only as the Stripe Tax address, same shape createOrder passes. Absent until typed.
+  addressLine?: string,
+  city?: string,
+  // Staff previews price from the source order's org; absent means the request's own.
+  orgId?: string | null,
+): Promise<RepriceResult> {
+  // Must match the snapshot the wizard page rendered from (same orgId), or a
+  // client-scoped meal size/coupon the browser priced against could resolve
+  // to a different (or missing) row here and disagree on the total.
+  const snapshot = await loadCatalogSnapshot(orgId !== undefined ? orgId : await resolveRequestOrg());
+  const { catalog, pricedSelections, base, postCatalog } = await priceCart(snapshot, selections);
+
+  const paymentCfg = await getPaymentConfig();
+  const paymentMethods = await checkoutPaymentMethods();
+  const methodId = paymentMethodId?.trim() || "simulated";
+  const method = methodId !== "simulated" ? findMethod(paymentCfg, methodId) : undefined;
+  const methodTaxes = method?.enabled ? method.taxes : [];
+
+  // Resolve the plan's food category key server-side from the catalog snapshot — the
+  // client passes a plan KEY. The optimizer checks coupon.planTypes against category
+  // keys, so passing the plan key would wrongly reject category-restricted coupons.
+  // Mirrors createOrder / staff previewPrice.
+  const foodCategory = planKey ? snapshot.plans.find((p) => p.key === planKey)?.foodCategory : undefined;
+
+  // The member's id, so the preview applies the same userId-gated eligibility as createOrder (first_order, maxPerUser);
+  // else a returning customer sees a discount the order drops.
+  const session = await getSession();
+  const userId = session?.user?.id ?? null;
+
+  const lane = await applyDiscountLane({
+    postCatalog,
+    foodCategory,
+    userId,
+    paymentMethodId: methodId,
+    manualCodes: typeof couponCodes === "string" ? [couponCodes] : couponCodes,
+    strict: false,
+  });
+  const { best } = lane;
+
+  // Coins resolve against the remaining pre-tax subtotal with the same capRedemption createOrder uses, never a client
+  // amount.
+  // Signed out, a first-order coupon is priced in but labelled, since sign-in can still drop it. Lines and redemptions
+  // share an index.
+  const newOnly = (i: number) => userId == null && lane.applied[i]?.coupon.kind === "first_order";
+  const lines = lane.lines.map((l, i) => (newOnly(i) ? { ...l, label: `${l.label} (new customers)` } : l));
+  let coinBalance: number | null = null;
+  let coinsError: string | undefined;
+  let coinCap: RepriceResult["coinCap"] = null;
+  let rate: number | null = null;
+  let coinsSpent = 0;
+  let coinsValue = 0;
+  if (userId != null) {
+    coinBalance = await walletService.balance(userId);
+    const priorDiscount = lines.reduce((sum, l) => sum + l.amount, 0);
+    const remaining = Math.max(0, round2(postCatalog - priorDiscount));
+    const cq = coinQuote(await loadCoinConfig(), { balance: coinBalance, postCatalog, remaining });
+    const { maxPct, maxRedeemPctOfBalance } = cq;
+    rate = cq.rate;
+    const quote = cq.cap;
+    coinCap = { maxCoins: quote.maxCoins, maxPct, message: coinCapMessage(quote, { balance: coinBalance, maxPct, maxRedeemPctOfBalance }) };
+
+    if (coins && coins > 0) {
+      if (coins > coinBalance) {
+        coinsError = "You don't have that many coins.";
+      } else if (coins > quote.maxCoins && quote.limitedBy === "admin_pct") {
+        // Over the admin limit: refuse with the reason rather than quietly apply
+        // fewer. More coins than the order needs still clamps, as it always has.
+        coinsError = `Coins can cover up to ${maxPct}% of your subtotal — you can use up to ${quote.maxCoins} coins on this order.`;
+      } else if (coins > quote.maxCoins && quote.limitedBy === "wallet_pct") {
+        // Same for the share-of-balance limit: capRedemption below doesn't know it, so without this the
+        // quote would show more coins than createOrder spends (it refuses over that limit).
+        coinsError = `You can use up to ${maxRedeemPctOfBalance}% of your coins at once — up to ${quote.maxCoins} coins on this order.`;
+      } else if (remaining > 0) {
+        const redemption = cq.redeem(coins);
+        if (redemption.currencyValue > 0) {
+          coinsSpent = redemption.coinsSpent;
+          coinsValue = redemption.currencyValue;
+          lines.push({ label: `Coins (${coinsSpent})`, amount: redemption.currencyValue });
+        }
+      }
+    }
+  }
+
+  const { pricing } = await priceWithTax({
+    selections: pricedSelections,
+    catalog,
+    adjustments: lines,
+    // Stripe Tax is metered and this action is public: anonymous previews omit line1 so they stay on the
+    // province-table estimate (stripeTaxFor skips Stripe without a line1). createOrder requires sign-in.
+    address: { line1: (session?.user?.id && typeof addressLine === "string" && addressLine.trim()) || null, city: (typeof city === "string" && city.trim()) || null, postalCode: postalCode?.trim() || null },
+    methodTaxes,
+    reference: "preview",
+    cache: true,
+  });
+  // Hidden (0) when the wallet cap would skip the award, as awardOrderCoins does;
+  // the coins spent here are already gone from the balance by then.
+  const coinsToEarn = userId == null || coinBalance == null ? null : coinsUnderCap({
+    coins: earnCoins({ total: pricing.total, taxTotal: pricing.taxTotal, pct: await getCoinEarnPct(), valuePerCoin: rate }),
+    balance: coinBalance - coinsSpent,
+    cap: await getMaxWalletBalance(),
+  });
+  const appliedCoupons: AppliedCoupon[] = lane.applied.map((r, i) => ({
+    code: r.coupon.code,
+    name: r.coupon.name,
+    amount: r.amount,
+    auto: r.coupon.autoApply,
+    ...(newOnly(i) ? { newCustomersOnly: true } : {}),
+  }));
+  return {
+    pricing,
+    appliedCoupons,
+    couponError: best.manualError,
+    couponErrorCode: best.manualErrorCode,
+    couponErrors: best.manualErrors,
+    couponsNotApplied: best.notApplied,
+    paymentMethods,
+    coinBalance,
+    coinsToEarn,
+    coinsError,
+    coinCap,
+    coinsApplied: coinsSpent > 0 ? { coins: coinsSpent, amount: coinsValue } : undefined,
+  };
+}
+
+export async function validatePostal(postalCode: string): Promise<{ served: boolean; zone?: { publicId: string; name: string; slotWindow: string | null } }> {
+  const orgId = await resolveRequestOrg();
+  const snapshot = await loadCatalogSnapshot(orgId);
+  const zone = await findZone(snapshot.zones, { postalCode }, orgId);
+  if (!zone) return { served: false };
+  return { served: true, zone: { publicId: zone.publicId ?? String(zone.id), name: zone.name, slotWindow: zone.slotWindow } };
+}
+
+// Identity-gate lookup for the /subscribe entry step. The response shape is the security boundary: `{ status }` only,
+// never a name, plan or date.
+// "staff" is reported because a staff email can never place a customer order, and checkout already says so
+// (STAFF_ACCOUNT_MESSAGE).
+// Captcha and an hourly cap per IP come first, or this is an unthrottled email oracle. A refusal returns `{ error }`: a
+// thrown message may not reach the browser.
+export async function checkExistingAccount(
+  email: string,
+  captchaToken?: string | null,
+): Promise<{ status: "new" | "matched" | "staff" } | { error: string }> {
+  const refusal = await publicWriteRefusal("account-lookup", captchaToken, 30);
+  if (refusal) return { error: refusal };
+  return lookupAccountStatus(email);
+}
+
+async function lookupAccountStatus(email: string): Promise<{ status: "new" | "matched" | "staff" }> {
+  const parsed = emailSchema.safeParse(email?.trim());
+  // Malformed input fails open to "new": this is a soft pre-check, and the gate's client schema catches format.
+  if (!parsed.success) return { status: "new" };
+  const [row] = await db
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.email, parsed.data.toLowerCase()))
+    .limit(1);
+  if (!row) return { status: "new" };
+  return { status: isCustomerRole(row.role) ? "matched" : "staff" };
+}
+
+// New-customer branch of the email step: create the account so the gate can
+// send a sign-in code to it. Every order then has an owner from the start, and
+// the activate page can take the payment screenshot. Same `{ status }`-only
+// shape as checkExistingAccount.
+export async function createCheckoutAccount(
+  email: string,
+  fullName: string,
+  captchaToken?: string | null,
+): Promise<{ status: "created" | "matched" | "staff" | "invalid" } | { error: string }> {
+  const refusal = await publicWriteRefusal("checkout-account", captchaToken, 10);
+  if (refusal) return { error: refusal };
+  const parsed = emailSchema.safeParse(email?.trim());
+  const name = fullName?.trim();
+  if (!parsed.success || !name) return { status: "invalid" };
+  if (await provisionCustomerByEmail({ email: parsed.data.toLowerCase(), fullName: name })) return { status: "created" };
+  // Lost a race with another signup, or the gate was bypassed — re-check the role.
+  const { status } = await lookupAccountStatus(parsed.data);
+  return { status: status === "staff" ? "staff" : "matched" };
+}
+
+// Subscribe first step, new customers: an optional referral code. Only checked and
+// kept in this browser; it attaches at the email-code sign-in that follows (session
+// hook), never on the account row, so nobody can plant a code on someone else's email.
+// A dead code the field only inherited from a share link is dropped quietly.
+export async function rememberReferralCode(raw: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const code = normalizeReferralCode(raw ?? "");
+  if (!code) return { ok: true };
+  const jar = await cookies();
+  if (await findReferrerByCode(code)) {
+    setReferralCookie(jar, code);
+    return { ok: true };
+  }
+  if (jar.get(REFERRAL_COOKIE)?.value === code) {
+    jar.delete(REFERRAL_COOKIE);
+    return { ok: true };
+  }
+  return { ok: false, error: "That referral code isn't valid" };
+}

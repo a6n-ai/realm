@@ -1,0 +1,752 @@
+"use client";
+import { isCutoffPassed } from "@/lib/dates/cutoff";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { loadPickGrid, type PickGrid } from "@/lib/menu/pick-grid-actions";
+import { addonRowKeys, countAddons, mealBasePortions, splitGroups } from "@/lib/menu/pick-addons";
+import { isCountCategory } from "@/lib/menu/format-tu";
+import {
+  applyMyDeliverySwap,
+  removeMyDeliverySwap,
+} from "@/lib/deliveries/customer-actions";
+import { saveMyMealSelections, type PickItem } from "@/lib/menu/meal-actions";
+import { panelId } from "@/components/kit";
+import { useSheetUi } from "./sheet-ui";
+import { actionAvailability, humanDate } from "@/lib/deliveries/view";
+import type { GridCell } from "@/lib/menu/grid-types";
+import type { SwapOption } from "@/lib/menu/meal-validation";
+import { foldProvisionalCells, previewOverride, previewPortions, previewSwapOptions, type ProvisionalSwap } from "@/lib/menu/pick-preview";
+import {
+  anchorSwaps,
+  buildMealSummary,
+  cellKey,
+  effectiveDishId,
+  groupPickCells,
+  type MealSummaryLine,
+  type PickCategoryGroup,
+} from "@/lib/menu/pick-groups";
+import {
+  buildSlotDropdownOptions,
+  dishesAllowedByRules,
+  liveSwapOptions,
+  swapOptionsAllowedByRules,
+  dishOptionValue,
+  parseSlotOptionValue,
+  swapOptionValue,
+  type SlotDropdownOption,
+} from "@/lib/menu/slot-dropdown";
+import { swapAmounts } from "@/lib/menu/swap-rules";
+import { sanitizeClientError } from "@foundry/commons/util/client-error";
+import { PopularDishes, type RowChoice } from "./choice-row";
+import type { ActionSheetProps } from "./types";
+
+const PREFIX = "pick";
+
+
+const shortDay = (iso: string) => humanDate(iso).replace(",", "");
+const ADDONS = "__addons";
+const muted = "text-[var(--muted-foreground)]";
+
+function slotLabel(group: PickCategoryGroup, index: number): string {
+  const diet = group.cells[index]?.diet;
+  const label = diet ? `${diet} ${group.label}` : group.label;
+  const portion = group.portions[index];
+  if (portion) return `${label} · ${portion}`;
+  if (group.chooseCount > 1) return `${label} ${index + 1}`;
+  return label;
+}
+
+/** Rules are shown up front, and the one that refused a pick is called out. */
+function MealRuleNotes({
+  rules,
+  violatedRuleId,
+}: {
+  rules: { publicId: string; text: string }[];
+  violatedRuleId: string | null;
+}) {
+  if (rules.length === 0) return null;
+  return (
+    <section className="rounded-2xl bg-muted/50 p-3">
+      <h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+        Good to know
+      </h3>
+      <ul className="mt-1.5 space-y-1">
+        {rules.map((r) => {
+          const hit = r.publicId === violatedRuleId;
+          return (
+            <li
+              key={r.publicId}
+              className={hit ? "text-destructive text-sm font-medium text-pretty" : "text-muted-foreground text-sm text-pretty"}
+            >
+              {r.text}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, ui }: ActionSheetProps) {
+  const U = useSheetUi(ui);
+  const [now] = useState(() => Date.now());
+  const av = actionAvailability(trip, now, plan.ctx);
+  const pickAv = av.pick;
+  const closed = isCutoffPassed(trip.cutoffAt, now);
+  const reason = !pickAv.ok
+    ? pickAv.why
+    : closed
+      ? "Changes closed. This trip is being prepared."
+      : null;
+  const trial = plan.sub.trial === true;
+  const swapLocked = trial || !av.swap.ok || closed;
+  const dates = useMemo(
+    () => [startDay && trip.coversDates.includes(startDay) ? startDay : trip.date],
+    [startDay, trip.coversDates, trip.date],
+  );
+  // Tiffins moved onto this day share its menu.
+  const tiffinsThisDay = 1 + (trip.extraDates ?? []).filter((d) => d === dates[0]).length;
+
+  const [state, setState] = useState<{ grid: PickGrid | null } | { error: string } | null>(null);
+  const [day, setDay] = useState(startDay && dates.includes(startDay) ? startDay : dates[0]);
+  const [person, setPerson] = useState(1);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [openCat, setOpenCat] = useState<string | null>(null);
+  const toggle = (key: string) => setOpenCat((k) => (k === key ? null : key));
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [violatedRuleId, setViolatedRuleId] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // Swaps stay local until Done, so packing labels don't change while the sheet is open.
+  const [pendingApplies, setPendingApplies] = useState<
+    { id: string; day: string; fromCategory: string; toCategory: string; fromPicks: number; toPicks: number; fromRow: number | null; receiveTu: number | null }[]
+  >([]);
+  // Each removal keeps its own eating day: the tab open at Save time may be another.
+  const [pendingRemoves, setPendingRemoves] = useState<{ publicId: string; day: string }[]>([]);
+  // A dish tapped on a swapped row undoes the swap, and the restored row then gets this dish.
+  const [pendingPick, setPendingPick] = useState<{ day: string; person: number; category: string; row: number; dishId: string } | null>(null);
+  // Set once the swap folds in.
+  const [pendingToPick, setPendingToPick] = useState<{ swapId: string; dishId: string } | null>(null);
+
+  const labelOf = useCallback((k: string) => plan.categoryLabels[k] ?? k, [plan.categoryLabels]);
+  const source = plan.days.find((d) => d.date === trip.date);
+  const eating = source?.eatingDays?.find((e) => e.date === day);
+  const appliedSwaps = eating?.appliedSwaps ?? [];
+
+  useEffect(() => {
+    let live = true;
+    loadPickGrid(plan.orderId, dates)
+      .then((r) => live && setState("error" in r ? r : { grid: r.grid }))
+      .catch(() => live && setState({ error: "Couldn't load the menu. Try again." }));
+    return () => {
+      live = false;
+    };
+  }, [plan.orderId, dates]);
+
+  // Only undoing a saved swap needs the server (it resolves default dishes), so a swap tap never reloads the menu.
+  const refreshGrid = async (removes = pendingRemoves) => {
+    try {
+      const r = await loadPickGrid(plan.orderId, dates, { omitSwapPublicIds: removes.map((r) => r.publicId) });
+      if ("error" in r) {
+        setError(sanitizeClientError(r.error));
+        return;
+      }
+      setState({ grid: r.grid });
+    } catch {
+      setError("Couldn't refresh the menu. Try again.");
+    }
+  };
+
+  const provisional: ProvisionalSwap[] = pendingApplies.map((p) => ({
+    forDate: p.day, fromCategory: p.fromCategory, toCategory: p.toCategory, qtyFrom: p.fromPicks, qtyTo: p.toPicks, fromRow: p.fromRow, receiveTu: p.receiveTu,
+  }));
+  const serverGrid = state && "grid" in state ? state.grid : null;
+  const grid: PickGrid | null = !serverGrid || provisional.length === 0
+    ? serverGrid
+    : {
+      ...serverGrid,
+      cells: foldProvisionalCells({ cells: serverGrid.cells, categories: serverGrid.categories, base: serverGrid.preview, provisional, menu: serverGrid.menu }),
+      portionsByDate: {
+        ...serverGrid.portionsByDate,
+        ...Object.fromEntries([...new Set(provisional.map((p) => p.forDate))].map((d) => [d, previewPortions(serverGrid.preview, d, provisional)])),
+      },
+    };
+  const tabs = grid ? dates.filter((d) => grid.cells.some((c) => c.dateIso === d)) : [];
+  const activeDay = tabs.includes(day) ? day : tabs[0];
+  const popularToday = useMemo(() => new Set(grid?.popular?.[activeDay ?? ""] ?? []), [grid?.popular, activeDay]);
+  const persons = grid?.persons ?? 1;
+  const who = Math.min(person, persons);
+  const cells = grid?.cells.filter((c) => c.dateIso === activeDay && c.personIndex === who) ?? [];
+  const lockNote = cells.find((c) => c.lockNote)?.lockNote ?? null;
+  const dayLocked = closed || (cells.length > 0 && cells.every((c) => c.locked));
+  const destinationName = (key: string): string | undefined => {
+    if (!grid || grid.categories.find((c) => c.key === key)?.selectable) return undefined;
+    const cell = cells.find((c) => c.slot === key);
+    return cell?.dishes.find((d) => d.id === cell.selectedDishId)?.name ?? grid.menu?.[activeDay!]?.[key]?.[0]?.name;
+  };
+  const destinationDishes = (key: string) => {
+    if (!grid?.categories.find((c) => c.key === key)?.selectable) return undefined;
+    const menu = grid.menu?.[activeDay!]?.[key] ?? cells.find((c) => c.slot === key)?.dishes ?? [];
+    const blocked = blockedDishes(key, menu, null);
+    return menu.map((d) => ({ id: d.id, name: d.name, disabled: blocked.has(d.id), reason: blocked.has(d.id) ? "Not allowed with your other picks" : undefined }));
+  };
+  const swapOptions: SwapOption[] =
+    trial || !open || swapLocked || !trip.deliveryId || !serverGrid || !activeDay ? [] : previewSwapOptions(serverGrid.preview, activeDay, provisional);
+
+  const visibleSwaps = [
+    ...appliedSwaps
+      .filter((s) => !pendingRemoves.some((r) => r.publicId === s.publicId))
+      .map((s) => ({ ...s, pending: false as const })),
+    ...pendingApplies
+      .filter((p) => p.day === activeDay)
+      .map((p) => ({
+        publicId: `pending:${p.id}`,
+        fromCategory: p.fromCategory,
+        toCategory: p.toCategory,
+        qtyFrom: p.fromPicks,
+        qtyTo: p.toPicks,
+        fromRow: p.fromRow,
+        receiveTu: p.receiveTu,
+        pending: true as const,
+      })),
+  ];
+
+  // Roti/rice add-ons fold into the meal's row server-side; split them out.
+  const counted = serverGrid && activeDay ? countAddons(serverGrid.preview, activeDay, provisional) : { addons: [], mealPortions: {} };
+  const groups = grid
+    ? groupPickCells(cells, grid.categories, { ...(grid.portionsByDate[activeDay!] ?? grid.portionsBySlot), ...counted.mealPortions })
+    : [];
+  // Exchanged rows stay in place instead of jumping to the new category.
+  const rows = grid
+    ? anchorSwaps({
+      groups,
+      swaps: visibleSwaps,
+      categories: grid.categories,
+      basePortions: serverGrid?.preview.items.length ? mealBasePortions(serverGrid.preview) : grid.portionsBySlot,
+      amounts: (s) => swapAmounts(plan.swapCategories[s.fromCategory], plan.swapCategories[s.toCategory], s.qtyFrom, s.qtyTo, s.receiveTu, s.fromRow),
+      folded: (key) => isCountCategory(new Map(serverGrid?.preview.tu ?? []).get(key)),
+    })
+    : [];
+  const addonKeys = addonRowKeys(rows, grid?.addonCounts ?? {});
+  const isAddonItem = (item: (typeof rows)[number]["items"][number]) => item.kind === "cell" && addonKeys.has(cellKey(item.cell));
+  if (pendingToPick) {
+    const into = rows
+      .flatMap((g) => g.swapped)
+      .find((sw) => sw.swap.publicId === `pending:${pendingToPick.swapId}`)?.toCells[0];
+    if (into) {
+      if (into.selectable) setPicked((p) => ({ ...p, [cellKey(into)]: pendingToPick.dishId }));
+      setPendingToPick(null);
+    }
+  }
+  if (pendingPick) {
+    const back = pendingPick.day === activeDay && pendingPick.person === who
+      ? rows.find((g) => g.key === pendingPick.category)?.items.find((it) => it.kind === "cell" && it.row === pendingPick.row)
+      : undefined;
+    // Adjust state during render, not in an effect, so the restored row shows the dish on first paint.
+    if (back?.kind === "cell") {
+      const key = cellKey(back.cell);
+      if (back.cell.selectable) setPicked((p) => ({ ...p, [key]: pendingPick.dishId }));
+      setPendingPick(null);
+    }
+  }
+  const renderCellRow = (
+    group: (typeof rows)[number],
+    item: Extract<(typeof rows)[number]["items"][number], { kind: "cell" }>,
+    locked: boolean,
+    controlsOff: boolean,
+    withSwaps: boolean,
+    inAccordion = true,
+  ) => {
+    const { cell, index: i, row: baseRow } = item;
+    const selectedId = effectiveDishId(cell, picked);
+    const key = cellKey(cell);
+    // A custom meal row offers only its own diet's dishes.
+    const rowDishes = cell.dishes.length ? cell.dishes : group.dishes;
+    const built = buildSlotDropdownOptions({
+      cellIndexInCategory: i,
+      categoryKey: group.key,
+      dishes: rowDishes,
+      disabledDishIds: blockedDishes(group.key, rowDishes, cell),
+      swapOptions: withSwaps ? swapOptions : [],
+      allowedSwaps,
+      onePerRow: group.cells.every((c) => c.quantity === 1),
+      fromRow: baseRow,
+      categoryLabel: labelOf,
+      destinationName,
+      destinationDishes,
+    });
+    const options: SlotDropdownOption[] = built.length
+      ? built
+      : [{ kind: "dish", value: "fixed", label: group.label, dishId: "" }];
+    const cellOff = locked || cell.locked || controlsOff;
+    return (
+      <U.ChoiceRow
+        key={key}
+        label={slotLabel(group, i)}
+        caption={inAccordion ? null : undefined}
+        hint={!cell.selectable ? "Included" : undefined}
+        choices={options.map((o) => ({
+          value: o.value,
+          label: o.label,
+          reason: o.reason,
+          swap: o.kind === "swap",
+          disabled:
+            cellOff
+            || !!o.disabled
+            || (o.kind === "dish" && !cell.selectable)
+            || (o.kind === "swap" && swapLocked),
+        }))}
+        value={selectedId ? dishOptionValue(selectedId) : built.length ? "" : "fixed"}
+        // The category stays open after a pick: closing it moved the sheet under the customer's finger.
+        onChange={(v) => onSlotChange(cell, i, v)}
+      />
+    );
+  };
+  const split = splitGroups(groups, addonKeys);
+  const ROLE: Record<string, string> = { main: "Main", side_1: "Side", side_2: "Side 2" };
+  /** `named`: the category has several items, so the role or diet tells them apart. */
+  const itemView = (group: (typeof rows)[number], item: (typeof rows)[number]["items"][number], several = false) => {
+    // Two "main" rows fall back to their portions.
+    const roles = grid?.rolesBySlot?.[group.key] ?? [];
+    const named = several && new Set(roles).size > 1;
+    if (item.kind === "swapped") {
+      const sw = item.swapped;
+      const role = sw.givenRow != null ? grid?.rolesBySlot?.[group.key]?.[sw.givenRow] : undefined;
+      return {
+        title: [group.label, named && role ? ROLE[role] : null, sw.givePortion].filter(Boolean).join(" · "),
+        // Customers see choices, not swaps.
+        summary: `${destinationName(sw.swap.toCategory) ?? labelOf(sw.swap.toCategory)}${sw.getPortion && sw.getPortion !== sw.givePortion ? ` · ${sw.getPortion}` : ""}`,
+        status: "Changed",
+      };
+    }
+    const { cell, index } = item;
+    const role = grid?.rolesBySlot?.[group.key]?.[item.row ?? index];
+    const id = effectiveDishId(cell, picked);
+    const dish = [...cell.dishes, ...group.dishes].find((d) => d.id === id)?.name ?? group.dishes[0]?.name ?? group.label;
+    const changedHere = picked[cellKey(cell)] != null && picked[cellKey(cell)] !== cell.selectedDishId;
+    return {
+      title: [cell.diet ? `${cell.diet} ${group.label}` : group.label, named && !cell.diet && role ? ROLE[role] : null, group.portions[index]].filter(Boolean).join(" · "),
+      summary: dish,
+      status: cell.locked ? "Locked" : changedHere ? "Changed" : group.selectable ? "" : "Included",
+    };
+  };
+  const addonSummary: MealSummaryLine[] = [
+    ...buildMealSummary(split.addons, picked),
+    ...counted.addons.map((a) => {
+      const cell = cells.find((c) => c.slot === a.category);
+      const dish = cell?.dishes.find((d) => d.id === cell.selectedDishId)?.name ?? labelOf(a.category);
+      return { categoryLabel: labelOf(a.category), lines: [a.portion ? `${dish} · ${a.portion}` : dish] };
+    }),
+  ];
+  // Meal rules are evaluated against every pick, fixed sides included.
+  const mealPicks = cells.flatMap((c) => {
+    const id = effectiveDishId(c, picked);
+    const dish = id ? c.dishes.find((d) => d.id === id) : undefined;
+    return dish ? [{ key: cellKey(c), category: c.slot, pickIndex: c.pickIndex, dish }] : [];
+  });
+  const ruleLiveSwapOptions = swapOptionsAllowedByRules({
+    rules: grid?.mealRules ?? [],
+    options: liveSwapOptions(swapOptions),
+    mealPicks: mealPicks.toSorted((a, b) => a.pickIndex - b.pickIndex),
+    menuByCategory: new Map(groups.map((g) => [g.key, g.dishes])),
+  });
+  const allowedSwaps = new Set(
+    ruleLiveSwapOptions.flatMap((o) => o.validBundles.map((b) => swapOptionValue(o.fromCategory, o.toCategory, b.fromPicks))),
+  );
+  const blockedDishes = (category: string, dishes: GridCell["dishes"], cell: GridCell | null) => {
+    const selectedId = cell ? effectiveDishId(cell, picked) : null;
+    const key = cell ? cellKey(cell) : null;
+    const allowed = new Set(
+      dishesAllowedByRules({
+        rules: grid?.mealRules ?? [],
+        category,
+        dishes,
+        selectedId,
+        others: mealPicks.filter((p) => p.key !== key),
+      }).map((d) => d.id),
+    );
+    return new Set(dishes.filter((d) => !allowed.has(d.id)).map((d) => d.id));
+  };
+
+  const queueSwap = async (fromCategory: string, toCategory: string, fromPicks: number, fromRow: number | null, toDishId: string | null) => {
+    if (!trip.deliveryId || swapLocked || activeDay == null) return;
+    const option = swapOptions.find((o) => o.fromCategory === fromCategory && o.toCategory === toCategory);
+    const bundle = option?.validBundles.find((b) => b.fromPicks === fromPicks) ?? option?.validBundles[0];
+    const override = serverGrid ? previewOverride(serverGrid.preview, activeDay, provisional, { fromCategory, toCategory, fromPicks, fromRow }) : null;
+    const toPicks = override?.qtyTo ?? bundle?.toPicks ?? fromPicks;
+    const receiveTu = override?.receiveTu ?? null;
+    const swapId = Math.random().toString(36).slice(2);
+    // Functional update: one tap can queue several.
+    setPendingApplies((prev) => [...prev, { id: swapId, day: activeDay, fromCategory, toCategory, fromPicks, toPicks, fromRow, receiveTu }]);
+    if (toDishId) setPendingToPick({ swapId, dishId: toDishId });
+    setTouched(true);
+    setError(null);
+  };
+
+  const onSlotChange = (cell: GridCell, cellIndexInCategory: number, value: string) => {
+    if (dayLocked || busy != null || saving) return;
+    const parsed = parseSlotOptionValue(value);
+    if (!parsed) return;
+    if (parsed.kind === "dish") {
+      if (!cell.selectable) return;
+      if (effectiveDishId(cell, picked) === parsed.dishId) return;
+      const key = cellKey(cell);
+      setPicked((p) => ({ ...p, [key]: parsed.dishId }));
+      setTouched(true);
+      setError(null);
+      setViolatedRuleId(null);
+      return;
+    }
+    // A swap without its own row takes the leading row.
+    if (parsed.fromRow == null && cellIndexInCategory !== 0) return;
+    void queueSwap(parsed.fromCategory, parsed.toCategory, parsed.fromPicks, parsed.fromRow, parsed.toDishId);
+  };
+
+  const queueRemoveSwap = async (publicId: string) => {
+    if (!trip.deliveryId || busy != null) return;
+    setError(null);
+    if (publicId.startsWith("pending:")) {
+      const swapId = publicId.replace("pending:", "");
+      setPendingApplies((prev) => prev.filter((p) => p.id !== swapId));
+      setTouched(true);
+      return;
+    }
+    setBusy(publicId);
+    try {
+      const nextRemoves = pendingRemoves.some((r) => r.publicId === publicId)
+        ? pendingRemoves
+        : [...pendingRemoves, { publicId, day: activeDay! }];
+      setPendingRemoves(nextRemoves);
+      setTouched(true);
+      await refreshGrid(nextRemoves);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const changedPicks: PickItem[] = [];
+  if (grid) {
+    for (const c of grid.cells) {
+      if (!c.selectable) continue;
+      const chosenDishId = picked[cellKey(c)];
+      if (chosenDishId && chosenDishId !== c.selectedDishId) {
+        changedPicks.push({
+          menuWeekId: grid.weekByDate[c.dateIso],
+          dayOfWeek: c.day,
+          slot: c.slot,
+          personIndex: c.personIndex,
+          pickIndex: c.pickIndex,
+          dishId: chosenDishId,
+        });
+      }
+    }
+  }
+  const hasSwapWork = pendingApplies.length > 0 || pendingRemoves.length > 0;
+  const dirty = hasSwapWork || changedPicks.length > 0;
+
+  const handleDone = async () => {
+    if (saving || busy != null) return;
+    if (!dirty) {
+      onDone(touched ? "Meals saved" : undefined);
+      return;
+    }
+
+    if (!trip.deliveryId && hasSwapWork) {
+      setError("Couldn't save that exchange. Try again.");
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+    setViolatedRuleId(null);
+    // Each call commits on its own; drop accepted ones so a retry never re-applies them. Newest first, because
+    // an older swap can't go while a later one uses what it gave.
+    const appliedAt = new Map(
+      plan.days.flatMap((d) => (d.eatingDays ?? []).flatMap((e) => e.appliedSwaps.map((sw) => sw.publicId))).map((id, i) => [id, i]),
+    );
+    let removes = pendingRemoves.toSorted((a, b) => (appliedAt.get(b.publicId) ?? 0) - (appliedAt.get(a.publicId) ?? 0));
+    let applies = pendingApplies;
+    try {
+      while (removes.length > 0) {
+        const r = await removeMyDeliverySwap(trip.deliveryId!, removes[0]!.publicId, removes[0]!.day);
+        if ("error" in r) throw new Error(r.error);
+        removes = removes.slice(1);
+      }
+      while (applies.length > 0) {
+        const p = applies[0]!;
+        const r = await applyMyDeliverySwap(trip.deliveryId!, p.fromCategory, p.toCategory, p.fromPicks, p.day, p.fromRow);
+        if ("error" in r) throw new Error(r.error);
+        applies = applies.slice(1);
+      }
+      if (changedPicks.length > 0) {
+        const r = await saveMyMealSelections({
+          orderId: plan.orderId,
+          picks: changedPicks,
+        });
+        if ("error" in r) {
+          setViolatedRuleId(r.violatedRuleId ?? null);
+          throw new Error(r.error);
+        }
+      }
+      if (onChanged) onChanged("Meals saved");
+      onDone("Meals saved");
+    } catch (e) {
+      setError(sanitizeClientError(e, "Couldn't save that pick. Try again."));
+      // Part of the batch is committed: refresh so saved swaps don't show as pending.
+      if (removes.length !== pendingRemoves.length || applies !== pendingApplies) {
+        onChanged?.("Some changes saved");
+        void refreshGrid(removes);
+      }
+    } finally {
+      setPendingRemoves(removes);
+      setPendingApplies(applies);
+      setSaving(false);
+    }
+  };
+
+  const footer = (
+    <U.PrimaryButton pending={saving} disabled={saving || busy != null} onClick={() => void handleDone()}>
+      {dirty ? "Save" : "Done"}
+    </U.PrimaryButton>
+  );
+
+  return (
+    <U.Shell open={open} onClose={() => onDone()} title="Edit meal" footer={footer}>
+      <div className="flex flex-col gap-4 pb-2">
+        {reason ? (
+          <U.Notice>{reason}</U.Notice>
+        ) : (
+          <U.Reason>
+            Pick a dish for each item.
+          </U.Reason>
+        )}
+        {state === null && <U.Loading />}
+        {state && "error" in state && <U.Notice tone="error">{state.error}</U.Notice>}
+        {state && "grid" in state && !grid && (
+          <U.Notice>
+            Menu isn&apos;t out yet. You&apos;ll get the default menu.
+          </U.Notice>
+        )}
+        {grid && (
+          <PopularDishes.Provider value={popularToday}>
+            {tabs.length > 1 && (
+              <U.Segmented
+                label="Eating day"
+                idPrefix={PREFIX}
+                value={activeDay}
+                onChange={(d) => {
+                  setDay(d);
+                  setOpenCat(null);
+                  setError(null);
+                }}
+                items={tabs.map((d) => ({ id: d, label: shortDay(d) }))}
+              />
+            )}
+            {persons > 1 && (
+              <U.Segmented
+                label="Person"
+                idPrefix="pick-person"
+                value={String(who)}
+                onChange={(v) => setPerson(Number(v))}
+                items={Array.from({ length: persons }, (_, i) => ({ id: String(i + 1), label: `Person ${i + 1}` }))}
+              />
+            )}
+            <div role="tabpanel" id={panelId(PREFIX, activeDay)} className="flex flex-col gap-5">
+              <div>
+                <h3 className="text-body font-semibold">{humanDate(activeDay)}</h3>
+                {tiffinsThisDay > 1 && (
+                  <p className={`text-footnote ${muted}`}>{tiffinsThisDay} tiffins this day — same meal for each.</p>
+                )}
+                {lockNote && <p className={`text-footnote ${muted}`}>{lockNote}</p>}
+                {dayLocked && <p className={`text-footnote ${muted}`}>Locked. Your picks for this day are final.</p>}
+              </div>
+
+              <div className="divide-y divide-[var(--border,#E8E0D5)] c-surface overflow-hidden rounded-2xl bg-[var(--card,#fff)]">
+              {rows.map((group) => {
+                const locked = dayLocked || (group.cells.length > 0 && group.cells.every((c) => c.locked));
+                const controlsOff = busy != null || saving;
+                const mealItems = group.items.filter((item) => !isAddonItem(item));
+                if (mealItems.length === 0) return null;
+                // A fixed category only ever had the day's one dish, so undoing a swap offers just that.
+                const menuDishes = grid.menu?.[activeDay!]?.[group.key] ?? [];
+                const fixed = grid.categories.find((c) => c.key === group.key)?.selectable === false;
+                // Only the category's own menu, so a swapped main never offers one dish twice.
+                const menuIds = new Set(menuDishes.map((d) => d.id));
+                const own = menuIds.size ? group.dishes.filter((d) => menuIds.has(d.id)) : group.dishes;
+                const ownDishes = own.length ? own : fixed ? menuDishes.slice(0, 1) : menuDishes;
+                const renderItem = (item: (typeof mealItems)[number]) => {
+                      if (item.kind === "swapped") {
+                        const row = item.swapped;
+                        const rowOff = locked || swapLocked || controlsOff;
+                        // A swap into a folded total (roti, rice) owns no cell.
+                        const toName = row.toCells.length
+                          ? !row.toCells[0]!.selectable
+                            ? row.toDishes.find((d) => d.id === row.toCells[0]!.selectedDishId)?.name ?? row.toDishes[0]?.name ?? destinationName(row.swap.toCategory)
+                            : undefined
+                          : destinationName(row.swap.toCategory);
+                        const otherSwaps = buildSlotDropdownOptions({
+                          cellIndexInCategory: 0,
+                          categoryKey: group.key,
+                          dishes: [],
+                          swapOptions: swapOptions.filter((o) => o.toCategory !== row.swap.toCategory),
+                          allowedSwaps,
+                          onePerRow: row.givenRow != null,
+                          fromRow: row.givenRow,
+                          categoryLabel: labelOf,
+                          destinationName,
+                          destinationDishes,
+                        }).filter((o) => o.kind === "swap");
+                        const blockedOwn = blockedDishes(group.key, ownDishes, null);
+                        const into = row.toCells[0];
+                        const blockedInto = into?.selectable ? blockedDishes(row.swap.toCategory, row.toDishes, into) : new Set<string>();
+                        const intoPick = into?.selectable ? effectiveDishId(into, picked) : null;
+                        const choices: RowChoice[] = [
+                          ...(ownDishes.length ? ownDishes : [{ id: "category", name: group.label }])
+                            .map((d) => ({
+                              value: `was:${d.id}`,
+                              label: d.name,
+                              reason: blockedOwn.has(d.id) ? "Not allowed with your other picks" : undefined,
+                              disabled: rowOff || blockedOwn.has(d.id),
+                            })),
+                          ...(into?.selectable
+                            ? row.toDishes.map((d) => ({
+                              value: `to:${d.id}`,
+                              label: d.name,
+                              reason: blockedInto.has(d.id) ? "Not allowed with your other picks" : undefined,
+                              disabled: rowOff || into.locked || blockedInto.has(d.id),
+                            }))
+                            : [{
+                              value: "swapped",
+                              label: `${toName ?? labelOf(row.swap.toCategory)}${row.getPortion && row.getPortion !== row.givePortion ? ` · ${row.getPortion}` : ""}`,
+                              disabled: rowOff,
+                            }]),
+                          ...otherSwaps.map((o) => ({
+                            value: o.value,
+                            label: o.label,
+                            reason: o.reason,
+                            disabled: rowOff || !!o.disabled,
+                          })),
+                        ];
+                        return (
+                          <U.ChoiceRow
+                            key={`${row.swap.publicId}#${row.part}`}
+                            label={row.givePortion ? `${group.label} · ${row.givePortion}` : group.label}
+                            caption={null}
+                            choices={choices}
+                            value={into?.selectable ? (intoPick ? `to:${intoPick}` : "") : "swapped"}
+                            onChange={(v) => {
+                              if (rowOff) return;
+                              if (v.startsWith("to:") && into) return onSlotChange(into, 1, dishOptionValue(v.slice("to:".length)));
+                              const next = otherSwaps.find((o) => o.value === v);
+                              if (next?.kind === "swap") {
+                                // Re-point: drop this swap, then take the new target from the same row.
+                                const keep = group.swapped.filter((sw) => sw.swap.publicId === row.swap.publicId && sw.part !== row.part);
+                                void queueRemoveSwap(row.swap.publicId);
+                                for (const sw of keep) void queueSwap(sw.swap.fromCategory, sw.swap.toCategory, 1, sw.givenRow, null);
+                                void queueSwap(next.fromCategory, next.toCategory, next.fromPicks, next.fromRow ?? row.givenRow, next.toDishId);
+                                return;
+                              }
+                              if (!v.startsWith("was:")) return;
+                              const dishId = v.slice("was:".length);
+                              if (row.givenRow != null && dishId !== "category") {
+                                setPendingPick({ day: activeDay!, person: who, category: group.key, row: row.givenRow, dishId });
+                              }
+                              // One saved swap can cover several rows; undoing it from one keeps the others swapped.
+                              const keep = group.swapped.filter((sw) => sw.swap.publicId === row.swap.publicId && sw.part !== row.part);
+                              void queueRemoveSwap(row.swap.publicId);
+                              for (const sw of keep) void queueSwap(sw.swap.fromCategory, sw.swap.toCategory, 1, sw.givenRow, null);
+                            }}
+                          >
+                            {row.toCells.slice(1).filter((c) => c.selectable).map((cell, n) => {
+                              const i = n + 1;
+                              const subLabel = `${labelOf(row.swap.toCategory)}${row.toCells.length > 1 ? ` ${i + 1}` : ""}`;
+                              const selectedId = effectiveDishId(cell, picked);
+                              const blocked = blockedDishes(row.swap.toCategory, row.toDishes, cell);
+                              return (
+                                <U.ChoiceRow
+                                  key={cellKey(cell)}
+                                  nested
+                                  label={`Pick your ${subLabel}`}
+                                  choices={row.toDishes.map((d) => ({
+                                    value: dishOptionValue(d.id),
+                                    label: d.name,
+                                    disabled: locked || cell.locked || controlsOff || blocked.has(d.id),
+                                  }))}
+                                  value={selectedId ? dishOptionValue(selectedId) : ""}
+                                  onChange={(v) => onSlotChange(cell, 1, v)}
+                                />
+                              );
+                            })}
+                          </U.ChoiceRow>
+                        );
+                      }
+                      return renderCellRow(group, item, locked, controlsOff, true);
+                };
+                const section = (key: string, label: string, summary: string, status: string, item: ReactNode) => (
+                  <U.CategorySection key={key} label={label} summary={summary} status={status} open={openCat === key} onToggle={() => toggle(key)}>
+                    {item}
+                  </U.CategorySection>
+                );
+                if (mealItems.length === 1) {
+                  const view = itemView(group, mealItems[0]!);
+                  return section(group.key, view.title, view.summary, locked ? "Locked" : view.status, renderItem(mealItems[0]!));
+                }
+                const views = mealItems.map((item) => itemView(group, item, true));
+                const status = locked ? "Locked" : views.some((v) => v.status === "Changed") ? "Changed" : views[0]!.status;
+                return section(group.key, group.label, views.map((v) => v.summary).join(" · "), status, mealItems.map((item, n) => {
+                  const title = views[n]!.title;
+                  return (
+                    <div key={n} className="grid gap-2">
+                      <p className={`text-caption font-semibold uppercase tracking-[0.1em] ${muted}`}>
+                        {title.startsWith(`${group.label} · `) ? title.slice(group.label.length + 3) : title}
+                      </p>
+                      {renderItem(item)}
+                    </div>
+                  );
+                }));
+              })}
+              </div>
+
+              {(addonKeys.size > 0 || counted.addons.length > 0) && (
+                <div className="c-surface overflow-hidden rounded-2xl bg-[var(--card,#fff)] ring-[1.5px] ring-primary/40">
+                <U.CategorySection
+                  label="Add-ons"
+                  summary={addonSummary.map((b) => b.lines.join(", ")).join(" · ")}
+                  status="Not exchangeable"
+                  open={openCat === ADDONS}
+                  onToggle={() => toggle(ADDONS)}
+                >
+                  <p className={`-mt-2 text-footnote ${muted}`}>Extras on your plan. Pick a dish; add-ons can&apos;t be exchanged for other items.</p>
+                  {rows.flatMap((group) => {
+                    const locked = dayLocked || (group.cells.length > 0 && group.cells.every((c) => c.locked));
+                    return group.items
+                      .filter(isAddonItem)
+                      .map((item) => (item.kind === "cell" ? renderCellRow(group, item, locked, busy != null || saving, false, false) : null));
+                  })}
+                  {counted.addons.map((a) => {
+                    const cell = cells.find((c) => c.slot === a.category);
+                    const dish = cell?.dishes.find((d) => d.id === cell.selectedDishId)?.name ?? labelOf(a.category);
+                    return (
+                      <U.ChoiceRow
+                        key={`addon:${a.category}`}
+                        label={a.portion ? `${labelOf(a.category)} · ${a.portion}` : labelOf(a.category)}
+                        hint="Included"
+                        choices={[{ value: "fixed", label: dish, disabled: true }]}
+                        value="fixed"
+                        onChange={() => {}}
+                      />
+                    );
+                  })}
+                </U.CategorySection>
+                </div>
+              )}
+
+            </div>
+            {error && <U.Notice tone="error">{error}</U.Notice>}
+            <MealRuleNotes rules={grid?.rules ?? []} violatedRuleId={violatedRuleId} />
+          </PopularDishes.Provider>
+        )}
+      </div>
+    </U.Shell>
+  );
+}

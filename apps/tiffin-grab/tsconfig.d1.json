@@ -1,0 +1,39 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "drizzle-orm": [
+        "./node_modules/drizzle-orm"
+      ],
+      "drizzle-orm/*": [
+        "./node_modules/drizzle-orm/*"
+      ],
+      "server-only": [
+        "./vitest.server-only-stub.ts"
+      ],
+      "@/*": [
+        "./*"
+      ]
+    }
+  },
+  "exclude": [
+    "node_modules"
+  ],
+  "include": [
+    "types/ambient.d.ts",
+    "db/d1/**/*.ts",
+    "lib/**/*.d1.ts",
+    "lib/wire/**/*.ts",
+    "lib/auth/disabled-paths.ts",
+    "lib/auth/guards.d1.tsx",
+    "lib/deliveries/calendar/**/*.ts",
+    "lib/**/*.d1.test.ts",
+    "lib/payments/d1-seams.ts",
+    "lib/deliveries/__tests__/calendar-fixture.ts"
+  ]
+}

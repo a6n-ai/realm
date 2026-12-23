@@ -1,0 +1,10 @@
+/* The next/font faces for the TanStack build, one rule per declared `variable`. */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=DM+Sans:opsz,wght@9..40,100..1000&display=swap");
+
+@font-face { font-family: "XP Geist Sans"; src: url("../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "XP Geist Mono"; src: url("../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+.xp-font-geist-sans { --font-geist-sans: "XP Geist Sans", ui-sans-serif, system-ui, sans-serif; }
+.xp-font-geist-mono { --font-geist-mono: "XP Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+.xp-font-xl-display { --font-xl-display: "Bricolage Grotesque", sans-serif; }
+.xp-font-xl-body { --font-xl-body: "DM Sans", sans-serif; }

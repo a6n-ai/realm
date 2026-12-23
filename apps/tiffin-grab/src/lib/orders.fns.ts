@@ -1,0 +1,29 @@
+import { notFound } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { after } from "@/lib/web/server";
+import { z } from "zod";
+import { expireUnpaidStripeOrders, orderDetailData, orderInquiryCardData, settleStaleOnView } from "@/lib/wire/order-detail.d1";
+import { ordersPageData } from "@/lib/wire/staff-pages.d1";
+import { guard } from "./guarded";
+
+const query = (raw: unknown) => z.record(z.string(), z.string().optional()).parse(raw);
+
+export const loadOrders = createServerFn({ method: "GET" })
+  .validator(query)
+  .handler(async ({ data }) => {
+    await guard({ order: ["read"] });
+    after(() => expireUnpaidStripeOrders({}));
+    return ordersPageData(data);
+  });
+
+export const loadOrder = createServerFn({ method: "GET" })
+  .validator(z.object({ id: z.string(), week: z.string().optional(), free: z.string().optional() }))
+  .handler(async ({ data }) => {
+    await guard({ order: ["read"] });
+    const result = await orderDetailData(data.id, data);
+    if (!result) throw notFound();
+    // No cron: settle card payments the webhook may have missed.
+    after(() => settleStaleOnView(result.payments));
+    after(() => expireUnpaidStripeOrders({ orderId: result.orderId }));
+    return { page: result.page, inquiry: await orderInquiryCardData(result.orderId) };
+  });

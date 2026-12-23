@@ -1,0 +1,24 @@
+import type { ReactNode } from "react";
+import { cn, FONT } from "./cn";
+
+/** `bare` drops the tile's surface so several sit in one card (StatGroup). */
+export function StatTile({ label, value, unit, worth, hint, icon, bare, className }: { label: string; value: ReactNode; unit?: string; worth?: string | null; hint?: string; icon?: ReactNode; bare?: boolean; className?: string }) {
+  return (
+    <div className={cn(FONT, "flex h-full min-w-0 flex-col gap-2", bare ? "p-4" : "c-surface rounded-[20px] bg-card p-4", className)}>
+      <p className="flex min-w-0 items-center gap-2 text-footnote font-semibold text-muted-foreground">
+        {icon}
+        <span className="truncate">{label}</span>
+      </p>
+      <p className="mt-1 leading-none">
+        <span className="c-stat">{value}</span>
+        {unit && <span className="ml-1 text-sm font-medium text-muted-foreground">{unit}</span>}
+        {worth && <span className="ml-1.5 text-sm font-semibold tabular-nums text-[var(--s-delivered,#10b981)]">· {worth}</span>}
+      </p>
+      {hint && <p className="c-caption">{hint}</p>}
+    </div>
+  );
+}
+
+export function StatGroup({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn(FONT, "c-surface grid auto-cols-fr grid-flow-col divide-x divide-border overflow-hidden rounded-[20px] bg-card", className)}>{children}</div>;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `meal_times` DROP COLUMN `price_multiplier`;

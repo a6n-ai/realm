@@ -1,0 +1,195 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { usePresence, useTyping } from "@foundry/realtime/client";
+import { IconTile, Pill, Skeleton } from "@/components/kit";
+import { cn, FONT } from "@/components/kit/cn";
+import { ChatMessageList, useMessageComposer, type ChatUi } from "@foundry/design-system";
+import { categoryLabel, subcategoryLabel } from "@/lib/support/ticket-taxonomy";
+import type { TicketStatusValue as TicketStatus } from "@/lib/support/ticket-status";
+import { replyTicket } from "@/lib/support/customer-actions";
+import { STATUS_LABEL, STATUS_TONE } from "./parts";
+import { ChatComposer } from "@/components/support/chat-composer";
+import { useMarkTicketSeen } from "./unread";
+import { RateChat, StatusBanner } from "./ticket-status";
+import { withDayChips } from "@/lib/support/chat-days";
+import { topicFor } from "./topics";
+import { Bubble as UiBubble, BubbleContent } from "@/components/ui/bubble";
+import { Message, MessageContent } from "@/components/ui/message";
+
+type ThreadTicket = {
+  publicId: string;
+  status: string;
+  category: string;
+  subcategory?: string | null;
+  createdAt: number;
+  subject?: string;
+  rating?: number | null;
+  ratingNote?: string | null;
+};
+
+type ThreadMessage = {
+  publicId: string;
+  authorType: string;
+  body: string;
+  createdAt: number;
+  attachments?: { thumbUrl: string; name: string; href: string }[] | null;
+};
+
+export function TicketThread({
+  ticket,
+  messages,
+  timezone,
+  hours = null,
+}: {
+  ticket: ThreadTicket;
+  messages: ThreadMessage[];
+  timezone: string;
+  hours?: ReactNode;
+}) {
+  const status = ticket.status as TicketStatus;
+  const closed = status === "resolved" || status === "closed";
+  const channel = `ticket:${ticket.publicId}`;
+  const supportOnline = usePresence(channel, "staff");
+  useMarkTicketSeen(ticket.publicId, messages.reduce((n, m) => Math.max(n, m.createdAt), 0));
+  const sub = subcategoryLabel(ticket.category, ticket.subcategory ?? null);
+  const topic = topicFor(ticket.category);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const last = messages.at(-1)?.publicId;
+  const seen = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const pane = paneRef.current;
+    if (pane) pane.scrollTo({ top: pane.scrollHeight, behavior: seen.current ? "smooth" : "instant" });
+    seen.current = last;
+  }, [last]);
+
+  return (
+    <div className={cn(FONT, "flex min-h-0 flex-1 flex-col gap-3")}>
+      <div className="flex shrink-0 items-center gap-2.5">
+        <IconTile tint={topic.tint}><topic.icon /></IconTile>
+        <p className="min-w-0 flex-1 truncate text-subhead font-semibold">
+          {categoryLabel(ticket.category)}
+          {sub ? <span className="font-normal text-[var(--muted-foreground)]"> · {sub}</span> : null}
+        </p>
+        <Pill tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Pill>
+      </div>
+
+      <div className="shrink-0 space-y-2">
+        <StatusBanner status={status} />
+        {closed ? null : supportOnline ? (
+          <p aria-live="polite" className="flex items-center gap-2 text-footnote text-[var(--muted-foreground)]">
+            <span aria-hidden className="size-2 rounded-full bg-(--s-delivered-fg)" />
+            <span><span className="font-semibold text-foreground">Support is online now.</span> Replies come in here.</span>
+          </p>
+        ) : hours}
+      </div>
+
+      <div ref={paneRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 py-2">
+        <div className="mt-auto">
+          <ChatMessageList
+            className="space-y-2"
+            ui={kitChatUi}
+            messages={withDayChips(messages, timezone, (m, time) => ({
+              id: m.publicId,
+              kind: m.authorType === "system" ? "system" : m.authorType === "customer" ? "mine" : "theirs",
+              body: m.body,
+              meta: time,
+              attachments: m.attachments,
+            }))}
+          />
+          {closed && (
+            <div className="mt-4">
+              <RateChat ticketId={ticket.publicId} rating={ticket.rating ?? null} note={ticket.ratingNote ?? null} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="shrink-0">
+        <Composer ticketId={ticket.publicId} closed={closed} channel={channel} />
+      </div>
+    </div>
+  );
+}
+
+function Composer({ ticketId, closed, channel }: { ticketId: string; closed: boolean; channel: string }) {
+  const typing = useTyping(channel, "staff");
+  const c = useMessageComposer({ action: (form) => replyTicket(ticketId, form), typing });
+
+  if (closed) {
+    return <p className="c-surface rounded-2xl bg-card p-4 text-subhead text-[var(--muted-foreground)]">This chat is completed. Need more help? Start a new ticket from Support.</p>;
+  }
+
+  return <ChatComposer composer={c} placeholder="Write a message…" typingLabel="Support is typing…" shellClassName="c-liquid border mr-[calc(0.5rem+58px)] lg:mr-0" />;
+}
+
+const kitChatUi: Partial<ChatUi> = {
+  System: ({ message: m }) =>
+    m.meta ? (
+      <p className="text-center text-caption-2 text-[var(--muted-foreground)]">
+        {m.body} · {m.meta}
+      </p>
+    ) : (
+      <p className="flex justify-center py-1">
+        <span className="rounded-full bg-muted px-2.5 py-0.5 text-caption-2 font-semibold text-[var(--muted-foreground)]">{m.body}</span>
+      </p>
+    ),
+  Bubble: ({ message: m, mine }) => (
+    <Message align={mine ? "end" : "start"}>
+      <MessageContent>
+        <UiBubble variant={mine ? "default" : "muted"} align={mine ? "end" : "start"} className="sm:max-w-[70%]">
+          <BubbleContent className={cn("rounded-[20px] px-3.5 py-2 text-subhead leading-snug", mine ? "rounded-br-md" : "rounded-bl-md")}>
+            <p className="whitespace-pre-wrap text-pretty">
+              {m.body}
+              <span className={cn("float-right mt-1.5 ml-2 text-caption-2 leading-none", mine ? "text-[var(--primary-foreground,#fff)]/75" : "text-[var(--muted-foreground)]")}>{m.meta}</span>
+            </p>
+            {m.attachments?.length ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {m.attachments.map((a, i) => (
+                  <a key={i} href={a.href} target="_blank" rel="noreferrer" aria-label={`Open ${a.name}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={a.thumbUrl} alt={a.name} className="size-20 rounded-lg object-cover" />
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </BubbleContent>
+        </UiBubble>
+      </MessageContent>
+    </Message>
+  ),
+};
+
+export function TicketThreadSkeleton() {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3" aria-hidden>
+      <div className="flex shrink-0 items-center gap-2.5">
+        <Skeleton className="size-8 shrink-0 rounded-lg" />
+        <Skeleton className="h-[22px] w-40 flex-1 max-w-[12rem]" />
+        <Skeleton className="ml-auto h-7 w-16 rounded-full" />
+      </div>
+      <div className="shrink-0 space-y-2">
+        <div className="flex items-start gap-3 rounded-2xl bg-muted px-4 py-3">
+          <Skeleton className="mt-0.5 size-5 shrink-0 rounded-full bg-border" />
+          <div className="flex-1 space-y-1">
+            <Skeleton className="h-[22px] w-40 bg-border" />
+            <Skeleton className="h-[18px] w-3/4 bg-border" />
+          </div>
+        </div>
+        <Skeleton className="h-[18px] w-64 max-w-full" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col justify-end gap-2 px-1 py-2">
+        {[false, true, false].map((mine, i) => (
+          <div key={i} className={cn("flex", mine && "justify-end")}>
+            <Skeleton className={cn("h-11 w-56 max-w-[70%] rounded-[20px]", mine ? "rounded-br-md" : "rounded-bl-md")} />
+          </div>
+        ))}
+      </div>
+      <div className="c-liquid mr-[calc(0.5rem+58px)] flex shrink-0 items-center gap-1.5 rounded-full p-1.5 lg:mr-0">
+        <Skeleton className="size-10 shrink-0 rounded-full" />
+        <Skeleton className="h-10 flex-1 rounded-full" />
+        <Skeleton className="size-10 shrink-0 rounded-full" />
+      </div>
+    </div>
+  );
+}

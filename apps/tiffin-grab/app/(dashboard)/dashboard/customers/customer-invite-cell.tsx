@@ -1,0 +1,124 @@
+"use client";
+
+import { useTransition } from "react";
+import { CalendarCheck, LinkIcon, SendHorizonal } from "lucide-react";
+import { toast } from "@foundry/ui/toast";
+import { RowActions } from "@/components/ds";
+import { RowActionTooltipButton } from "@/components/ds/row-action-tooltip-button";
+import { unwrapAction } from "@/lib/actions/unwrap";
+import { useTimezone } from "@foundry/design-system/timezone-provider";
+import { formatEpoch } from "@/lib/format/datetime";
+import type { SendState } from "@/lib/notifications/send-state";
+import { copyCustomerInviteLink, resendCustomerInvite, sendCustomerMenuReminder } from "./actions";
+import { sendTone } from "@/lib/notifications/send-tone";
+
+export function useCustomerInvite(email: string | null) {
+  const [pending, start] = useTransition();
+
+  function send() {
+    if (!email || pending) return;
+    start(async () => {
+      try {
+        await unwrapAction(resendCustomerInvite(email));
+        toast.success("Invite sent", {
+          description: `They'll get a welcome email at ${email} with a sign-in link. If it doesn't arrive, ask them to check spam.`,
+        });
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Could not send the invite.");
+      }
+    });
+  }
+
+  function copy() {
+    if (!email || pending) return;
+    start(async () => {
+      let url: string;
+      try {
+        ({ url } = await unwrapAction(copyCustomerInviteLink(email)));
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Could not create the invite link.");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        toast.success("Invite link copied", { description: "Signs them in once, valid for 7 days." });
+      } catch {
+        // Clipboard can refuse after the await (lost user gesture) — show it to copy by hand.
+        toast("Invite link", { description: url, duration: 30_000 });
+      }
+    });
+  }
+
+  return { send, copy, pending };
+}
+
+/**
+ * Status tone for a send: green opened, yellow sent but not opened, red never
+ * sent or failed. Informational only — the button always stays clickable, so
+ * staff can resend to someone who opened but still hasn't acted.
+ */
+function MenuReminderButton({ publicId, state }: { publicId: string; state: SendState | null }) {
+  const [pending, start] = useTransition();
+  const tz = useTimezone();
+  const { tone, status } = sendTone(state, (ms) => formatEpoch(ms, { mode: "datetime", timeZone: tz }));
+  return (
+    <RowActionTooltipButton
+      icon={CalendarCheck}
+      label="Send menu reminder"
+      hint={`Send menu reminder · ${status}`}
+      tone={tone}
+      disabled={pending}
+      onClick={() => {
+        start(async () => {
+          try {
+            const { queued } = await unwrapAction(sendCustomerMenuReminder(publicId));
+            if (queued === 0) toast.warning("Not sent", { description: "This address is unsubscribed or bouncing." });
+            else toast.success("Menu reminder sent", { description: "They'll get a link to pick this week's meals." });
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : "Could not send the reminder.");
+          }
+        });
+      }}
+    />
+  );
+}
+
+// Invite actions hide once they've used the account (verified email). The menu
+// reminder shows only for a running plan — nobody else has meals to pick.
+export function CustomerInviteCell({
+  publicId,
+  email,
+  joined,
+  hasActivePlan,
+  lastInvite,
+  lastReminder,
+}: {
+  publicId: string;
+  email: string | null;
+  joined: boolean;
+  hasActivePlan: boolean;
+  lastInvite: SendState | null;
+  lastReminder: SendState | null;
+}) {
+  const { send, copy, pending } = useCustomerInvite(email);
+  const tz = useTimezone();
+  if (!email) return <span className="text-muted-foreground">—</span>;
+  if (joined && !hasActivePlan) return <span className="text-muted-foreground">—</span>;
+  const invite = sendTone(lastInvite, (ms) => formatEpoch(ms, { mode: "datetime", timeZone: tz }));
+  return (
+    <RowActions>
+      {hasActivePlan && <MenuReminderButton publicId={publicId} state={lastReminder} />}
+      {!joined && (
+        <RowActionTooltipButton
+          icon={SendHorizonal}
+          label="Email invite"
+          hint={`Email invite · ${invite.status}`}
+          tone={invite.tone}
+          disabled={pending}
+          onClick={send}
+        />
+      )}
+      {!joined && <RowActionTooltipButton icon={LinkIcon} label="Copy invite link" disabled={pending} onClick={copy} />}
+    </RowActions>
+  );
+}

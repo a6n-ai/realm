@@ -1,0 +1,656 @@
+@layer ui-sdk;
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/outfit";
+@import "tailwindcss";
+@import "@foundry/themes/tokens.css";
+@source "../node_modules/@foundry/ui/src";
+@source "../node_modules/@foundry/auth-ui/src";
+@source "../node_modules/@foundry/design-system/src";
+@source "../node_modules/@relay/ui/src";
+
+/* Dark exists on staff pages only: the brand design is light. */
+@custom-variant dark (&:is(.admin-ui, .admin-ui *):where(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--app-font);
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-heading: var(--app-font);
+  --color-brand: var(--brand);
+  --color-brand-soft: #4d8654;
+  --color-brand-foreground: var(--brand-foreground);
+  --color-ink: var(--ink);
+  --color-cream: #f1e7d7;
+  --color-tint: var(--tint);
+  --color-terracotta: #d75227;
+  --color-terracotta-tint: var(--terracotta-tint);
+  --color-sky-tint: var(--sky-tint);
+  --color-sky-ink: var(--sky-ink);
+  --color-plum-tint: var(--plum-tint);
+  --color-plum-ink: var(--plum-ink);
+  --color-amber-tint: var(--amber-tint);
+  --color-amber-ink: var(--amber-ink);
+  --color-on-dark-soft: #dcecdf;
+  /* Holds the hero thali's place while the photo downloads; the plate covers it completely. */
+  --color-brass: #d9bc86;
+  --color-veg: #2b7347;
+  --color-nonveg: #b5451f;
+  --shadow-card: 0 12px 32px rgb(24 47 37 / 0.07);
+  --shadow-plate: 0 14px 24px rgb(24 47 37 / 0.22);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-warn-hover: var(--warn-hover);
+  --color-accent-badge: var(--accent-badge);
+  --color-accent-badge-hover: var(--accent-badge-hover);
+  --color-accent-badge-foreground: var(--accent-badge-foreground);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root,
+.admin-ui {
+  color-scheme: light;
+  --app-font: "Geist Variable", system-ui, sans-serif;
+  --brand: #171717;
+  --brand-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
+  --secondary: #f2f2f2;
+  --secondary-foreground: #171717;
+  --muted: #f2f2f2;
+  --muted-foreground: #666666;
+  --accent: #f2f2f2;
+  --accent-foreground: #171717;
+  --destructive: #d93036;
+  --border: #ebebeb;
+  --input: #ebebeb;
+  --ring: #006bff;
+  --chart-1: #171717;
+  --chart-2: #666666;
+  --chart-3: #a8a8a8;
+  --chart-4: #d4d4d4;
+  --chart-5: #006bff;
+  --radius: 0.375rem;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2f2f2;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #ebebeb;
+  --sidebar-ring: #006bff;
+  --ok: #107d32;
+  --warn: #a35200;
+  --warn-hover: #8a4600;
+  --bad: #d93036;
+  --success: var(--ok);
+  --success-foreground: #ffffff;
+  --warning: var(--warn);
+  --warning-foreground: #ffffff;
+  --info: #006bff;
+  --info-foreground: #ffffff;
+  --destructive-foreground: #ffffff;
+  --accent-badge: #171717;
+  --accent-badge-hover: #2e2e2e;
+  --accent-badge-foreground: #ffffff;
+  --tag-blue: #006bff;
+  --tag-green: #107d32;
+  --tag-orange: #c35f00;
+  --tag-yellow: #a35200;
+  --tag-red: #d93036;
+  --strong: #0a0a0a;
+  --link: var(--info);
+  --page: #ffffff;
+}
+
+/* Public and customer pages: the Figma file "Ghar Ka - Website design", v1 Light.
+   .admin-ui (staff and sign-in pages) keeps the block above. Muted text uses text/secondary:
+   the design's text/muted (#8b978f) is 2.7:1 on the page colour. */
+:root {
+  --app-font: "Outfit Variable", system-ui, sans-serif;
+  --brand: #2b7347;
+  --brand-foreground: #f1e7d7;
+  --page: #f7f2e8;
+  --background: #f7f2e8;
+  --foreground: #182f25;
+  --strong: #182f25;
+  --card: #ffffff;
+  --card-foreground: #182f25;
+  --popover: #ffffff;
+  --popover-foreground: #182f25;
+  --primary: #182f25;
+  --primary-foreground: #f1e7d7;
+  --secondary: #f1e7d7;
+  --secondary-foreground: #182f25;
+  --muted: #f1e7d7;
+  --muted-foreground: #55655b;
+  --accent: #e4eee3;
+  --accent-foreground: #182f25;
+  --border: #e8dfce;
+  --input: #e8dfce;
+  --ring: #2b7347;
+  --link: #2b7347;
+  --ok: #2b7347;
+  --bad: #b5451f;
+  --destructive: #b5451f;
+  --info: #2b7347;
+  --accent-badge: #2b7347;
+  --accent-badge-hover: #4d8654;
+  --accent-badge-foreground: #f1e7d7;
+  --ink: #182f25;
+  --tint: #e4eee3;
+  --terracotta-tint: #fbe8df;
+  --sky-tint: #e2edf9;
+  --sky-ink: #1f63ad;
+  --plum-tint: #f0e6f6;
+  --plum-ink: #7b3f9e;
+  --amber-tint: #fbeecd;
+  --amber-ink: #8a5a00;
+  --radius: 0.75rem;
+  --ui-radius-control: 9999px;
+  --ui-radius-control-sm: 9999px;
+  --ui-radius-control-xs: 9999px;
+  --ui-radius-card: 1rem;
+}
+/* Staff and sign-in pages: the Vercel structure and Geist, in Gharka's colours. Shape and font stay as set above. */
+.admin-ui {
+  --brand: #2b7347;
+  --brand-foreground: #f1e7d7;
+  --page: #f7f2e8;
+  --background: #f7f2e8;
+  --foreground: #182f25;
+  --strong: #182f25;
+  --card: #ffffff;
+  --card-foreground: #182f25;
+  --popover: #ffffff;
+  --popover-foreground: #182f25;
+  --primary: #182f25;
+  --primary-foreground: #f1e7d7;
+  --secondary: #f1e7d7;
+  --secondary-foreground: #182f25;
+  --muted: #f1e7d7;
+  --muted-foreground: #55655b;
+  --accent: #e4eee3;
+  --accent-foreground: #182f25;
+  --border: #e8dfce;
+  --input: #e8dfce;
+  --ring: #2b7347;
+  --link: #2b7347;
+  --info: #2b7347;
+  --ok: #2b7347;
+  --bad: #b5451f;
+  --destructive: #b5451f;
+  --accent-badge: #2b7347;
+  --accent-badge-hover: #4d8654;
+  --accent-badge-foreground: #f1e7d7;
+  --chart-1: #2b7347;
+  --chart-2: #55655b;
+  --chart-3: #9aaa9f;
+  --chart-4: #d3d9cf;
+  --chart-5: #b5451f;
+  --sidebar: #f2ecdf;
+  --sidebar-foreground: #182f25;
+  --sidebar-primary: #182f25;
+  --sidebar-primary-foreground: #f1e7d7;
+  --sidebar-accent: #e8dfce;
+  --sidebar-accent-foreground: #182f25;
+  --sidebar-border: #e8dfce;
+  --sidebar-ring: #2b7347;
+  --tag-green: #2b7347;
+  --tag-red: #b5451f;
+}
+/* Customer app, dark. The website and staff pages are not touched. */
+.app-dark body.customer-app {
+  color-scheme: dark;
+  --page: #0f1b14;
+  --background: #0f1b14;
+  --foreground: #ecf3ee;
+  --strong: #ecf3ee;
+  --card: #18271e;
+  --card-foreground: #ecf3ee;
+  --popover: #18271e;
+  --popover-foreground: #ecf3ee;
+  --primary: #f1e7d7;
+  --primary-foreground: #14241b;
+  /* Declared here, not only at :root: a custom property resolves var() where it is declared, so the root copy keeps the light green --primary. */
+  --ui-primary-hover: color-mix(in oklch, var(--primary), black 8%);
+  --secondary: #223328;
+  --secondary-foreground: #ecf3ee;
+  --muted: #223328;
+  --muted-foreground: #a3b5a9;
+  --accent: #223328;
+  --accent-foreground: #ecf3ee;
+  --border: #2c4034;
+  --input: #2c4034;
+  --brand: #63b783;
+  --brand-foreground: #0b1710;
+  --ring: #63b783;
+  --link: #63b783;
+  --ok: #63b783;
+  --bad: #ff8a66;
+  --destructive: #ff8a66;
+  --ink: #37664b;
+  --tint: #23382b;
+  --terracotta-tint: #44291f;
+  --sky-tint: #1d3044;
+  --sky-ink: #8cc2ff;
+  --plum-tint: #32233d;
+  --plum-ink: #d3a6f0;
+  --amber-tint: #3b3016;
+  --amber-ink: #f0c35c;
+}
+/* Customer app cards: a bevel and a little see-through. No backdrop-filter here: it would pin the floating day buttons inside their card. */
+body.customer-app .shadow-card { background-color: color-mix(in srgb, var(--card) 80%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -2px 3px rgb(0 0 0 / 0.04), var(--shadow-card); }
+.app-dark body.customer-app .shadow-card { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 -2px 3px rgb(0 0 0 / 0.25), var(--shadow-card); }
+@media (prefers-reduced-transparency: reduce) { body.customer-app .shadow-card { background-color: var(--card); } }
+/* Customer app sheets slide. The library marks the first and the closing frame, and waits for the transition. */
+body.customer-app [data-slot="drawer-content"][data-side="bottom"] { transition: translate 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease; }
+body.customer-app [data-slot="drawer-content"][data-side="bottom"]:is([data-starting-style], [data-ending-style]) { translate: 0 100%; }
+body.customer-app [data-slot="drawer-backdrop"] { transition: opacity 320ms ease; }
+body.customer-app [data-slot="drawer-backdrop"]:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  body.customer-app [data-slot="drawer-content"][data-side="bottom"] { transition: opacity 200ms ease; }
+  body.customer-app [data-slot="drawer-content"][data-side="bottom"]:is([data-starting-style], [data-ending-style]) { translate: none; opacity: 0; }
+}
+/* On desktop the same sheets are a panel on the right, as in TiffinGrab. */
+body.customer-app [data-slot="drawer-content"][data-side="right"] { width: min(440px, 100%); max-width: none; max-height: none; overflow-y: auto; border-left: 0; border-radius: 28px 0 0 28px; }
+/* Customer app materials, as in TiffinGrab: translucent layers the page scrolls under. */
+.c-glass { background: color-mix(in srgb, var(--background) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+.c-liquid { background: color-mix(in srgb, var(--card) 62%, transparent); -webkit-backdrop-filter: blur(18px) saturate(190%); backdrop-filter: blur(18px) saturate(190%); box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.35); }
+.c-liquid-tint { background: color-mix(in oklab, var(--brand) 84%, transparent); color: var(--brand-foreground); -webkit-backdrop-filter: blur(18px) saturate(190%); backdrop-filter: blur(18px) saturate(190%); box-shadow: 0 10px 28px -10px color-mix(in oklab, var(--brand) 70%, transparent); }
+.app-dark .c-liquid, .app-dark .c-liquid-tint { box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.6); }
+@media (prefers-reduced-transparency: reduce) {
+  .c-glass { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .c-liquid { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .c-liquid-tint { background: var(--brand); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Buttons are pills; fields stay white rounded rectangles. */
+body:not(.admin-ui) :is([data-slot="input"], [data-slot="input-group"], [data-slot="select-trigger"], textarea) {
+  border-radius: 0.75rem;
+  background-color: var(--card);
+}
+body:not(.admin-ui) [data-slot="input-group"] [data-slot="input"] {
+  background-color: transparent;
+}
+
+/* The design's type scale (Outfit). Weight comes from font-light, font-semibold or font-bold.
+   type-* and not text-*: tailwind-merge would take an unknown text-* size for a colour. */
+@utility type-display { font-size: 4rem; line-height: 4.25rem; letter-spacing: -0.02em; }
+@utility type-h1 { font-size: 2.75rem; line-height: 3.125rem; letter-spacing: -0.015em; }
+@utility type-display-m { font-size: 2.375rem; line-height: 2.625rem; letter-spacing: -0.02em; }
+@utility type-h2 { font-size: 2rem; line-height: 2.375rem; letter-spacing: -0.01em; }
+@utility type-h3 { font-size: 1.375rem; line-height: 1.75rem; }
+@utility type-title { font-size: 1.125rem; line-height: 1.5rem; }
+@utility type-body { font-size: 1rem; line-height: 1.625rem; }
+@utility type-body-s { font-size: 0.875rem; line-height: 1.375rem; }
+@utility type-label { font-size: 0.875rem; line-height: 1.25rem; }
+@utility type-caption { font-size: 0.75rem; line-height: 1rem; }
+@utility type-overline { font-size: 0.75rem; line-height: 1rem; letter-spacing: 0.08em; text-transform: uppercase; }
+@utility type-price { font-size: 2.5rem; line-height: 2.75rem; }
+
+/* Staff dark mode. Dark is the default (src/lib/theme.ts); colour only carries meaning. */
+/* Screen only: paper gets the light tokens. */
+@media screen {
+  html:has(body.admin-ui).dark {
+    color-scheme: dark;
+  }
+  .dark .admin-ui {
+    color-scheme: dark;
+    --brand: #5fb37f;
+    --brand-foreground: #07140d;
+    --background: #0c1611;
+    --foreground: #ecf1ec;
+    --card: #111d17;
+    --card-foreground: #ecf1ec;
+    --popover: #111d17;
+    --popover-foreground: #ecf1ec;
+    --primary: #f1e7d7;
+    --primary-foreground: #0c1611;
+    --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
+    --secondary: #172620;
+    --secondary-foreground: #ecf1ec;
+    --muted: #172620;
+    --muted-foreground: #9db0a4;
+    --accent: #172620;
+    --accent-foreground: #ecf1ec;
+    --destructive: #ff7a59;
+    --border: #26382e;
+    --input: #26382e;
+    --ring: #5fb37f;
+    --chart-1: #5fb37f;
+    --chart-2: #9db0a4;
+    --chart-3: #66786d;
+    --chart-4: #3a4d41;
+    --chart-5: #ff7a59;
+    --sidebar: #0c1611;
+    --sidebar-foreground: #ecf1ec;
+    --sidebar-primary: #f1e7d7;
+    --sidebar-primary-foreground: #0c1611;
+    --sidebar-accent: #172620;
+    --sidebar-accent-foreground: #ecf1ec;
+    --sidebar-border: #26382e;
+    --sidebar-ring: #5fb37f;
+    --ok: #5fb37f;
+    --warn: #f5a524;
+    --warn-hover: #f7b955;
+    --bad: #ff7a59;
+    --success: var(--ok);
+    --success-foreground: #04200c;
+    --warning: var(--warn);
+    --warning-foreground: #2a1700;
+    --info: #5fb37f;
+    --info-foreground: #07140d;
+    --destructive-foreground: #2a0f07;
+    --accent-badge: #5fb37f;
+    --accent-badge-hover: #7cc698;
+    --accent-badge-foreground: #07140d;
+    --tag-blue: #52a8ff;
+    --tag-green: #5fb37f;
+    --tag-orange: #f5a524;
+    --tag-yellow: #f5d90a;
+    --tag-red: #ff7a59;
+    --strong: #ffffff;
+    --link: #5fb37f;
+    --page: #0c1611;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-(--page) text-foreground font-sans antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading tracking-tight text-(--strong);
+  }
+  code, kbd, pre, samp {
+    @apply font-mono;
+  }
+}
+
+:is(form, [role="dialog"]) [data-slot="select-trigger"] {
+  width: 100%;
+}
+/* A form that marks itself data-wide-form gets a wider dialog on a desktop screen; the shared dialog has one fixed width. */
+@media (min-width: 1024px) {
+  [role="dialog"]:has([data-wide-form]) {
+    max-width: min(56rem, calc(100% - 2rem));
+  }
+}
+:is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active="false"]:not(:hover, :focus-visible, [data-open]) {
+  background-color: transparent;
+  color: var(--sidebar-foreground);
+  font-weight: 400;
+}
+.admin-ui, body:has(.admin-ui) {
+  --ui-primary-hover: var(--primary-hover);
+  --ui-table-font-size: 0.875rem;
+  --ui-table-head-size: 0.875rem;
+  --ui-table-row-height: 2.5rem;
+  --ui-card-title-size: 1.25rem;
+  --ui-card-title-weight: 600;
+  --ui-card-description-size: 0.875rem;
+  --ui-tabs-size: 0.875rem;
+}
+body:has(.admin-ui) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+/* A select's height comes from data-size, not an h-8 class, so it is named too: fields in a row stay level. */
+:is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], [data-slot="sidebar-menu-button"]).h-8,
+[data-slot="select-trigger"][data-size="default"] {
+  height: 2.25rem;
+}
+/* Row actions, the "..." menus too: the icon grows a little under the pointer and dips when pressed. */
+[data-slot="table-cell"]:last-child :is(button, a) svg {
+  transition: scale 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="table-cell"]:last-child :is(button, a):hover svg {
+  scale: 1.2;
+}
+[data-slot="table-cell"]:last-child :is(button, a):active svg {
+  scale: 0.95;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="table-cell"]:last-child :is(button, a) svg {
+    transition: none;
+  }
+}
+[data-slot="sidebar-menu-button"] {
+  border-radius: var(--ui-radius-control);
+}
+[data-slot="sidebar"] [data-slot="sidebar-menu-button"] {
+  font-size: 0.875rem;
+}
+
+/* Public site motion. Scoped to [data-public]: the same buttons serve the staff console.
+   Only translate, scale, rotate, transform and opacity move. */
+[data-public] [data-garnish] { animation: settle 700ms var(--ease-soft) both; }
+/* Three passes, under 5 s in all, so no pause control is owed. */
+[data-public] [data-steam] { animation: steam 1.5s ease-in-out 3; }
+@keyframes top-progress {
+  0% { transform: translateX(-100%) scaleX(0.3); }
+  50% { transform: translateX(15%) scaleX(0.6); }
+  100% { transform: translateX(100%) scaleX(0.2); }
+}
+@keyframes settle { from { opacity: 0; translate: 0 -10px; } }
+@keyframes steam {
+  0%, 100% { opacity: 1; translate: 0 0; }
+  50% { opacity: 0.45; translate: 0 -10px; }
+}
+
+[data-public] [data-nav] a { position: relative; }
+[data-public] [data-nav] a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.625rem;
+  bottom: 0.25rem;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms var(--ease-soft);
+}
+[data-public] :is([data-cta], [data-card]) { transition: translate 180ms var(--ease-soft), scale 120ms ease-out, box-shadow 180ms var(--ease-soft); }
+/* Touch has no hover, so everything tappable answers the press. */
+[data-public] button { transition: scale 120ms ease-out, color 150ms, background-color 150ms, border-color 150ms; }
+[data-public] :is([data-cta], [data-card], [data-arrow], button:not(:disabled)):active { scale: 0.97; }
+[data-public] [data-nav] a[data-status="active"]::after { transform: scaleX(1); }
+[data-public] [data-card] [data-plate] { transition: rotate 320ms var(--ease-soft); }
+[data-public] :is([data-arrow], [data-cta], [data-card]) svg { transition: translate 180ms var(--ease-soft); }
+
+[data-public] [data-nav] a:focus-visible::after { transform: scaleX(1); }
+@media (hover: hover) and (pointer: fine) {
+  [data-public] [data-nav] a:hover::after { transform: scaleX(1); }
+  [data-public] [data-cta]:hover { translate: 0 -2px; box-shadow: 0 10px 20px rgb(24 47 37 / 0.18); }
+  [data-public] [data-card]:hover { translate: 0 -4px; box-shadow: 0 20px 40px rgb(24 47 37 / 0.12); }
+  [data-public] [data-card]:hover [data-plate] { rotate: 8deg; }
+  [data-public] :is([data-arrow], [data-card]):hover svg { translate: 3px 0; }
+}
+
+/* Page to page on the public site (types set in router.tsx): the old page fades, the new one rises.
+   The root snapshot is only what is on screen, so a scrolled page never swoops back to the top. */
+html:active-view-transition-type(page)::view-transition-old(root) { animation: page-out 140ms ease-in both; }
+html:active-view-transition-type(page)::view-transition-new(root) { animation: page-in 360ms var(--ease-soft) 120ms both; }
+/* The header is the same on both pages, so it holds still. */
+html:active-view-transition-type(page) [data-public] > header { view-transition-name: site-header; }
+html:active-view-transition-type(page)::view-transition-group(site-header),
+html:active-view-transition-type(page)::view-transition-new(site-header) { animation: none; }
+html:active-view-transition-type(page)::view-transition-old(site-header) { display: none; }
+/* Things that travel: the nav underline slides to the new page, and the chosen plate moves into the plan:
+   into the summary beside the builder on wide screens, into the chosen option on a phone, where the summary is far below. */
+html:active-view-transition-type(page) [data-public] [data-nav] a[data-status="active"]::after { view-transition-name: nav-mark; }
+html:active-view-transition-type(page) [data-carry] img { view-transition-name: thali; }
+@media (min-width: 1024px) {
+  html:active-view-transition-type(page) [data-carry-summary] img { view-transition-name: thali; }
+}
+@media (max-width: 1023px) {
+  html:active-view-transition-type(page) [data-carry-option] img { view-transition-name: thali; }
+}
+html:active-view-transition-type(page)::view-transition-group(thali),
+html:active-view-transition-type(page)::view-transition-group(nav-mark) { animation-duration: 480ms; animation-timing-function: var(--ease-soft); }
+/* A thali with no partner on the other page leaves or arrives with that page, not on its own clock. */
+html:active-view-transition-type(page)::view-transition-old(thali):only-child { animation: page-out 140ms ease-in both; }
+html:active-view-transition-type(page)::view-transition-new(thali):only-child { animation: page-in 360ms var(--ease-soft) 120ms both; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; translate: 0 28px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Only the motion added above: a spinner must keep spinning. */
+  [data-public] :is([data-garnish], [data-steam]) { animation: none !important; }
+  [data-public] :is([data-cta], [data-card], [data-card] [data-plate], [data-arrow] svg, [data-card] svg, [data-nav] a)::after,
+  [data-public] :is(button, [data-cta], [data-card], [data-card] [data-plate], [data-arrow] svg, [data-card] svg) { transition: none !important; }
+  [data-public] :is(button, [data-cta], [data-card], [data-arrow], [data-card] [data-plate], [data-arrow] svg, [data-card] svg) { translate: none !important; rotate: none !important; scale: none !important; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* The kitchen prints the day list: no sidebar or top bar, and nothing clipped to one screen. */
+@media print {
+  [data-slot="sidebar"],
+  #console-main > div > header {
+    display: none;
+  }
+  [data-slot="card-content"],
+  [data-slot="table-container"] {
+    overflow: visible;
+  }
+}
+
+/* Step 2: the chosen plate settles in. Transform only; reduced motion keeps the final state. */
+@keyframes plate-settle { 0% { scale: 0.85; rotate: -14deg; } 60% { scale: 1.06; } 100% { scale: 1; rotate: 0deg; } }
+[data-public] [data-portion][aria-checked="true"] img { animation: plate-settle 450ms var(--ease-soft) both; }
+@media (prefers-reduced-motion: reduce) {
+  [data-public] [data-portion][aria-checked="true"] img { animation: none; }
+}
+
+/* Refer page (refer-view.tsx): the gift and coins bob and stop inside 5 s. */
+@keyframes bob { 35% { translate: 0 -10px; rotate: -8deg; } 70% { translate: 0 2px; rotate: 5deg; } }
+.bob { animation: bob 1.5s var(--ease-soft) calc(var(--i, 0) * 150ms) 3; }
+.pop { animation: step-pop 450ms var(--ease-soft) calc(var(--i, 0) * 90ms) both; }
+@media (prefers-reduced-motion: reduce) { .bob, .pop { animation: none; } }
+
+/* Staff hub pages (foundry SettingsDirectory, CSS columns): WebKit carries a section's bottom margin
+   to the top of the next column. Padding stays with its box. shortcut: fix it in @foundry/ui. */
+.admin-ui section.break-inside-avoid { margin-bottom: 0; padding-bottom: calc(var(--spacing) * 6); }
+.admin-ui section.break-inside-avoid:last-child { padding-bottom: 0; }
+
+@keyframes step-pop { from { scale: 0.6; opacity: 0.4; } 60% { scale: 1.18; } to { scale: 1; opacity: 1; } }
+[data-public] [data-step="now"] > span:first-child > svg,
+[data-public] [data-step="done"] > span:first-child > svg { animation: step-pop 450ms var(--ease-soft) both; }
+@media (prefers-reduced-motion: reduce) { [data-public] [data-step] > span:first-child > svg { animation: none; } }
+
+/* The browser's number arrows sit off centre in our fields; typing and the arrow keys still work. */
+.admin-ui input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.admin-ui input[type="number"]::-webkit-inner-spin-button,
+.admin-ui input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Step 2 meal cards: a picked card's sun or moon floats, the cloud drifts, the stars twinkle. Transform and opacity only. */
+@keyframes meal-float { 50% { translate: 0 5px; } }
+@keyframes meal-drift { to { translate: 190px 0; } }
+@keyframes meal-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+[data-meal-card][aria-pressed="true"] [data-meal-orb] { animation: meal-float 3.2s ease-in-out infinite; }
+[data-meal-card][aria-pressed="true"] [data-meal-moon] { animation: meal-float 3.6s ease-in-out infinite; }
+[data-meal-card][aria-pressed="true"] [data-meal-cloud] { animation: meal-drift 7s linear infinite; }
+[data-meal-card][aria-pressed="true"] [data-meal-star] { animation: meal-twinkle 1.8s ease-in-out infinite; }
+[data-meal-card][aria-pressed="true"] [data-meal-check] > svg { animation: step-pop 350ms var(--ease-soft) both; }
+@media (prefers-reduced-motion: reduce) { [data-meal-card] * { animation: none !important; } }
+
+/* Settings > Catalogue guide: reading text and diagrams in the admin tokens. */
+.guide { --guide-line: color-mix(in srgb, var(--foreground) 22%, var(--card)); --guide-tint: color-mix(in srgb, var(--brand) 18%, var(--card)); max-width: 56rem; font-size: 0.9375rem; line-height: 1.65; }
+.guide h2 { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.015em; margin: 2.75rem 0 0.25rem; }
+.guide h2 small { display: block; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; color: var(--brand); margin-bottom: 0.35rem; }
+.guide h3 { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 0.25rem; }
+.guide p, .guide ul, .guide ol { max-width: 44rem; margin: 0.6rem 0; }
+.guide ul { list-style: disc; padding-left: 1.25rem; } .guide ol { list-style: decimal; padding-left: 1.25rem; }
+.guide li { margin: 0.35rem 0; } .guide li::marker { color: var(--brand); }
+.guide code { font-family: var(--font-mono); font-size: 0.82em; background: var(--muted); padding: 0.1em 0.45em; border-radius: 9999px; }
+.guide figure { margin: 1.25rem 0; padding: 1rem 0.75rem 0.75rem; background: var(--card); border: 1px solid var(--border); border-radius: 1rem; overflow-x: auto; }
+.guide figcaption { font-size: 0.8125rem; color: var(--muted-foreground); margin: 0.75rem 0.25rem 0; max-width: 44rem; }
+.guide .guide-table { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 1rem; margin: 1.25rem 0; }
+.guide table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.guide th { text-align: left; padding: 0.6rem 0.9rem; background: var(--muted); font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); }
+.guide td { padding: 0.65rem 0.9rem; border-top: 1px solid var(--border); vertical-align: top; }
+.guide td:first-child { font-weight: 600; }
+.guide .guide-callout { border-left: 3px solid var(--brand); background: var(--guide-tint); padding: 0.75rem 1rem; border-radius: 0 0.75rem 0.75rem 0; margin: 1.25rem 0; max-width: 44rem; }
+.guide .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; margin: 1.25rem 0; }
+.guide .guide-card { background: var(--card); border: 1px solid var(--border); border-radius: 1rem; padding: 1rem 1.1rem; }
+.guide .guide-card h4 { font-weight: 600; margin-bottom: 0.25rem; } .guide .guide-card p { margin: 0.2rem 0; color: var(--muted-foreground); }
+.guide .guide-pill { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.65rem; border-radius: 9999px; background: var(--muted); }
+.guide .guide-pill.on { background: var(--brand); color: var(--brand-foreground); } .guide .guide-pill.off { background: var(--amber-tint); color: var(--amber-ink); }
+.guide-svg { display: block; width: 100%; height: auto; min-width: 640px; color: var(--foreground); }
+.guide-svg .bx { fill: var(--card); stroke: var(--guide-line); stroke-width: 1.2; }
+.guide-svg .hi { fill: var(--guide-tint); stroke: var(--brand); stroke-width: 1.8; }
+.guide-svg .wm { fill: var(--muted); stroke: var(--color-brass); stroke-width: 1.4; }
+.guide-svg .ln { stroke: currentColor; stroke-width: 1.3; fill: none; opacity: 0.75; }
+.guide-svg .ds { stroke-dasharray: 5 4; }
+.guide-svg .ac { stroke: var(--brand); stroke-width: 2; fill: none; }
+.guide-svg .t { font: 600 13px var(--font-mono); fill: currentColor; }
+.guide-svg .tb { font: 600 15px var(--font-sans); fill: currentColor; }
+.guide-svg .s { font: 400 12.5px var(--font-sans); fill: var(--muted-foreground); }
+.guide-svg .lab { font: 500 12px var(--font-sans); fill: var(--muted-foreground); }
+.guide-svg .row { font: 600 11px var(--font-mono); letter-spacing: 0.1em; fill: var(--brand); }
+.guide-svg .dot { fill: var(--brand); } .guide-svg .num { font: 600 12px var(--font-mono); fill: var(--brand-foreground); text-anchor: middle; }

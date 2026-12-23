@@ -1,0 +1,58 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import Link from "@/lib/web/link";
+import type { ReactNode } from "react";
+import { cn, FONT, FOCUS } from "./cn";
+
+/** No hairline: it read as a white line over the buttons. Phone styles are .c-float-bar in globals.css. */
+export function BottomBar({ children, note, className, alignEnd }: { children: ReactNode; note?: string; className?: string; alignEnd?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Pages reserve var(--bottom-bar-h) so content ends above the bar.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver !== "function") return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty("--bottom-bar-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => { ro.disconnect(); root.style.removeProperty("--bottom-bar-h"); };
+  }, []);
+  return (
+    <div ref={ref} className={cn(FONT, "c-glass c-float-bar fixed inset-x-0 bottom-0 z-[45] px-4 pt-3", className)} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+      {note && (
+        <p role="status" className={cn("c-caption mx-auto mb-2 w-fit max-w-full rounded-full px-3 py-1 text-center max-sm:bg-background/70 max-sm:backdrop-blur-xl max-sm:backdrop-saturate-150 sm:max-w-3xl sm:px-0 sm:py-0", alignEnd && "sm:mr-0 sm:text-right")}>
+          {note}
+        </p>
+      )}
+      <div className={cn("mx-auto flex max-w-3xl gap-2", alignEnd && "sm:justify-end")}>{children}</div>
+    </div>
+  );
+}
+
+export interface TabBarItem {
+  href: string;
+  label: string;
+  icon: ReactNode;
+  active?: boolean;
+}
+
+export function TabBar({ items, label = "Primary" }: { items: TabBarItem[]; label?: string }) {
+  return (
+    <nav aria-label={label} className={cn(FONT, "c-glass fixed inset-x-0 bottom-0 z-40 border-t border-border pb-[env(safe-area-inset-bottom)]")}>
+      <ul className="mx-auto flex max-w-3xl">
+        {items.map((it) => (
+          <li key={it.href} className="flex-1">
+            <Link
+              href={it.href}
+              aria-current={it.active ? "page" : undefined}
+              className={cn(FOCUS, "flex h-14 flex-col items-center justify-center gap-0.5 text-caption-2 font-semibold", it.active ? "text-primary" : "text-muted-foreground")}
+            >
+              <span aria-hidden>{it.icon}</span>
+              {it.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

@@ -1,0 +1,28 @@
+import { round2 } from "@foundry/commons/util/money";
+import { type ProfitRow } from "./profitability";
+import { addDaysIso, mondayOfIso } from "@foundry/commons/util/dates";
+
+export type ProfitWeek = { start: string; end: string; row: ProfitRow };
+
+const SUMMED = ["tiffins", "revenue", "cashCollected", "unpaidRevenue", "food", "driver", "marketing", "salaries", "other", "costs", "profit"] as const;
+
+/** Mon–Sun weeks, oldest first; every figure is the plain sum of its day cards, margin recomputed from the sums. */
+export function groupProfitWeeks(rows: ProfitRow[]): ProfitWeek[] {
+  const weeks = new Map<string, ProfitWeek>();
+  for (const r of rows.toSorted((a, b) => a.date.localeCompare(b.date))) {
+    const start = mondayOfIso(r.date);
+    let w = weeks.get(start);
+    if (!w) {
+      const row = { date: start, marginPct: null } as ProfitRow;
+      for (const k of SUMMED) row[k] = 0;
+      w = { start, end: addDaysIso(start, 6), row };
+      weeks.set(start, w);
+    }
+    for (const k of SUMMED) w.row[k] += r[k];
+  }
+  return [...weeks.values()].map((w) => {
+    for (const k of SUMMED) w.row[k] = round2(w.row[k]);
+    w.row.marginPct = w.row.revenue > 0 ? round2((w.row.profit / w.row.revenue) * 100) : null;
+    return w;
+  });
+}

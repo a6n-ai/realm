@@ -1,0 +1,149 @@
+import { test, expect } from "../fixtures";
+import { LeadSheet } from "../pages/admin.shell";
+import { NewOrderSheet } from "../pages/new-order.page";
+import { OrderDetailPage } from "../pages/order-detail.page";
+import { slowServerActions } from "../helpers/slow-actions";
+import { testPhone } from "../helpers/phone";
+
+test.describe.configure({ mode: "serial" });
+
+test.describe("admin order revamp (desktop)", () => {
+  let createdOrderUrl: string | null = null;
+
+  test("new order page 2 shows payment method selection", async ({ page }) => {
+    const sheet = new NewOrderSheet(page);
+    await sheet.open();
+    const stamp = Date.now();
+    await sheet.fillContact({ name: "E2E Order UI", email: `e2e-order-ui-${stamp}@example.com`, phone: testPhone(stamp) });
+    await sheet.fillPlan();
+    await sheet.goToPage2();
+
+    await expect(sheet.root.getByText("Payment", { exact: true }).first()).toBeVisible();
+    await expect(sheet.root.getByRole("button", { name: /interac|e-transfer|card/i }).first()).toBeVisible();
+  });
+
+  test("new inquiry shows loading state while saving", async ({ page }) => {
+    await slowServerActions(page, 1200);
+
+    const sheet = new LeadSheet(page);
+    await sheet.openNewInquiry();
+
+    await sheet.root.getByPlaceholder("e.g. Priya Sharma").fill("E2E Inquiry Loader");
+    await sheet.root.getByRole("button", { name: /^save$/i }).click();
+
+    // While the action runs the sheet cannot be saved twice or cancelled.
+    await expect(sheet.root.getByRole("button", { name: /^save$/i })).toBeDisabled({ timeout: 5_000 });
+    await expect(sheet.root.getByRole("button", { name: /^cancel$/i })).toBeDisabled();
+    await expect(page.getByRole("dialog", { name: /new inquiry/i })).toBeHidden({ timeout: 45_000 });
+  });
+
+  test("create order shows in-sheet success panel with pay link", async ({ page }) => {
+    test.setTimeout(120_000);
+    await slowServerActions(page, 600);
+
+    const sheet = new NewOrderSheet(page);
+    await sheet.open();
+
+    const stamp = Date.now();
+    await sheet.fillContact({ name: "E2E Order Success", email: `e2e-order-success-${stamp}@example.com`, phone: testPhone(stamp) });
+    await sheet.fillPlan();
+    await sheet.goToPage2();
+    await sheet.fillNewAddress();
+    await sheet.payWith();
+    await sheet.create();
+
+    await expect(page.getByText(/creating/i).first()).toBeVisible({ timeout: 5_000 });
+    await sheet.expectCreated();
+    await expect(sheet.root.getByRole("button", { name: /copy link/i })).toBeVisible();
+    await sheet.root.getByRole("button", { name: /view order/i }).click();
+    await page.waitForURL(/\/dashboard\/orders\//);
+    createdOrderUrl = page.url();
+    await new OrderDetailPage(page).expectRevampLayout();
+  });
+
+  test("order detail uses customer-parity deliveries UI", async ({ page, expectHealthy }) => {
+    test.skip(!createdOrderUrl, "Requires create-order test to run first");
+    await page.goto(createdOrderUrl!);
+    await expectHealthy(page, /.+/);
+
+    const detail = new OrderDetailPage(page);
+    await detail.expectRevampLayout();
+    await detail.expectDeliveriesCalendar();
+  });
+
+  test("order detail shows Summary and Payment cards with pricing context", async ({ page }) => {
+    test.skip(!createdOrderUrl, "Requires create-order test to run first");
+    await page.goto(createdOrderUrl!);
+
+    const detail = new OrderDetailPage(page);
+    await expect(detail.summaryCard().getByText(/SUB-/)).toBeVisible();
+    await detail.expectSummaryAndPaymentCards();
+    await expect(detail.paymentCard().getByText(/\$\d|CAD|₹|order total/i).first()).toBeVisible();
+  });
+
+  test("order detail payment panel exposes copy pay link or settled row", async ({ page }) => {
+    test.skip(!createdOrderUrl, "Requires create-order test to run first");
+    await page.goto(createdOrderUrl!);
+
+    const detail = new OrderDetailPage(page);
+    await detail.openTab("Payments");
+    await expect(detail.section("Payments")).toBeVisible();
+    const copyLink = detail.copyPayLink();
+    if ((await copyLink.count()) > 0) {
+      await expect(copyLink.first()).toBeVisible();
+    } else {
+      await expect(detail.paymentCard().getByText(/\$\d|paid|awaiting|simulated|pending/i).first()).toBeVisible();
+    }
+  });
+
+  test("order detail activity log has search and facet filters", async ({ page }) => {
+    test.skip(!createdOrderUrl, "Requires create-order test to run first");
+    await page.goto(createdOrderUrl!);
+
+    const detail = new OrderDetailPage(page);
+    await detail.expectActivityFilters();
+    // The Activity timeline has no "x-y of n" footer on a one-entry order.
+
+    const search = detail.activitySection().getByPlaceholder(/search activity/i);
+    await search.fill("created");
+    await expect(detail.activitySection().getByText(/order created|created/i).first()).toBeVisible();
+    await search.fill("");
+  });
+
+  test("order detail activity URL category filter applies", async ({ page }) => {
+    test.skip(!createdOrderUrl, "Requires create-order test to run first");
+    const url = new URL(createdOrderUrl!);
+    url.searchParams.set("category", "lifecycle");
+    url.searchParams.set("tab", "activity");
+    await page.goto(url.toString());
+
+    const detail = new OrderDetailPage(page);
+    await expect(detail.activitySection().getByText(/order created|activated|created/i).first()).toBeVisible();
+    await expect(detail.activitySection().getByText(/delivery skipped|meal pick/i)).toHaveCount(0);
+  });
+
+  test("orders list uses facet filters like activity log", async ({ page, expectHealthy }) => {
+    await page.goto("/dashboard/orders");
+    await expectHealthy(page, /orders/i);
+    await expect(page.getByRole("button", { name: /filter|add filter/i }).first()).toBeVisible();
+    await expect(page.getByPlaceholder(/search/i).first()).toBeVisible();
+    await expect(page.getByText(/\d+–\d+ of \d+|per page/i).first()).toBeVisible();
+  });
+
+  test("admin deliveries day detail shows skip, reschedule, or menu state", async ({ page }) => {
+    test.skip(!createdOrderUrl, "Requires create-order test to run first");
+    await page.goto(`${createdOrderUrl!}?tab=deliveries`);
+
+    const row = page.getByTestId("trip-row").first();
+    if (await row.count()) await row.click();
+
+    await expect(
+      page
+        .getByTestId("delivery-block")
+        .or(page.getByText(/no eating days this week|nothing planned/i))
+        .or(page.getByTestId("payment-review-deliveries"))
+        .or(page.getByTestId("menu-not-released"))
+        .first(),
+    ).toBeVisible({ timeout: 15_000 });
+  });
+});

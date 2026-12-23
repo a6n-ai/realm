@@ -1,0 +1,13 @@
+import type { ReactNode } from "react";
+import { Card } from "@/components/kit";
+
+/** `card={false}` lets the body bring its own surface. */
+export function SettingsBlock({ title, footer, card = true, children }: { title: string; footer?: string; card?: boolean; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
+      {card ? <Card className="space-y-5 p-5">{children}</Card> : children}
+      {footer && <p className="px-4 text-footnote text-muted-foreground">{footer}</p>}
+    </section>
+  );
+}

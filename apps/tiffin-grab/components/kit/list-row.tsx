@@ -1,0 +1,46 @@
+import { ChevronRight } from "lucide-react";
+import Link from "@/lib/web/link";
+import type { ReactNode } from "react";
+import { cn, FONT, FOCUS } from "./cn";
+import { IconTile, type IconTint } from "./icon-tile";
+
+interface ListRowProps {
+  label: string;
+  sublabel?: string;
+  icon?: ReactNode;
+  tint?: IconTint;
+  value?: ReactNode;
+  href?: string;
+  className?: string;
+}
+
+const base = "flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left";
+
+export function ListRow({ label, sublabel, icon, tint, value, href, className }: ListRowProps) {
+  const body = (
+    <>
+      {icon && (tint ? <IconTile tint={tint}>{icon}</IconTile> : <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">{icon}</span>)}
+      <span className="min-w-0 flex-1">
+        <span className="block text-subhead font-semibold">{label}</span>
+        {sublabel && <span className="block text-footnote text-muted-foreground">{sublabel}</span>}
+      </span>
+      {value && <span className="text-subhead font-semibold tabular-nums">{value}</span>}
+      {href && <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={cn(FONT, FOCUS, base, "rounded-2xl active:bg-muted", className)}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cn(FONT, base, className)}>{body}</div>
+  );
+}
+
+export function ListGroup({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("c-surface divide-y divide-border overflow-hidden rounded-3xl bg-card", className)}>
+      {children}
+    </div>
+  );
+}

@@ -1,0 +1,179 @@
+@layer ui-sdk;
+@import "tailwindcss" source("../..");
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "react-phone-number-input/style.css";
+@import "../globals.css";
+@import "./app-base.css";
+
+/* ui-sdk marks a selected part data-selected="", which shadcn's variant (="true" only) misses, so a picked calendar day
+   was painted over by the hover and today styles. */
+@custom-variant data-selected {
+  &:where([data-selected]:not([data-selected="false"])) {
+    @slot;
+  }
+}
+
+@source "../../../../node_modules/@foundry/ui/src";
+@source "../../../../node_modules/@relay/engine/src/ui";
+@source "../../../../node_modules/@relay/ui/src";
+@source "../../../../node_modules/@foundry/auth-ui/src";
+@source "../../../../node_modules/@foundry/design-system/src";
+@source "../../node_modules/@foundry/delivery/src/ui";
+@source "../../node_modules/@foundry/address/src/ui";
+@source "../../../../node_modules/@foundry/crm/src";
+
+/* Without this the 200ms width transitions trail the pointer during a drag. */
+[data-slot="sidebar-wrapper"][data-resizing] [data-slot^="sidebar"] {
+  transition: none;
+}
+
+/* The campaign editor is a full page: no section header, tabs or date filter, no floating buttons. */
+.admin-ui:has([data-campaign-editor]) [data-editor-hidden] {
+  display: none;
+}
+
+/* Admin-only: customer screens share these filter components and keep their own look. Colour-only, no transitions. */
+.admin-ui [data-slot="filter-add"],
+.admin-ui [data-slot="filter-chip"],
+.admin-ui [data-filter-suggestion] {
+  height: 2rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  font-size: 0.875rem;
+  font-weight: 400;
+  transition: none;
+}
+.admin-ui [data-slot="filter-chip"] {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  padding-inline: 0 0.25rem;
+  background: var(--background);
+}
+.admin-ui [data-slot="filter-chip"] > :not([popover]) {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: none;
+}
+/* Overflow is hidden on the chip, and box-shadow is reset above, so the ring is an outline inset into the pill. */
+.admin-ui [data-slot="filter-chip"] > :not([popover]):hover {
+  background: var(--accent);
+}
+.admin-ui [data-slot="filter-chip"] > :not([popover]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.admin-ui [data-slot="filter-chip-key"] {
+  padding-inline: 0.75rem 0.25rem;
+  color: var(--muted-foreground);
+}
+.admin-ui [data-slot="filter-chip"] > [data-slot="button"] {
+  padding-inline: 0.25rem 0.5rem;
+  font-weight: 400;
+}
+.admin-ui [data-slot="filter-chip"] > [data-slot="button"]:last-child {
+  width: 1.5rem;
+  padding: 0;
+  margin-inline: 0.125rem;
+  border-radius: 9999px;
+}
+/* Unpicked facet: one dashed key-only pill. The trigger's :last-child width rule would squeeze it, so reset it. */
+.admin-ui [data-slot="filter-chip"][data-empty] {
+  border-style: dashed;
+  color: var(--muted-foreground);
+  padding-inline: 0;
+}
+.admin-ui [data-slot="filter-chip"][data-empty] > [data-slot="button"]:first-child {
+  width: auto;
+  margin-inline: 0;
+  padding-inline: 0.75rem;
+}
+.admin-ui [data-filter-suggestion] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding-inline: 0.75rem;
+}
+.admin-ui [data-filter-suggestion][data-pressed] {
+  border-style: solid;
+  color: var(--foreground);
+}
+.admin-ui [data-filter-suggestion] {
+  gap: 0.375rem;
+}
+.admin-ui [data-slot="filter-suggestion-value"] {
+  font-weight: 500;
+}
+
+/* Geist badge roles in TiffinGrab colours: neutral/blue/green/amber/red from the status tokens, purple/pink/teal/blue from the categorical chart tokens. */
+.admin-ui {
+  --pill-gray: var(--muted-foreground);
+  --pill-blue: var(--info);
+  --pill-green: var(--success);
+  --pill-amber: var(--warning);
+  --pill-red: var(--destructive);
+  --pill-pink: var(--chart-3);
+  --pill-purple: var(--chart-4);
+  --pill-teal: var(--chart-5);
+}
+/* Admin-only badge shape for @foundry/ui and reui Badge alike: full pill, medium weight, tabular figures. Heights stay with size. */
+.admin-ui [data-slot="badge"] {
+  border-radius: 9999px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* InputGroup's h-8! and rounded-lg! are !important in @layer utilities, and a layered !important
+   beats an unlayered one, so these overrides live in the same layer and win on selector strength. */
+@layer utilities {
+  .tg-find-panel [data-slot="command-input-wrapper"] {
+    padding: 0;
+  }
+  .tg-find-panel [data-slot="input-group"] {
+    height: 3rem !important;
+    border-width: 0 !important;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .tg-find-panel [data-slot="command-input"] {
+    padding-right: 3.5rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Admin tables: dense rows, and fit the content area instead of scrolling. DataTable sets an inline
+   min-width (sum of column widths) on table and th; the fixed layout then shares the width and cells
+   ellipsize, with the full text on hover. Customer tables keep their own spacing. */
+.admin-ui {
+  --ui-table-row-height: 2.25rem;
+}
+.admin-ui [data-slot="table"] {
+  min-width: 0 !important;
+}
+.admin-ui [data-slot="table-head"] {
+  height: 2rem;
+  min-width: 3rem !important;
+  padding-inline: 0.5rem;
+}
+.admin-ui [data-slot="table-cell"] {
+  padding: 0.375rem 0.5rem;
+}
+
+/* Vercel's top bar: the breadcrumb follows the sidebar trigger. CrmShell centres it, and Xplorers shares that shell. */
+@media (min-width: 768px) {
+  .admin-ui [data-slot="sidebar-inset"] > header:has([data-slot="breadcrumb"]) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .admin-ui [data-slot="sidebar-inset"] > header > div:has(> [data-slot="breadcrumb"]) {
+    justify-self: start;
+  }
+  .admin-ui [data-slot="sidebar-inset"] > header [data-slot="separator"] {
+    align-self: center;
+  }
+}

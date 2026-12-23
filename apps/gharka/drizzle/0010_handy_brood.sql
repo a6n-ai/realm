@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `customers_org_user_uq` ON `customers` (`organization_id`,`user_id`);

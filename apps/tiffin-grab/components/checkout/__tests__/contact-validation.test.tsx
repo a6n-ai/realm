@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type WizardSelections } from "@/lib/wizard/selections";
+import { WIZARD_STORAGE_KEY } from "@/lib/wizard/session";
+import { Checkout } from "../checkout";
+import { enterAddress } from "./address-helper";
+
+vi.mock("@/components/app-currency", () => ({
+  useAppCurrency: () => "CAD",
+  useFormatMoney: () => (n: number) => `${n < 0 ? "-" : ""}$${Math.abs(n).toFixed(2)}`,
+}));
+vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
+
+vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
+const mockRouter = { push: vi.fn(), replace: vi.fn() };
+vi.mock("@/lib/web/navigation", () => ({
+  useRouter: () => mockRouter,
+}));
+vi.mock("@/lib/checkout/actions", () => ({
+  confirmSubscription: vi.fn(),
+}));
+vi.mock("@/lib/wizard/actions", () => ({
+  reprice: vi.fn().mockResolvedValue({
+    pricing: {
+      lineItems: [],
+      adjustments: [],
+      tiffinCount: 5,
+      perTiffinPrice: 10,
+     
+      subtotal: 50,
+      total: 50,
+    },
+    appliedCoupons: [],
+    paymentMethods: [],
+    coinBalance: null,
+    coinsToEarn: null,
+  }),
+  validatePostal: vi.fn().mockResolvedValue({ served: true, zone: { publicId: "zn_1", name: "Downtown", slotWindow: "6-8pm" } }),
+}));
+
+const MEMBER = { fullName: "Jane Doe", email: "jane@example.com" };
+
+const selections: WizardSelections = {
+  planKey: "veg",
+  mealSizeId: "msz_small_thali",
+  frequencyKey: "5_day",
+  persons: 1,
+  mealSlots: [],
+  includeSaturday: false,
+  includeSunday: false,
+  durationWeeks: 1,
+  startDate: "2026-07-20",
+};
+
+describe("Checkout contact format validation", () => {
+  afterEach(() => {
+    cleanup();
+    sessionStorage.clear();
+  });
+
+  it("disables Continue with an invalid phone and shows an inline error", async () => {
+    sessionStorage.setItem(WIZARD_STORAGE_KEY, JSON.stringify(selections));
+    render(<Checkout defaultCountry="CA" prefill={MEMBER} />);
+
+    await screen.findByLabelText(/phone/i);
+    fireEvent.change(screen.getByLabelText(/phone/i), { target: { value: "123" } });
+    await enterAddress("12345");
+
+    expect(screen.getByText(/enter a valid phone number/i)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /continue to payment/i }).getAttribute("aria-disabled") === "true",
+    ).toBe(true);
+  });
+
+});

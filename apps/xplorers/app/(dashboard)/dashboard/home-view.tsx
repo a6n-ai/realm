@@ -1,0 +1,33 @@
+import Link from "next/link";
+import { CompassIcon } from "lucide-react";
+import { PageHeader, PageShell, SectionCard } from "@foundry/design-system";
+import { Button } from "@foundry/ui/button";
+import { SITE_NAME } from "@/lib/brand";
+
+export function HomeView({ canStudio, canUsers }: { canStudio: boolean; canUsers: boolean }) {
+  return (
+    <PageShell>
+      <PageHeader
+        icon={CompassIcon}
+        title="Dashboard"
+        subtitle={`${SITE_NAME} operations. Feature work starts from here.`}
+        actions={
+          canUsers ? (
+            <Button size="sm" render={<Link href="/dashboard/settings/users" />}>Manage users</Button>
+          ) : null
+        }
+      />
+      <SectionCard title="Studio">
+        <p className="text-muted-foreground text-sm">
+          Classes are the catalog. Sessions are the days customers book. Remaining seats are computed on the server.
+        </p>
+        {canStudio ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="sm" render={<Link href="/dashboard/classes" />}>Open classes</Button>
+            <Button size="sm" variant="outline" render={<Link href="/dashboard/sessions" />}>Open sessions</Button>
+          </div>
+        ) : null}
+      </SectionCard>
+    </PageShell>
+  );
+}

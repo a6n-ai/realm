@@ -1,0 +1,1 @@
+ALTER TABLE `ingredients` ADD `active` integer DEFAULT true NOT NULL;

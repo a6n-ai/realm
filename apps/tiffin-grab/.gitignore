@@ -1,0 +1,13 @@
+
+# local dev file storage (LocalStorageProvider)
+.files-storage/
+
+# skeleton-audit capture output (dev-only harness, not in CI)
+skeleton-audit/out/
+db/prod-reset-catalog-and-orders.sql
+
+# One-off ops scripts (they read prod data); never commit.
+.tmp-*
+
+# built map assets (scripts/maps/build-protomaps.sh)
+scripts/maps/out/

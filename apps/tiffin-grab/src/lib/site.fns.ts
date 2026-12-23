@@ -1,0 +1,108 @@
+import { TEMPLATES } from "@/lib/catalog/templates";
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+import { supportHoursText } from "@/components/marketing/support-hours-line";
+import type { PublicSite } from "@/lib/landing/public-shell.page-data.d1";
+import { aboutPageData, contactPageData, deliveryPolicyPageData, deliverySectionData, faqPageData, friendPageData, healthHomePageData, healthMenuPageData, healthPricingPageData, homeBusinessLd, homePageData, homePageText, locationsPageData, menuPageData, pricingPageData, pricingPageText, publicChromeData, publicFooterData, publicShellData, referPageData, reviewsPageData, sizePageData, summaryOrNull } from "@/lib/wire/landing-pages.d1";
+import { referPageText } from "@/lib/landing/refer-meta";
+import { healthOrigin, planTypeForHost, publicOrigin } from "@/lib/routing/apex";
+import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
+import { publicAccess } from "./guarded";
+
+// Site and client come from the Host and a front-door header, never from input.
+const requestSite = (): PublicSite => {
+  const request = getRequest();
+  return TEMPLATES[planTypeForHost(request.headers.get("host") ?? new URL(request.url).host)].site === "healthgrab" ? "health" : "tiffin";
+};
+
+export const loadSiteShell = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("the public site's header and footer");
+  return { ...(await publicShellData(requestSite())), origin: publicOrigin() };
+});
+
+export const loadFaqPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  return faqPageData(requestSite(), await resolveRequestOrg());
+});
+
+export const loadHomePage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  const orgId = await resolveRequestOrg();
+  if (requestSite() === "health") {
+    const [page, delivery] = await Promise.all([healthHomePageData(orgId), deliverySectionData(orgId)]);
+    return { site: "health" as const, page, delivery, origin: healthOrigin() };
+  }
+  const [page, text, businessLd, summary, delivery] = await Promise.all([homePageData(orgId), homePageText(), homeBusinessLd(), summaryOrNull("tiffingrab"), deliverySectionData(orgId)]);
+  return { site: "tiffin" as const, page, text, businessLd, summary, delivery, origin: publicOrigin() };
+});
+
+export const loadMenuPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  const orgId = await resolveRequestOrg();
+  if (requestSite() === "health") return { site: "health" as const, page: await healthMenuPageData(orgId), origin: healthOrigin() };
+  return { site: "tiffin" as const, page: await menuPageData(orgId), origin: publicOrigin() };
+});
+
+export const loadPricingPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  if (requestSite() === "health") return { site: "health" as const, page: await healthPricingPageData(await resolveRequestOrg()), origin: healthOrigin() };
+  const [page, text, summary] = await Promise.all([pricingPageData(), pricingPageText(), summaryOrNull("tiffingrab")]);
+  return { site: "tiffin" as const, page, text, summary, origin: publicOrigin() };
+});
+
+export const loadSizePage = createServerFn({ method: "GET" })
+  .validator((key: unknown) => String(key).slice(0, 120))
+  .handler(async ({ data }) => {
+    publicAccess("a public page");
+    if (requestSite() !== "tiffin") return null;
+    const page = await sizePageData(data);
+    return page ? { page, origin: publicOrigin() } : null;
+  });
+
+export const loadAboutPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  return aboutPageData();
+});
+
+export const loadContactPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  const [page, hours] = await Promise.all([contactPageData(), supportHoursText()]);
+  return { page, hours, origin: publicOrigin() };
+});
+
+export const loadPolicyPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  return { hours: await supportHoursText(), origin: publicOrigin() };
+});
+
+export const loadDeliveryPolicyPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  const [page, hours] = await Promise.all([deliveryPolicyPageData(), supportHoursText()]);
+  return { page, hours, origin: publicOrigin() };
+});
+
+export const loadLocationsPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  const orgId = await resolveRequestOrg();
+  const [page, delivery, summary] = await Promise.all([locationsPageData(orgId), deliverySectionData(orgId), summaryOrNull("tiffingrab")]);
+  return { page, delivery, summary, origin: publicOrigin() };
+});
+
+export const loadReviewsPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  const page = await reviewsPageData();
+  return page ? { page, origin: publicOrigin() } : null;
+});
+
+export const loadReferPage = createServerFn({ method: "GET" }).handler(async () => {
+  publicAccess("a public page");
+  const page = await referPageData(await resolveRequestOrg());
+  return { page, text: referPageText(page.offer), origin: publicOrigin() };
+});
+
+export const loadFriendPage = createServerFn({ method: "GET" })
+  .validator((code: unknown) => String(code).slice(0, 64))
+  .handler(async ({ data }) => {
+    publicAccess("a shared referral link");
+    return { page: await friendPageData(data), origin: publicOrigin() };
+  });
