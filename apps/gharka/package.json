@@ -15,7 +15,7 @@
     "images:migrate": "node scripts/migrate-images.ts"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
+    "allo-font": "^1.2.5",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource-variable/outfit": "^5.3.1",
     "@foundry/auth": "github:a6n-ai/foundry#path:packages/auth",
