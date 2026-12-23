@@ -1,4 +1,4 @@
-import geistFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import alloFont from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
 import outfitFont from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { NavigationProvider } from "@foundry/ui/navigation";
@@ -43,7 +43,7 @@ export const Route = createRootRoute({
     meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: "Gharka" }],
     links: [
       // Fonts need crossOrigin even from our own host, or the browser fetches them twice.
-      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: hasAdminLook(matches) ? geistFont : outfitFont },
+      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: hasAdminLook(matches) ? alloFont : outfitFont },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/svg+xml", href: favicon },
     ],

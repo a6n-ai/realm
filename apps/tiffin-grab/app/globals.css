@@ -3,9 +3,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-poppins);
+  --font-sans: var(--app-font);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-poppins);
+  --font-heading: var(--app-font);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -72,8 +72,10 @@
   body { @apply bg-background text-foreground; }
   html { @apply font-sans; }
 }
-.crm-app, body:has(.crm-app) { font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; }
-body:has(.crm-app) .font-sans, body:has(.crm-app) .font-heading { font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; }
+/* The one font setting is --app-font (@foundry/themes font.css): Allo in the admin, Poppins here for everything public. */
+:root { --app-font: var(--font-poppins), ui-sans-serif, system-ui, sans-serif; }
+body:has(.admin-ui) { --app-font: "Allo", system-ui, sans-serif; }
+.crm-app, body:has(.crm-app) { font-family: var(--app-font); }
 .customer-app, body:has(.customer-app) { font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif; }
 body:has(.customer-app) .font-sans, body:has(.customer-app) .font-heading { font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif; }
 .crm-app .font-pixel-circle, body:has(.crm-app) .font-pixel-circle { font-family: var(--font-geist-pixel-circle), var(--font-geist-mono), monospace; }
@@ -233,7 +235,7 @@ body:has(.tg-light-root) { background: #FBF4E7; color-scheme: light; }
 body:has([data-mode="healthy"] .order-flow) .customer-app .min-h-dvh.bg-background { background: transparent; }
 /* The order flow only (marker class from the Health form, its gate, Checkout and /checkout), so /me pages and the landing keep their backgrounds. --health-lime is decorative, never text or a control edge. */
 body:has([data-mode="healthy"] .order-flow) { --background: var(--health-end); background: linear-gradient(var(--health-bg), var(--health-end) 32rem) no-repeat var(--health-end); }
-body:has([data-mode="healthy"] .order-flow) { --font-poppins: var(--font-geist-sans), ui-sans-serif; --font-sans: var(--font-geist-sans), ui-sans-serif; --font-heading: var(--font-geist-sans), ui-sans-serif; font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; }
+body:has([data-mode="healthy"] .order-flow) { --font-poppins: var(--font-geist-sans), ui-sans-serif; --app-font: var(--font-geist-sans), ui-sans-serif; font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; }
 /* From sm the bar is sticky inside the column: glass over this gradient ground reads as a box. */
 @media (min-width: 640px) { [data-mode="healthy"] .order-flow .c-float-bar { background: linear-gradient(to top, var(--health-end) 70%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .hg-ticket { -webkit-mask: radial-gradient(circle 11px at left, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at right, #0000 98%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle 11px at left, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at right, #0000 98%, #000) right / 51% 100% no-repeat; }

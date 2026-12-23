@@ -2,7 +2,6 @@ import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import { CrmShell } from "@foundry/crm";
 import { RouteIcon, TruckIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { geistSansAdmin } from "@/app/(dashboard)/dashboard/admin-font";
 import { AppBrand } from "@/components/app-brand";
 import { AppCurrencyProvider } from "@/components/app-currency";
 import {
@@ -42,7 +41,7 @@ export function DashboardLayout({ context: c, children }: { context: Context; ch
   const bell = <DashboardBell userPublicId={c.userId} initial={c.feed} bootstrap={c.notifyToken} />;
   return (
     <TimezoneProvider tz={c.timezone}>
-      <div className={`crm-app admin-ui ${geistSansAdmin.variable}`}>
+      <div className="crm-app admin-ui">
         <DashboardProviders tz={c.timezone}>
           <NavAccessProvider hrefs={c.navHrefs}>
             <AppCurrencyProvider currency={c.currency}>

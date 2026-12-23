@@ -18,7 +18,7 @@ describe("next/font shim", () => {
       const src = readFileSync(f, "utf8");
       return /lib\/web\/font/.test(src) ? [...src.matchAll(/variable:\s*"--([\w-]+)"/g)].map((m) => m[1]!) : [];
     });
-    expect(variables.length).toBeGreaterThanOrEqual(6);
+    expect(variables.length).toBeGreaterThanOrEqual(5);
     for (const v of new Set(variables)) expect(css, v).toMatch(new RegExp(`\\.tg-${v}\\s*\\{[^}]*--${v}:`));
   });
 });

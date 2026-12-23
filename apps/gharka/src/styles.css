@@ -1,9 +1,9 @@
 @layer ui-sdk;
-@import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/outfit";
 @import "tailwindcss";
 @import "@foundry/themes/tokens.css";
+@import "@foundry/themes/font.css";
 @source "../node_modules/@foundry/ui/src";
 @source "../node_modules/@foundry/auth-ui/src";
 @source "../node_modules/@foundry/design-system/src";
@@ -100,7 +100,6 @@
 :root,
 .admin-ui {
   color-scheme: light;
-  --app-font: "Geist Variable", system-ui, sans-serif;
   --brand: #171717;
   --brand-foreground: #ffffff;
   --background: #ffffff;
@@ -209,7 +208,7 @@
   --ui-radius-control-xs: 9999px;
   --ui-radius-card: 1rem;
 }
-/* Staff and sign-in pages: the Vercel structure and Geist, in Gharka's colours. Shape and font stay as set above. */
+/* Staff and sign-in pages: the Vercel structure and the shared font, in Gharka's colours. Shape and font stay as set above. */
 .admin-ui {
   --brand: #2b7347;
   --brand-foreground: #f1e7d7;
