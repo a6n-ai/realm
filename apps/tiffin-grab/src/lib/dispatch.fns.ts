@@ -43,7 +43,8 @@ export const loadDispatchDay = createServerFn({ method: "GET" })
     const closed = (await holidaysOn(date, visible)).map((h) => ({ name: h.name, organizationName: h.organizationName }));
     if (!status.installed || !status.hasApiKey) return { state: "unconfigured", date, today, closed } as DayResult;
     try {
-      let [ledger, exportRows, caravan] = await Promise.all([buildDayLedger(db, date, today, visible), buildDispatchRows(db, d1CalendarDeps(db), date, visible), caravanConnection.status()]);
+      const caravan = await caravanConnection.status();
+      let [ledger, exportRows] = await Promise.all([buildDayLedger(db, date, today, visible), buildDispatchRows(db, d1CalendarDeps(db), date, visible)]);
       if (!(await can({ customer: ["read"] }))) {
         ledger = { ...ledger, rows: withoutPhones(ledger.rows) };
         exportRows = withoutPhones(exportRows);
