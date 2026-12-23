@@ -337,6 +337,16 @@ describe("roles in an organisation", () => {
     expect(await svc.changeRole("usr_nobody", "member", admin)).toEqual({ ok: false, code: "not_found" });
   });
 
+  test("a role deleted since still leaves the rest of the holder's roles binding", async () => {
+    const { svc } = mk();
+    const sam = actorOf("usr_sam", "Sam", "admin");
+    // "owner,ghost": ghost has no row, but the owner part still counts, so an admin cannot touch this member.
+    await env.DB.prepare("update members set role = 'owner,ghost' where user_id = 'usr_admin2'").run();
+    expect(await svc.remove("usr_admin2", sam)).toEqual({ removed: false, reason: "role_not_grantable" });
+    expect(await svc.changeRole("usr_admin2", "member", sam)).toEqual({ ok: false, code: "role_not_grantable" });
+    expect(await roleOf("usr_admin2")).toBe("owner,ghost");
+  });
+
   test("an account active in another organisation is added, not refused", async () => {
     const { svc } = mk();
     const other = "org_other";

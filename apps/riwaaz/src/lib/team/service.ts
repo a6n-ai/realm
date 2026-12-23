@@ -2,7 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
-import { canGrant, listOrgRoles } from "../auth/membership";
+import { canGrant, listOrgRoles, permissionsFor } from "../auth/membership";
 import { MailUnavailableError, type InviteStatus, type Mailer } from "../mail/mailer";
 
 // Relay's send refusals. Only these reach the UI as a reason; any other failure text stays in the log.
@@ -156,9 +156,9 @@ export function createTeamService(db: CrmDb, org: string, mailer: Mailer | (() =
       const current = await memberRole(userId);
       if (current === null) return { ok: false, code: "not_found" };
       const next = await roleInfo(role.trim());
-      const now = await roleInfo(current);
       if (!next) return { ok: false, code: "unknown_role" };
-      if (!canGrant(actor.permissions, next) || !canGrant(actor.permissions, now ?? [])) return { ok: false, code: "role_not_grantable" };
+      // What the member holds today counts even when one of their roles was deleted since: the known ones still bind.
+      if (!canGrant(actor.permissions, next) || !canGrant(actor.permissions, await permissionsFor(db, org, current))) return { ok: false, code: "role_not_grantable" };
       const keepsOwner = hasOwner(role);
       const [upd] = await atomic(db, () => [
         sql`UPDATE members SET role = ${role.trim()}
@@ -223,8 +223,7 @@ export function createTeamService(db: CrmDb, org: string, mailer: Mailer | (() =
       if (userId === actor.userId) return { removed: false, reason: "self" };
       const role = await memberRole(userId);
       if (role === null) return { removed: false, reason: "already_removed" };
-      const perms = await roleInfo(role);
-      if (!canGrant(actor.permissions, perms ?? [])) return { removed: false, reason: "role_not_grantable" };
+      if (!canGrant(actor.permissions, await permissionsFor(db, org, role))) return { removed: false, reason: "role_not_grantable" };
       const [target] = await db.all<{ email: string }>(sql`SELECT email FROM users WHERE id = ${userId}`);
       const now = Date.now();
       const auditId = newId("aud");
