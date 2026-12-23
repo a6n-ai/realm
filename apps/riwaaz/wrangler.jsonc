@@ -1,11 +1,31 @@
+// Secrets come from the account Secrets Store (`secrets_store_secrets` below); values are never in this
+// file. Code reads them with readSecret() (src/lib/secrets.ts). Tests and local dev pass plain strings.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "riwaaz",
   "compatibility_date": "2026-11-23",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "main": "@tanstack/react-start/server-entry",
+  "main": "src/server.ts",
   "observability": { "enabled": true },
   "assets": { "binding": "ASSETS" },
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
+  "vars": { "BETTER_AUTH_URL": "http://localhost:3005" },
+  // The id is filled in when an owner creates the database (`wrangler d1 create riwaaz`).
+  "d1_databases": [{ "binding": "DB", "database_name": "riwaaz", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle" }],
+  // The secret must exist in the store before the first deploy.
+  "secrets_store_secrets": [
+    { "binding": "BETTER_AUTH_SECRET", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "RIWAAZ_BETTER_AUTH_SECRET" },
+  ],
+  // Bindings are not inherited by environments, so neither of these binds the Secrets Store.
+  "env": {
+    // `pnpm dev` (CLOUDFLARE_ENV=dev): local D1; the secret comes from .dev.vars as a plain string.
+    "dev": {
+      "d1_databases": [{ "binding": "DB", "database_name": "riwaaz", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle" }],
+      "vars": { "BETTER_AUTH_URL": "http://localhost:3005" },
+      "secrets_store_secrets": [],
+    },
+    // Vitest (vitest.config.ts): the test pool supplies D1, vars and plain-string secrets.
+    "test": { "vars": {}, "secrets_store_secrets": [] },
+  },
 }

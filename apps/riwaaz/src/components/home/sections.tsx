@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { submitEnquiryFn } from "../../lib/enquiries/enquiries.fns";
 import { type Currency, FAQS, formatPrice, GALLERY, INSTAGRAM, OCCASIONS, PRODUCTS, REVIEWS, STEPS, WHATSAPP } from "./content";
 import { BLUSH, C, FONT, GIFT_TAG, PAD, RULE, SAND, SECTION_PAD } from "./tokens";
 
@@ -164,19 +165,30 @@ export function Reviews() {
 const field = { background: "transparent", border: 0, borderBottom: `1.5px solid ${C.marigold}`, color: C.paper, padding: "10px 0", fontSize: 17, outline: "none", minHeight: 44 } as const;
 
 function ContactForm() {
-  const [sent, setSent] = useState(false);
-  const submit = (e: FormEvent) => {
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSent(true);
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form)) as { name: string; contact: string; occasion: string; website?: string };
+    setState("sending");
+    try {
+      await submitEnquiryFn({ data });
+      form.reset();
+      setState("sent");
+    } catch {
+      setState("error");
+    }
   };
+  const label = { sending: "Sending…", sent: "Sent. We’ll reply soon", error: "Could not send. Try again →", idle: "Send message →" }[state];
   return (
     <form onSubmit={submit} style={{ background: C.ink, color: C.paper, padding: "clamp(28px, 4vw, 48px)", display: "flex", flexDirection: "column", gap: 18, clipPath: "polygon(8% 0, 92% 0, 100% 6%, 100% 100%, 0 100%, 0 6%)" }}>
       <h2 style={{ ...h2("36px"), margin: "12px 0 0" }}>Write to us</h2>
-      <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>Name<input name="name" autoComplete="name" style={field} /></label>
-      <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>Phone or email<input name="contact" autoComplete="email" style={field} /></label>
-      <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>What's the occasion?<textarea name="occasion" rows={3} style={{ ...field, resize: "vertical" }} /></label>
-      <button className="rr-gold" type="submit" style={{ alignSelf: "flex-start", border: 0, borderRadius: 999, padding: "14px 24px", minHeight: 44, fontWeight: 700, cursor: "pointer" }}>
-        {sent ? "Sent. We’ll reply soon" : "Send message →"}
+      <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>Name<input name="name" autoComplete="name" required maxLength={120} style={field} /></label>
+      <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>Phone or email<input name="contact" autoComplete="email" required minLength={3} maxLength={160} style={field} /></label>
+      <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>What's the occasion?<textarea name="occasion" rows={3} required maxLength={2000} style={{ ...field, resize: "vertical" }} /></label>
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden style={{ position: "absolute", left: -9999, width: 1, height: 1, opacity: 0 }} />
+      <button className="rr-gold" type="submit" disabled={state === "sending"} style={{ alignSelf: "flex-start", border: 0, borderRadius: 999, padding: "14px 24px", minHeight: 44, fontWeight: 700, cursor: "pointer" }}>
+        {label}
       </button>
     </form>
   );
