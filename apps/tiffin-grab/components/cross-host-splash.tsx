@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { apexServes } from "@/lib/routing/apex";
+import { apexRedirects } from "@/lib/routing/apex";
 import { BrandWordmark } from "@/components/brand-logo";
 import { apexOf, clearSplashFlag, raiseSplashFlag } from "@/lib/splash/handoff";
 import { ThinkingOrb } from "@/components/thinking-orb";
@@ -20,8 +20,7 @@ export function leavesHost(a: HTMLAnchorElement, here: URL): boolean {
   const apex = apexOf(here.hostname);
   if (!apex || !/^https?:$/.test(to.protocol)) return false;
   if (to.origin !== here.origin) return to.hostname === apex || to.hostname.endsWith(`.${apex}`);
-  // Same origin on the apex: anything it doesn't serve is redirected to app.
-  return here.hostname === apex && !apexServes(to.pathname);
+  return apexRedirects(to.pathname, here.hostname);
 }
 
 type Phase = false | "leave" | "arrive";

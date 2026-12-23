@@ -91,16 +91,17 @@ describe("preload on intent", () => {
 });
 
 describe("next/link shim", () => {
-  it("keeps the router default for a link inside the same area", () => {
-    expect(linkPreload(undefined, "/dashboard/orders", "/dashboard")).toBeUndefined();
-    expect(linkPreload(null, "/faq", "/")).toBeUndefined();
-    expect(linkPreload(true, "/faq", "/")).toBeUndefined();
+  it("keeps the router default for a link the host serves", () => {
+    expect(linkPreload(undefined, "/dashboard/orders", "app.tiffingrab.ca")).toBeUndefined();
+    expect(linkPreload(null, "/faq", "tiffingrab.ca")).toBeUndefined();
+    expect(linkPreload(true, "/faq", "tiffingrab.ca")).toBeUndefined();
+    expect(linkPreload(undefined, "/me", "localhost")).toBeUndefined();
+    expect(linkPreload(undefined, "/me", null)).toBeUndefined();
   });
   it("does not preload for prefetch={false}", () => {
-    expect(linkPreload(false, "/dashboard/orders", "/dashboard")).toBe(false);
+    expect(linkPreload(false, "/dashboard/orders", "app.tiffingrab.ca")).toBe(false);
   });
-  it("does not preload across areas: that click loads the page in full", () => {
-    expect(linkPreload(undefined, "/me", "/")).toBe(false);
-    expect(linkPreload(undefined, "/faq", "/dashboard")).toBe(false);
+  it("does not preload a page the apex redirects to app.: that click loads it in full", () => {
+    expect(linkPreload(undefined, "/me", "tiffingrab.ca")).toBe(false);
   });
 });

@@ -6,6 +6,8 @@
 @import "@foundry/themes/font.css";
 @import "../globals.css";
 @import "./app-base.css";
+@import "../../components/landing/styles/core.css";
+@import "@foundry/region-map/region-map.css";
 
 /* ui-sdk marks a selected part data-selected="", which shadcn's variant (="true" only) misses, so a picked calendar day
    was painted over by the hover and today styles. */
