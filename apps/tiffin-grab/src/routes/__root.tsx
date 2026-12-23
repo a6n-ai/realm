@@ -17,7 +17,7 @@ import favicon from "@/app/favicon.ico?url";
 import iconSvg from "@/app/icon.svg?url";
 import appCss from "@/app/styles/app.css?url";
 import publicCss from "@/app/styles/public.css?url";
-import { geistMono, geistPixelCircle, geistSans } from "@/app/fonts";
+import { geistPixelCircle } from "@/app/fonts";
 import { BRAND_NAME, SITE_DESCRIPTION } from "@/lib/brand";
 import { isAppPath } from "@/lib/routing/apex";
 import { brandGroundCss, splashInitScript } from "@/lib/splash/handoff";
@@ -56,7 +56,7 @@ export const Route = createRootRoute({
 
 function Document({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`tg-font-poppins ${geistSans.variable} ${geistMono.variable} ${geistPixelCircle.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`tg-font-poppins ${geistPixelCircle.variable} h-full antialiased`}>
       {/* eslint-disable-next-line @next/next/no-head-element -- TanStack renders the document */}
       <head>
         <InlineScript html={themeInitScript} />

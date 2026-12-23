@@ -102,10 +102,10 @@ describe("Health theme tokens", () => {
     for (const t of light) expect(t["--health-end"]).toMatch(/^#(?!fff)[0-9a-f]{6}$/i);
   });
 
-  it("sets Geist on the Health order flow only", () => {
+  it("sets Allo on the Health order flow only", () => {
     const rule = lines.find((l) => l.startsWith('body:has([data-mode="healthy"] .order-flow)') && l.includes("--font-poppins"));
-    for (const name of ["--font-poppins", "--app-font", "font-family"]) expect(rule).toContain(`${name}: var(--font-geist-sans)`);
-    expect(lines.filter((l) => l.includes("--font-poppins: var(--font-geist-sans)"))).toHaveLength(1);
+    for (const name of ["--font-poppins", "--app-font", "font-family"]) expect(rule).toContain(`${name}: var(--allo-font)`);
+    expect(lines.filter((l) => l.includes("--font-poppins: var(--allo-font)"))).toHaveLength(1);
   });
 
   it("fades the order flow from the Health ground", () => {
