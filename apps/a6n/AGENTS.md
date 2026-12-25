@@ -13,7 +13,7 @@ TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
 
 ## Not applicable here
 
-Realm's Next rules (`proxy.ts`, `node_modules/next/dist/docs`, `transpilePackages`, `"use client"`) and caching rules 1, 2 and 7 do not apply: this app is not Next or OpenNext. The repo-level ReUI block does not apply either: the UI uses `@foundry/console` and `@foundry/ui` (ui-sdk) only.
+The repo-level ReUI block does not apply: the UI uses `@foundry/console` and `@foundry/ui` (ui-sdk) only.
 
 ## Secrets
 

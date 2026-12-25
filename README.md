@@ -6,8 +6,10 @@ A multi-client CRM and subscription platform. Realm is a Turborepo of **apps**, 
 
 | App | Folder | Dev port | Status |
 |---|---|---|---|
-| TiffinGrab | [`apps/tiffin-grab`](apps/tiffin-grab) | 3000 | Live at app.tiffingrab.ca: subscriptions, deliveries and OptimoRoute dispatch, payments (Stripe, e-Transfer), staff CRM and analytics |
+| TiffinGrab | [`apps/tiffin-grab`](apps/tiffin-grab) | 3001 | Live at app.tiffingrab.ca: subscriptions, deliveries and OptimoRoute dispatch, payments (Stripe, e-Transfer), staff CRM and analytics |
 | Xplorers | [`apps/xplorers`](apps/xplorers) | 3002 | Marketing site, auth, classes and pricing |
+| a6n | [`apps/a6n`](apps/a6n) | 3003 | Inquiry CRM for a6n's sales team |
+| Gharka | [`apps/gharka`](apps/gharka) | 3004 | Public site and signed-in app, at gharka.a6n.ai and app.gharka.a6n.ai |
 
 Puchkaman was retired and lives in [a6n-ai/archive](https://github.com/a6n-ai/archive).
 
@@ -24,11 +26,10 @@ Then in `realm`:
 
 ```bash
 pnpm install          # pnpm@11.25.0 (packageManager)
-pnpm dev              # turbo run dev: starts the apps
-pnpm dev:fresh        # kill :3000, clear .next, then dev
+pnpm --filter tiffin-grab start:dev   # one app; the others also have a `dev` script
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Run one app with a filter, for example `pnpm turbo dev --filter=tiffin-grab`.
+Open [http://localhost:3001](http://localhost:3001). `pnpm dev` starts the apps that have a `dev` script (xplorers, a6n and gharka).
 
 ## Verify a change
 
@@ -47,15 +48,15 @@ Migrations are generated with `pnpm db:generate` (drizzle-kit) and applied with 
 
 ## Repo map
 
-- **[AGENTS.md](AGENTS.md)**: package layering rules, the verify contract, migration rules and ReUI design rules. Next.js 16 differs from older versions; read `node_modules/next/dist/docs/` before writing framework code.
-- **`apps/<client>`**: one Next.js app per client. Client-specific code stays here until a second client needs it.
+- **[AGENTS.md](AGENTS.md)**: package layering rules, the verify contract, migration rules and ReUI design rules. Read `apps/*/node_modules/@tanstack/*/skills/` before writing framework code.
+- **`apps/<client>`**: one TanStack Start app per client. Client-specific code stays here until a second client needs it.
 - **`deployment/`**: production, local, Cloudflare, DNS, email and CDN configuration.
 - **`scripts/`**: setup and CI checks.
 - **`.claude/skills/`**: committed agent skills (for example `scaffold-client`).
 
 ## Stack
 
-Turborepo + pnpm · Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 + shadcn/ui and ReUI · better-auth · PostgreSQL + Drizzle ORM · Vitest + Playwright.
+Turborepo + pnpm · TanStack Start (Vite) on Cloudflare Workers · React 19 · TypeScript · Tailwind v4 + shadcn/ui and ReUI · better-auth · Drizzle ORM on PostgreSQL or Cloudflare D1 · Vitest + Playwright.
 
 ## License
 
