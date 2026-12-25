@@ -140,7 +140,7 @@ function DiscountsPage() {
               offset={paged.offset}
               rowKey={(d) => d.id}
               rowLabel={(d) => d.label}
-              empty={ofType.length ? "No discount matches that search." : <EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward an order period, e.g. 10% off Monthly." action={addButton} />}
+              empty={ofType.length ? "No discount matches that search." : <EmptyState icon={TicketPercentIcon} title="No discounts yet" description="Reward an order period, e.g. 10% off Monthly." />}
               columns={[
                 { header: "Name", kind: "name", cell: (d) => <span className="whitespace-normal">{d.label}</span> },
                 { header: "Type", secondary: true, cell: (d) => KINDS[d.kind].label },
