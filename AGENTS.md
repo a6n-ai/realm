@@ -1,14 +1,6 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
-
 # Realm — agent guide
 
-Realm is a **multi-client Turborepo of apps** (TiffinGrab, Xplorers, a6n, the internal a6n app: TanStack Start on Cloudflare Workers with D1, port 3003, and Gharka, same stack, port 3004: `apps/gharka/AGENTS.md`). Puchkaman was retired and lives in a6n-ai/archive. Shared packages are `@foundry/*` from [a6n-ai/foundry](https://github.com/a6n-ai/foundry) (Monarch AI packages go there too). Notifications are `@relay/*` from [a6n-ai/relay](https://github.com/a6n-ai/relay). Orientation:
-[`PROJECT.md`](.agents/docs/PROJECT.md) (product + roles + roadmap) and
-[`.agents/docs/realm/`](.agents/docs/realm/) (structure, add-a-client, add-a-package, dev/build).
+Realm is a **multi-client Turborepo of apps**, all TanStack Start on Cloudflare Workers, built with Vite: `tiffin-grab`, `xplorers`, `a6n` (the internal a6n app, D1, port 3003) and `gharka` (D1, port 3004). Each app's `AGENTS.md` holds its own rules. Puchkaman was retired and lives in a6n-ai/archive. Shared packages are `@foundry/*` from [a6n-ai/foundry](https://github.com/a6n-ai/foundry) (Monarch AI packages go there too). Notifications are `@relay/*` from [a6n-ai/relay](https://github.com/a6n-ai/relay). Orientation: [`README.md`](README.md).
 
 ## Commands
 
@@ -30,8 +22,6 @@ In this repo, [Verify contract](#verify-contract) overrides the shared test rule
 
 ## Before you edit
 
-- **New to a package?** Read `.agents/docs/realm/repo-structure.md` — the taxonomy and the
-  acyclic dependency layering. Do not create import cycles.
 - **Fixing a bug?** Fix it at the shared root, not per-caller. Most shared logic
   lives in a `@foundry/*` package that many callers route through.
 - **Product/client-specific code** stays in `apps/<client>` until a *second* client
@@ -40,14 +30,11 @@ In this repo, [Verify contract](#verify-contract) overrides the shared test rule
 ## Package rules (keep the graph acyclic)
 
 - `commons`/`themes` are the floor. `ui` imports `themes`; `design-system` composes
-  `ui`; `crm-core` composes `ui` + `design-system`. Lower layers never import up.
-- **`crm-core` never imports an app.** `<CrmShell>` is slot-based — nav, breadcrumbs,
+  `ui`; `crm` composes `ui` + `design-system`. Lower layers never import up.
+- **`crm` never imports an app.** `<CrmShell>` is slot-based — nav, breadcrumbs,
   actions, footer, `getSession`, role groupings are injected as props, never baked in.
 - Packages ship **raw `.ts`/`.tsx`** (no build step). Every `@foundry/*` the app
-  executes must be in `apps/<client>/next.config.ts` `transpilePackages` **and** a
-  direct `dependency` (nested tarballs are not enough — Turbopack `Unknown module
-  type`). That includes `@foundry/auth` / `@foundry/auth-ui` when the app imports
-  them. See Foundry skill `next-foundry-app`.
+  executes must be a **direct** `dependency`; nested tarballs are not enough.
 
 ## Skills
 
@@ -55,11 +42,11 @@ Committed skills live in `.claude/skills/` (allowlisted in `.gitignore`).
 `.claude/` otherwise stays local.
 
 - `scaffold-client` — new `apps/<client>` from the Xplorers lean shape (not commerce apps).
-- Package wiring lives in the sibling Foundry repo: `next-foundry-app` and `foundry-auth`.
+- Auth wiring lives in the sibling Foundry repo: the `foundry-auth` skill.
 
 ## Verify contract
 
-`@foundry/*` packages install from `github:a6n-ai/foundry`. `@relay/*` packages install from `github:a6n-ai/relay`. CSS `@source` scans `node_modules/@foundry/*/src`. Do not re-add nested `foundry/` or `relay/` trees — see [EXTRACTION.md](.agents/docs/EXTRACTION.md).
+`@foundry/*` packages install from `github:a6n-ai/foundry`. `@relay/*` packages install from `github:a6n-ai/relay`. CSS `@source` scans `node_modules/@foundry/*/src`. Do not re-add nested `foundry/` or `relay/` trees.
 
 Packages ship source, so `tsc` is the fast gate — it resolves every workspace import.
 After a non-trivial change:
@@ -68,43 +55,30 @@ After a non-trivial change:
 pnpm turbo typecheck && pnpm turbo test
 ```
 
-Two things `tsc` cannot catch — verify by eye when touching client components:
-1. A stripped/missing `"use client"` directive.
-2. A client symbol demoted from a named export (the `Component.Skeleton` trap).
-
 ## Conventions
 
-- TypeScript everywhere; comment the non-obvious *why* only.
-- `rg`/`fd` over `grep`/`find`.
 - Pricing/totals computed **server-side only** — never trust client-submitted amounts.
 - Audit fields (`created_by`/`updated_by`) stamped from the session, never from input.
 - **Permission-gated data never leaves the server for a viewer without the permission.** Strip it in
   the loader or service (field `null`/omitted, query not run, export column dropped: deny by default).
-  `<Can>`, hidden columns and disabled buttons are UI only; the RSC payload still ships whatever the
-  page passes to a client component. Every page and action calls its own `requirePermission` (a
-  layout guard does not re-run on soft navigation). Never pass functions or components from a server
-  component to a client component (prod outage, 2026-11-15).
-- **Next.js 16:** route protection lives in `proxy.ts` (renamed `middleware.ts`).
-  Read `node_modules/next/dist/docs/` before writing framework code.
+  `<Can>`, hidden columns and disabled buttons are UI only; the loader response still ships
+  whatever it returns. Every page and action calls its own `requirePermission` (a
+  layout guard does not re-run on soft navigation).
 
 ## Caching on Cloudflare Workers — strict rules
 
 Every rule below comes from an incident: in Nov 2026, Google Places billed $107 in one
 day and $3-4 every day after, because the cache did not survive deploys (October on EC2: $0).
 
-1. **Only pages are per build. Data is not.** Stock OpenNext keys every cache entry by
-   `OPEN_NEXT_BUILD_ID`, so each deploy (often 10-35 a day) starts empty. Pages (`cache`)
-   and `"use cache"` (`composable`) entries must stay per build, because they reference
-   build-hashed chunks and Server Action ids. `fetch()` data and tag revalidation times
-   must survive deploys. tiffin-grab no longer runs OpenNext (its override, `data-cache.ts`,
-   went with it): its data cache is the `CACHE` KV namespace (`lib/cache.ts`), which survives deploys.
-2. **Never pin `OPEN_NEXT_BUILD_ID`** to a fixed value to keep the cache. Old pages
-   would then load chunks and actions that no longer exist.
+1. **Cached data must survive deploys.** There are often 10-35 deploys a day, and a cache
+   that starts empty on each one re-bills every upstream call. tiffin-grab's data cache is
+   the `CACHE` KV namespace (`lib/cache.ts`).
+2. **Never key cached data by build or deploy id.**
 3. **A metered API is never called from a page render without a hard cap.** The
    `fetch` cache alone is not a cap: concurrent misses, a new bucket or a key change all
    re-bill. Persist the result in `runtime_leases` (it survives deploys), and take a
    refresh lease before the call, so at most one call happens per window. A failed call
-   also waits out the window. Pattern: `apps/tiffin-grab/lib/landing/reviews.ts`.
+   also waits out the window. Pattern: `apps/tiffin-grab/lib/landing/reviews-core.ts`.
 4. **No per-item fan-out to a paid API.** One call per photo, per review or per row
    multiplies every cache miss (the Places photo gallery was 9 of 10 calls; removed).
 5. **Do the budget before shipping.** Calls per day = refresh windows per day + admin
@@ -114,12 +88,10 @@ day and $3-4 every day after, because the cache did not survive deploys (October
    the Place ID may be kept indefinitely. Ratings and reviews stay on a short refresh
    window (currently 24 h) and hide after 3 days without a successful refresh. Never
    store Places photos.
-7. **On any `@opennextjs/cloudflare` upgrade** (xplorers), re-check that `getR2Key` and
-   `getBuildId` still exist with the same meaning. Overrides that key the data cache lean on internals.
 
-## Next-app rules vs a6n
+## App layout
 
-tiffin-grab, xplorers, a6n and gharka are TanStack Start on Workers. tiffin-grab and xplorers keep `next/*` imports working through alias shims (`lib/web/*`, `vite/next-aliases.ts`) for their code and for shared packages that still import `next/*`; `apps/a6n/AGENTS.md` holds a6n's rules. The Next.js 16 notes, the `transpilePackages` rule and the `"use client"` placement checks target a Next build, which no deployed app has any more. Caching rules 1, 2 and 7 (OpenNext) no longer apply to xplorers; rules 3 to 6 still do. In `apps/tiffin-grab` and `apps/xplorers`, pages live in `src/routes` and `lib/**/*.page-data.ts`; their `app/` folder holds shared views, actions and route handlers, not Next pages.
+There is no Next runtime. tiffin-grab and xplorers keep `next/*` imports working through alias shims (`lib/web/*`, `vite/next-aliases.ts`) for shared packages that still import `next/*`, and for older xplorers code. In `apps/tiffin-grab` and `apps/xplorers`, pages live in `src/routes` and `lib/**/*.page-data.ts`; their `app/` folder holds shared views, actions and route handlers, not Next pages.
 
 ## Migrations — strict rules
 
@@ -151,7 +123,7 @@ below comes from an incident (2026-09-24/25).
    newest, is in the future, or is a whole second (hand-typed). Never add to the
    test's `GRANDFATHERED` set to make a new migration pass; regenerate instead.
 6. **Every migration is generated with `drizzle-kit generate`**, reviewed, and applied
-   locally with `pnpm db:migrate` before it is pushed. Use the `/new-migration` skill.
+   locally with `pnpm db:migrate` before it is pushed.
 7. **Never apply a migration by hand** (psql, IDE console). A DB that ran an older
    or renumbered version ends up with a different hash or `created_at`, and later
    migrations get skipped. (Local tiffin-grab silently missed 0036 until the DB was rebuilt.) If a local DB drifts, reset it and
@@ -199,7 +171,7 @@ verify step is the deploy plan's `verify` step.
 - Cross-app support ticket/chat UI belongs in `@foundry/design-system` (composed UI), not `@foundry/ui`.
 - Admin Settings splits Integrations (plugins) from Payments (per-method tabs after plugins are enabled); payment config still lives under `@foundry/payments` / settings payments UI with per-method taxes, method-scoped coupons, and proof upload; coupon/coin settlement waits on payment verification; checkout may create deliveries while payment is pending and can shift the schedule if unconfirmed.
 - Admin inquiry/order create share lead UX (`_leads/plan-interest-fields`, source/sub-source pills); interest uses catalog plans/meal sizes (not free-text); email and phone are required for orders only, not for inquiries; mobile sheets use Vaul top drawer via `@foundry/design-system` `responsive-dialog`. Admin order detail at `/dashboard/orders/[id]` mirrors customer delivery calendar/controls with Summary + Payment side cards and paginated activity log.
-- Clover lives in reusable `@foundry/clover` (OAuth/setup/auth, inventory/employees clients, Clover-only UI/plugin); shared non-Clover CRM admin commons belong in `@foundry/crm`/`crm-core` — do not create orders/finance packages for Clover reuse (those domains stay app-local). Available via Settings → Integrations (install) and Settings → Clover (connect/settings after install). App ID/Secret come from Clover Developer App Settings (not the merchant API tokens page) and live in server env (`CLOVER_APP_ID`/`CLOVER_APP_SECRET`); merchant OAuth tokens from Connect are stored in app `integrations_config`. Website checkout uses Clover iframe + pay-for-order into `orders`/`payments`/`ledger_entries` (no `website_` prefix), with webhooks primary and admin Check status fallback; employees sync supports assigning orders to Clover employees.
+- Clover lives in reusable `@foundry/clover` (OAuth/setup/auth, inventory/employees clients, Clover-only UI/plugin); shared non-Clover CRM admin commons belong in `@foundry/crm` — do not create orders/finance packages for Clover reuse (those domains stay app-local). Available via Settings → Integrations (install) and Settings → Clover (connect/settings after install). App ID/Secret come from Clover Developer App Settings (not the merchant API tokens page) and live in server env (`CLOVER_APP_ID`/`CLOVER_APP_SECRET`); merchant OAuth tokens from Connect are stored in app `integrations_config`. Website checkout uses Clover iframe + pay-for-order into `orders`/`payments`/`ledger_entries` (no `website_` prefix), with webhooks primary and admin Check status fallback; employees sync supports assigning orders to Clover employees.
 - Admin user management runs on the Better Auth `admin` plugin in each app, configured
   with a per-app `createAccessControl` statement (`apps/*/lib/auth/permissions.ts`).
   Shared primitives live in `@foundry/auth` (`baseStatement`, `createPermissionGuards`);
@@ -237,16 +209,6 @@ This project uses an existing design system: ReUI on shadcn/ui. Keep its look. G
 Managed by the ReUI installer. Edits between the markers are replaced on the next run.
 <!-- END:reui-agent-rules -->
 
-## Agent skills
+## Issues
 
-### Issue tracker
-
-Local markdown under `.scratch/<feature>/`. See `.agents/docs/agents/issue-tracker.md` (local).
-
-### Triage labels
-
-Five default labels. See `.agents/docs/agents/triage-labels.md` (local).
-
-### Domain docs
-
-Multi-context, one glossary per app. See `.agents/docs/agents/domain.md` (local).
+Local markdown under `.scratch/<feature>/`.

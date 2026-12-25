@@ -34,7 +34,7 @@ Staff upload a picture for a dish, plan or promotion (`ImageField`, `POST /api/f
 
 ## Not applicable here
 
-Realm's Next rules (`proxy.ts`, `node_modules/next/dist/docs`, `transpilePackages`, `"use client"`), caching rules 1, 2 and 7, and the repo-level ReUI block do not apply: the UI uses `@foundry/ui` (ui-sdk) only; staff pages take the admin kit from `@foundry/ui/admin/*`. Staff pages (`/app/staff/*`) take the `.admin-ui` class (`ADMIN_LOOK` in `src/routes/__root.tsx`); the sign-in pages (login, forgot-password, set-password) wear the website's look with no body class, and customer and public pages never take `.admin-ui`.
+The repo-level ReUI block does not apply: the UI uses `@foundry/ui` (ui-sdk) only; staff pages take the admin kit from `@foundry/ui/admin/*`. Staff pages (`/app/staff/*`) take the `.admin-ui` class (`ADMIN_LOOK` in `src/routes/__root.tsx`); the sign-in pages (login, forgot-password, set-password) wear the website's look with no body class, and customer and public pages never take `.admin-ui`.
 
 ## Secrets
 
