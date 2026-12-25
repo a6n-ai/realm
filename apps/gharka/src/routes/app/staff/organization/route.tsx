@@ -8,7 +8,7 @@ const ORG = "/app/staff/organization";
 
 export const Route = createFileRoute("/app/staff/organization")({ component: OrganizationLayout });
 
-// Not console's OrganizationFrame: it needs console's AppShell, and its header has no Create New.
+// Not console's OrganizationFrame: it needs console's AppShell, and its header has no Add new.
 function OrganizationLayout() {
   const { shell } = Route.useRouteContext();
   const pathname = useConsoleRouter().usePathname();

@@ -103,7 +103,7 @@ function Categories({ categories, canUpdate, onOpen, onEdit }: { categories: Tic
             { label: "Sub-categories", onSelect: () => onOpen(c.key) },
             { label: "Edit", onSelect: () => onEdit(c), hidden: !canUpdate },
           ]}
-          empty={categories.length ? "No category matches that search." : <EmptyState icon={LifeBuoyIcon} title="No categories" description="Add what customers can ask for help with." action={add} />}
+          empty={categories.length ? "No category matches that search." : <EmptyState icon={LifeBuoyIcon} title="No categories" description="Add what customers can ask for help with." />}
           columns={[
             { header: "Name", kind: "name", cell: (c) => c.name },
             { header: "Sub-categories", secondary: true, cell: (c) => c.subcategories.filter((s) => s.active).length },
@@ -144,7 +144,7 @@ function Subcategories({ parent, canUpdate, onBack, onEdit }: { parent: TicketCa
           rowKey={(s) => s.key}
           rowLabel={(s) => s.name}
           menu={(s) => [{ label: "Edit", onSelect: () => onEdit(s), hidden: !canUpdate }]}
-          empty={parent.subcategories.length ? "No sub-category matches that search." : <EmptyState icon={ListTreeIcon} title="No sub-categories" description="Tickets in this category are filed without one." action={add} />}
+          empty={parent.subcategories.length ? "No sub-category matches that search." : <EmptyState icon={ListTreeIcon} title="No sub-categories" description="Tickets in this category are filed without one." />}
           columns={[
             { header: "Name", kind: "name", cell: (s) => s.name },
             { header: "Status", cell: (s) => status(s.active) },

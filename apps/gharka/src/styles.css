@@ -180,6 +180,7 @@
   --accent-foreground: #182f25;
   --border: #e8dfce;
   --input: #e8dfce;
+  --control-border: #80796a;
   --ring: #2b7347;
   --link: #2b7347;
   --ok: #2b7347;
@@ -226,6 +227,7 @@
   --accent-foreground: #182f25;
   --border: #e8dfce;
   --input: #e8dfce;
+  --control-border: #80796a;
   --ring: #2b7347;
   --link: #2b7347;
   --info: #2b7347;
@@ -274,6 +276,7 @@
   --accent-foreground: #ecf3ee;
   --border: #2c4034;
   --input: #2c4034;
+  --control-border: initial;
   --brand: #63b783;
   --brand-foreground: #0b1710;
   --ring: #63b783;
@@ -368,6 +371,7 @@ body:not(.admin-ui) [data-slot="input-group"] [data-slot="input"] {
     --destructive: #ff7a59;
     --border: #26382e;
     --input: #26382e;
+    --control-border: initial;
     --ring: #5fb37f;
     --chart-1: #5fb37f;
     --chart-2: #9db0a4;

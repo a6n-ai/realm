@@ -64,7 +64,7 @@ function CampaignsPage() {
       <PageHeader title="Campaigns" crumbs={crumbs} actions={add} />
       <CampaignsTabs />
       <ListToolbar placeholder="Search campaigns" facets={[AUDIENCE_FACET]} />
-      <CampaignList rows={data.rows} more={data.more} query={search} action={add} />
+      <CampaignList rows={data.rows} more={data.more} query={search} />
     </>
   );
 }

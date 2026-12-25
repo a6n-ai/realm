@@ -10,7 +10,7 @@ const CreateContext = createContext<(kind: CreateKind) => void>(() => {});
 
 export const useCreate = () => useContext(CreateContext);
 
-// The Create New menu and Find open the same dialog, mounted once here.
+// The Add new menu and Find open the same dialog, mounted once here.
 export function CreateProvider({ children }: { children: ReactNode }) {
   const { shell } = useRouteContext({ from: "/app/staff" });
   const router = useRouter();
