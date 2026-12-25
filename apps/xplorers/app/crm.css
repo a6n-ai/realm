@@ -63,6 +63,7 @@
 /* Hex sources (marketing.css .xl, Xplorers.Life design system): navy-900 #16295a ink,
    navy-800 #1e4aa6 brand blue, pink-600 #e8177a, sky-100 #e3f2fd, line-300 #e1e7f2. */
 body:has(.crm-app) {
+  --control-border: #7f8699;
   --background: oklch(1 0 0);
   --brand-pink: oklch(0.608 0.237 1);
   --brand-sunshine: oklch(0.889 0.147 90.7);
@@ -113,6 +114,7 @@ body:has(.crm-app) {
 }
 
 html.dark body:has(.crm-app) {
+  --control-border: #7c86a3;
   --background: oklch(0.2 0.05 265);
   --foreground: oklch(0.97 0.01 260);
   --card: oklch(0.25 0.06 265);
