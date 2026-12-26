@@ -146,10 +146,13 @@ html.dark body:has(.crm-app) {
   --bad: oklch(0.68 0.19 27);
 }
 
-.crm-app *,
-.crm-app *::before,
-.crm-app *::after {
-  border-color: var(--border);
+/* In base, so a part's own border utility (field edges, error state) still wins. */
+@layer base {
+  .crm-app *,
+  .crm-app *::before,
+  .crm-app *::after {
+    border-color: var(--border);
+  }
 }
 
 body:has(.crm-app) .card-glow {
