@@ -1,3 +1,4 @@
+import { ValidationError } from "@foundry/commons/errors";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
@@ -122,7 +123,7 @@ function IntegrationsPage() {
         onConfirm={async () => {
           const res = await disconnectStripeFn();
           // Thrown so the dialog stays open and shows why (e.g. a payment link is still open).
-          if (!res.ok) throw new Error("message" in res && res.message ? res.message : errorText(new Error(res.code)));
+          if (!res.ok) throw new ValidationError("message" in res && res.message ? res.message : errorText(new Error(res.code)));
           toast.success("Stripe disconnected");
           await router.invalidate();
         }}

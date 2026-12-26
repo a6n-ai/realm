@@ -1,3 +1,4 @@
+import { ValidationError } from "@foundry/commons/errors";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { promptReloadIfStale } from "@foundry/ui/stale-deploy";
 
@@ -19,7 +20,7 @@ export async function unwrapAction<T extends Record<string, unknown> = Record<st
     r = await result;
   } catch (e) {
     // A tab built before the last deploy: prompt a reload instead of surfacing the raw error.
-    if (promptReloadIfStale(e)) throw new Error("A new version of the app is available. Reload the page and try again.");
+    if (promptReloadIfStale(e)) throw new ValidationError("A new version of the app is available. Reload the page and try again.");
     throw e;
   }
   if ("error" in r) throw new ActionError(String(r.error), typeof r.status === "number" ? r.status : undefined);
