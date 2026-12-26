@@ -57,7 +57,7 @@ function ChoiceRow({
               onClick={() => !on && onChange(c.value)}
               className={cn(
                 "flex min-h-10 w-full items-start gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors",
-                "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
+                "focus-visible:ring-ring outline-none focus-visible:ring-[3px]",
                 on ? "border-primary bg-primary/5 font-medium" : "hover:bg-muted/60",
                 c.disabled && "cursor-not-allowed hover:bg-transparent",
                 c.reason && "border-destructive/40 bg-destructive/5",

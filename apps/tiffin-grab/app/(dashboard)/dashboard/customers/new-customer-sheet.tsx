@@ -242,7 +242,7 @@ export function NewCustomerSheet({
                             setPickedId(null);
                           }}
                           className={cn(
-                            "rounded-full border px-3 py-1.5 text-sm font-medium transition-[color,background-color,border-color] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                            "rounded-full border px-3 py-1.5 text-sm font-medium transition-[color,background-color,border-color] outline-none focus-visible:ring-3 focus-visible:ring-ring",
                             active
                               ? "border-primary/30 bg-primary/12 text-primary"
                               : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",

@@ -81,7 +81,7 @@ export function BreakdownList({
               {r.tip ? (
                 <Tooltip>
                   <TooltipTrigger render={
-                    <div tabIndex={0} className="focus-visible:ring-ring/50 cursor-default rounded-sm outline-none focus-visible:ring-2">
+                    <div tabIndex={0} className="focus-visible:ring-ring cursor-default rounded-sm outline-none focus-visible:ring-2">
                       {body}
                     </div>
                   } />

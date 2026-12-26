@@ -30,7 +30,7 @@ export function StageMenu({ id, stage, canEdit }: { id: string; stage: string; c
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Change status"
-          render={<button type="button" className="inline-flex items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />}
+          render={<button type="button" className="inline-flex items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" />}
         >
           <StageBadge stage={stage} />
           <ChevronDownIcon aria-hidden className="size-3.5 text-muted-foreground" />

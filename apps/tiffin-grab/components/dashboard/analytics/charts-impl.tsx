@@ -437,7 +437,7 @@ export function BreakdownBarChart({
                 key={i}
                 href={r[hrefKey]}
                 aria-label={`${r[xKey]}: ${formatValue(r[yKey], format, currency)}`}
-                className="focus-visible:ring-ring/60 absolute inset-x-0 rounded-sm outline-none focus-visible:ring-2"
+                className="focus-visible:ring-ring absolute inset-x-0 rounded-sm outline-none focus-visible:ring-2"
                 style={{ top: `${(i / ranked.length) * 100}%`, height: `${100 / ranked.length}%` }}
               />
             ) : null,
@@ -521,7 +521,7 @@ export function SegmentedBar({
                   <Link
                     href={p.href}
                     aria-label={text}
-                    className="focus-visible:ring-ring/50 relative h-full outline-none transition-opacity first:rounded-l-full last:rounded-r-full focus-visible:ring-2"
+                    className="focus-visible:ring-ring relative h-full outline-none transition-opacity first:rounded-l-full last:rounded-r-full focus-visible:ring-2"
                     style={{
                       width: `${(p.value / total) * 100}%`,
                       background: p.color,
@@ -535,7 +535,7 @@ export function SegmentedBar({
                   <div
                     tabIndex={0}
                     aria-label={text}
-                    className="focus-visible:ring-ring/50 relative h-full outline-none transition-opacity first:rounded-l-full last:rounded-r-full focus-visible:ring-2"
+                    className="focus-visible:ring-ring relative h-full outline-none transition-opacity first:rounded-l-full last:rounded-r-full focus-visible:ring-2"
                     style={{
                       width: `${(p.value / total) * 100}%`,
                       background: p.color,
@@ -638,7 +638,7 @@ function PartsList({ rows, footnote }: { rows: ListRow[]; footnote?: ReactNode }
           {p.tip ? (
             <Tooltip>
               <TooltipTrigger render={
-                <div tabIndex={0} className={cn(cls, "focus-visible:ring-ring/50 cursor-default rounded-sm outline-none focus-visible:ring-2")}>
+                <div tabIndex={0} className={cn(cls, "focus-visible:ring-ring cursor-default rounded-sm outline-none focus-visible:ring-2")}>
                   {row}
                 </div>
               } />
@@ -649,7 +649,7 @@ function PartsList({ rows, footnote }: { rows: ListRow[]; footnote?: ReactNode }
           ) : p.href ? (
             <Link
               href={p.href}
-              className="hover:bg-muted/50 focus-visible:ring-ring/50 -mx-2 flex items-center gap-2 rounded-md px-2 py-2 text-sm outline-none transition-colors focus-visible:ring-2"
+              className="hover:bg-muted/50 focus-visible:ring-ring -mx-2 flex items-center gap-2 rounded-md px-2 py-2 text-sm outline-none transition-colors focus-visible:ring-2"
             >
               {row}
             </Link>
@@ -904,7 +904,7 @@ export function HeatmapGrid({
                       role="cell"
                       tabIndex={0}
                       aria-label={text}
-                      className="focus-visible:ring-ring/50 relative flex min-h-10 items-center justify-center overflow-hidden rounded-sm px-2 py-2 text-xs tabular-nums outline-none focus-visible:ring-2"
+                      className="focus-visible:ring-ring relative flex min-h-10 items-center justify-center overflow-hidden rounded-sm px-2 py-2 text-xs tabular-nums outline-none focus-visible:ring-2"
                     >
                       <span
                         aria-hidden
@@ -1024,7 +1024,7 @@ export function CalendarHeatmap({
                       tabIndex={v > 0 ? 0 : undefined}
                       aria-label={text}
                       className={cn(
-                        "bg-muted/40 focus-visible:ring-ring/50 relative flex min-h-10 items-center justify-center overflow-hidden rounded-sm px-1 py-2 text-xs tabular-nums outline-none focus-visible:ring-2",
+                        "bg-muted/40 focus-visible:ring-ring relative flex min-h-10 items-center justify-center overflow-hidden rounded-sm px-1 py-2 text-xs tabular-nums outline-none focus-visible:ring-2",
                         date === today && "outline-foreground outline-2 -outline-offset-2",
                       )}
                     >
@@ -1252,7 +1252,7 @@ export function FunnelChart({ steps, footnote }: { steps: FunnelStep[]; footnote
               </div>
             ) : null}
             {s.href ? (
-              <Link href={s.href} className="hover:bg-muted/50 focus-visible:ring-ring/50 -mx-2 rounded-md px-2 outline-none focus-visible:ring-2">
+              <Link href={s.href} className="hover:bg-muted/50 focus-visible:ring-ring -mx-2 rounded-md px-2 outline-none focus-visible:ring-2">
                 {bar}
               </Link>
             ) : (

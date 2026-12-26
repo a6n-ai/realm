@@ -106,7 +106,7 @@ export function StatusTilePicker({
             aria-checked={active}
             onClick={() => onChange(sub)}
             className={cn(
-              "flex flex-col items-center gap-1.5 rounded-lg border p-1.5 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+              "flex flex-col items-center gap-1.5 rounded-lg border p-1.5 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring",
               active ? "border-primary bg-accent" : "border-transparent hover:bg-muted",
             )}
           >

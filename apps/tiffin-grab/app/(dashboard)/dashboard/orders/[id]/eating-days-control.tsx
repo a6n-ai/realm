@@ -90,7 +90,7 @@ export function EatingDaysControl({
                 disabled={disabled}
                 onClick={() => setValue(WEEK_DAYS.filter((x) => (x === d ? !on : value.includes(x))))}
                 className={cn(
-                  "rounded-md border px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40",
+                  "rounded-md border px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40",
                   on ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
                 )}
               >
@@ -100,7 +100,7 @@ export function EatingDaysControl({
             return (
               <HoverHint key={d} text={hint}>
                 {disabled && hint ? (
-                  <span tabIndex={0} className="inline-flex rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                  <span tabIndex={0} className="inline-flex rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring">
                     {dayButton}
                   </span>
                 ) : (

@@ -54,7 +54,7 @@ export function ChatComposer({
           e.preventDefault();
           if (!pending && !empty) submit();
         }}
-        className="bg-card focus-within:ring-ring/40 flex items-center gap-1.5 rounded-full border p-1.5 focus-within:ring-2"
+        className="bg-card focus-within:ring-ring flex items-center gap-1.5 rounded-full border p-1.5 focus-within:ring-2"
       >
         <input
           ref={inputRef}
