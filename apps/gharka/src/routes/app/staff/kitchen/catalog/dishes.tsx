@@ -1,3 +1,4 @@
+import { ValidationError } from "@foundry/commons/errors";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Pager } from "@foundry/ui/admin/pager";
@@ -345,7 +346,7 @@ function Conversion({ category }: { category: CategoryRow }) {
         confirmLabel="Change conversion"
         onConfirm={async () => {
           const res = await updateCategoryFn({ data: { id: category.id, label: category.label, sortOrder: category.sortOrder, servingsPerGu: next! } });
-          if (!res.ok) throw new Error(errorText(new Error(res.code)));
+          if (!res.ok) throw new ValidationError(errorText(new Error(res.code)));
           await router.invalidate();
         }}
       />
