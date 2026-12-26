@@ -16,7 +16,11 @@ export const showSplash = () => dispatchEvent(new Event(SPLASH_EVENT));
 export function leavesHost(a: HTMLAnchorElement, here: URL): boolean {
   if (a.target && a.target !== "_self") return false;
   if (a.hasAttribute("download")) return false;
-  const to = new URL(a.href, here);
+  return crossesHost(new URL(a.href, here), here);
+}
+
+/** True for a move between the client's own domains; false for a page on this host and for other sites. */
+export function crossesHost(to: URL, here: URL): boolean {
   const apex = apexOf(here.hostname);
   if (!apex || !/^https?:$/.test(to.protocol)) return false;
   if (to.origin !== here.origin) return to.hostname === apex || to.hostname.endsWith(`.${apex}`);

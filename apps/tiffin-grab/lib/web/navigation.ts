@@ -4,6 +4,7 @@ import { notFound as tanstackNotFound, redirect as tanstackRedirect, useParams a
 import { createServerOnlyFn } from "@tanstack/react-start";
 import { setResponseStatus } from "@tanstack/react-start/server";
 import { useMemo } from "react";
+import { crossesHost, showSplash } from "@/components/cross-host-splash";
 import { apexRedirects } from "@/lib/routing/apex";
 import { isPortedPath } from "@/lib/routing/ported";
 import { FORBIDDEN_MESSAGE } from "@/lib/web/rethrow";
@@ -49,7 +50,12 @@ export function useRouter() {
   return useMemo(() => {
     const go = (href: string, replace: boolean, scroll?: boolean) => {
       const path = local(href);
-      if (path === null) return replace ? window.location.replace(href) : window.location.assign(href);
+      if (path === null) {
+        // The splash sees link clicks by itself, but not a move made by code.
+        const here = new URL(window.location.href);
+        if (crossesHost(new URL(href, here), here)) showSplash();
+        return replace ? window.location.replace(href) : window.location.assign(href);
+      }
       if (scroll !== false) return replace ? router.history.replace(path) : router.history.push(path);
       // Only navigate() can keep the scroll position, and it takes the URL in pieces.
       const { pathname, search, hash } = new URL(path, "http://localhost");

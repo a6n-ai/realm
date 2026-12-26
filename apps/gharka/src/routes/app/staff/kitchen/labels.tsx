@@ -30,7 +30,12 @@ export const Route = createFileRoute("/app/staff/kitchen/labels")({
   // Only the date loads data: tabs, search and sorting work on the day list already in hand.
   loaderDeps: ({ search }) => ({ date: search.date }),
   loader: ({ deps }) => dayListFn({ data: deps }),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <>
+      <PageHeader crumbs={[{ label: "Kitchen", to: "/app/staff/kitchen" }, { label: "Daily labels" }]} />
+      <ListSkeleton />
+    </>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

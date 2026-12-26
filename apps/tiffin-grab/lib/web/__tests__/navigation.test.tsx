@@ -67,8 +67,12 @@ describe("next/navigation shim: hooks", () => {
   it("loads a page the apex redirects to app. in full", () => {
     window.history.replaceState({}, "", "/faq");
     const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, hostname: "tiffingrab.ca", pathname: "/faq", assign, replace: vi.fn() });
+    vi.stubGlobal("location", { ...window.location, href: "https://tiffingrab.ca/faq", hostname: "tiffingrab.ca", pathname: "/faq", assign, replace: vi.fn() });
+    const splash = vi.fn();
+    window.addEventListener("tg:splash", splash);
     renderHook(() => nav.useRouter()).result.current.push("/dashboard/notifications/analytics");
+    expect(splash).toHaveBeenCalledTimes(1);
+    window.removeEventListener("tg:splash", splash);
     expect(assign).toHaveBeenCalledWith("/dashboard/notifications/analytics");
     expect(history.push).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
@@ -88,7 +92,7 @@ describe("next/navigation shim: hooks", () => {
   it("useRouter push and replace do a full page load for a path the Next app serves", () => {
     const assign = vi.fn();
     const replace = vi.fn();
-    Object.defineProperty(window, "location", { value: { hostname: "localhost", assign, replace }, writable: true, configurable: true });
+    Object.defineProperty(window, "location", { value: { href: "http://localhost/me", hostname: "localhost", assign, replace }, writable: true, configurable: true });
     const { result } = renderHook(() => nav.useRouter());
     result.current.push("/dashboard/not-ported");
     result.current.replace("/me/not-ported");

@@ -13,7 +13,7 @@ import { PAGE } from "../home/parts";
 import { useRefreshOn } from "../tickets/live";
 import { IconTile, type Tint } from "./icon-tile";
 import { CustomerBell } from "./notification-bell";
-import { forgetShell, rememberShell, TopProgress } from "./loading";
+import { forgetShell, rememberShell } from "./loading";
 import { useSupportUnread } from "./support/unread";
 import { customerTabs, type Tab } from "./tabs";
 import { useSheetSide } from "./use-sheet";
@@ -114,7 +114,6 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
 
   return (
     <>
-      <TopProgress />
       <header className={cn("sticky top-0 z-30 border-b transition-[background-color,border-color] duration-200", scrolled ? "c-glass border-border" : "border-transparent")}>
         <div className={cn(PAGE, "flex h-16 items-center justify-between gap-3 md:h-20")}>
           <a href={site("/")} className={cn(FOCUS, "inline-flex min-h-11 items-center rounded-sm")}>
@@ -306,6 +305,8 @@ export function SignOutButton() {
         return;
       }
       forgetShell();
+      // Cached pages belong to the person who just left.
+      router.clearCache();
       await router.invalidate();
     } finally {
       setPending(false);

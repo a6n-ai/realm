@@ -23,6 +23,7 @@
     "@foundry/database": "github:a6n-ai/foundry#path:packages/database",
     "@foundry/design-system": "github:a6n-ai/foundry#path:packages/design-system",
     "@foundry/discounts": "github:a6n-ai/foundry#path:packages/discounts",
+    "@foundry/navigation": "github:a6n-ai/foundry#path:packages/navigation",
     "@foundry/payments": "github:a6n-ai/foundry#path:packages/payments",
     "@foundry/realtime": "github:a6n-ai/foundry#path:packages/realtime",
     "@foundry/shortlinks": "github:a6n-ai/foundry#path:packages/shortlinks",

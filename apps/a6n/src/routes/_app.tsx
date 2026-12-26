@@ -1,13 +1,13 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
-import { getShell } from "../lib/auth/shell.fns";
+import { createFileRoute, redirect, useLocation, useRouter } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect } from "react";
+import { onShellChange, shellCache } from "../components/shell/shell-cache";
 
 // Console code loads only for signed-in visitors, so the login page ships none of it.
 const ConsoleLayout = lazy(() => import("../components/console-layout"));
 
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async ({ location }) => {
-    const shell = await getShell();
+  beforeLoad: async ({ location, preload }) => {
+    const shell = await shellCache.get(location.href, { preload });
     if (!shell) throw redirect({ to: "/login", search: { redirect: location.href } });
     if (!shell.user.passwordSet) throw redirect({ to: "/set-password" });
     // No organisation: only a super admin may stay, and only on the platform page.
@@ -16,12 +16,20 @@ export const Route = createFileRoute("/_app")({
     }
     return { shell };
   },
-  component: () => {
-    const { shell } = Route.useRouteContext();
-    return (
-      <Suspense fallback={null}>
-        <ConsoleLayout shell={shell} />
-      </Suspense>
-    );
-  },
+  component: AppLayout,
 });
+
+function AppLayout() {
+  const { shell } = Route.useRouteContext();
+  const href = useLocation({ select: (l) => l.href });
+  const router = useRouter();
+  useEffect(() => {
+    onShellChange(() => void router.invalidate());
+    shellCache.seed(href, shell);
+  }, []); // only the first load seeds; later loads fill the cache themselves
+  return (
+    <Suspense fallback={null}>
+      <ConsoleLayout shell={shell} />
+    </Suspense>
+  );
+}

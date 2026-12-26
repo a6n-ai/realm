@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DeliveriesPageView } from "@/components/customer/deliveries/deliveries-page-view";
-import { OrbLoading } from "@/components/customer/orb-loading";
+import { PageLoading } from "@/components/customer/page-loading";
 import { loadDeliveries } from "../../lib/customer-pages.fns";
 
 export const Route = createFileRoute("/me/")({
@@ -8,7 +8,7 @@ export const Route = createFileRoute("/me/")({
   loaderDeps: ({ search }) => search,
   preload: false,
   loader: ({ deps }) => loadDeliveries({ data: deps }),
-  pendingComponent: OrbLoading,
+  pendingComponent: PageLoading,
   component: function Deliveries() {
     return <DeliveriesPageView data={Route.useLoaderData()} />;
   },

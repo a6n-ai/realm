@@ -1,5 +1,6 @@
 import { Button } from "@foundry/ui/admin/button";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -25,6 +26,12 @@ const ADDED: Partial<Record<string, string>> = {
 };
 export const Route = createFileRoute("/app/staff/notifications/templates/$event")({
   loader: ({ params }) => templateFn({ data: { event: params.event } }),
+  pendingComponent: () => (
+    <>
+      <PageHeader title="Template" crumbs={[{ label: "Notifications", to: "/app/staff/notifications" }, { label: "Templates", to: "/app/staff/notifications/templates" }, { label: "Template" }]} />
+      <ListSkeleton />
+    </>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

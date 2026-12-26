@@ -1,4 +1,5 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { navigationCodeSplitting } from "@foundry/navigation/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { defineConfig } from "vitest/config";
 
@@ -8,7 +9,7 @@ export default defineConfig({
   // The first request in each file cold-starts the Worker bundle; under parallel load that exceeds 20s.
   test: { testTimeout: 60_000, hookTimeout: 60_000 },
   plugins: [
-    tanstackStart(),
+    tanstackStart({ router: { codeSplittingOptions: navigationCodeSplitting } }),
     cloudflareTest({
       // env.test drops the Secrets Store bindings (bindings are not inherited), so the strings below are used.
       wrangler: { configPath: "./wrangler.jsonc", environment: "test" },

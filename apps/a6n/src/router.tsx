@@ -1,3 +1,4 @@
+import { keepPageOnFilter, navigationDefaults } from "@foundry/navigation/router";
 import { createRouter, ErrorComponent, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { isStaleBuildError, promptReload } from "./lib/stale-build";
@@ -14,11 +15,5 @@ function RouteError(props: ErrorComponentProps) {
 export function getRouter() {
   // Vite fires this when a lazy route chunk from an older build 404s.
   if (typeof window !== "undefined") window.addEventListener("vite:preloadError", promptReload);
-  return createRouter({
-    routeTree,
-    scrollRestoration: true,
-    defaultErrorComponent: RouteError,
-    defaultPendingMs: 300,
-    defaultPendingMinMs: 400,
-  });
+  return keepPageOnFilter(createRouter({ ...navigationDefaults, routeTree, defaultErrorComponent: RouteError }));
 }

@@ -1,5 +1,6 @@
 import alloFont from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
 import outfitFont from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
+import { NavigationProgress } from "@foundry/navigation/progress";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { NavigationProvider } from "@foundry/ui/navigation";
 import { Toaster } from "@foundry/ui/toast";
@@ -29,6 +30,7 @@ function Document() {
       </head>
       <body className={look}>
         <NavigationProvider adapter={tanstackNavigation}>
+          <NavigationProgress useRouterState={useRouterState} />
           <Outlet />
         </NavigationProvider>
         <Toaster />

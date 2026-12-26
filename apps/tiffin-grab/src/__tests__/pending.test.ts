@@ -9,10 +9,10 @@ describe("pendingMsFor", () => {
     expect(pendingMsFor(true, "/dashboard/analytics/overview", "/dashboard/analytics/customers")).toBe(Infinity);
     expect(pendingMsFor(true, "/dashboard", "/dashboard/customers")).toBe(Infinity);
   });
-  it("shows the skeleton after 300 ms when entering the dashboard or moving elsewhere", () => {
-    expect(pendingMsFor(true, "/login", "/dashboard")).toBe(300);
-    expect(pendingMsFor(true, undefined, "/dashboard/customers")).toBe(300);
-    expect(pendingMsFor(true, "/me", "/me/account")).toBe(300);
-    expect(pendingMsFor(true, "/dashboard/customers", "/dashboardx")).toBe(300);
+  it("shows the skeleton after a short wait when entering the dashboard or moving elsewhere", () => {
+    expect(pendingMsFor(true, "/login", "/dashboard")).toBe(150);
+    expect(pendingMsFor(true, undefined, "/dashboard/customers")).toBe(150);
+    expect(pendingMsFor(true, "/me", "/me/account")).toBe(150);
+    expect(pendingMsFor(true, "/dashboard/customers", "/dashboardx")).toBe(150);
   });
 });

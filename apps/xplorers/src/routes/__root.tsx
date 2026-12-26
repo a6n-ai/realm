@@ -1,4 +1,5 @@
-import { createRootRoute, HeadContent, Outlet, Scripts, type ErrorComponentProps } from "@tanstack/react-router";
+import { NavigationProgress } from "@foundry/navigation/progress";
+import { createRootRoute, HeadContent, Outlet, Scripts, type ErrorComponentProps, useRouterState } from "@tanstack/react-router";
 import { ThemeProvider, THEME_STORAGE_KEY, themeInitScript } from "@foundry/themes";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { NavigationProvider } from "@foundry/ui/navigation";
@@ -47,6 +48,7 @@ function Document({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <NavigationProvider adapter={tanstackNavigation}>
+          <NavigationProgress useRouterState={useRouterState} />
           <ThemeProvider>{children}</ThemeProvider>
         </NavigationProvider>
         <Scripts />

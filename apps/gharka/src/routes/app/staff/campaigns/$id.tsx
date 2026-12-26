@@ -1,4 +1,5 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Panel } from "@foundry/ui/admin/panel";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CampaignDetail } from "../../../../components/campaigns/campaign-detail";
@@ -9,6 +10,12 @@ import { errorText } from "../../../../lib/error-copy";
 
 export const Route = createFileRoute("/app/staff/campaigns/$id")({
   loader: ({ params }) => campaignFn({ data: { id: params.id } }),
+  pendingComponent: () => (
+    <>
+      <PageHeader title="Campaign" crumbs={[{ label: "Campaigns", to: "/app/staff/campaigns" }, { label: "Campaign" }]} />
+      <ListSkeleton />
+    </>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { OrbLoading } from "@/components/customer/orb-loading";
+import { PageLoading } from "@/components/customer/page-loading";
 import { ReviewNudgeView } from "@/components/customer/review-nudge-view";
 import { CustomerLayoutView } from "@/components/customer/shell/customer-layout-view";
 import { checkCustomerGate, loadCustomerShell } from "../../lib/customer-shell.fns";
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/me")({
     if (!preload) await checkCustomerGate();
   },
   loader: ({ location }) => loadCustomerShell({ data: location.pathname }),
-  pendingComponent: OrbLoading,
+  pendingComponent: PageLoading,
   component: function Customer() {
     const { shell, reviewUrl } = Route.useLoaderData();
     return (

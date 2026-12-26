@@ -1,4 +1,5 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Panel } from "@foundry/ui/admin/panel";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CampaignEditor } from "../../../../components/campaigns/campaign-editor";
@@ -14,6 +15,15 @@ export const Route = createFileRoute("/app/staff/campaigns/new")({
   validateSearch: (s: Record<string, unknown>): Search => ({ edit: typeof s.edit === "string" && s.edit ? s.edit.slice(0, 100) : undefined }),
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => campaignEditorFn({ data: { id: deps.edit } }),
+  pendingComponent: () => {
+    const title = Route.useSearch().edit ? "Edit campaign" : "New campaign";
+    return (
+      <>
+        <PageHeader title={title} crumbs={[{ label: "Campaigns", to: "/app/staff/campaigns" }, { label: title }]} />
+        <ListSkeleton />
+      </>
+    );
+  },
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

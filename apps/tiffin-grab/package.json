@@ -45,6 +45,7 @@
     "@foundry/google-analytics": "github:a6n-ai/foundry#path:packages/google-analytics",
     "@foundry/google-reviews": "github:a6n-ai/foundry#path:packages/google-reviews",
     "@foundry/meta-pixel": "github:a6n-ai/foundry#path:packages/meta-pixel",
+    "@foundry/navigation": "github:a6n-ai/foundry#path:packages/navigation",
     "@foundry/payments": "github:a6n-ai/foundry#path:packages/payments",
     "@foundry/places": "github:a6n-ai/foundry#path:packages/places",
     "@foundry/realtime": "github:a6n-ai/foundry#path:packages/realtime",

@@ -28,7 +28,12 @@ export const Route = createFileRoute("/app/staff/orders/$id")({
     const [data, pay] = await Promise.all([orderFn({ data: { id: params.id } }), orderPaymentsFn({ data: { orderId: params.id } })]);
     return data ? { ...data, pay } : null;
   },
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <>
+      <PageHeader title="Order" crumbs={[{ label: "Orders", to: "/app/staff/orders" }, { label: "Order" }]} />
+      <ListSkeleton />
+    </>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;
