@@ -25,7 +25,7 @@ const moneyTaken = (org: string) => sql`(EXISTS (${paidPayment(org)}) OR EXISTS 
 // The webhook ignores a payment whose row is gone, and it can arrive days late. A cancelled row counts too:
 // cancel() cannot expire a session the customer has already completed.
 const openLinks = (org: string, now: number) => sql`SELECT count(*) FROM payments
-  WHERE organization_id = ${org} AND method = 'stripe' AND session_id IS NOT NULL AND status <> 'paid'
+  WHERE organization_id = ${org} AND method = 'stripe' AND (session_id IS NOT NULL OR intent_id IS NOT NULL OR expires_at > ${now}) AND status <> 'paid'
     AND (expires_at IS NULL OR expires_at > ${now - WEBHOOK_RETRY_MS})`;
 
 async function blocker(db: CrmDb, org: string, now: number): Promise<ImportResult | null> {

@@ -38,6 +38,11 @@ export type CheckoutMaker = (p: { paymentId: string; amount: number; description
 /** Resolves to everything Stripe has now refunded on the charge, when it says. */
 export type StripeRefunder = (intentId: string, amount: number, idempotencyKey: string) => Promise<number | void>;
 
+/** The right to charge an order's card, held by one request at a time. `intentId` is the attempt before this one. */
+export type CardClaim = { ok: true; id: string; until: number; amount: number; description: string; intentId: string | null } | { ok: false; code: "not_found" | "order_cancelled" | "nothing_owed" | "busy" };
+// Long enough for Stripe's webhook to report a charge whose answer never reached us.
+const CARD_LOCK_MS = 5 * 60 * 1000;
+
 type Raw = Record<string, string | number | null>;
 const fils = (aed: number) => Math.round(aed * 100);
 
@@ -176,7 +181,7 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       const owed = o.total - o.paid;
       if (owed <= 0) return { ok: false, code: "nothing_owed" };
       const [open] = await db.all<{ id: string; checkout_url: string }>(sql`SELECT id, checkout_url FROM payments
-        WHERE order_id = ${orderId} AND organization_id = ${org} AND method = 'stripe' AND status = 'pending' AND amount = ${owed} AND expires_at > ${now()}`);
+        WHERE order_id = ${orderId} AND organization_id = ${org} AND method = 'stripe' AND status = 'pending' AND checkout_url IS NOT NULL AND amount = ${owed} AND expires_at > ${now()}`);
       if (open) return { ok: true, id: open.id, url: open.checkout_url };
 
       const id = newId("pay");
@@ -190,8 +195,47 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       return { ok: true, id, url: session.url };
     },
 
-    async cancel(paymentId: string, actor: Actor, expire?: (sessionId: string) => Promise<void>): Promise<PaymentResult> {
-      const [p] = await db.all<Raw>(sql`SELECT id, order_id, session_id FROM payments WHERE id = ${paymentId} AND organization_id = ${org} AND status = 'pending'`);
+    /**
+     * Claims the order's one card-popup payment. The row has no Stripe page (session_id is null) and its
+     * expires_at is the lock, so two clicks or two tabs cannot both charge.
+     */
+    async claimCard(orderId: string, userId: string): Promise<CardClaim> {
+      const o = await order(orderId);
+      if (!o) return { ok: false, code: "not_found" };
+      if (o.status === "cancelled") return { ok: false, code: "order_cancelled" };
+      if (o.total - o.paid <= 0) return { ok: false, code: "nothing_owed" };
+      const at = now();
+      const until = at + CARD_LOCK_MS;
+      const waiting = sql`order_id = ${orderId} AND organization_id = ${org} AND method = 'stripe' AND status = 'pending' AND session_id IS NULL`;
+      await db.run(sql`INSERT INTO payments (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, customer_id, method, status, amount, expires_at)
+        SELECT ${newId("pay")}, ${at}, ${userId}, ${at}, ${userId}, ${org}, ${o.id}, ${o.customer_id}, 'stripe', 'pending', ${o.total - o.paid}, ${at}
+        WHERE NOT EXISTS (SELECT 1 FROM payments WHERE ${waiting})`);
+      const [p] = await db.all<{ id: string; amount: number; intent_id: string | null }>(sql`UPDATE payments SET amount = ${owedOf(orderId)}, expires_at = ${until}, updated_at = ${at}, updated_by = ${userId}
+        WHERE ${waiting} AND expires_at <= ${at} AND ${owedOf(orderId)} > 0 RETURNING id, amount, intent_id`);
+      return p ? { ok: true, id: p.id, until, amount: p.amount, description: `${o.plan_name} · order ${o.id}`, intentId: p.intent_id } : { ok: false, code: "busy" };
+    },
+
+    /** Ends a claim and remembers the attempt, so the next one can check it first. A row the webhook has already paid is left alone. */
+    async releaseCard(claim: { id: string; until: number }, intentId: string | null): Promise<void> {
+      const at = now();
+      await db.run(sql`UPDATE payments SET expires_at = ${at}, intent_id = ${intentId}, updated_at = ${at}
+        WHERE id = ${claim.id} AND organization_id = ${org} AND status = 'pending' AND expires_at = ${claim.until}`);
+    },
+
+    /** The newest card-popup payment that reached Stripe. */
+    async lastCard(orderId: string): Promise<{ id: string; intentId: string; paid: boolean } | null> {
+      const [p] = await db.all<{ id: string; intent_id: string; status: string }>(sql`SELECT id, intent_id, status FROM payments
+        WHERE order_id = ${orderId} AND organization_id = ${org} AND method = 'stripe' AND session_id IS NULL AND intent_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1`);
+      return p ? { id: p.id, intentId: p.intent_id, paid: p.status === "paid" } : null;
+    },
+
+    /** Stripe pages for the order that can still be paid. */
+    openLinks: (orderId: string) =>
+      db.all<{ id: string; sessionId: string }>(sql`SELECT id, session_id AS "sessionId" FROM payments
+        WHERE order_id = ${orderId} AND organization_id = ${org} AND method = 'stripe' AND status = 'pending' AND session_id IS NOT NULL AND expires_at > ${now()}`),
+
+    async cancel(paymentId: string, actor: Pick<Actor, "userId">, expire?: (sessionId: string) => Promise<void>): Promise<PaymentResult> {
+      const [p] = await db.all<Raw>(sql`SELECT id, order_id, session_id FROM payments WHERE id = ${paymentId} AND organization_id = ${org} AND status = 'pending' AND session_id IS NOT NULL`);
       if (!p) return { ok: false, code: "not_found" };
       if (p.session_id && expire) await expire(p.session_id as string);
       await atomic(db, () => [
@@ -249,15 +293,22 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       const mark = sql`INSERT INTO stripe_events (id, created_at, organization_id, event_id, type) VALUES (${newId("sev")}, ${at}, ${org}, ${e.eventId}, ${e.kind})`;
 
       if (e.kind === "paid" && e.paymentRef) {
-        const [p] = await db.all<Raw>(sql`SELECT p.id, p.order_id, p.customer_id, coalesce(pl.name, o.plan_key) AS plan_name FROM payments p JOIN orders o ON o.id = p.order_id
+        const [p] = await db.all<Raw>(sql`SELECT p.id, p.order_id, p.customer_id, p.status, p.intent_id, coalesce(pl.name, o.plan_key) AS plan_name FROM payments p JOIN orders o ON o.id = p.order_id
           LEFT JOIN plans pl ON pl.organization_id = o.organization_id AND pl.key = o.plan_key
           WHERE p.id = ${e.paymentRef} AND p.organization_id = ${org} AND p.method = 'stripe'`);
         if (!p) return "ignored";
+        // The card popup and the webhook both report the same charge, each under its own event id.
+        if (p.status === "paid" && p.intent_id === e.piId) {
+          await db.run(mark);
+          return "duplicate";
+        }
         // A cancelled or expired link can still be paid if the customer had it open; the money is real, so it counts.
         await atomic(db, () => [
           mark,
           sql`UPDATE payments SET status = 'paid', amount = ${e.amountCents}, paid_at = ${at}, intent_id = ${e.piId}, updated_at = ${at} WHERE id = ${p.id}`,
-          activity(p.order_id as string, null, "payment", { method: "stripe", amount: e.amountCents }),
+          // One id per charge: both reports can pass the check above at the same moment.
+          sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
+            VALUES (${`oac_paid_${e.piId}`}, ${at}, ${null}, ${org}, ${p.order_id}, 'payment', ${JSON.stringify({ method: "stripe", amount: e.amountCents })}) ON CONFLICT (id) DO NOTHING`,
           ...recompute(p.order_id as string),
           emailStmt({ org, event: "payment_received", key: `payment_received:${p.id}`, customerId: p.customer_id as string, at, vars: { amount: e.amountCents, planName: p.plan_name as string } }),
         ]);

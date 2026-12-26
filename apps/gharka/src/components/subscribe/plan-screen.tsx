@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import { CalendarArrowUp, ChevronDown, Info, Pause, Play, UtensilsCrossed } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { formatDay, fromIso } from "../../lib/plan-builder";
-import type { MyDeliveries, MyDelivery, MyPlan } from "../../lib/subscribe/customer";
+import type { MyDeliveries, MyDelivery, MyPlan, Profile } from "../../lib/subscribe/customer";
 import { changeMyDayFn, myDayMealsFn } from "../../lib/subscribe/me.fns";
 import { DishThumb } from "../catalog/pictures";
 import { CARD, DietMark } from "../home/parts";
@@ -43,7 +43,8 @@ const KIND: Record<Kind, { label: string; chip: string; dot: string }> = {
 };
 
 /** The customer's home: which plan, how much of it is left, and the week's deliveries. */
-export function PlanScreen({ card, name, plans, plan, detail }: { card: boolean; name: string; plans: MyPlan[]; plan: MyPlan; detail: MyDeliveries }) {
+export function PlanScreen({ card, profile, email, plans, plan, detail }: { card: string | null; profile: Profile; email: string; plans: MyPlan[]; plan: MyPlan; detail: MyDeliveries }) {
+  const { name } = profile;
   const first = name.includes("@") ? "" : name.trim().split(/\s+/)[0];
   const state = statusOf(plan.status);
   const pausing = useSheet();
@@ -109,7 +110,7 @@ export function PlanScreen({ card, name, plans, plan, detail }: { card: boolean;
         </Link>
       </section>
 
-      <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} card={card} earnCoins={plan.earnCoins} />
+      <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} card={card} profile={profile} email={email} earnCoins={plan.earnCoins} />
 
       {detail.deliveries.length ? (
         <Week key={`week-${plan.id}`} detail={detail} />

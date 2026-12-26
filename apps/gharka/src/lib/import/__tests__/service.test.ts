@@ -204,12 +204,19 @@ describe("replace", () => {
 
   test.each([
     ["expired over three days ago", -72 * hour - 60_000, "cs_a"],
-    ["a row that never reached Stripe", hour, null],
+    ["a card try that never reached Stripe", -60_000, null],
   ])("does not wait for a card link %s", async (_, expiresIn, session) => {
     await inUse();
     await run("DELETE FROM payments");
     await link("pending", expiresIn, session);
     expect(await load(GOOD, true)).toMatchObject({ ok: true });
+  });
+
+  test("waits while a card is being charged", async () => {
+    await inUse();
+    await run("DELETE FROM payments");
+    await link("pending", 60_000, null);
+    expect(await load(GOOD, true)).toEqual({ ok: false, code: "open_payment_link" });
   });
 
   test("another kitchen's money and card links do not block", async () => {

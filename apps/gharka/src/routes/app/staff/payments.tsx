@@ -80,7 +80,7 @@ function PaymentsPage() {
             { header: "Refunded", numeric: true, secondary: true, cell: (p) => (p.refundedAed > 0 ? formatAed(p.refundedAed) : "—") },
             { header: "Reference", secondary: true, cell: (p) => p.reference ?? "—" },
             { header: "When", secondary: true, cell: (p) => dateTime.format(p.paidAt ?? p.createdAt) },
-            { header: "Status", cell: (p) => <PaymentBadge status={p.status} refundedAed={p.refundedAed} amountAed={p.amountAed} /> },
+            { header: "Status", cell: (p) => <PaymentBadge status={p.status} refundedAed={p.refundedAed} amountAed={p.amountAed} link={p.checkoutUrl !== null} /> },
           ]}
         />
       </Panel>
