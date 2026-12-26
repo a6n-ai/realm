@@ -35,7 +35,7 @@ test("the organisation pages and the settings directory render with a6n's own co
   const cookie = await owner("pages-owner@example.com");
   for (const [path, title, texts] of [
     ["/organization", "Details", ["Business details", ">Save</button>", "Up to 80 characters.", "The name people see in the sidebar and in invites."]],
-    ["/organization/members", "Members", ["pages-owner@example.com", "Open inquiries", "Invite Team Members"]],
+    ["/organization/members", "Members", ["pages-owner@example.com", "Open inquiries", "Invite team members"]],
     ["/organization/roles", "Roles", ["Create role", " permissions"]],
     ["/organization/teams", "Teams", ["Create team"]],
     ["/organization/org-chart", "Org chart", ["Who reports to whom"]],
