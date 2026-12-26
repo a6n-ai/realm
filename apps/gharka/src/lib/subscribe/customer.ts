@@ -212,7 +212,7 @@ export async function couponQuote(db: CrmDb, org: string, customerId: string, in
 }
 
 /**
- * An order from the public stepper, paid in cash or by card. It waits for staff to start it; price, plan and
+ * An order from the public stepper, paid in cash or by card. It waits for staff, or for the card payment, to start it; price, plan and
  * address come from the server, and only an order period on sale is taken.
  */
 export async function placeOrder(db: CrmDb, org: string, customerId: string, user: LinkUser, input: PlaceOrderInput, now: () => number = Date.now, cardOpen = false): Promise<OrderResult & { earnCoins?: number }> {

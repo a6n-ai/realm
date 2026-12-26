@@ -4,10 +4,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import type { Actor } from "../auth/actor";
 import { depsFor } from "../deps";
+import { cardNeedsApproval, setCardNeedsApproval } from "./card-approval";
 import { codEnabled, setCod } from "./cod";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { codSchema, connectStripeSchema, paymentIdSchema, paymentListSchema, recordPaymentSchema, refundSchema, stripeLinkSchema } from "./schemas";
+import { cardApprovalSchema, codSchema, connectStripeSchema, paymentIdSchema, paymentListSchema, recordPaymentSchema, refundSchema, stripeLinkSchema } from "./schemas";
 import { createPaymentService } from "./service";
 import { checkoutMaker, refunder, sessionExpirer, stripeDepsFor, stripeStatus, webhookUrl } from "./stripe";
 
@@ -80,6 +81,7 @@ export const stripeSettingsFn = createServerFn({ method: "GET" }).handler(() =>
     ...(await stripeStatus(await stripeDeps(actor.organizationId))),
     webhookUrl: webhookUrl(env, actor.organizationId),
     cod: await codEnabled(depsFor(env).db, actor.organizationId),
+    cardNeedsApproval: await cardNeedsApproval(depsFor(env).db, actor.organizationId),
   })),
 );
 
@@ -88,6 +90,15 @@ export const setCodFn = createServerFn({ method: "POST" })
   .handler(({ data }) =>
     refusing(WRITE("payment:settings"), async (actor) => {
       await setCod(depsFor(env).db, actor.organizationId, data.enabled);
+      return { ok: true as const };
+    }),
+  );
+
+export const setCardApprovalFn = createServerFn({ method: "POST" })
+  .validator(validate(cardApprovalSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("payment:settings"), async (actor) => {
+      await setCardNeedsApproval(depsFor(env).db, actor.organizationId, data.enabled);
       return { ok: true as const };
     }),
   );

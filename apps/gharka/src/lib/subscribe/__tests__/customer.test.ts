@@ -8,6 +8,9 @@ import { getSession } from "../../auth/session";
 import { signUpCustomer } from "../../auth/sign-up";
 import { memoryMailer } from "../../mail/memory-mailer";
 import { createOrderService } from "../../orders/service";
+import { setCardNeedsApproval } from "../../payments/card-approval";
+import { createPaymentService } from "../../payments/service";
+import { settleStripe } from "../../payments/settle";
 import { setCod } from "../../payments/cod";
 import { changeMyDay, changeMyDays, myDayMeals, linkCustomer, myDeliveries, myPlans, overlaps, placeOrder, profileOf, saveDelivery } from "../customer";
 import { overlapSchema } from "../schemas";
@@ -354,6 +357,41 @@ test("approval books the days once, from the earliest still open", async () => {
   expect(first!.d > "2026-12-21").toBe(true);
   expect(await orderRow()).toMatchObject({ start_date: first!.d });
   expect(await late.start(made.id, staff)).toEqual({ ok: false, code: "not_found" });
+});
+
+async function payByCard(orderId: string, eventId = "evt_card", amountCents = 9000 * 6) {
+  const link = await createPaymentService(db(), TEST_ORG, () => NOW).stripeLink(orderId, staff, async () => ({ sessionId: `cs_${eventId}`, url: "https://pay.test", expiresAt: NOW + 3_600_000 }));
+  if (!link.ok) throw new Error(link.code);
+  const event = { kind: "paid" as const, eventId, piId: `pi_${eventId}`, paymentRef: link.id!, amountCents, currency: "aed" };
+  return () => settleStripe(db(), TEST_ORG, event, () => NOW);
+}
+
+test("a card payment in full starts the order once, with no approval", async () => {
+  const id = await ready();
+  const made = (await placeOrder(db(), TEST_ORG, id, asha, { ...pick, payBy: "card" }, () => NOW, true)) as { id: string };
+  const settle = await payByCard(made.id, "evt_full");
+  expect(await settle()).toBe("applied");
+  expect(await settle()).toBe("duplicate");
+  expect(await orderRow()).toMatchObject({ status: "active", payment_status: "paid", start_date: "2026-12-14" });
+  expect(await count("deliveries")).toBe(6);
+});
+
+test("a part payment by card leaves the order waiting", async () => {
+  const id = await ready();
+  const made = (await place(id)) as { id: string };
+  await (await payByCard(made.id, "evt_part", 100))();
+  expect(await orderRow()).toMatchObject({ status: "pending", payment_status: "partial" });
+  expect(await count("deliveries")).toBe(0);
+});
+
+test("a kitchen that approves card orders keeps a paid one waiting", async () => {
+  const id = await ready();
+  await setCardNeedsApproval(db(), TEST_ORG, true);
+  const made = (await place(id)) as { id: string };
+  await (await payByCard(made.id, "evt_wait"))();
+  await setCardNeedsApproval(db(), TEST_ORG, false);
+  expect(await orderRow()).toMatchObject({ status: "pending", payment_status: "paid" });
+  expect(await count("deliveries")).toBe(0);
 });
 
 test("a waiting order can be cancelled", async () => {

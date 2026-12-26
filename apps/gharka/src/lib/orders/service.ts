@@ -89,9 +89,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
   const rulesNow = () => createSettingsService(db, org, now).rules();
   const today = async () => toIso(startWindow(new Date(now()), await rulesNow()).today);
 
-  const activity = (orderId: string, actor: Actor, type: string, data: ActivityData) =>
+  const activity = (orderId: string, actor: Actor | null, type: string, data: ActivityData) =>
     sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
-      SELECT ${newId("oac")}, ${now()}, ${actor.userId}, ${org}, ${orderId}, ${type}, ${JSON.stringify(data)}`;
+      SELECT ${newId("oac")}, ${now()}, ${actor?.userId ?? null}, ${org}, ${orderId}, ${type}, ${JSON.stringify(data)}`;
 
   // Per order: first and last live day, next day still to come, and live days left.
   const span = (t: string) => sql`(SELECT order_id, min(date) AS first_date, max(date) AS last_date,
@@ -441,8 +441,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return { ok: true, id: orderId };
     },
 
-    /** Books the delivery days of a waiting order, from the day asked for or the earliest still open. */
-    async start(orderId: string, actor: Actor): Promise<OrderResult> {
+    /** Books the delivery days of a waiting order, from the day asked for or the earliest still open. No actor: a card payment started it. */
+    async start(orderId: string, actor: Actor | null): Promise<OrderResult> {
+      const by = actor?.userId ?? null;
       const [o] = await db.all<Raw>(sql`SELECT o.status, o.customer_id, o.days, o.start_date, o.total, o.delivery_weekdays, coalesce(p.name, o.plan_key) AS plan_name
         FROM orders o LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
         WHERE o.id = ${orderId} AND o.organization_id = ${org}`);
@@ -462,11 +463,11 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const results = await atomic(db, () => [
         ...dates.map(
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
-            SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${d}, 'scheduled', ${cutoffAt(d, rules)} WHERE ${waiting}`,
+            SELECT ${newId("dlv")}, ${at}, ${by}, ${at}, ${by}, ${org}, ${orderId}, ${d}, 'scheduled', ${cutoffAt(d, rules)} WHERE ${waiting}`,
         ),
         emailStmt({ org, event: "order_created", key: `order_created:${orderId}`, customerId: o.customer_id as string, at, vars: { planName: o.plan_name as string, days: o.days as number, startDate: dates[0], total: o.total as number }, guard: waiting }),
         sql`${activity(orderId, actor, "started", { start: dates[0] })} WHERE ${waiting}`,
-        sql`UPDATE orders SET status = 'active', start_date = ${dates[0]}, updated_at = ${at}, updated_by = ${actor.userId}
+        sql`UPDATE orders SET status = 'active', start_date = ${dates[0]}, updated_at = ${at}, updated_by = ${by}
           WHERE id = ${orderId} AND organization_id = ${org} AND status = 'pending'`,
       ]);
       return changedRows(results.at(-1)) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };

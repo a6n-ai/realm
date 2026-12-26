@@ -2,7 +2,7 @@ import { getStripe, getWebhookSecret, markStripeEvent, parseStripeEvent, StripeN
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getDb } from "../../../db/client";
-import { createPaymentService } from "../../../lib/payments/service";
+import { settleStripe } from "../../../lib/payments/settle";
 import { stripeDepsFor } from "../../../lib/payments/stripe";
 
 // One endpoint per kitchen: connecting Stripe registers this URL with that kitchen's account.
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/stripe/$org")({
           if (err instanceof StripeNotConfiguredError) return new Response("not connected", { status: 404 });
           return new Response("bad signature", { status: 400 });
         }
-        await createPaymentService(db, params.org).applyStripe(parsed.normalized);
+        await settleStripe(db, params.org, parsed.normalized);
         await markStripeEvent(deps, Date.now());
         return new Response("ok");
       },
