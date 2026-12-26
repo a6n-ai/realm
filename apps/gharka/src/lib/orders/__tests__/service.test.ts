@@ -50,10 +50,9 @@ test("an order cannot start before the next cut-off allows, or on a Sunday", asy
   expect(await svc().create({ ...base, startDate: "2026-12-13" }, owner)).toEqual({ ok: false, code: "invalid" });
 });
 
-test("a customer has one running plan at a time", async () => {
+test("a customer can run two plans on the same days", async () => {
   await create();
-  expect(await svc().create({ ...base, startDate: "2026-12-12" }, owner)).toEqual({ ok: false, code: "overlap" });
-  expect((await svc().create({ ...base, startDate: "2026-12-16" }, owner)).ok).toBe(true);
+  expect((await svc().create({ ...base, startDate: "2026-12-12" }, owner)).ok).toBe(true);
 });
 
 test("pausing a day adds it after the last delivery; resuming takes it back", async () => {
@@ -239,11 +238,11 @@ test("a make-up day skips the days the customer's next order already delivers", 
   expect(o?.deliveries.filter((d) => d.status === "scheduled").map((d) => d.date).at(-1)).toBe("2026-12-19");
 });
 
-test("a paused day another order has since taken cannot be resumed", async () => {
+test("a paused day can be resumed though another order delivers on it too", async () => {
   const first = await create({ ...days(3) });
   await svc().pauseDay(first, "2026-12-09", owner);
   await create({ ...days(1) });
-  expect(await svc().resumeDay(first, "2026-12-09", owner)).toEqual({ ok: false, code: "overlap" });
+  expect(await svc().resumeDay(first, "2026-12-09", owner)).toEqual({ ok: true, id: first });
 });
 
 test("a size sells every valid pick of its meal times, priced by share", async () => {

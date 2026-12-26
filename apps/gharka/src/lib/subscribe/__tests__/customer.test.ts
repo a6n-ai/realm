@@ -328,6 +328,20 @@ test("two taps make one waiting order", async () => {
   expect(await count("order_activity")).toBe(1);
 });
 
+test("a customer can place other orders while one waits, and the paid ones start on the same days", async () => {
+  const id = await ready();
+  const card = async (extra = {}) => (await placeOrder(db(), TEST_ORG, id, asha, { ...pick, payBy: "card", ...extra }, () => NOW, true)) as { ok: boolean; id: string };
+  const first = await card();
+  const second = await card({ meals: ["lunch", "dinner"] });
+  expect([first.ok, second.ok]).toEqual([true, true]);
+  await (await payByCard(first.id, "evt_one"))();
+  await (await payByCard(second.id, "evt_two", 4500 * 6))();
+  expect((await env.DB.prepare("select status from orders").all()).results).toEqual([{ status: "active" }, { status: "active" }]);
+  expect(await count("deliveries")).toBe(12);
+  // Paid and running, so the same order again is a new one.
+  expect((await card()).ok).toBe(true);
+});
+
 test("no order without an address, with a length not on sale, or with cash on delivery not switched on", async () => {
   const invalid = { ok: false, code: "invalid" };
   expect(await place(await linked())).toEqual(invalid);

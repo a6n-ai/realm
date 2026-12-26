@@ -178,7 +178,7 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
   });
 }
 
-/** The one-running-plan rule orders.create applies, asked before there is anything to create. */
+/** Whether a running plan already delivers inside these dates. Only a note for the customer: plans may share days. */
 export async function overlaps(db: CrmDb, org: string, customerId: string, dates: string[]): Promise<boolean> {
   const [clash] = await db.all(sql`SELECT 1 FROM deliveries d JOIN orders o ON o.id = d.order_id
     WHERE o.customer_id = ${customerId} AND o.organization_id = ${org} AND o.status = 'active' AND d.status = 'scheduled'

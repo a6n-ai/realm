@@ -47,7 +47,6 @@ export const { errorText, reasonText } = createErrorText({
   order_cancelled: "This order is cancelled.",
   too_much_refund: "That is more than is left to refund on this payment.",
   payment_changed: "This payment was just refunded elsewhere. Check what is left and try again.",
-  overlap: "This customer already has a plan running on those days.",
   too_late: "That day is past its cut-off.",
   pause_limit: "That would go past the pause limit.",
   start_too_soon: "That start date is before the next cut-off allows.",

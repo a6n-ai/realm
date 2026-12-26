@@ -61,7 +61,7 @@ export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
 /** `earnCoins`: coins this order earns when its payment is confirmed; 0 once paid, cancelled, or while earning is off. */
 export type OrderDetail = OrderRow & { earnCoins: number; deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
-export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "overlap" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" | CouponRefusal; minAed?: number };
+export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" | CouponRefusal; minAed?: number };
 
 type Raw = Record<string, string | number | null>;
 
@@ -355,12 +355,6 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       }
 
       const dates = deliveryDates(input.startDate, sold.days, rules);
-      // One running plan per customer at a time: two would put two deliveries on the same days.
-      const [clash] = await db.all<{ id: string }>(sql`SELECT d.order_id AS id FROM deliveries d JOIN orders o ON o.id = d.order_id
-        WHERE o.customer_id = ${input.customerId} AND o.organization_id = ${org} AND o.status = 'active' AND d.status = 'scheduled'
-          AND d.date BETWEEN ${dates[0]} AND ${dates.at(-1)} LIMIT 1`);
-      if (clash) return { ok: false, code: "overlap" };
-
       const picked = leadOwner ?? (await createOwnerService(db, org, now).assign("order", actor));
       // With no owner rule the actor is picked, and a customer never owns their own order.
       const ownerId = waiting && picked === actor.userId ? null : picked;
@@ -370,8 +364,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const spend = input.useCoins ? await createCoinService(db, org, now).usable(input.customerId, price.total) : { coins: 0, discount: 0 };
       const total = price.total - spend.discount;
       const vatBps = await createSettingsService(db, org, now).vatBps();
-      // One waiting order each, checked in the write so two taps make one.
-      const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending')` : sql`1 = 1`;
+      // A customer may have many orders, but the same one again while the first waits unpaid is a second tap. Checked in the write.
+      const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending' AND payment_status = 'unpaid'
+        AND meal_size_id = ${input.mealSizeId} AND meals = ${price.meals} AND start_date = ${input.startDate} AND days = ${sold.days} AND delivery_weekdays = ${JSON.stringify(sold.codes)})` : sql`1 = 1`;
       const insert = sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
             price_per_day, discount_pct, discount, total, coins_used, coin_discount, coupon_id, coupon_code, coupon_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps, delivery_slot)
           SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${sold.days}, ${JSON.stringify(sold.codes)},
@@ -452,10 +447,6 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const earliest = toIso(startWindow(new Date(now()), rules).earliest);
       const asked = o.start_date as string;
       const dates = deliveryDates(asked > earliest ? asked : earliest, o.days as number, rules);
-      const [clash] = await db.all(sql`SELECT 1 FROM deliveries d JOIN orders x ON x.id = d.order_id
-        WHERE x.customer_id = ${o.customer_id} AND x.organization_id = ${org} AND x.status = 'active' AND d.status = 'scheduled'
-          AND d.date BETWEEN ${dates[0]} AND ${dates.at(-1)} LIMIT 1`);
-      if (clash) return { ok: false, code: "overlap" };
 
       const at = now();
       // Every row is written only while the order still waits, and the last statement ends the wait.
@@ -564,7 +555,6 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (!d || d.status !== "paused") return { ok: false, code: "not_found" };
       if (d.holiday_id) return { ok: false, code: "invalid" };
       if (now() >= (d.cutoff_at as number)) return { ok: false, code: "too_late" };
-      if ((await takenDays(orderId, date)).has(date)) return { ok: false, code: "overlap" };
       let unchanged = sql`1 = 1`;
       if (limited) {
         const judged = await judgedPauses(orderId);
@@ -639,7 +629,6 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       for (const d of moved) {
         // A make-up the customer has since paused already has its own make-up: leave that pair alone.
         if (at >= d.cutoff_at || (d.makeup_status !== null && d.makeup_status !== "scheduled")) continue;
-        if ((await takenDays(d.order_id, d.date)).has(d.date)) continue;
         // Re-checked at write time: the make-up may have been paused since it was read.
         const free = sql`EXISTS (SELECT 1 FROM deliveries WHERE id = ${d.id} AND holiday_id = ${holidayId} AND status = 'paused')
           AND NOT EXISTS (SELECT 1 FROM deliveries WHERE makeup_for = ${d.id} AND status <> 'scheduled')`;
