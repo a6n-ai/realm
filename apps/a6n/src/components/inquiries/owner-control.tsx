@@ -1,4 +1,4 @@
-import { runAction } from "@foundry/console/run-action";
+import { runAction } from "@foundry/ui/admin/run-action";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { useRouter } from "@tanstack/react-router";
 import { ChevronDownIcon } from "lucide-react";

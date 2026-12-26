@@ -1,4 +1,4 @@
-import { ConsoleRouterProvider } from "@foundry/console/router";
+import { ConsoleRouterProvider } from "@foundry/ui/admin/router";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { Toaster } from "@foundry/ui/toast";
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";

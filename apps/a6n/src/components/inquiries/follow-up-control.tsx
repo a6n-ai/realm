@@ -1,4 +1,4 @@
-import { runAction } from "@foundry/console/run-action";
+import { runAction } from "@foundry/ui/admin/run-action";
 import { Input } from "@foundry/ui/input";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";

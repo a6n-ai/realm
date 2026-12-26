@@ -3,7 +3,6 @@
 @import "@foundry/themes/tokens.css";
 @import "@foundry/themes/font.css";
 @source "../node_modules/@foundry/ui/src";
-@source "../node_modules/@foundry/console/src";
 @source "../node_modules/@foundry/auth-ui/src";
 @source "../node_modules/@foundry/collab/src";
 @source "../node_modules/@blocknote/shadcn/dist";

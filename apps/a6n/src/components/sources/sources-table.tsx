@@ -1,5 +1,5 @@
-import { RowMenu } from "@foundry/console/row-menu";
-import { runAction } from "@foundry/console/run-action";
+import { RowMenu } from "@foundry/ui/admin/row-menu";
+import { runAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { Badge } from "@foundry/ui/badge";
 import { Switch } from "@foundry/ui/switch";
@@ -10,7 +10,7 @@ import { errorText } from "../../lib/error-copy";
 import { setSourceActiveFn, setSubsourceActiveFn } from "../../lib/inquiries/sources.fns";
 import type { SourceRow, SubsourceRow } from "../../lib/inquiries/sources";
 import { EmptyState } from "../page/empty-state";
-import { Panel } from "@foundry/console/panel";
+import { Panel } from "@foundry/ui/admin/panel";
 import { useCreate } from "../shell/create-dialogs";
 import { SourceDialog, type SourceDialogMode } from "./source-dialog";
 
