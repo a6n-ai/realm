@@ -58,7 +58,7 @@ function HomePage() {
           </section>
         ) : (
           current && detail ? (
-            <PlanScreen name={me.profile.name} plans={me.plans} plan={current} detail={detail} />
+            <PlanScreen card={me.card} name={me.profile.name} plans={me.plans} plan={current} detail={detail} />
           ) : (
             <MyPlans plans={me.plans} planUrl={publicUrl} />
           )

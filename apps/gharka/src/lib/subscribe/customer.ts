@@ -189,7 +189,7 @@ export async function overlaps(db: CrmDb, org: string, customerId: string, dates
 export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean; movedTo: string | null; cutoffAt: number; moveTo?: string[] };
 export type MyDeliveries = { id: string; planName: string; status: string; deliveries: MyDelivery[]; moveTo: string[]; today: string; timeZone: string; limits: PauseLimits };
 
-const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: string) => {
+export const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: string) => {
   const [o] = await db.all<{ id: string; planName: string; status: string }>(sql`SELECT o.id, coalesce(p.name, o.plan_key) AS planName, o.status
     FROM orders o LEFT JOIN plans p ON p.key = o.plan_key AND p.organization_id = o.organization_id
     WHERE o.id = ${orderId} AND o.customer_id = ${customerId} AND o.organization_id = ${org}`);
@@ -212,13 +212,14 @@ export async function couponQuote(db: CrmDb, org: string, customerId: string, in
 }
 
 /**
- * A cash on delivery order from the public stepper. It waits for staff to start it; price, plan and
+ * An order from the public stepper, paid in cash or by card. It waits for staff to start it; price, plan and
  * address come from the server, and only an order period on sale is taken.
  */
-export async function placeOrder(db: CrmDb, org: string, customerId: string, user: LinkUser, input: PlaceOrderInput, now: () => number = Date.now): Promise<OrderResult & { earnCoins?: number }> {
+export async function placeOrder(db: CrmDb, org: string, customerId: string, user: LinkUser, input: PlaceOrderInput, now: () => number = Date.now, cardOpen = false): Promise<OrderResult & { earnCoins?: number }> {
   const [cod, profile, periods, rules] = await Promise.all([codEnabled(db, org), profileOf(db, org, customerId), createOrderPeriodsService(db, org).list(), createSettingsService(db, org, now).rules()]);
   const sold = resolvePick(periods, input, rules);
-  if (!cod || !profile.phone || !profile.address || !sold) return { ok: false, code: "invalid" };
+  const payable = input.payBy === "card" ? cardOpen : cod;
+  if (!payable || !profile.phone || !profile.address || !sold) return { ok: false, code: "invalid" };
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
   const made = await createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: input.start, endDate: input.end, meals: input.meals, useCoins: input.useCoins, couponCode: input.couponCode, deliverySlot: input.deliverySlot }, actor, { waiting: true });
   if (!made.ok) return made;

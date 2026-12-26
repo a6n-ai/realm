@@ -43,7 +43,7 @@ const KIND: Record<Kind, { label: string; chip: string; dot: string }> = {
 };
 
 /** The customer's home: which plan, how much of it is left, and the week's deliveries. */
-export function PlanScreen({ name, plans, plan, detail }: { name: string; plans: MyPlan[]; plan: MyPlan; detail: MyDeliveries }) {
+export function PlanScreen({ card, name, plans, plan, detail }: { card: boolean; name: string; plans: MyPlan[]; plan: MyPlan; detail: MyDeliveries }) {
   const first = name.includes("@") ? "" : name.trim().split(/\s+/)[0];
   const state = statusOf(plan.status);
   const pausing = useSheet();
@@ -109,7 +109,7 @@ export function PlanScreen({ name, plans, plan, detail }: { name: string; plans:
         </Link>
       </section>
 
-      <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} earnCoins={plan.earnCoins} />
+      <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} card={card} earnCoins={plan.earnCoins} />
 
       {detail.deliveries.length ? (
         <Week key={`week-${plan.id}`} detail={detail} />

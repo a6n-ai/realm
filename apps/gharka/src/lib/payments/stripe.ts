@@ -35,7 +35,7 @@ export async function stripeStatus(deps: StripeDeps) {
   };
 }
 
-export function checkoutMaker(deps: StripeDeps, successUrl: string): CheckoutMaker {
+export function checkoutMaker(deps: StripeDeps, successUrl: string, cancelUrl?: string): CheckoutMaker {
   return async ({ paymentId, amount, description, email }) => {
     const { stripe } = await getStripe(deps);
     const expiresAt = Date.now() + LINK_TTL_MS - 60_000;
@@ -48,6 +48,7 @@ export function checkoutMaker(deps: StripeDeps, successUrl: string): CheckoutMak
         metadata: { paymentRef: paymentId },
         ...(email ? { customer_email: email } : {}),
         success_url: successUrl,
+        ...(cancelUrl ? { cancel_url: cancelUrl } : {}),
         expires_at: Math.floor(expiresAt / 1000),
       },
       { idempotencyKey: `checkout:${paymentId}` },

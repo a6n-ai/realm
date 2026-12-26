@@ -270,6 +270,16 @@ const ready = async () => {
 const place = (id: string, over: Partial<typeof pick> = {}) => placeOrder(db(), TEST_ORG, id, asha, { ...pick, ...over }, () => NOW);
 const orderRow = () => env.DB.prepare("select status, payment_status, source, owner_id, start_date, total from orders").first();
 
+test("a card order needs card payment open, whatever cash on delivery says", async () => {
+  const id = await ready();
+  const card = { ...pick, payBy: "card" as const };
+  expect(await placeOrder(db(), TEST_ORG, id, asha, card, () => NOW)).toEqual({ ok: false, code: "invalid" });
+  await setCod(db(), TEST_ORG, false);
+  expect(await placeOrder(db(), TEST_ORG, id, asha, pick, () => NOW, true)).toEqual({ ok: false, code: "invalid" });
+  expect(await placeOrder(db(), TEST_ORG, id, asha, card, () => NOW, true)).toMatchObject({ ok: true });
+  expect(await orderRow()).toMatchObject({ status: "pending", payment_status: "unpaid" });
+});
+
 test("a cash order waits, unowned and priced by the server, with nothing to cook", async () => {
   const id = await ready();
   expect(await place(id)).toEqual({ ok: true, id: expect.any(String), earnCoins: 0 });

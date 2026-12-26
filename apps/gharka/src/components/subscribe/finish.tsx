@@ -8,7 +8,7 @@ import { DeliveryForm } from "./delivery-form";
 import { Review } from "./review";
 import { SignIn } from "./sign-in";
 
-export const FINISH_TITLES = { 4: "Sign in or create an account", 5: "Where should we deliver?", 6: "Check your plan" } as const;
+export const FINISH_TITLES = { 4: "Sign in or create an account", 5: "Where should we deliver?", 6: "Payment" } as const;
 
 /** Steps 4 to 6 on the public page: which one the customer is on follows from who they are, not from the URL. */
 export function useAccount(enabled: boolean) {
@@ -23,7 +23,7 @@ export function useAccount(enabled: boolean) {
   return { me, shown, reload, setEditing };
 }
 
-export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins, coupon, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void }) {
+export function Finish({ account, siteKey, homeUrl, mealSizeId, c, order, quote, coins, coupon, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; order: ComponentProps<typeof Review>["order"]; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void }) {
   const { me, shown, reload, setEditing } = account;
   const staff = me?.state === "staff";
   // The app home sends staff on to their dashboard.
@@ -59,5 +59,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, quote, coins,
       />
     );
   }
-  return <Review profile={me.profile} cod={me.cod} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} coupon={coupon} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review order={order} profile={me.profile} cod={me.cod} card={me.card} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} coupon={coupon} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }
