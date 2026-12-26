@@ -174,7 +174,7 @@ export function ClassForm({
       <input type="hidden" name="pattern" value={JSON.stringify(pattern)} />
 
       <section className="grid gap-4">
-        <h3 className="text-sm font-medium">Description</h3>
+        <h3 className="text-sm font-medium">Details</h3>
         <div className="grid gap-2">
           <Label htmlFor="title">Name</Label>
           <Input id="title" name="title" required defaultValue={initial.title} disabled={readOnly} />

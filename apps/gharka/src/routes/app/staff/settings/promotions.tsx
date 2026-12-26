@@ -144,7 +144,7 @@ function PromotionsPage() {
             data.rows.length ? (
               "No promotion matches that search."
             ) : (
-              <EmptyState icon={MegaphoneIcon} title="No promotions yet" description="Put an offer in the promo bar, a popup or on the home page." action={addButton} />
+              <EmptyState icon={MegaphoneIcon} title="No promotions yet" description="Put an offer in the promo bar, a popup or on the home page." />
             )
           }
           columns={[

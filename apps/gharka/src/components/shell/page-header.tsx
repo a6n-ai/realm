@@ -11,7 +11,7 @@ const HOME = "/app/staff/overview";
 // Last filters per path, so a crumb returns to the list as it was left.
 const key = (path: string) => `crumb:${path.replace(/\/$/, "")}`;
 
-// Vercel's two rows: a top bar (breadcrumb left, Create New right), then the big page title.
+// Vercel's two rows: a top bar (breadcrumb left, Add new right), then the big page title.
 // `title` overrides the big title when the breadcrumb is longer than it (Settings / Account under "Settings").
 export function PageHeader({
   crumbs,

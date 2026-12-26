@@ -121,7 +121,7 @@ function CouponsPage() {
               offset={paged.offset}
               rowKey={(c) => c.id}
               rowLabel={(c) => c.code}
-              empty={ofType.length ? "No coupon matches that search." : <EmptyState icon={TicketIcon} title="No coupons yet" description="Give customers a code, e.g. WELCOME10 for 10% off." action={addButton} />}
+              empty={ofType.length ? "No coupon matches that search." : <EmptyState icon={TicketIcon} title="No coupons yet" description="Give customers a code, e.g. WELCOME10 for 10% off." />}
               columns={[
                 { header: "Code", kind: "name", cell: (c) => <span className="font-mono">{c.code}</span> },
                 { header: "Off", numeric: true, cell: offText },

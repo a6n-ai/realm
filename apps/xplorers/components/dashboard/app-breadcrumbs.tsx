@@ -20,6 +20,9 @@ const LABELS: Record<string, string> = {
   sessions: "Sessions",
   new: "New",
   customers: "Customers",
+  catalog: "Catalog",
+  discounts: "Discounts",
+  logs: "Logs",
 };
 
 export function AppBreadcrumbs() {
