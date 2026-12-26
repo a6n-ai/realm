@@ -60,7 +60,7 @@ export function AttentionView({ cards }: { cards: Loaded<ComplaintsPage["complai
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((c) => (
-          <Link key={c.label} href={c.href} className="focus-visible:ring-ring/50 rounded-xl outline-none focus-visible:ring-2">
+          <Link key={c.label} href={c.href} className="focus-visible:ring-ring rounded-xl outline-none focus-visible:ring-2">
             <Card className="h-full">
               <CardContent className="flex flex-col gap-2">
                 <span className="text-sm font-medium">{c.label}</span>

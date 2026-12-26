@@ -48,7 +48,7 @@ export function OwnerControl({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Change owner"
-        render={<button type="button" className="-my-1.5 -ml-2 flex h-8 max-w-full items-center gap-2 rounded-md px-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50" />}
+        render={<button type="button" className="-my-1.5 -ml-2 flex h-8 max-w-full items-center gap-2 rounded-md px-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring" />}
       >
         {who}
         <ChevronDownIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />

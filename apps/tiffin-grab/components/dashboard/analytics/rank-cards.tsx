@@ -46,7 +46,7 @@ export function RankCards({ items, cols = 2, size = "default" }: { items: RankIt
         return (
           <HoverHint key={it.rank} text={it.title}>
             {it.href ? (
-              <Link href={it.href} className="focus-visible:ring-ring/50 rounded-xl outline-none focus-visible:ring-2">
+              <Link href={it.href} className="focus-visible:ring-ring rounded-xl outline-none focus-visible:ring-2">
                 {card}
               </Link>
             ) : (

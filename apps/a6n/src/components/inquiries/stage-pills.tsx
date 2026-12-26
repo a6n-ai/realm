@@ -10,7 +10,7 @@ import { STAGE_LABEL } from "./labels";
 import { StageDialogs, type StageDialog } from "./stage-dialogs";
 import { pickStage } from "./stage-menu-items";
 
-const PILL = "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default";
+const PILL = "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default";
 
 // The detail page's status picker: every stage as a pill, one click to move. Lost asks for a reason, Won confirms,
 // and a closed inquiry only offers Reopen (the stage service moves closed rows through reopen).

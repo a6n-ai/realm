@@ -43,7 +43,7 @@ export function ChatComposer({
           e.preventDefault();
           if (!pending && !empty) submit();
         }}
-        className={`${shellClassName} focus-within:ring-ring/40 flex items-center gap-1.5 rounded-full p-1.5 focus-within:ring-2`}
+        className={`${shellClassName} focus-within:ring-ring flex items-center gap-1.5 rounded-full p-1.5 focus-within:ring-2`}
       >
         <input ref={inputRef} type="file" accept={COMPOSER_LIMITS.accept.join(",")} multiple hidden onChange={(e) => addFiles(e.target.files)} />
         <button

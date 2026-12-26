@@ -22,7 +22,7 @@ export function StatusTileButton({
       aria-pressed={current}
       onClick={onClick}
       className={cn(
-        "flex w-20 flex-col items-center gap-1.5 rounded-lg border p-1.5 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60",
+        "flex w-20 flex-col items-center gap-1.5 rounded-lg border p-1.5 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60",
         current ? "border-primary bg-accent" : "border-transparent hover:bg-muted",
       )}
     >

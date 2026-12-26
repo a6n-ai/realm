@@ -35,7 +35,7 @@ export function DayCard({
           <button
           type="button"
           className={cn(
-            "bg-card focus-visible:ring-ring/50 flex h-full w-full min-w-0 flex-col gap-1.5 rounded-lg border p-3 text-left text-sm outline-none focus-visible:ring-2",
+            "bg-card focus-visible:ring-ring flex h-full w-full min-w-0 flex-col gap-1.5 rounded-lg border p-3 text-left text-sm outline-none focus-visible:ring-2",
             muted && "text-muted-foreground",
           )}
           />

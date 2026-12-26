@@ -35,7 +35,7 @@ export function FollowUpControl({ id, at, overdue, editable }: { id: string; at:
     );
   }
   return (
-    <button type="button" aria-label="Edit next follow-up" onClick={() => setEditing(true)} className="-my-1.5 -ml-2 inline-flex h-8 items-center rounded-md px-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50">
+    <button type="button" aria-label="Edit next follow-up" onClick={() => setEditing(true)} className="-my-1.5 -ml-2 inline-flex h-8 items-center rounded-md px-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
       <FollowUpBadge at={at} overdue={overdue} />
     </button>
   );
