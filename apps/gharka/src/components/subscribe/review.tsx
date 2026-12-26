@@ -33,7 +33,7 @@ function Amount({ label, value, saving }: { label: string; value: string; saving
   );
 }
 
-/** Step 6. Either way the order waits for staff to approve it; card is offered while the kitchen's Stripe is connected. */
+/** Step 6. Cash waits for staff to approve it; card, offered while the kitchen's Stripe is connected, starts once paid unless the kitchen approves those too. */
 export function Review({ order, profile, cod, card, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit }: { order: { name: string; line: string; rows: SummaryRow[] }; profile: Profile; cod: boolean; card: boolean; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);

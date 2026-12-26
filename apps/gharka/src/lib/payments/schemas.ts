@@ -33,6 +33,7 @@ export const paymentListSchema = z.object({
 export type PaymentListInput = z.infer<typeof paymentListSchema>;
 
 export const codSchema = z.object({ enabled: z.boolean() });
+export const cardApprovalSchema = z.object({ enabled: z.boolean() });
 
 export const connectStripeSchema = z.object({
   secretKey: z.string().trim().min(10).max(255),

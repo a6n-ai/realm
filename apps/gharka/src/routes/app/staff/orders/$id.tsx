@@ -65,7 +65,7 @@ const DAY_STATE = {
 const ACTIVITY: Record<string, (a: ActivityRow) => string> = {
   created: (a) => `Order created: ${a.data?.days} days from ${shortDate(String(a.data?.start ?? ""))}`,
   slot_changed: (a) => `Delivery time: ${a.data?.from ?? "no slot"} to ${a.data?.to ?? "no slot"}`,
-  started: (a) => `Order approved: first delivery ${shortDate(String(a.data?.start ?? ""))}`,
+  started: (a) => `Order started: first delivery ${shortDate(String(a.data?.start ?? ""))}`,
   paused: (a) => `Paused ${shortDate(String(a.data?.date ?? ""))}, added ${shortDate(String(a.data?.makeup ?? ""))}`,
   resumed: (a) => `Resumed ${shortDate(String(a.data?.date ?? ""))}`,
   cancelled: () => "Order cancelled",
@@ -91,6 +91,7 @@ function OrderPage() {
   const today = data.today;
   const live = o.status === "active";
   const waiting = o.status === "pending";
+  const cardUnpaid = data.pay?.money?.payments.some((p) => p.method === "stripe" && (p.status === "pending" || p.status === "expired")) && data.pay.money.outstandingAed > 0;
 
   async function changeSlot(slot: string | null) {
     setBusy("slot");
@@ -148,7 +149,7 @@ function OrderPage() {
       <div className="grid gap-4 px-4 pb-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title={waiting ? `Deliveries · ${o.days} days, not approved` : `Deliveries · ${o.remaining} of ${o.days} to go`}>
           <p className="text-xs text-muted-foreground">
-            {waiting ? "This order came from the website. Approving books the delivery days. Card payments show under Payment; record cash there when you get it." : data.canUpdate && live ? "Pause a day before its cut-off the evening before; it is added after the last delivery." : "Delivery days only."}
+            {waiting ? (cardUnpaid ? "The customer started a card payment and has not finished it. Approve only if they will pay another way." : "Approving books the delivery days. Record cash under Payment when you get it.") : data.canUpdate && live ? "Pause a day before its cut-off the evening before; it is added after the last delivery." : "Delivery days only."}
           </p>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             {o.deliveries.map((d) => {

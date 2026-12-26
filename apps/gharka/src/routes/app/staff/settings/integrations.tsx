@@ -14,7 +14,7 @@ import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { dateTime } from "../../../../components/payments/format";
 import { errorText } from "../../../../lib/error-copy";
 import { runAction } from "@foundry/ui/admin/run-action";
-import { connectStripeFn, disconnectStripeFn, setCodFn, stripeSettingsFn } from "../../../../lib/payments/payments.fns";
+import { connectStripeFn, disconnectStripeFn, setCardApprovalFn, setCodFn, stripeSettingsFn } from "../../../../lib/payments/payments.fns";
 
 export const Route = createFileRoute("/app/staff/settings/integrations")({
   loader: () => stripeSettingsFn(),
@@ -69,6 +69,17 @@ function IntegrationsPage() {
         }
       >
         <div className="flex items-center gap-2 text-sm">{s.cod ? <Badge variant="secondary">On</Badge> : <Badge variant="outline">Off</Badge>}</div>
+      </SettingsCard>
+      <SettingsCard
+        title="Approve card orders"
+        description="Off: an order starts by itself once it is fully paid by card. On: it waits under Orders → To approve, like cash on delivery."
+        action={
+          <Button variant="outline" onClick={() => void runAction(() => setCardApprovalFn({ data: { enabled: !s.cardNeedsApproval } }), s.cardNeedsApproval ? "Paid card orders start by themselves" : "Paid card orders wait for approval", () => router.invalidate(), errorText)}>
+            {s.cardNeedsApproval ? "Turn off" : "Turn on"}
+          </Button>
+        }
+      >
+        <div className="flex items-center gap-2 text-sm">{s.cardNeedsApproval ? <Badge variant="secondary">On</Badge> : <Badge variant="outline">Off</Badge>}</div>
       </SettingsCard>
       <SettingsCard
         title="Stripe"
