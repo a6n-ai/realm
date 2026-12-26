@@ -80,9 +80,6 @@ function OwnerAssignmentPage() {
   return (
     <>
     <section aria-label="Owner assignment" className="grid gap-2">
-      <p className="max-w-prose text-sm text-muted-foreground">
-        Who a new lead or order belongs to. A rule for one source wins over the rule for all leads. An order made from a lead keeps the lead's owner.
-      </p>
       <div className="-mx-4">
         <ListToolbar
           placeholder="Search owner rules"

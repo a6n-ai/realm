@@ -34,7 +34,6 @@ export const Route = createFileRoute("/app/staff/settings/promotions")({
   loader: () => promotionsFn(),
   pendingComponent: () => (
     <>
-      <Head />
       <ListToolbar placeholder="Search promotions" />
       <ListSkeleton />
     </>
@@ -77,23 +76,6 @@ function StatusPill({ status }: { status: PromotionStatus }) {
   );
 }
 
-function Head({ action }: { action?: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="flex items-start gap-3">
-        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-          <MegaphoneIcon className="size-5" />
-        </span>
-        <div className="grid gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Promotions</h1>
-          <p className="text-sm text-muted-foreground">Promo bar, hero sticker, popup and offer cards on the public site.</p>
-        </div>
-      </div>
-      {action}
-    </div>
-  );
-}
-
 const placesText = (p: Row) => p.placements.map((x) => PLACEMENTS[x].short).join(", ");
 
 function ActiveToggle({ p }: { p: Row }) {
@@ -125,7 +107,7 @@ function PromotionsPage() {
   ) : null;
   return (
     <>
-      <Head action={addButton} />
+      {addButton ? <div className="flex justify-end">{addButton}</div> : null}
       <ListToolbar
         placeholder="Search promotions"
         facets={[

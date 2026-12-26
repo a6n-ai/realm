@@ -51,7 +51,6 @@ function HolidaysPage() {
   return (
     <>
     <section aria-label="Holidays" className="grid gap-2">
-      <p className="text-sm text-muted-foreground">Days with no delivery, on top of the weekdays that never deliver.</p>
       <div className="-mx-4">
         <ListToolbar placeholder="Search holidays" facets={[{ key: "when", label: "Date", options: [{ value: "upcoming", label: "Upcoming" }, { value: "past", label: "Past" }] }]}>
           {data.canUpdate ? (

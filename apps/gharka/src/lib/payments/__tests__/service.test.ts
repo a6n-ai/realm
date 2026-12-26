@@ -167,3 +167,14 @@ test("the method filter narrows rows and pages, and a page past the end shows th
   expect(await svc().list({ tab: "all", page: 9 })).toMatchObject({ page: 2, pages: 2, rows: [{ id: `${TEST_ORG}_1` }] });
   expect(await svc().list({ tab: "all", method: "bank_transfer", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ id: `${TEST_ORG}_3` }] });
 });
+
+test("one payment opens with its order's plan, and only for its own organisation", async () => {
+  const { id } = (await svc().stripeLink("ord_a", owner, checkout)) as { id: string };
+  expect(await svc().get(id)).toMatchObject({ id, orderId: "ord_a", customerId: "cus_a", customerName: "Asha", planName: "balanced", amountAed: 540, status: "pending" });
+  expect(await createPaymentService(getDb(env), "org_other", () => NOW).get(id)).toBeNull();
+});
+
+test("a page past the end of the list shows the last page", async () => {
+  await svc().record({ orderId: "ord_a", method: "cash", amountAed: 40 }, owner);
+  expect(await svc().list({ tab: "all", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ amountAed: 40 }] });
+});

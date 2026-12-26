@@ -1,5 +1,6 @@
 import { createRouter, ErrorComponent, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { staffNavigating } from "./components/shell/staff-context";
 import { pageTransition, toInternal, toPublic } from "./lib/hosts";
 import { autoReloadSpent, isStaleBuildError, promptReload } from "./lib/stale-build";
 import { routeTree } from "./routeTree.gen";
@@ -30,7 +31,8 @@ export function getRouter() {
     defaultPendingMinMs: 400,
   });
   // Keep the page painted while a search or filter loads: a skeleton would drop the search box's focus.
-  router.subscribe("onBeforeNavigate", ({ pathChanged }) => {
+  router.subscribe("onBeforeNavigate", ({ pathChanged, hrefChanged }) => {
+    staffNavigating({ pathChanged, hrefChanged });
     router.options.defaultPendingMs = pathChanged ? 300 : Infinity;
   });
   return router;
