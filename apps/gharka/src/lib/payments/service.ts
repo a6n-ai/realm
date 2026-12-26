@@ -28,6 +28,7 @@ export type PaymentRow = {
   expiresAt: number | null;
   createdAt: number;
 };
+export type PaymentDetail = PaymentRow & { planName: string | null };
 export type OrderMoney = { totalAed: number; paidAed: number; outstandingAed: number; walletAed: number; payments: PaymentRow[] };
 export type PaymentResult =
   | { ok: true; id: string; url?: string }
@@ -118,10 +119,22 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       const where = sql`WHERE p.organization_id = ${org} AND ${tabWhere(input.tab, at)}
         ${input.method ? sql`AND p.method = ${input.method}` : sql``}
         ${like ? sql`AND (lower(c.name) LIKE ${like} OR p.order_id LIKE ${like} OR lower(p.reference) LIKE ${like})` : sql``}`;
-      const [n] = await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM payments p JOIN customers c ON c.id = p.customer_id ${where}`);
+      const read = (offset: number) => db.all<Raw>(sql`${select} ${where} ORDER BY p.created_at DESC LIMIT ${PAYMENT_PAGE} OFFSET ${offset}`);
+      const asked = (input.page - 1) * PAYMENT_PAGE;
+      const [[n], first] = await Promise.all([db.all<{ n: number }>(sql`SELECT count(*) AS n FROM payments p JOIN customers c ON c.id = p.customer_id ${where}`), read(asked)]);
       const { page, pages, offset } = pageAt(n!.n, input.page, PAYMENT_PAGE);
-      const rows = await db.all<Raw>(sql`${select} ${where} ORDER BY p.created_at DESC LIMIT ${PAYMENT_PAGE} OFFSET ${offset}`);
+      // A page past the end falls back to the last one.
+      const rows = offset === asked ? first : await read(offset);
       return { rows: rows.map((r) => toRow(r, at)), page, pages };
+    },
+
+    async get(id: string): Promise<PaymentDetail | null> {
+      const [r] = await db.all<Raw>(sql`SELECT p.*, c.name AS customer_name, coalesce(pl.name, o.plan_key) AS plan_name
+        FROM payments p JOIN customers c ON c.id = p.customer_id
+        LEFT JOIN orders o ON o.id = p.order_id
+        LEFT JOIN plans pl ON pl.organization_id = o.organization_id AND pl.key = o.plan_key
+        WHERE p.id = ${id} AND p.organization_id = ${org}`);
+      return r ? { ...toRow(r, now()), planName: r.plan_name as string | null } : null;
     },
 
     async forOrder(orderId: string): Promise<OrderMoney | null> {

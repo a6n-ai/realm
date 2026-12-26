@@ -55,7 +55,6 @@ function LeadSourcesPage() {
   return (
     <>
     <section aria-label="Lead sources" className="grid gap-2">
-      <p className="max-w-prose text-sm text-muted-foreground">Where customers and leads come from. Switching one off hides it from forms; records that already use it keep it.</p>
       <div className="-mx-4">
         <ListToolbar placeholder="Search lead sources" facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "off", label: "Off" }] }]}>
           {add}

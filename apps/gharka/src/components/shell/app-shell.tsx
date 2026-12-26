@@ -38,7 +38,7 @@ function CloseOnNavigate() {
   return null;
 }
 
-const ROW = "h-9 text-sm text-muted-foreground hover:text-foreground data-active:font-medium data-active:text-foreground";
+const ROW = "h-9 text-sm text-muted-foreground hover:text-foreground data-[active=true]:bg-sidebar-foreground/12 data-[active=true]:font-medium data-[active=true]:text-foreground";
 
 function Row({ item, current }: { item: NavItem; current: boolean }) {
   return (

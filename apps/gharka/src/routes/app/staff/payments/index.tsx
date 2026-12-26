@@ -7,22 +7,23 @@ import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { WalletCardsIcon } from "lucide-react";
 import { Panel } from "@foundry/ui/admin/panel";
-import { dateTime, methodLabel, PaymentBadge } from "../../../components/payments/format";
-import { PageHeader } from "../../../components/shell/page-header";
-import { errorText } from "../../../lib/error-copy";
-import { paymentsFn } from "../../../lib/payments/payments.fns";
-import { PAYMENT_PAGE } from "../../../lib/payments/service";
-import { PAYMENT_METHODS, PAYMENT_TABS, type PaymentTab } from "../../../lib/payments/schemas";
-import { formatAed } from "../../../lib/plan-builder";
-import { ListToolbar, type Facet } from "../../../components/page/list-toolbar";
-import { listSearch } from "../../../components/page/paging";
+import { usePaymentActions } from "../../../../components/payments/actions";
+import { dateTime, methodLabel, PaymentBadge } from "../../../../components/payments/format";
+import { PageHeader } from "../../../../components/shell/page-header";
+import { errorText } from "../../../../lib/error-copy";
+import { paymentsFn } from "../../../../lib/payments/payments.fns";
+import { PAYMENT_PAGE } from "../../../../lib/payments/service";
+import { PAYMENT_METHODS, PAYMENT_TABS, type PaymentTab } from "../../../../lib/payments/schemas";
+import { formatAed } from "../../../../lib/plan-builder";
+import { ListToolbar, type Facet } from "../../../../components/page/list-toolbar";
+import { listSearch } from "../../../../components/page/paging";
 
 type Search = { tab?: PaymentTab; q?: string; method?: string; page?: number };
 type Method = (typeof PAYMENT_METHODS)[number];
 const FACETS: Facet[] = [{ key: "method", label: "Method", options: PAYMENT_METHODS.map((m) => ({ value: m, label: methodLabel(m) })) }];
 const TAB_LABEL: Record<PaymentTab, string> = { all: "All", pending: "Links out", paid: "Paid", refunded: "Refunded" };
 
-export const Route = createFileRoute("/app/staff/payments")({
+export const Route = createFileRoute("/app/staff/payments/")({
   validateSearch: (s: Record<string, unknown>): Search => ({ ...listSearch(s, "method"), tab: PAYMENT_TABS.find((t) => t === s.tab) }),
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => paymentsFn({ data: { tab: deps.tab ?? "all", q: deps.q, method: deps.method as Method | undefined, page: deps.page ?? 1 } }),
@@ -53,6 +54,7 @@ function PaymentsHead({ facets }: { facets?: Facet[] }) {
 function PaymentsPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
+  const actions = usePaymentActions({ canCreate: data?.canCreate ?? false, canRefund: data?.canRefund ?? false });
   if (!data) return <DeniedState />;
   return (
     <>
@@ -65,7 +67,8 @@ function PaymentsPage() {
           offset={(data.page - 1) * PAYMENT_PAGE}
           rowKey={(p) => p.id}
           rowLabel={(p) => `${p.customerName}, ${formatAed(p.amountAed)}`}
-          rowHref={(p) => ({ to: `/app/staff/orders/${p.orderId}` })}
+          rowHref={(p) => ({ to: `/app/staff/payments/${p.id}` })}
+          menu={actions.menu}
           empty={
             search.q || search.method ? (
               "No payment matches that search."
@@ -87,6 +90,7 @@ function PaymentsPage() {
       <div className="px-4 pb-8">
         <Pager page={data.page} pages={data.pages} />
       </div>
+      {actions.dialogs}
     </>
   );
 }

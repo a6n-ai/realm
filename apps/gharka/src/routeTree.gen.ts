@@ -59,7 +59,6 @@ import { Route as AppStaffKitchenRouteImport } from './routes/app/staff/kitchen'
 import { Route as AppStaffNotificationsRouteImport } from './routes/app/staff/notifications'
 import { Route as AppStaffOrganizationRouteRouteImport } from './routes/app/staff/organization/route'
 import { Route as AppStaffOverviewRouteImport } from './routes/app/staff/overview'
-import { Route as AppStaffPaymentsRouteImport } from './routes/app/staff/payments'
 import { Route as AppStaffRenewalsRouteImport } from './routes/app/staff/renewals'
 import { Route as AppStaffSettingsRouteImport } from './routes/app/staff/settings'
 import { Route as AppStaffUnfinishedRouteImport } from './routes/app/staff/unfinished'
@@ -89,6 +88,8 @@ import { Route as AppStaffOrganizationIndexRouteImport } from './routes/app/staf
 import { Route as AppStaffOrganizationMembersRouteImport } from './routes/app/staff/organization/members'
 import { Route as AppStaffOrganizationRolesRouteImport } from './routes/app/staff/organization/roles'
 import { Route as AppStaffOrganizationTeamsRouteImport } from './routes/app/staff/organization/teams'
+import { Route as AppStaffPaymentsIndexRouteImport } from './routes/app/staff/payments/index'
+import { Route as AppStaffPaymentsIdRouteImport } from './routes/app/staff/payments/$id'
 import { Route as AppStaffSettingsIndexRouteImport } from './routes/app/staff/settings/index'
 import { Route as AppStaffSettingsAccountRouteImport } from './routes/app/staff/settings/account'
 import { Route as AppStaffSettingsCatalogueGuideRouteImport } from './routes/app/staff/settings/catalogue-guide'
@@ -373,11 +374,6 @@ const AppStaffOverviewRoute = AppStaffOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => AppStaffRoute,
 } as any)
-const AppStaffPaymentsRoute = AppStaffPaymentsRouteImport.update({
-  id: '/payments',
-  path: '/payments',
-  getParentRoute: () => AppStaffRoute,
-} as any)
 const AppStaffRenewalsRoute = AppStaffRenewalsRouteImport.update({
   id: '/renewals',
   path: '/renewals',
@@ -533,6 +529,16 @@ const AppStaffOrganizationTeamsRoute =
     path: '/teams',
     getParentRoute: () => AppStaffOrganizationRouteRoute,
   } as any)
+const AppStaffPaymentsIndexRoute = AppStaffPaymentsIndexRouteImport.update({
+  id: '/payments/',
+  path: '/payments/',
+  getParentRoute: () => AppStaffRoute,
+} as any)
+const AppStaffPaymentsIdRoute = AppStaffPaymentsIdRouteImport.update({
+  id: '/payments/$id',
+  path: '/payments/$id',
+  getParentRoute: () => AppStaffRoute,
+} as any)
 const AppStaffSettingsIndexRoute = AppStaffSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -765,7 +771,6 @@ export interface FileRoutesByFullPath {
   '/app/staff/kitchen': typeof AppStaffKitchenRouteWithChildren
   '/app/staff/notifications': typeof AppStaffNotificationsRouteWithChildren
   '/app/staff/overview': typeof AppStaffOverviewRoute
-  '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
   '/app/staff/unfinished': typeof AppStaffUnfinishedRoute
@@ -792,6 +797,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/organization/members': typeof AppStaffOrganizationMembersRoute
   '/app/staff/organization/roles': typeof AppStaffOrganizationRolesRoute
   '/app/staff/organization/teams': typeof AppStaffOrganizationTeamsRoute
+  '/app/staff/payments/$id': typeof AppStaffPaymentsIdRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
   '/app/staff/settings/catalogue-guide': typeof AppStaffSettingsCatalogueGuideRoute
   '/app/staff/settings/cutoff': typeof AppStaffSettingsCutoffRoute
@@ -817,6 +823,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/notifications/': typeof AppStaffNotificationsIndexRoute
   '/app/staff/orders/': typeof AppStaffOrdersIndexRoute
   '/app/staff/organization/': typeof AppStaffOrganizationIndexRoute
+  '/app/staff/payments/': typeof AppStaffPaymentsIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
@@ -874,7 +881,6 @@ export interface FileRoutesByTo {
   '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
   '/app/staff/overview': typeof AppStaffOverviewRoute
-  '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/unfinished': typeof AppStaffUnfinishedRoute
   '/app/staff/wallet': typeof AppStaffWalletRoute
@@ -900,6 +906,7 @@ export interface FileRoutesByTo {
   '/app/staff/organization/members': typeof AppStaffOrganizationMembersRoute
   '/app/staff/organization/roles': typeof AppStaffOrganizationRolesRoute
   '/app/staff/organization/teams': typeof AppStaffOrganizationTeamsRoute
+  '/app/staff/payments/$id': typeof AppStaffPaymentsIdRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
   '/app/staff/settings/catalogue-guide': typeof AppStaffSettingsCatalogueGuideRoute
   '/app/staff/settings/cutoff': typeof AppStaffSettingsCutoffRoute
@@ -925,6 +932,7 @@ export interface FileRoutesByTo {
   '/app/staff/notifications': typeof AppStaffNotificationsIndexRoute
   '/app/staff/orders': typeof AppStaffOrdersIndexRoute
   '/app/staff/organization': typeof AppStaffOrganizationIndexRoute
+  '/app/staff/payments': typeof AppStaffPaymentsIndexRoute
   '/app/staff/settings': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets': typeof AppStaffTicketsIndexRoute
   '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
@@ -989,7 +997,6 @@ export interface FileRoutesById {
   '/app/staff/kitchen': typeof AppStaffKitchenRouteWithChildren
   '/app/staff/notifications': typeof AppStaffNotificationsRouteWithChildren
   '/app/staff/overview': typeof AppStaffOverviewRoute
-  '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/renewals': typeof AppStaffRenewalsRoute
   '/app/staff/settings': typeof AppStaffSettingsRouteWithChildren
   '/app/staff/unfinished': typeof AppStaffUnfinishedRoute
@@ -1016,6 +1023,7 @@ export interface FileRoutesById {
   '/app/staff/organization/members': typeof AppStaffOrganizationMembersRoute
   '/app/staff/organization/roles': typeof AppStaffOrganizationRolesRoute
   '/app/staff/organization/teams': typeof AppStaffOrganizationTeamsRoute
+  '/app/staff/payments/$id': typeof AppStaffPaymentsIdRoute
   '/app/staff/settings/account': typeof AppStaffSettingsAccountRoute
   '/app/staff/settings/catalogue-guide': typeof AppStaffSettingsCatalogueGuideRoute
   '/app/staff/settings/cutoff': typeof AppStaffSettingsCutoffRoute
@@ -1041,6 +1049,7 @@ export interface FileRoutesById {
   '/app/staff/notifications/': typeof AppStaffNotificationsIndexRoute
   '/app/staff/orders/': typeof AppStaffOrdersIndexRoute
   '/app/staff/organization/': typeof AppStaffOrganizationIndexRoute
+  '/app/staff/payments/': typeof AppStaffPaymentsIndexRoute
   '/app/staff/settings/': typeof AppStaffSettingsIndexRoute
   '/app/staff/tickets/': typeof AppStaffTicketsIndexRoute
   '/api/tickets/files/$messageId/$index': typeof ApiTicketsFilesMessageIdIndexRoute
@@ -1105,7 +1114,6 @@ export interface FileRouteTypes {
     | '/app/staff/kitchen'
     | '/app/staff/notifications'
     | '/app/staff/overview'
-    | '/app/staff/payments'
     | '/app/staff/renewals'
     | '/app/staff/settings'
     | '/app/staff/unfinished'
@@ -1132,6 +1140,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/members'
     | '/app/staff/organization/roles'
     | '/app/staff/organization/teams'
+    | '/app/staff/payments/$id'
     | '/app/staff/settings/account'
     | '/app/staff/settings/catalogue-guide'
     | '/app/staff/settings/cutoff'
@@ -1157,6 +1166,7 @@ export interface FileRouteTypes {
     | '/app/staff/notifications/'
     | '/app/staff/orders/'
     | '/app/staff/organization/'
+    | '/app/staff/payments/'
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
     | '/api/tickets/files/$messageId/$index'
@@ -1214,7 +1224,6 @@ export interface FileRouteTypes {
     | '/app/staff/coins'
     | '/app/staff/customer-groups'
     | '/app/staff/overview'
-    | '/app/staff/payments'
     | '/app/staff/renewals'
     | '/app/staff/unfinished'
     | '/app/staff/wallet'
@@ -1240,6 +1249,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/members'
     | '/app/staff/organization/roles'
     | '/app/staff/organization/teams'
+    | '/app/staff/payments/$id'
     | '/app/staff/settings/account'
     | '/app/staff/settings/catalogue-guide'
     | '/app/staff/settings/cutoff'
@@ -1265,6 +1275,7 @@ export interface FileRouteTypes {
     | '/app/staff/notifications'
     | '/app/staff/orders'
     | '/app/staff/organization'
+    | '/app/staff/payments'
     | '/app/staff/settings'
     | '/app/staff/tickets'
     | '/api/tickets/files/$messageId/$index'
@@ -1328,7 +1339,6 @@ export interface FileRouteTypes {
     | '/app/staff/kitchen'
     | '/app/staff/notifications'
     | '/app/staff/overview'
-    | '/app/staff/payments'
     | '/app/staff/renewals'
     | '/app/staff/settings'
     | '/app/staff/unfinished'
@@ -1355,6 +1365,7 @@ export interface FileRouteTypes {
     | '/app/staff/organization/members'
     | '/app/staff/organization/roles'
     | '/app/staff/organization/teams'
+    | '/app/staff/payments/$id'
     | '/app/staff/settings/account'
     | '/app/staff/settings/catalogue-guide'
     | '/app/staff/settings/cutoff'
@@ -1380,6 +1391,7 @@ export interface FileRouteTypes {
     | '/app/staff/notifications/'
     | '/app/staff/orders/'
     | '/app/staff/organization/'
+    | '/app/staff/payments/'
     | '/app/staff/settings/'
     | '/app/staff/tickets/'
     | '/api/tickets/files/$messageId/$index'
@@ -1783,13 +1795,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffOverviewRouteImport
       parentRoute: typeof AppStaffRoute
     }
-    '/app/staff/payments': {
-      id: '/app/staff/payments'
-      path: '/payments'
-      fullPath: '/app/staff/payments'
-      preLoaderRoute: typeof AppStaffPaymentsRouteImport
-      parentRoute: typeof AppStaffRoute
-    }
     '/app/staff/renewals': {
       id: '/app/staff/renewals'
       path: '/renewals'
@@ -1992,6 +1997,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/staff/organization/teams'
       preLoaderRoute: typeof AppStaffOrganizationTeamsRouteImport
       parentRoute: typeof AppStaffOrganizationRouteRoute
+    }
+    '/app/staff/payments/': {
+      id: '/app/staff/payments/'
+      path: '/payments'
+      fullPath: '/app/staff/payments/'
+      preLoaderRoute: typeof AppStaffPaymentsIndexRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
+    '/app/staff/payments/$id': {
+      id: '/app/staff/payments/$id'
+      path: '/payments/$id'
+      fullPath: '/app/staff/payments/$id'
+      preLoaderRoute: typeof AppStaffPaymentsIdRouteImport
+      parentRoute: typeof AppStaffRoute
     }
     '/app/staff/settings/': {
       id: '/app/staff/settings/'
@@ -2417,7 +2436,6 @@ interface AppStaffRouteChildren {
   AppStaffKitchenRoute: typeof AppStaffKitchenRouteWithChildren
   AppStaffNotificationsRoute: typeof AppStaffNotificationsRouteWithChildren
   AppStaffOverviewRoute: typeof AppStaffOverviewRoute
-  AppStaffPaymentsRoute: typeof AppStaffPaymentsRoute
   AppStaffRenewalsRoute: typeof AppStaffRenewalsRoute
   AppStaffSettingsRoute: typeof AppStaffSettingsRouteWithChildren
   AppStaffUnfinishedRoute: typeof AppStaffUnfinishedRoute
@@ -2428,11 +2446,13 @@ interface AppStaffRouteChildren {
   AppStaffCustomersIdRoute: typeof AppStaffCustomersIdRoute
   AppStaffInquiriesIdRoute: typeof AppStaffInquiriesIdRoute
   AppStaffOrdersIdRoute: typeof AppStaffOrdersIdRoute
+  AppStaffPaymentsIdRoute: typeof AppStaffPaymentsIdRoute
   AppStaffTicketsIdRoute: typeof AppStaffTicketsIdRoute
   AppStaffCampaignsIndexRoute: typeof AppStaffCampaignsIndexRoute
   AppStaffCustomersIndexRoute: typeof AppStaffCustomersIndexRoute
   AppStaffInquiriesIndexRoute: typeof AppStaffInquiriesIndexRoute
   AppStaffOrdersIndexRoute: typeof AppStaffOrdersIndexRoute
+  AppStaffPaymentsIndexRoute: typeof AppStaffPaymentsIndexRoute
   AppStaffTicketsIndexRoute: typeof AppStaffTicketsIndexRoute
 }
 
@@ -2446,7 +2466,6 @@ const AppStaffRouteChildren: AppStaffRouteChildren = {
   AppStaffKitchenRoute: AppStaffKitchenRouteWithChildren,
   AppStaffNotificationsRoute: AppStaffNotificationsRouteWithChildren,
   AppStaffOverviewRoute: AppStaffOverviewRoute,
-  AppStaffPaymentsRoute: AppStaffPaymentsRoute,
   AppStaffRenewalsRoute: AppStaffRenewalsRoute,
   AppStaffSettingsRoute: AppStaffSettingsRouteWithChildren,
   AppStaffUnfinishedRoute: AppStaffUnfinishedRoute,
@@ -2457,11 +2476,13 @@ const AppStaffRouteChildren: AppStaffRouteChildren = {
   AppStaffCustomersIdRoute: AppStaffCustomersIdRoute,
   AppStaffInquiriesIdRoute: AppStaffInquiriesIdRoute,
   AppStaffOrdersIdRoute: AppStaffOrdersIdRoute,
+  AppStaffPaymentsIdRoute: AppStaffPaymentsIdRoute,
   AppStaffTicketsIdRoute: AppStaffTicketsIdRoute,
   AppStaffCampaignsIndexRoute: AppStaffCampaignsIndexRoute,
   AppStaffCustomersIndexRoute: AppStaffCustomersIndexRoute,
   AppStaffInquiriesIndexRoute: AppStaffInquiriesIndexRoute,
   AppStaffOrdersIndexRoute: AppStaffOrdersIndexRoute,
+  AppStaffPaymentsIndexRoute: AppStaffPaymentsIndexRoute,
   AppStaffTicketsIndexRoute: AppStaffTicketsIndexRoute,
 }
 

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { authClient } from "../../lib/auth/client";
 import { isThemePref, resolveTheme, stepTheme, THEME_KEY, THEME_ORDER, type ThemePref } from "../../lib/theme";
 import { forgetShell } from "../subscribe/loading";
+import { forgetStaffContext } from "./staff-context";
 
 function applyTheme(pref: ThemePref) {
   const dark = resolveTheme(pref, matchMedia("(prefers-color-scheme: dark)").matches) === "dark";
@@ -123,6 +124,7 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
             onClick={async () => {
               await authClient.signOut();
               forgetShell();
+              forgetStaffContext();
               await navigate({ to: "/app/login" });
             }}
           >

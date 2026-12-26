@@ -28,9 +28,15 @@ async function stripeCall<T>(fn: () => Promise<T>): Promise<T | { ok: false; cod
   }
 }
 
+const may = (actor: Actor) => ({ canCreate: actor.permissions.includes("payment:create"), canRefund: actor.permissions.includes("payment:refund") });
+
 export const paymentsFn = createServerFn({ method: "GET" })
   .validator(validate(paymentListSchema))
-  .handler(({ data }) => read("payment:read", (actor) => svc(actor.organizationId).list(data)));
+  .handler(({ data }) => read("payment:read", async (actor) => ({ ...(await svc(actor.organizationId).list(data)), ...may(actor) })));
+
+export const paymentFn = createServerFn({ method: "GET" })
+  .validator(validate(paymentIdSchema))
+  .handler(({ data }) => read("payment:read", async (actor) => ({ payment: await svc(actor.organizationId).get(data.id), ...may(actor) })));
 
 export const orderPaymentsFn = createServerFn({ method: "GET" })
   .validator(validate(stripeLinkSchema))
@@ -38,8 +44,7 @@ export const orderPaymentsFn = createServerFn({ method: "GET" })
     read("payment:read", async (actor) => ({
       money: await svc(actor.organizationId).forOrder(data.orderId),
       stripe: (await stripeStatus(await stripeDeps(actor.organizationId))).connected,
-      canCreate: actor.permissions.includes("payment:create"),
-      canRefund: actor.permissions.includes("payment:refund"),
+      ...may(actor),
     })),
   );
 

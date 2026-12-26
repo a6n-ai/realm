@@ -3,6 +3,7 @@ import { sessionStore } from "@foundry/ui/safe-storage";
 import { SidebarTrigger } from "@foundry/ui/sidebar";
 import { Fragment, type MouseEvent, type ReactNode, useEffect } from "react";
 import { CreateNewMenu } from "./add-new";
+import { PAGE_LINES } from "./page-lines";
 
 export type Crumb = { label: string; to?: string; search?: ConsoleSearch };
 
@@ -19,7 +20,6 @@ export function PageHeader({
   heading,
   badge,
   actions,
-  description,
 }: {
   crumbs: Crumb[];
   title?: string;
@@ -27,10 +27,10 @@ export function PageHeader({
   heading?: ReactNode;
   badge?: ReactNode;
   actions?: ReactNode;
-  description?: string;
 }) {
   const router = useConsoleRouter();
   const pathname = router.usePathname().replace(/\/$/, "");
+  const line = PAGE_LINES[pathname];
   // Every page but the dashboard itself starts with a way back to it.
   const trail: Crumb[] = pathname === HOME ? crumbs : [{ label: "Dashboard", to: HOME }, ...crumbs];
   const last = trail.length - 1;
@@ -97,7 +97,7 @@ export function PageHeader({
               {heading ?? <h1 className="truncate text-3xl font-semibold tracking-tight">{title}</h1>}
               {badge}
             </div>
-            {description ? <p className="text-base text-muted-foreground">{description}</p> : null}
+            {line ? <p className="max-w-prose text-base text-muted-foreground">{line}</p> : null}
           </div>
           {actions ? <div className="flex shrink-0 items-center gap-2 self-start">{actions}</div> : null}
         </div>
