@@ -11,9 +11,9 @@ export function CreateNewMenu() {
   if (items.length === 0) return null;
   return (
     <MenuContainer>
-      {/* Vercel's top-bar Create New: a quiet ghost button, plus icon and label, no chevron. */}
+      {/* Vercel's top-bar Add new: a quiet ghost button, plus icon and label, no chevron. */}
       <MenuButton variant="ghost" prefix={<PlusIcon className="size-4" />} className="gap-1.5 px-2.5 font-medium">
-        Create New
+        Add new
       </MenuButton>
       <Menu align="end" className="min-w-44">
         {items.map((c) => (

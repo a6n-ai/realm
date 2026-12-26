@@ -69,7 +69,7 @@ function LeadSourcesPage() {
           rowKey={(s) => s.key}
           rowLabel={(s) => s.name}
           menu={(s) => [{ label: "Edit", onSelect: () => setEditing(s), hidden: !data.canUpdate }]}
-          empty={data.sources.length ? "No source matches that search." : <EmptyState icon={SproutIcon} title="No sources" description="Add where your customers come from." action={add} />}
+          empty={data.sources.length ? "No source matches that search." : <EmptyState icon={SproutIcon} title="No sources" description="Add where your customers come from." />}
           columns={[
             { header: "Name", kind: "name", cell: (s) => s.name },
             { header: "Status", cell: (s) => (s.active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Off</Badge>) },

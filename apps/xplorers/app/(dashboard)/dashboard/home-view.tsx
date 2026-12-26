@@ -10,7 +10,7 @@ export function HomeView({ canStudio, canUsers }: { canStudio: boolean; canUsers
       <PageHeader
         icon={CompassIcon}
         title="Dashboard"
-        subtitle={`${SITE_NAME} operations. Feature work starts from here.`}
+        subtitle={`${SITE_NAME} operations.`}
         actions={
           canUsers ? (
             <Button size="sm" render={<Link href="/dashboard/settings/users" />}>Manage users</Button>

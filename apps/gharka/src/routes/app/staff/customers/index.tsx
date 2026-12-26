@@ -105,7 +105,7 @@ function CustomersPage() {
             search.q || search.app || search.emirate ? (
               "No customer matches that search."
             ) : (
-              <EmptyState icon={UsersIcon} title="No customers yet" description="Add the first one, or they appear here when they sign up and order." action={add} />
+              <EmptyState icon={UsersIcon} title="No customers yet" description="Add the first one, or they appear here when they sign up and order." />
             )
           }
           columns={[

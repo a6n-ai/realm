@@ -96,7 +96,7 @@ function OrdersPage() {
             search.q || search.plan || search.payment ? (
               "No order matches that search."
             ) : (
-              <EmptyState icon={BoxIcon} title={`No ${TAB_LABEL[search.tab ?? "active"].toLowerCase()} orders`} description="Orders appear here once a plan is bought." action={add} />
+              <EmptyState icon={BoxIcon} title={`No ${TAB_LABEL[search.tab ?? "active"].toLowerCase()} orders`} description="Orders appear here once a plan is bought." />
             )
           }
           columns={[

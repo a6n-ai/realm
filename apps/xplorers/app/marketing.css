@@ -12,7 +12,7 @@
   /* Pink: logo + emphasis */
   --xl-pink-500: #ff2b8c;
   --xl-pink-600: #e8177a;
-  --xl-pink-700: #d6156f;
+  --xl-pink-700: #c91268;
   --xl-pink-300: #f3c5dc;
   --xl-pink-250: #f6b7d3;
   --xl-pink-200: #f6c9de;
@@ -59,7 +59,7 @@
   --text-body: var(--xl-navy-600);
   --text-muted: var(--xl-navy-500);
   --text-disabled: var(--xl-navy-400);
-  --text-eyebrow: var(--xl-pink-600);
+  --text-eyebrow: var(--xl-pink-700);
   --text-emphasis: var(--xl-pink-500);
   --text-emphasis-deep: var(--xl-pink-700);
   --surface-page: var(--xl-white);

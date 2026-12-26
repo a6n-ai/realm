@@ -224,7 +224,7 @@ function DishList({ data }: { data: Data }) {
           rowKey={(d) => d.id}
           rowLabel={(d) => d.name}
           rowHref={(d) => ({ to: "/app/staff/kitchen/dishes/$code", params: { code: d.code }, search: { from: "dishes" } })}
-          empty={data.dishes.length ? "No dish matches that search." : <EmptyState icon={UtensilsIcon} title="No dishes yet" description="Add one, or import the workbook." action={add} />}
+          empty={data.dishes.length ? "No dish matches that search." : <EmptyState icon={UtensilsIcon} title="No dishes yet" description="Add one, or import the workbook." />}
           columns={[
             { header: "Dish", kind: "name", cell: (d) => (
               <span className="flex items-center gap-2 whitespace-normal">

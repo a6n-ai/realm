@@ -85,7 +85,7 @@ function TicketsPage() {
             search.q || search.priority || search.category ? (
               "No ticket matches that search."
             ) : (
-              <EmptyState icon={LifeBuoyIcon} title="No tickets here" description="Log what a customer asked for by phone or WhatsApp." action={add} />
+              <EmptyState icon={LifeBuoyIcon} title="No tickets here" description="Log what a customer asked for by phone or WhatsApp." />
             )
           }
           columns={[

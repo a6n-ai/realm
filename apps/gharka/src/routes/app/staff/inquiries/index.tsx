@@ -80,7 +80,7 @@ function InquiriesPage() {
             search.q || search.source ? (
               "No lead matches that search."
             ) : (
-              <EmptyState icon={InboxIcon} title={`No ${TAB_LABEL[search.tab ?? "open"].toLowerCase()} leads`} description="Log a call, a WhatsApp or a form enquiry here." action={add} />
+              <EmptyState icon={InboxIcon} title={`No ${TAB_LABEL[search.tab ?? "open"].toLowerCase()} leads`} description="Log a call, a WhatsApp or a form enquiry here." />
             )
           }
           columns={[
