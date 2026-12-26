@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
@@ -7,7 +7,7 @@ import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../lib/error-copy";
 import { setManagerFn } from "../../lib/team/team.fns";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 
 const NONE = "none";
 

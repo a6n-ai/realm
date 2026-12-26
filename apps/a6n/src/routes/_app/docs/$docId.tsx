@@ -1,7 +1,7 @@
 import { PresenceAvatars } from "@foundry/collab/presence";
 import type { CollabEditorProps } from "@foundry/collab/react";
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { runAction } from "@foundry/console/run-action";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { runAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { LockIcon, SearchXIcon, Trash2Icon } from "lucide-react";

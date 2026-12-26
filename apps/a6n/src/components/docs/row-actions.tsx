@@ -1,5 +1,5 @@
-import { ConfirmDialog } from "@foundry/console/confirm-dialog";
-import { confirmAction, runAction } from "@foundry/console/run-action";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import {
   DropdownMenu,
@@ -20,7 +20,7 @@ import { deleteDocFn, duplicateDocFn, renameDocFn, restoreDocFn, setDocKindFn, t
 import type { LibraryItem } from "../../lib/docs/library";
 import type { DocKind } from "../../lib/docs/meta";
 import { errorText } from "../../lib/error-copy";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { KIND_LABEL, KIND_ORDER } from "./kinds";
 
 function RenameForm({ doc, onDone }: { doc: LibraryItem; onDone: () => void }) {

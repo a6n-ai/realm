@@ -1,5 +1,5 @@
-import { ConfirmDialog } from "@foundry/console/confirm-dialog";
-import { confirmAction, runAction } from "@foundry/console/run-action";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
@@ -12,8 +12,8 @@ import { useState, type ReactNode } from "react";
 import { errorText } from "../../lib/error-copy";
 import type { ActionResult } from "../../lib/inquiries/actions-core";
 import type { ShareRow } from "../../lib/meeting-docs/service";
-import { LocalTime } from "@foundry/console/local-time";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { LocalTime } from "@foundry/ui/admin/local-time";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { expiryFrom, type ExpiryChoice } from "./expiry";
 import { ExpirySelect } from "./expiry-select";
 

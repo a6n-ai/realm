@@ -1,4 +1,4 @@
-import { runAction } from "@foundry/console/run-action";
+import { runAction } from "@foundry/ui/admin/run-action";
 import { EXPIRY_PRESETS } from "@foundry/collab/limits";
 import { Button } from "@foundry/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@foundry/ui/popover";

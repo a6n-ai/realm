@@ -1,4 +1,4 @@
-import { ErrorState } from "@foundry/console/error-state";
+import { ErrorState } from "@foundry/ui/admin/error-state";
 import { Button } from "@foundry/ui/button";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { toast } from "@foundry/ui/toast";

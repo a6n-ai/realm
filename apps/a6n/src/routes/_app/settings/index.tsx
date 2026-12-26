@@ -1,4 +1,4 @@
-import { type DirectoryGroup, SettingsDirectory } from "@foundry/console/settings-directory";
+import { type DirectoryGroup, SettingsDirectory } from "@foundry/ui/admin/settings-directory";
 import { createFileRoute } from "@tanstack/react-router";
 import { UserIcon } from "lucide-react";
 

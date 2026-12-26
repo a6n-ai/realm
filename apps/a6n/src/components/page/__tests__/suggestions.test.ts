@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { chipsFrom, withoutKey } from "@foundry/console/filters";
+import { chipsFrom, withoutKey } from "@foundry/ui/admin/filters";
 import { listInquiriesSchema } from "../../../lib/inquiries/schemas";
 import { suggestionsFor } from "../suggestions";
 

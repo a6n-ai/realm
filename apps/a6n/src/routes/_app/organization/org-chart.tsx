@@ -1,5 +1,5 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { SettingsCard } from "@foundry/console/settings-card";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { OrgChartSkeleton } from "../../../components/page/skeletons";
 import { OrgChart } from "../../../components/team/org-chart";

@@ -1,4 +1,4 @@
-import type { ConsoleRouter } from "@foundry/console/router";
+import type { ConsoleRouter } from "@foundry/ui/admin/router";
 import { Link, useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 
 // A nav item carries its view as "/inquiries?view=unassigned"; TanStack wants the path and the search apart.
