@@ -21,8 +21,7 @@ type PayBy = "card" | "cash";
 const METHOD = { card: { id: "stripe", label: "Stripe" }, cash: { id: "cash", label: "Cash on delivery" } } as const;
 
 const REFUSED: Record<string, string> = {
-  already_waiting: "You already have an order waiting for our approval.",
-  overlap: "Your current plan already has some of these dates. Pick a later start date.",
+  already_waiting: "You have already placed this same order. Open your plan page to see it or pay for it.",
   start_too_soon: "It is now too late to start on that date. Pick a later start date.",
   signed_out: "Sign in again to place your order.",
   coins_changed: "Your coin balance just changed. Check the total and try again.",
@@ -152,10 +151,10 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
         </fieldset>
       ) : null}
       {clash ? (
-        <p role="alert" className="type-body text-destructive">
-          Your current plan already has some of these dates.{" "}
+        <p role="status" className="type-body text-muted-foreground">
+          Your current plan also delivers on some of these dates, so you will get both. To avoid that,{" "}
           <button type="button" onClick={onPickDate} className="font-medium underline underline-offset-4">
-            Pick a later start date
+            pick a later start date
           </button>
           .
         </p>
@@ -267,7 +266,7 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
           <p className="type-body-s text-muted-foreground">{totalText(quote)}</p>
         )}
         {payBy ? (
-          <Button size="lg" className="h-12 w-full rounded-full" disabled={placing || clash || !mealSizeId} onClick={() => void place()}>
+          <Button size="lg" className="h-12 w-full rounded-full" disabled={placing || !mealSizeId} onClick={() => void place()}>
             {placing ? "Placing your order" : payBy === "cash" ? "Place order, pay cash on delivery" : quote ? `Pay ${formatAed(quote.totalAed)} by card` : "Pay by card"}
           </Button>
         ) : null}

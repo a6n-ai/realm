@@ -7,7 +7,7 @@ import { createPaymentService } from "./service";
 
 /**
  * Applies one verified Stripe event, then starts a waiting order it paid in full. An order that cannot
- * start (its days clash with another plan) keeps waiting for staff. The start also runs for a repeated
+ * start keeps waiting for staff. The start also runs for a repeated
  * event, so Stripe's retry finishes one that failed after the payment was written.
  */
 export async function settleStripe(db: CrmDb, org: string, e: StripeNormalized, now: () => number = Date.now) {

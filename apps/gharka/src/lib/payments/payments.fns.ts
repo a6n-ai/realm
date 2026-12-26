@@ -109,7 +109,7 @@ export const connectStripeFn = createServerFn({ method: "POST" })
     refusing(WRITE("payment:settings"), async (actor) => {
       const deps = await stripeDeps(actor.organizationId);
       return stripeCall(async () => {
-        const r = await connectStripe(deps, { ...data, webhookUrl: webhookUrl(env, actor.organizationId) });
+        const r = await connectStripe(deps, { ...data, webhookUrl: webhookUrl(env, actor.organizationId), domains: [env.PUBLIC_URL, env.BETTER_AUTH_URL].map((u) => new URL(u).hostname) });
         return { ok: true as const, livemode: r.livemode };
       });
     }),

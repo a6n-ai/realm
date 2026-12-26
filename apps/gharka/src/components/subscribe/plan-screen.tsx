@@ -21,7 +21,6 @@ const WHY: Record<string, string> = {
   too_late: "That day is past its cut-off, so it can no longer change.",
   not_found: "That day can not be changed.",
   bad_day: "That date is not open any more. Pick another one.",
-  overlap: "Another plan already has a delivery on that day.",
   signed_out: "Sign in again to change a delivery.",
   pause_limit: "That would go past the pause limit for your plan. Contact us if you need more.",
 };

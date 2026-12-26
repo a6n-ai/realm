@@ -15,8 +15,8 @@ const picks = { plan: "balanced", portion: "medium" as const, meals: ALL_MEALS.j
 const drafts = (now = NOW) => createDraftService(getDb(env), TEST_ORG, () => now);
 const later = () => drafts(NOW + 31 * MIN).list({ page: 1 }, ["customer:read"]);
 const count = async () => (await env.DB.prepare("select count(*) as n from checkout_drafts").first<{ n: number }>())!.n;
-const order = (waiting: boolean, customerId = "cus_a") =>
-  createOrderService(getDb(env), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate: "2026-12-09" }, owner, { waiting });
+const order = (waiting: boolean, customerId = "cus_a", startDate = "2026-12-09") =>
+  createOrderService(getDb(env), TEST_ORG, () => NOW).create({ customerId, mealSizeId: "msz_full", meals: ALL_MEALS, ...days(6), startDate }, owner, { waiting });
 
 beforeAll(applyMigrations);
 
@@ -76,7 +76,7 @@ test("no draft while an order waits for staff, and a refused order keeps the dra
   await drafts().save("cus_b", picks);
   expect(await order(false, "cus_b")).toMatchObject({ ok: true });
   await drafts().save("cus_b", picks);
-  expect(await order(false, "cus_b")).toMatchObject({ ok: false });
+  expect(await order(false, "cus_b", "2026-12-08")).toMatchObject({ ok: false });
   expect(await count()).toBe(1);
 });
 
