@@ -1,6 +1,6 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { ConfirmDialog } from "@foundry/console/confirm-dialog";
-import { confirmAction } from "@foundry/console/run-action";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { Input } from "@foundry/ui/input";

@@ -1,4 +1,4 @@
-import type { Column } from "@foundry/console/resource-table";
+import type { Column } from "@foundry/ui/admin/resource-table";
 import type { InquiryRow } from "../../lib/inquiries/repository";
 import { formatPhone, phoneFlag, telHref } from "../../lib/phone";
 import { LINK } from "../link-class";

@@ -1,4 +1,4 @@
-import { roleLabel } from "@foundry/console/org/members";
+import { roleLabel } from "@foundry/ui/admin/org/members";
 import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
 import { Badge } from "@foundry/ui/badge";
 import { initials } from "@foundry/ui/initials";

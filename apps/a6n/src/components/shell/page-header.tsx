@@ -1,4 +1,4 @@
-import { ConsoleLink, type ConsoleSearch } from "@foundry/console/router";
+import { ConsoleLink, type ConsoleSearch } from "@foundry/ui/admin/router";
 import { SidebarTrigger } from "@foundry/ui/sidebar";
 import { ChevronLeftIcon } from "lucide-react";
 import { Fragment, type ReactNode, useEffect } from "react";

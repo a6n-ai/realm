@@ -1,5 +1,5 @@
 import { EmptyState } from "../../../components/page/empty-state";
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { PageHeader } from "../../../components/shell/page-header";
 import { Button } from "@foundry/ui/button";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";

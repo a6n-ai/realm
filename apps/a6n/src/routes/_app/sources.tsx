@@ -1,5 +1,5 @@
-import { DeniedState, ErrorState } from "@foundry/console/error-state";
-import { useConsoleRouter } from "@foundry/console/router";
+import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { useConsoleRouter } from "@foundry/ui/admin/router";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { FilterBar } from "../../components/page/filter-bar";
 import { PageHeader } from "../../components/shell/page-header";

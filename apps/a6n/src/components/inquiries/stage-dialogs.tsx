@@ -1,12 +1,12 @@
-import { ConfirmDialog } from "@foundry/console/confirm-dialog";
-import { confirmAction } from "@foundry/console/run-action";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { confirmAction } from "@foundry/ui/admin/run-action";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { errorText } from "../../lib/error-copy";
 import { changeStageFn } from "../../lib/inquiries/inquiries.fns";
 import type { Stage } from "../../lib/inquiries/stages";
-import { ResponsiveDialog } from "@foundry/console/responsive-dialog";
+import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { LostForm } from "./lost-form";
 import { ReopenForm } from "./reopen-form";
 

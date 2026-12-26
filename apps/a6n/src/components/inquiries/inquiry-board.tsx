@@ -1,4 +1,4 @@
-import { ConsoleLink } from "@foundry/console/router";
+import { ConsoleLink } from "@foundry/ui/admin/router";
 import { toast } from "@foundry/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
 import { useRouter } from "@tanstack/react-router";

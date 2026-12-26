@@ -1,6 +1,6 @@
-import { CreateDialog } from "@foundry/console/create-dialog";
-import { FormError } from "@foundry/console/form-error";
-import { confirmAction } from "@foundry/console/run-action";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { FormError } from "@foundry/ui/admin/form-error";
+import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";

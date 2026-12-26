@@ -1,4 +1,4 @@
-import type { NavGroup, NavItem } from "@foundry/console/nav";
+import type { NavGroup, NavItem } from "@foundry/ui/admin/nav";
 import { Building2Icon, BuildingIcon, FileTextIcon, InboxIcon, SettingsIcon, TagIcon, UserRoundXIcon } from "lucide-react";
 import type { Permission } from "../lib/auth/permissions";
 

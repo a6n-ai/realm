@@ -1,4 +1,4 @@
-import { runAction } from "@foundry/console/run-action";
+import { runAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { useRouter } from "@tanstack/react-router";

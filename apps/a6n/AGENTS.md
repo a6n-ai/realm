@@ -13,7 +13,7 @@ TanStack Start on Cloudflare Workers + D1. Skills to load for framework work:
 
 ## Not applicable here
 
-The repo-level ReUI block does not apply: the UI uses `@foundry/console` and `@foundry/ui` (ui-sdk) only.
+The repo-level ReUI block does not apply: the UI uses `@foundry/ui` (ui-sdk) and its admin kit, `@foundry/ui/admin/*`, only.
 
 ## Secrets
 
@@ -33,7 +33,7 @@ One database, D1. Migrations are for D1 only (`drizzle/`).
 
 ## Vite
 
-`optimizeDeps.exclude: ["@foundry/console"]` in `vite.config.ts` works around a dev-only duplicated router context (`ConsoleRouterProvider is missing`) seen when Vite pre-bundled `@foundry/console`. Kept after the move to the git dependency: excluding a source-only package from pre-bundling costs nothing.
+`optimizeDeps.exclude: ["@foundry/ui"]` in `vite.config.ts` (set for both the browser and the Worker) works around a dev-only duplicated router context (`ConsoleRouterProvider is missing`) seen when Vite pre-bundled the admin kit. Kept after the move to the git dependency: excluding a source-only package from pre-bundling costs nothing.
 
 ## Scripts
 

@@ -1,4 +1,4 @@
-import type { Facet } from "@foundry/console/filters";
+import type { Facet } from "@foundry/ui/admin/filters";
 
 export type Suggestion = { key: string; label: string; value: string; valueLabel: string };
 

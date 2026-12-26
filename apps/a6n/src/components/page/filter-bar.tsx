@@ -1,4 +1,4 @@
-import { chipsFrom, type Facet, withoutKey } from "@foundry/console/filters";
+import { chipsFrom, type Facet, withoutKey } from "@foundry/ui/admin/filters";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import {

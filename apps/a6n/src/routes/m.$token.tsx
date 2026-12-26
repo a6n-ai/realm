@@ -1,5 +1,5 @@
 import type { CollabEditorProps } from "@foundry/collab/react";
-import { ErrorState } from "@foundry/console/error-state";
+import { ErrorState } from "@foundry/ui/admin/error-state";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";

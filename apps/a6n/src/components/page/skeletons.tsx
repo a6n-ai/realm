@@ -1,5 +1,5 @@
-import { Panel } from "@foundry/console/panel";
-import { Bar, FieldSkeleton, Loading, RowListSkeleton, SettingsCardSkeleton, type SkeletonColumn, TableSkeleton, ToolbarSkeleton } from "@foundry/console/org/skeletons";
+import { Panel } from "@foundry/ui/admin/panel";
+import { Bar, FieldSkeleton, Loading, RowListSkeleton, SettingsCardSkeleton, type SkeletonColumn, TableSkeleton, ToolbarSkeleton } from "@foundry/ui/admin/org/skeletons";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { PropertiesCard, PropertyRow } from "../inquiries/property-row";
 import { STAGES } from "../../lib/inquiries/stages";
