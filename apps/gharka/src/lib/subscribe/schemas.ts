@@ -44,7 +44,8 @@ export const deliverySchema = z.object({
 export type DeliveryInput = z.infer<typeof deliverySchema>;
 
 export const ordersDeliveriesSchema = z.object({ orderId: z.string().min(1).max(64) });
-export const payOrderSchema = z.object({ orderId: z.string().min(1).max(64) });
+export const paidOrderSchema = z.object({ orderId: z.string().min(1).max(64) });
+export const payOrderSchema = paidOrderSchema.extend({ tokenId: z.string().regex(/^ctoken_\w{1,200}$/) });
 export const myDaySchema = z.object({ orderId: z.string().min(1).max(64), date: isoDate });
 export const chooseDishSchema = z.object({ orderId: z.string().min(1).max(64), date: isoDate, category: z.string().min(1).max(140), dishId: z.string().min(1).max(64) });
 // A day costs about a dozen queries and a request may run 1000, so a call takes at most 31 days each way.

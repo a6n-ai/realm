@@ -1,3 +1,4 @@
+import { PaymentMethodCards } from "@foundry/payments/stripe/react";
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Input } from "@foundry/ui/input";
@@ -13,8 +14,11 @@ import { vatText } from "../../lib/vat";
 import { spendLabel, type useUsableCoins } from "../coins/use-coins";
 import type { useCoupon } from "../coupons/use-coupon";
 import { IconTile } from "./icon-tile";
-import { type PayBy, PayMethods } from "./pay-method";
+import { CardPay } from "./card-pay";
 import { AnimatedTotal, type PricedQuote, type SummaryRow, totalText } from "./summary";
+
+type PayBy = "card" | "cash";
+const METHOD = { card: { id: "stripe", label: "Stripe" }, cash: { id: "cash", label: "Cash on delivery" } } as const;
 
 const REFUSED: Record<string, string> = {
   already_waiting: "You already have an order waiting for our approval.",
@@ -34,10 +38,12 @@ function Amount({ label, value, saving }: { label: string; value: string; saving
 }
 
 /** Step 6. Cash waits for staff to approve it; card, offered while the kitchen's Stripe is connected, starts once paid unless the kitchen approves those too. */
-export function Review({ order, profile, cod, card, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit }: { order: { name: string; line: string; rows: SummaryRow[] }; profile: Profile; cod: boolean; card: boolean; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void }) {
+export function Review({ order, profile, email, cod, card, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit }: { order: { name: string; line: string; rows: SummaryRow[] }; profile: Profile; email: string; cod: boolean; card: string | null; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const [placed, setPlaced] = useState<{ earnCoins: number; by: PayBy } | null>(null);
+  const [placed, setPlaced] = useState<{ id: string; earnCoins: number; dueAed: number } | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [paid, setPaid] = useState<"paid" | "processing" | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -53,8 +59,9 @@ export function Review({ order, profile, cod, card, slots, mealSizeId, meals, pi
     try {
       const res = await placeOrderFn({ data: { mealSizeId, ...pick, start, meals: meals.split(","), useCoins: coins.on, deliverySlot: slot ?? undefined, couponCode: coupon.applied?.code, payBy } });
       if (res.ok) {
-        if ("payUrl" in res && res.payUrl) return window.location.assign(res.payUrl);
-        return setPlaced({ earnCoins: res.earnCoins ?? 0, by: payBy });
+        const dueAed = "dueAed" in res ? res.dueAed : 0;
+        setPlaced({ id: res.id, earnCoins: res.earnCoins ?? 0, dueAed });
+        return setCardOpen(dueAed > 0);
       }
       if (res.code === "coins_changed") coins.reload();
       // The order's own write judged the code again and refused it: say why and drop it.
@@ -79,12 +86,23 @@ export function Review({ order, profile, cod, card, slots, mealSizeId, meals, pi
   const a = profile.address!;
 
   if (placed) {
+    const unpaid = card && placed.dueAed > 0 && !paid;
     return (
       <div role="status" className="flex flex-col gap-4">
-        <p className="type-title font-semibold">Order placed</p>
-        <p className="type-body text-muted-foreground">{placed.by === "card" ? "We could not open card payment, so nothing has been charged. You can pay by card from your plan." : "We will check it. When we approve it, we book your deliveries. Pay in cash when your food arrives."}</p>
+        <p className="type-title font-semibold">{unpaid ? "Your order is saved, but not paid yet" : "Order placed"}</p>
+        <p className="type-body text-muted-foreground">{unpaid ? "Pay now to start your plan. You can also pay later from your plan page." : paid === "paid" ? "We have your payment. Your delivery days are on your plan page." : paid === "processing" ? "Your bank is still confirming the payment. Your plan page shows it once it is done." : payBy === "cash" ? "We will check it. When we approve it, we book your deliveries. Pay in cash when your food arrives." : "There is nothing to pay. We will check it, then book your deliveries."}</p>
         {placed.earnCoins > 0 ? <p className="type-body font-medium">{arriveText(placed.earnCoins)}</p> : null}
-        <a href={homeUrl} className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full")}>
+        {card && placed.dueAed > 0 ? (
+          <>
+            {unpaid ? (
+              <Button size="lg" className="h-12 w-full rounded-full" onClick={() => setCardOpen(true)}>
+                {`Pay ${formatAed(placed.dueAed)} by card`}
+              </Button>
+            ) : null}
+            <CardPay open={cardOpen} onOpenChange={setCardOpen} stripeKey={card} orderId={placed.id} dueAed={placed.dueAed} profile={profile} email={email} onDone={setPaid} />
+          </>
+        ) : null}
+        <a href={homeUrl} className={cn(buttonVariants({ size: "lg", variant: unpaid ? "outline" : "default" }), "h-12 w-full rounded-full")}>
           Go to my plan
         </a>
       </div>
@@ -217,7 +235,14 @@ export function Review({ order, profile, cod, card, slots, mealSizeId, meals, pi
         ) : null}
       </section>
       <section aria-label="Pay" className="flex flex-col gap-4 border-t border-border pt-6">
-        {payBy ? <PayMethods methods={methods} value={payBy} onChange={setPicked} /> : null}
+        {payBy ? (
+          <div className="flex flex-col gap-3">
+            <h2 id="pay-with" className="type-title font-semibold">
+              Pay with
+            </h2>
+            <PaymentMethodCards methods={methods.map((m) => METHOD[m])} value={METHOD[payBy].id} onChange={(id) => setPicked(id === "cash" ? "cash" : "card")} labelledBy="pay-with" />
+          </div>
+        ) : null}
         {quote ? (
           <dl className="flex flex-col gap-2 py-1 type-body-s">
             {quote.discountAed > 0 || quote.couponAed || quote.coinsAed ? <Amount label="Price" value={formatAed(Math.round((quote.totalAed + quote.discountAed + (quote.couponAed ?? 0) + (quote.coinsAed ?? 0)) * 100) / 100)} /> : null}

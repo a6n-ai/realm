@@ -1,7 +1,8 @@
-import { type ConnectDeps, getStripe, readStripeConfig, type StripeDeps } from "@foundry/payments/stripe";
+import { type ConnectDeps, createAndConfirmIntent, fetchIntentStatus, getStripe, readStripeConfig, type StripeDeps } from "@foundry/payments/stripe";
 import type { CrmDb } from "../../db/client";
 import type { Env } from "../../env";
 import { readSecret } from "../secrets";
+import type { CardGateway } from "./card-pay";
 import type { CheckoutMaker, StripeRefunder } from "./service";
 import { createPaymentService } from "./service";
 import { integrationsStore } from "./store";
@@ -32,6 +33,27 @@ export async function stripeStatus(deps: StripeDeps) {
     connectedAt: cfg.connectedAt ?? null,
     lastEventAt: cfg.lastEventAt ?? null,
     encryptionReady: !!deps.masterKey(),
+  };
+}
+
+/** The key the browser needs for the card popup; null while this kitchen's Stripe cannot take a card. */
+export async function cardKey(deps: StripeDeps): Promise<string | null> {
+  const cfg = await readStripeConfig(deps);
+  return cfg.installed && cfg.accountId && deps.masterKey() ? (cfg.publishableKey ?? null) : null;
+}
+
+export async function cardGateway(deps: StripeDeps, returnUrl: string): Promise<CardGateway> {
+  const { stripe } = await getStripe(deps);
+  return {
+    // No Stripe customer: the card is charged once and not kept.
+    charge: (p) => createAndConfirmIntent(stripe, { amountCents: p.amount, currency: "aed", paymentRef: p.paymentId, description: p.description, confirmationTokenId: p.tokenId, returnUrl }),
+    status: (id) => fetchIntentStatus(stripe, id),
+    cancelIntent: async (id) => void (await stripe.paymentIntents.cancel(id)),
+    async closeLink(id) {
+      const s = await stripe.checkout.sessions.retrieve(id);
+      if (s.status === "open") await stripe.checkout.sessions.expire(id);
+      return s.status === "complete";
+    },
   };
 }
 

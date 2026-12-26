@@ -103,14 +103,14 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
                   <span>
                     {methodLabel(p.method)} · <span className="font-mono tabular-nums">{formatAed(p.amountAed)}</span>
                   </span>
-                  <PaymentBadge status={p.status} refundedAed={p.refundedAed} amountAed={p.amountAed} />
+                  <PaymentBadge status={p.status} refundedAed={p.refundedAed} amountAed={p.amountAed} link={p.checkoutUrl !== null} />
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {dateTime.format(p.paidAt ?? p.createdAt)}
                   {p.reference ? ` · ${p.reference}` : ""}
                   {p.refundedAed > 0 ? ` · ${formatAed(p.refundedAed)} refunded` : ""}
                 </span>
-                {p.status === "pending" && canCreate ? (
+                {p.status === "pending" && p.checkoutUrl && canCreate ? (
                   <span className="flex gap-1">
                     {p.checkoutUrl ? (
                       <Button size="sm" variant="ghost" className="px-1" onClick={() => void copy(p.checkoutUrl!)} prefix={<CopyIcon />}>

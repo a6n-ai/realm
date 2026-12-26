@@ -59,5 +59,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, order, quote,
       />
     );
   }
-  return <Review order={order} profile={me.profile} cod={me.cod} card={me.card} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} coupon={coupon} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review order={order} profile={me.profile} email={me.email} cod={me.cod} card={me.card} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} coupon={coupon} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
 }
