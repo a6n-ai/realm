@@ -1,5 +1,6 @@
 "use client";
 
+import { ValidationError } from "@foundry/commons/errors";
 import { UserInviteDialog } from "@foundry/crm";
 import { inviteUserFormAction } from "./actions";
 
@@ -9,7 +10,7 @@ export function InviteUserButton({ roles }: { roles: { value: string; label: str
       roles={roles}
       onInvite={async (input) => {
         const result = await inviteUserFormAction(input);
-        if (result) throw new Error(result.error);
+        if (result) throw new ValidationError(result.error);
       }}
     />
   );

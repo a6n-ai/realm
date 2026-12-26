@@ -1,3 +1,4 @@
+import { ValidationError } from "@foundry/commons/errors";
 import { type ChatMessage, makeImageThumbnail } from "@foundry/design-system";
 import type { MessageKind } from "../../lib/tickets/schemas";
 import type { StoredAttachment } from "../../lib/tickets/types";
@@ -8,10 +9,10 @@ export const NOT_AN_IMAGE = "That file is not a photo we can read. Choose a PNG,
 export const TOO_LARGE = "Those photos are too large. Attach fewer or smaller ones.";
 const SIZE_ERROR = /\b(?:411|413)\b|request too large|entity too large|payload too large|length required/i;
 
-/** The composer hook shows a thumbnail failure's raw message, so every composer passes this as `makeThumbnail`. */
+/** The composer hook shows only a ValidationError's message, so every composer passes this as `makeThumbnail`. */
 export async function thumbnailOrExplain(file: File, make: (f: File) => Promise<File> = makeImageThumbnail): Promise<File> {
   return make(file).catch((err: unknown) => {
-    throw new Error(NOT_AN_IMAGE, { cause: err });
+    throw Object.assign(new ValidationError(NOT_AN_IMAGE), { cause: err });
   });
 }
 
@@ -41,9 +42,9 @@ export function composerAction(send: (form: FormData) => Promise<{ ok: true } | 
   return async (form: FormData): Promise<void> => {
     const res = await send(form).catch((err: unknown) => {
       const msg = err instanceof Error ? err.message : "";
-      throw new Error(why[msg] ?? (SIZE_ERROR.test(msg) ? TOO_LARGE : FAILED), { cause: err });
+      throw Object.assign(new ValidationError(why[msg] ?? (SIZE_ERROR.test(msg) ? TOO_LARGE : FAILED)), { cause: err });
     });
-    if (!res.ok) throw new Error(why[res.code] ?? FAILED);
+    if (!res.ok) throw new ValidationError(why[res.code] ?? FAILED);
   };
 }
 
