@@ -18,6 +18,7 @@ export const Route = createFileRoute("/_app/organization/members")({
     role: str(s.role)?.slice(0, 64),
     status: STATUS_FACET.options.find((o) => o.value === s.status)?.value,
   }),
+  preload: false, // the loader asks Relay about every open invite
   loader: () => listTeamFn(),
   pendingComponent: () => <MembersSkeleton extraColumns={[{ ...OPEN_INQUIRIES, w: "w-6" }]} />,
   errorComponent: ({ error }) => {

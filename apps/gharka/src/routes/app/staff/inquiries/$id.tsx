@@ -23,7 +23,12 @@ import { sourceName } from "../../../../lib/lead-sources/schemas";
 
 export const Route = createFileRoute("/app/staff/inquiries/$id")({
   loader: ({ params }) => inquiryFn({ data: { id: params.id } }),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <>
+      <PageHeader title="Inquiry" crumbs={[{ label: "Inquiries", to: "/app/staff/inquiries" }, { label: "Inquiry" }]} />
+      <ListSkeleton />
+    </>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

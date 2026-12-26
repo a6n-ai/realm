@@ -30,6 +30,7 @@
     "@foundry/realtime": "github:a6n-ai/foundry#path:packages/realtime",
     "@foundry/routes": "github:a6n-ai/foundry#path:packages/routes",
     "@foundry/storage": "github:a6n-ai/foundry#path:packages/storage",
+    "@foundry/navigation": "github:a6n-ai/foundry#path:packages/navigation",
     "@foundry/themes": "github:a6n-ai/foundry#path:packages/themes",
     "@foundry/ui": "github:a6n-ai/foundry#path:packages/ui",
     "@foundry/wallet": "github:a6n-ai/foundry#path:packages/wallet",

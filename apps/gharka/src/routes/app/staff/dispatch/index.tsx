@@ -24,10 +24,13 @@ export const Route = createFileRoute("/app/staff/dispatch/")({
   loaderDeps: ({ search }) => ({ date: search.date }),
   loader: ({ deps }) => routesDayFn({ data: deps }),
   pendingComponent: () => (
-    <div className="grid gap-2">
-      <ListToolbar placeholder="Search stops" />
-      <ListSkeleton />
-    </div>
+    <>
+      <PageHeader crumbs={[{ label: "Dispatch" }, { label: "Routes" }]} />
+      <div className="grid gap-2">
+        <ListToolbar placeholder="Search stops" />
+        <ListSkeleton />
+      </div>
+    </>
   ),
   errorComponent: ({ error }) => {
     const router = useRouter();

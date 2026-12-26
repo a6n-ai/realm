@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "@foundry/themes/tokens.css";
 @import "@foundry/themes/font.css";
+@import "@foundry/navigation/styles.css";
 @source "../node_modules/@foundry/ui/src";
 @source "../node_modules/@foundry/auth-ui/src";
 @source "../node_modules/@foundry/collab/src";

@@ -1,6 +1,7 @@
 @layer ui-sdk;
 @import "tailwindcss";
 @import "@foundry/themes/tokens.css";
+@import "@foundry/navigation/styles.css";
 @import "@foundry/themes/font.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";

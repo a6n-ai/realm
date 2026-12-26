@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { navigationDefaults } from "@foundry/navigation/router";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { describe, expect, it, vi } from "vitest";
 import { getRouter } from "../router";
@@ -73,7 +74,7 @@ describe("preload on intent", () => {
     expect(names(routes.filter(off))).toEqual(Object.values(NOT_PRELOADED).flat().sort());
   });
   it("is on for the router", () => {
-    expect(getRouter().options).toMatchObject({ defaultPreload: "intent", defaultPreloadStaleTime: 10_000 });
+    expect(getRouter().options).toMatchObject({ defaultPreload: "intent", defaultPreloadStaleTime: navigationDefaults.defaultPreloadStaleTime });
   });
   it("skips a preload: false loader on hover and still runs it on the visit", async () => {
     const loader = vi.fn(() => "data");

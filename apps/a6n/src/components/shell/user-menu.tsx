@@ -3,11 +3,12 @@ import { Button } from "@foundry/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { initials } from "@foundry/ui/initials";
 import { localStore } from "@foundry/ui/safe-storage";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { EllipsisIcon, LogOutIcon, MonitorIcon, MoonIcon, SettingsIcon, SunIcon, UserRoundIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "../../lib/auth/client";
 import { isThemePref, resolveTheme, stepTheme, THEME_KEY, THEME_ORDER, type ThemePref } from "../../lib/theme";
+import { shellCache } from "./shell-cache";
 
 function applyTheme(pref: ThemePref) {
   const dark = resolveTheme(pref, matchMedia("(prefers-color-scheme: dark)").matches) === "dark";
@@ -85,6 +86,7 @@ function ThemeSwitch({ value, onChange }: { value: ThemePref; onChange: (next: T
 
 export function UserMenu({ name, email }: { name: string; email: string }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const [theme, setTheme] = useThemePref();
   return (
     <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
@@ -120,6 +122,9 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
             className="justify-between"
             onClick={async () => {
               await authClient.signOut();
+              // Nothing of this person stays for whoever signs in next on this browser.
+              shellCache.clear();
+              router.clearCache();
               await navigate({ to: "/login" });
             }}
           >

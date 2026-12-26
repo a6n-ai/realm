@@ -1,6 +1,7 @@
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -16,6 +17,12 @@ const crumbs = [{ label: "Notifications", to: "/app/staff/notifications" }, { la
 
 export const Route = createFileRoute("/app/staff/notifications/reminders")({
   loader: () => remindersFn(),
+  pendingComponent: () => (
+    <>
+      <PageHeader title="Reminders" crumbs={crumbs} />
+      <ListSkeleton />
+    </>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

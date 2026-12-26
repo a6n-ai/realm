@@ -6,7 +6,7 @@ const gates = vi.hoisted(() => ({ checkStaffGate: vi.fn(), checkCustomerGate: vi
 vi.mock("../lib/dashboard-layout.fns", () => ({ checkStaffGate: gates.checkStaffGate, loadDashboardContext: vi.fn() }));
 vi.mock("../lib/customer-shell.fns", () => ({ checkCustomerGate: gates.checkCustomerGate, loadCustomerShell: vi.fn() }));
 vi.mock("../components/dashboard-layout", () => ({ DashboardLayout: () => null }));
-vi.mock("@/components/customer/orb-loading", () => ({ OrbLoading: () => null }));
+vi.mock("@/components/customer/page-loading", () => ({ PageLoading: () => null }));
 vi.mock("@/components/customer/review-nudge-view", () => ({ ReviewNudgeView: () => null }));
 vi.mock("@/components/customer/shell/customer-layout-view", () => ({ CustomerLayoutView: () => null }));
 

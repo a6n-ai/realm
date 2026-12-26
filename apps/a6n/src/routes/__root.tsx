@@ -1,7 +1,8 @@
+import { NavigationProgress } from "@foundry/navigation/progress";
 import { ConsoleRouterProvider } from "@foundry/ui/admin/router";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { Toaster } from "@foundry/ui/toast";
-import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Link, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { tanstackConsoleRouter } from "../components/router-adapter";
 import { LINK } from "../components/link-class";
 import { themeBootScript } from "../lib/theme";
@@ -19,6 +20,7 @@ export const Route = createRootRoute({
         <HeadContent />
       </head>
       <body className="admin-ui">
+        <NavigationProgress useRouterState={useRouterState} />
         <ConsoleRouterProvider router={tanstackConsoleRouter}>
           <Outlet />
           <Toaster />

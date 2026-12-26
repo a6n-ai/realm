@@ -27,7 +27,12 @@ import { addMessageFormFn, ticketFn, updateTicketFn } from "../../../../lib/tick
 
 export const Route = createFileRoute("/app/staff/tickets/$id")({
   loader: ({ params }) => ticketFn({ data: { id: params.id } }),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <>
+      <PageHeader title="Ticket" crumbs={[{ label: "Tickets", to: "/app/staff/tickets" }, { label: "Ticket" }]} />
+      <ListSkeleton />
+    </>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

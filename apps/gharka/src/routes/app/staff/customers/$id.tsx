@@ -33,7 +33,12 @@ export const Route = createFileRoute("/app/staff/customers/$id")({
     // null orders or wallet: this viewer cannot see them, so the card is left out.
     return record ? { ...record, orders, wallet } : null;
   },
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => (
+    <>
+      <PageHeader title="Customer" crumbs={[{ label: "Customers", to: "/app/staff/customers" }, { label: "Customer" }]} />
+      <ListSkeleton />
+    </>
+  ),
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

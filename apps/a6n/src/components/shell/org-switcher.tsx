@@ -6,6 +6,7 @@ import { ChevronsUpDownIcon } from "lucide-react";
 import type { Shell } from "../../lib/auth/shell";
 import { errorText } from "../../lib/error-copy";
 import { setActiveOrganizationFn } from "../../lib/platform/platform.fns";
+import { shellCache } from "./shell-cache";
 import { AppMark } from "../auth/auth-kit";
 
 // Vercel's team switcher: the mark and the organisation name; a menu only when there is more than one.
@@ -30,6 +31,9 @@ export function OrgSwitcher({ shell }: { shell: Shell }) {
     if (id === shell.organization?.id) return;
     const res = await setActiveOrganizationFn({ data: { organizationId: id } });
     if (!res.ok) return void toast.error(errorText(new Error(res.code)));
+    // The remembered session and hovered pages belong to the organisation just left.
+    shellCache.clear();
+    router.clearCache();
     await router.navigate({ to: "/inquiries" });
     await router.invalidate();
   }

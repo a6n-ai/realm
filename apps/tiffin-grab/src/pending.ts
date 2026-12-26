@@ -1,3 +1,5 @@
+import { navigationDefaults } from "@foundry/navigation/router";
+
 const inDashboard = (path: string | undefined) => path === "/dashboard" || !!path?.startsWith("/dashboard/");
 
 /**
@@ -6,5 +8,5 @@ const inDashboard = (path: string | undefined) => path === "/dashboard" || !!pat
  * stays until the new one's data is in, with the progress bar showing the wait.
  */
 export function pendingMsFor(pathChanged: boolean, from: string | undefined, to: string): number {
-  return pathChanged && !(inDashboard(from) && inDashboard(to)) ? 300 : Infinity;
+  return pathChanged && !(inDashboard(from) && inDashboard(to)) ? navigationDefaults.defaultPendingMs : Infinity;
 }

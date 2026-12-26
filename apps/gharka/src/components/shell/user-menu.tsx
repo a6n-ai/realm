@@ -2,13 +2,13 @@ import { Avatar, AvatarFallback } from "@foundry/ui/admin/avatar";
 import { Menu, MenuButton, MenuContainer, MenuDivider, MenuItem } from "@foundry/ui/admin/menu";
 import { initials } from "@foundry/ui/initials";
 import { localStore } from "@foundry/ui/safe-storage";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { EllipsisIcon, LogOutIcon, MonitorIcon, MoonIcon, SettingsIcon, SunIcon, UserRoundIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "../../lib/auth/client";
 import { isThemePref, resolveTheme, stepTheme, THEME_KEY, THEME_ORDER, type ThemePref } from "../../lib/theme";
 import { forgetShell } from "../subscribe/loading";
-import { forgetStaffContext } from "./staff-context";
+import { staffCache } from "./staff-context";
 
 function applyTheme(pref: ThemePref) {
   const dark = resolveTheme(pref, matchMedia("(prefers-color-scheme: dark)").matches) === "dark";
@@ -86,6 +86,7 @@ function ThemeSwitch({ value, onChange }: { value: ThemePref; onChange: (next: T
 
 export function UserMenu({ name, email, role }: { name: string; email: string; role: string | null }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const [theme, setTheme] = useThemePref();
   return (
     <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
@@ -124,7 +125,9 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
             onClick={async () => {
               await authClient.signOut();
               forgetShell();
-              forgetStaffContext();
+              staffCache.clear();
+              // Cached pages belong to the person who just left.
+              router.clearCache();
               await navigate({ to: "/app/login" });
             }}
           >

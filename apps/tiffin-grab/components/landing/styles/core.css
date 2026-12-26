@@ -217,12 +217,12 @@
 .tg-pill { left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); align-items: center; gap: 8px; translate: -50% 0; transform-origin: 50% 100%; }
 .tg-pill :is(a, button) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .tg-drum::before { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2.5px; border-radius: 2px; z-index: 4; background: var(--tg-orange); transform: scaleX(0); transform-origin: left; opacity: 0; pointer-events: none; }
-html[data-nav="pending"] .tg-drum::before { opacity: 1; animation: tg-dock-load 1.8s var(--ease-soft) forwards; }
+html:has(.navigation-progress) .tg-drum::before { opacity: 1; animation: tg-dock-load 1.8s var(--ease-soft) forwards; }
 @keyframes tg-dock-load { from { transform: scaleX(0.06); } to { transform: scaleX(0.88); } }
 @media (prefers-reduced-motion: reduce) {
-  html[data-nav="pending"] .tg-drum::before { animation: none; transform: scaleX(0.6); }
+  html:has(.navigation-progress) .tg-drum::before { animation: none; transform: scaleX(0.6); }
 }
-html[data-nav="pending"][data-dock] body::before { display: none; }
+html[data-dock] .navigation-progress { display: none; }
 @media (prefers-reduced-transparency: reduce) {
   .tg-pill__orb:not(.tg-pill__wa, .tg-pill__home), .tg-drum { --glass-tint: rgb(255 255 255 / 0.96); }
 }

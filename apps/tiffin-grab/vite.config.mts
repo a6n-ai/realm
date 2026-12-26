@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { navigationCodeSplitting } from "@foundry/navigation/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { nextAliases } from "./vite/next-aliases";
@@ -46,7 +47,7 @@ export default defineConfig({
     },
   },
   plugins: [serverActions(), staticImages(), pdfWorkerd(), tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.TG_PRODUCTION ? "./wrangler.production.jsonc" : "./wrangler.start.jsonc" }), tanstackStart({
-    // pendingComponent is split too: unsplit, every page's skeleton and all it imports travelled with the first script.
-    router: { codeSplittingOptions: { defaultBehavior: [["component"], ["pendingComponent"], ["errorComponent"], ["notFoundComponent"]] } },
+    // pendingComponent is split too, with its page: unsplit, every page's skeleton and all it imports travelled with the first script.
+    router: { codeSplittingOptions: navigationCodeSplitting },
   }), react()],
 });

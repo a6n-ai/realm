@@ -17,6 +17,7 @@ overrides:
   '@foundry/discounts': github:a6n-ai/foundry#path:packages/discounts
   '@foundry/coupons': github:a6n-ai/foundry#path:packages/coupons
   '@foundry/design-system': github:a6n-ai/foundry#path:packages/design-system
+  '@foundry/navigation': github:a6n-ai/foundry#path:packages/navigation
   '@foundry/realtime': github:a6n-ai/foundry#path:packages/realtime
   '@foundry/themes': github:a6n-ai/foundry#path:packages/themes
   '@foundry/ui': github:a6n-ai/foundry#path:packages/ui
@@ -169,6 +170,9 @@ importers:
       '@foundry/database':
         specifier: github:a6n-ai/foundry#path:packages/database
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/database(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(postgres@3.4.9)
+      '@foundry/navigation':
+        specifier: github:a6n-ai/foundry#path:packages/navigation
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation(react@19.3.1)
       '@foundry/themes':
         specifier: github:a6n-ai/foundry#path:packages/themes
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/themes(react@19.3.1)
@@ -278,6 +282,9 @@ importers:
       '@foundry/discounts':
         specifier: github:a6n-ai/foundry#path:packages/discounts
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/discounts(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(postgres@3.4.9)
+      '@foundry/navigation':
+        specifier: github:a6n-ai/foundry#path:packages/navigation
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation(react@19.3.1)
       '@foundry/payments':
         specifier: github:a6n-ai/foundry#path:packages/payments
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -450,6 +457,9 @@ importers:
       '@foundry/meta-pixel':
         specifier: github:a6n-ai/foundry#path:packages/meta-pixel
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/meta-pixel(@types/react@19.3.0)(react@19.3.1)
+      '@foundry/navigation':
+        specifier: github:a6n-ai/foundry#path:packages/navigation
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation(react@19.3.1)
       '@foundry/payments':
         specifier: github:a6n-ai/foundry#path:packages/payments
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -712,6 +722,9 @@ importers:
       '@foundry/friends':
         specifier: github:a6n-ai/foundry#path:packages/friends
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/friends(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261125.1)(@opentelemetry/api@1.9.1)(knex@2.4.2(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(supports-color@10.2.2))(kysely@0.29.2)(mysql2@3.24.6(@types/node@26.6.5))(pg@8.11.6)(postgres@3.4.9))(mysql2@3.24.6(@types/node@26.6.5))(postgres@3.4.9)
+      '@foundry/navigation':
+        specifier: github:a6n-ai/foundry#path:packages/navigation
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation(react@19.3.1)
       '@foundry/payments':
         specifier: github:a6n-ai/foundry#path:packages/payments
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2193,6 +2206,12 @@ packages:
 
   '@foundry/meta-pixel@https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/meta-pixel':
     resolution: {gitHosted: true, integrity: sha512-o3ZMYpr65b+ivvT+Go2BTN9YD+DL+Ig1+cg4LJNdUQwISmmvqjXOfKXjd9MPvWLNFOhaOcpqZt/v7nvuW2wThQ==, path: packages/meta-pixel, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003}
+    version: 0.0.0
+    peerDependencies:
+      react: ^19
+
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation':
+    resolution: {gitHosted: true, integrity: sha512-gzsmX0qw6DzZ2wAc+VlQvW8hk+GzS7EBMDZGZRNAo3L9lr4Dv11xxYPa85Yi3up/B6zOVQxwkn+fBcP8IJEacA==, path: packages/navigation, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc}
     version: 0.0.0
     peerDependencies:
       react: ^19
@@ -10883,6 +10902,10 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - '@types/react'
+
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
 
   '@foundry/payments@https://codeload.github.com/a6n-ai/foundry/tar.gz/7649a5cdad4b2022e8efca2a2f8014c655881003#path:packages/payments(@types/node@26.6.5)(@types/react@19.3.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:

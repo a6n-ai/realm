@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { OrbLoading } from "@/components/customer/orb-loading";
+import { PageLoading } from "@/components/customer/page-loading";
 import { TicketThreadView, TicketView } from "@/components/customer/support/ticket-view";
 import { PageHeader } from "@/components/kit";
 import { loadTicket } from "../../../lib/customer-pages.fns";
@@ -7,7 +7,7 @@ import { loadTicket } from "../../../lib/customer-pages.fns";
 export const Route = createFileRoute("/me/support/$id")({
   preload: false,
   loader: ({ params }) => loadTicket({ data: params.id }),
-  pendingComponent: OrbLoading,
+  pendingComponent: PageLoading,
   component: function Ticket() {
     const data = Route.useLoaderData();
     return (

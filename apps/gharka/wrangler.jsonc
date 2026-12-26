@@ -12,7 +12,7 @@
   // Trace events go to R2 (bucket app-logs) through the log-sink Tail Worker (foundry/services/log-sink), for later data processing.
   "tail_consumers": [{ "service": "log-sink" }],
   // Pages read D1 several times per request: run the Worker next to the database, not next to the visitor.
-  "placement": { "mode": "smart" },
+  "placement": { "region": "aws:ap-southeast-1" },
   // The Vite plugin supplies the directory (dist/client).
   "assets": { "binding": "ASSETS" },
   "workers_dev": false,

@@ -4,7 +4,7 @@ import { FinanceStats } from "@/components/customer/wallet/finance-stats";
 import { FinancesTabs } from "@/components/customer/wallet/finances-tabs";
 import { TransactionsList } from "@/components/customer/wallet/transactions-list";
 import { CoinsPanelView, CouponsPanelView, WalletPageView } from "@/components/customer/wallet/wallet-page-view";
-import { OrbLoading } from "@/components/customer/orb-loading";
+import { PageLoading } from "@/components/customer/page-loading";
 import { loadWallet } from "../../lib/customer-pages.fns";
 
 export const Route = createFileRoute("/me/wallet")({
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/me/wallet")({
   loaderDeps: ({ search }) => search,
   preload: false,
   loader: ({ deps }) => loadWallet({ data: deps }),
-  pendingComponent: OrbLoading,
+  pendingComponent: () => <PageLoading header={{ eyebrow: "Account", title: "Your", accent: "finances.", subtitle: "Coins, bills, and money transactions in one place." }} />,
   component: function Wallet() {
     const data = Route.useLoaderData();
     return (

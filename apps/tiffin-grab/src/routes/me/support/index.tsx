@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { OrbLoading } from "@/components/customer/orb-loading";
+import { PageLoading } from "@/components/customer/page-loading";
 import { SupportHeaderView, SupportHomeView } from "@/components/customer/support/support-home-view";
 import { SupportHoursNote } from "@/components/customer/support/support-hours";
 import { TicketsList } from "@/components/customer/support/tickets-list";
@@ -9,7 +9,7 @@ export const Route = createFileRoute("/me/support/")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ orderId: search.orderId }),
   loader: ({ deps }) => loadSupport({ data: deps }),
-  pendingComponent: OrbLoading,
+  pendingComponent: () => <PageLoading header={{ eyebrow: "Support", title: "How can we", accent: "help?", subtitle: "Pick a topic or start a new ticket. We reply right here." }} />,
   component: function Support() {
     const { tickets, timezone, options, hours } = Route.useLoaderData();
     return (

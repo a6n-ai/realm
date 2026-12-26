@@ -22,6 +22,7 @@
     "@foundry/collab": "github:a6n-ai/foundry#path:packages/collab",
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",
     "@foundry/database": "github:a6n-ai/foundry#path:packages/database",
+    "@foundry/navigation": "github:a6n-ai/foundry#path:packages/navigation",
     "@foundry/themes": "github:a6n-ai/foundry#path:packages/themes",
     "@foundry/ui": "github:a6n-ai/foundry#path:packages/ui",
     "@tanstack/react-router": "^1.170.46",

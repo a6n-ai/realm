@@ -1,4 +1,4 @@
-import { createRootRoute, HeadContent, Outlet, Scripts, useRouter } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Outlet, Scripts, useRouter, useRouterState } from "@tanstack/react-router";
 import { ThemeProvider, themeInitScript } from "@foundry/themes";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { NavigationProvider } from "@foundry/ui/navigation";
@@ -7,7 +7,7 @@ import { BrowserChrome } from "@/components/browser-chrome";
 import { CookieConsent } from "@/components/consent/cookie-consent";
 import { CrossHostSplash } from "@/components/cross-host-splash";
 import { HostBoundary } from "@/components/host-boundary";
-import { NavPending } from "@/components/landing/nav-pending";
+import { NavigationProgress } from "@foundry/navigation/progress";
 import { NotFoundContent } from "@/components/landing/not-found-content";
 import { RootErrorView } from "@/components/landing/root-error-view";
 import { MetaPageViews } from "@/components/meta/meta-page-views";
@@ -67,7 +67,7 @@ function Document({ children }: { children: React.ReactNode }) {
             <AreaTransition>{children}</AreaTransition>
             <Toaster />
             <StaleDeployReloader />
-            <NavPending />
+            <NavigationProgress useRouterState={useRouterState} />
             <BrowserChrome />
             <CrossHostSplash />
             <CookieConsent />

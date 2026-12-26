@@ -1,3 +1,4 @@
+import { navigationCodeSplitting } from "@foundry/navigation/vite";
 import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
@@ -48,7 +49,7 @@ export default defineConfig(({ command }) => {
     staticImages(),
     tailwindcss(),
     cloudflare({ viteEnvironment: { name: "ssr" }, configPath: "./wrangler.production.jsonc" }),
-    tanstackStart({ router: { codeSplittingOptions: { defaultBehavior: [["component"], ["pendingComponent"], ["errorComponent"], ["notFoundComponent"]] } } }),
+    tanstackStart({ router: { codeSplittingOptions: navigationCodeSplitting } }),
     react(),
   ],
 };

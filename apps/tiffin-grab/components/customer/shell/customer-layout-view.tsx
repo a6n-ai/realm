@@ -3,7 +3,6 @@ import { siteForPlanType } from "@/lib/brand";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
 import { AppCurrencyProvider } from "@/components/app-currency";
 import { ConsentNudge } from "@/components/customer/consent-nudge";
-import { OrbNavOverlay } from "@/components/customer/orb-loading";
 import { CustomerShell } from "@/components/customer/shell/customer-shell";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import type { CustomerShellData } from "@/lib/account/customer-shell.page-data.d1";
@@ -18,7 +17,6 @@ export function CustomerLayoutView({ data, review, children }: { data: CustomerS
           <MotionProvider>
             {review}
             <ConsentNudge />
-            <OrbNavOverlay />
             <CustomerShell {...shell} mode={mode}>
               {children}
             </CustomerShell>
