@@ -1,3 +1,4 @@
+import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
@@ -6,6 +7,7 @@ import { arriveText } from "../../../lib/coins/offer-text";
 import { formatAed, formatDay, fromIso } from "../../../lib/plan-builder";
 import { showsPayment } from "../../../lib/subscribe/finances/due";
 import { myFinancesFn } from "../../../lib/subscribe/finances/finances.fns";
+import { payOrderFn } from "../../../lib/subscribe/me.fns";
 import type { Bill, Finances, Transaction } from "../../../lib/subscribe/finances/service";
 import { CARD } from "../../home/parts";
 import { FOCUS } from "./day-strip";
@@ -13,7 +15,7 @@ import { FOCUS } from "./day-strip";
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" });
 
 /** What the order costs and what has been received, while it waits for approval or money is still due. */
-export function PaymentCard({ orderId, earnCoins }: { orderId: string; earnCoins: number }) {
+export function PaymentCard({ orderId, card, earnCoins }: { orderId: string; card: boolean; earnCoins: number }) {
   const [money, setMoney] = useState<Finances | null>(null);
   useEffect(() => {
     let live = true;
@@ -36,12 +38,41 @@ export function PaymentCard({ orderId, earnCoins }: { orderId: string; earnCoins
         <span className={cn("rounded-full px-3 py-1 type-caption font-semibold", due ? "bg-terracotta-tint text-terracotta" : "bg-tint text-brand")}>{due ? (bill.paidAed ? "Partly paid" : "Unpaid") : "Paid"}</span>
       </div>
       <BillAmounts bill={bill} transactions={money!.transactions} />
+      {card && due > 0 && bill.status !== "cancelled" ? <PayByCard orderId={orderId} due={due} /> : null}
       {earnCoins > 0 ? <p className="type-body-s text-muted-foreground">{arriveText(earnCoins)}</p> : null}
       <Link to="/app/finances" search={{ tab: "bills" }} className={cn(FOCUS, "flex min-h-11 items-center gap-1 self-start type-body-s font-semibold text-brand")}>
         All bills
         <ChevronRight aria-hidden className="size-4" />
       </Link>
     </section>
+  );
+}
+
+function PayByCard({ orderId, due }: { orderId: string; due: number }) {
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function pay() {
+    setOpening(true);
+    setFailed(false);
+    const url = await payOrderFn({ data: { orderId } }).then(
+      (r) => r.url,
+      () => null,
+    );
+    if (url) return window.location.assign(url);
+    setOpening(false);
+    setFailed(true);
+  }
+  return (
+    <>
+      <Button size="lg" className="h-12 w-full rounded-full" disabled={opening} onClick={() => void pay()}>
+        {opening ? "Opening card payment" : `Pay ${formatAed(due)} by card`}
+      </Button>
+      {failed ? (
+        <p role="alert" className="type-body-s text-destructive">
+          We could not open card payment. Try again.
+        </p>
+      ) : null}
+    </>
   );
 }
 

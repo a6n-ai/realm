@@ -89,7 +89,7 @@ function PlanStepper() {
     setStale(true);
     void router.invalidate();
   }, [quote, sold, key, router]);
-  // Only where an order can be placed: the review step, with cash on delivery on.
+  // Only where an order can be placed: the payment step, signed in.
   const onReview = step === 6 && account.me?.state === "ok" && quote;
   const coupon = useCoupon(onReview ? key : null, (code) =>
     checkCouponFn({ data: { mealSizeId: size!.id, period: c.period!, set: c.set!, count: c.count!, ...(c.end && { start: c.start, end: c.end }), meals: c.meals!.split(","), code } }),
@@ -271,7 +271,7 @@ function PlanStepper() {
             </>
           )}
 
-          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} quote={priced} coins={coins} coupon={coupon} onPickDate={() => go(3)} />}
+          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} order={{ name: size.planName, line: line, rows }} quote={priced} coins={coins} coupon={coupon} onPickDate={() => go(3)} />}
 
           <div className={"flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4"}>
             {step > 1 ? (

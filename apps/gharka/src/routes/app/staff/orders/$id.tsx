@@ -148,7 +148,7 @@ function OrderPage() {
       <div className="grid gap-4 px-4 pb-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title={waiting ? `Deliveries · ${o.days} days, not approved` : `Deliveries · ${o.remaining} of ${o.days} to go`}>
           <p className="text-xs text-muted-foreground">
-            {waiting ? "The customer chose cash on delivery. Approving books the delivery days; record the cash under payments when you get it." : data.canUpdate && live ? "Pause a day before its cut-off the evening before; it is added after the last delivery." : "Delivery days only."}
+            {waiting ? "This order came from the website. Approving books the delivery days. Card payments show under Payment; record cash there when you get it." : data.canUpdate && live ? "Pause a day before its cut-off the evening before; it is added after the last delivery." : "Delivery days only."}
           </p>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             {o.deliveries.map((d) => {

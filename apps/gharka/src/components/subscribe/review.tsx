@@ -13,7 +13,8 @@ import { vatText } from "../../lib/vat";
 import { spendLabel, type useUsableCoins } from "../coins/use-coins";
 import type { useCoupon } from "../coupons/use-coupon";
 import { IconTile } from "./icon-tile";
-import { AnimatedTotal, type PricedQuote, totalText } from "./summary";
+import { type PayBy, PayMethods } from "./pay-method";
+import { AnimatedTotal, type PricedQuote, type SummaryRow, totalText } from "./summary";
 
 const REFUSED: Record<string, string> = {
   already_waiting: "You already have an order waiting for our approval.",
@@ -32,23 +33,29 @@ function Amount({ label, value, saving }: { label: string; value: string; saving
   );
 }
 
-/** Step 6. Cash on delivery places an order that staff then approve; card stays locked until Stripe is connected and tested. */
-export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit }: { profile: Profile; cod: boolean; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void }) {
+/** Step 6. Either way the order waits for staff to approve it; card is offered while the kitchen's Stripe is connected. */
+export function Review({ order, profile, cod, card, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit }: { order: { name: string; line: string; rows: SummaryRow[] }; profile: Profile; cod: boolean; card: boolean; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const [placed, setPlaced] = useState<{ earnCoins: number } | null>(null);
+  const [placed, setPlaced] = useState<{ earnCoins: number; by: PayBy } | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
+  const methods: PayBy[] = [...(card ? (["card"] as const) : []), ...(cod ? (["cash"] as const) : [])];
+  const [picked, setPicked] = useState<PayBy | null>(null);
+  const payBy = picked && methods.includes(picked) ? picked : methods[0];
 
   async function place() {
-    if (!mealSizeId) return;
+    if (!mealSizeId || !payBy) return;
     if (slots.length && !slot) return setRefused("Choose a delivery time first.");
     setPlacing(true);
     setRefused(null);
     try {
-      const res = await placeOrderFn({ data: { mealSizeId, ...pick, start, meals: meals.split(","), useCoins: coins.on, deliverySlot: slot ?? undefined, couponCode: coupon.applied?.code } });
-      if (res.ok) return setPlaced({ earnCoins: res.earnCoins ?? 0 });
+      const res = await placeOrderFn({ data: { mealSizeId, ...pick, start, meals: meals.split(","), useCoins: coins.on, deliverySlot: slot ?? undefined, couponCode: coupon.applied?.code, payBy } });
+      if (res.ok) {
+        if ("payUrl" in res && res.payUrl) return window.location.assign(res.payUrl);
+        return setPlaced({ earnCoins: res.earnCoins ?? 0, by: payBy });
+      }
       if (res.code === "coins_changed") coins.reload();
       // The order's own write judged the code again and refused it: say why and drop it.
       if (res.code.startsWith("coupon_")) return coupon.refuse(refusalText(res.code as CouponRefusal, "minAed" in res ? res.minAed : undefined));
@@ -75,7 +82,7 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
     return (
       <div role="status" className="flex flex-col gap-4">
         <p className="type-title font-semibold">Order placed</p>
-        <p className="type-body text-muted-foreground">We will check it. When we approve it, we book your deliveries. Pay in cash when your food arrives.</p>
+        <p className="type-body text-muted-foreground">{placed.by === "card" ? "We could not open card payment, so nothing has been charged. You can pay by card from your plan." : "We will check it. When we approve it, we book your deliveries. Pay in cash when your food arrives."}</p>
         {placed.earnCoins > 0 ? <p className="type-body font-medium">{arriveText(placed.earnCoins)}</p> : null}
         <a href={homeUrl} className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full")}>
           Go to my plan
@@ -86,14 +93,34 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <p className="type-title font-semibold">Delivering to {profile.name}</p>
+      {/* The summary beside the steps is for wide screens only. */}
+      <section aria-labelledby="pay-order" className="flex flex-col gap-3 lg:hidden">
+        <h2 id="pay-order" className="type-title font-semibold">
+          Your order
+        </h2>
+        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+          <p className="flex flex-col">
+            <span className="type-label font-semibold">{order.name}</span>
+            <span className="type-caption text-muted-foreground">{order.line}</span>
+          </p>
+          <dl className="flex flex-col gap-2 border-t border-border pt-3 type-body-s">
+            {order.rows.map(([label, value]) => (
+              <Amount key={label} label={label} value={value} />
+            ))}
+          </dl>
+        </div>
+      </section>
+      <section aria-labelledby="pay-address" className="flex flex-col gap-2 max-lg:border-t max-lg:border-border max-lg:pt-6">
+        <h2 id="pay-address" className="type-title font-semibold">
+          Deliver to
+        </h2>
+        <p className="type-label font-medium">{profile.name}</p>
         <p className="type-body text-muted-foreground">{[a.building, a.street, a.area, a.emirate].filter(Boolean).join(", ")}</p>
         <p className="type-body text-muted-foreground">{profile.phone}</p>
         <Button variant="link" className="h-11 self-start px-0" onClick={onEdit}>
           Change address
         </Button>
-      </div>
+      </section>
       {slots.length ? (
         <fieldset className="flex flex-col gap-3 border-t border-border pt-6">
           <legend className="type-title mb-3 font-semibold">Choose a delivery time</legend>
@@ -115,8 +142,10 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
           .
         </p>
       ) : null}
-      <div className="flex flex-col gap-3 border-t border-border pt-6">
-        <p className="type-title font-semibold">Payment</p>
+      <section aria-labelledby="pay-savings" className="flex flex-col gap-3 border-t border-border pt-6">
+        <h2 id="pay-savings" className="type-title font-semibold">
+          Savings
+        </h2>
         <div className="flex flex-col gap-2">
           {coupon.applied ? (
             <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
@@ -176,16 +205,19 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
             <p className="flex min-w-0 flex-1 flex-col">
               <span className="type-label font-semibold">You have {coinsText(coins.balance)}</span>
               <span role="status" className="type-caption text-muted-foreground">
-                {coins.on ? `${formatAed(coins.offAed)} taken off your total` : coins.usable ? (cod ? spendLabel(coins.usable) : "Coins cannot be used while online ordering is closed") : coins.balance ? "You cannot use coins on this order" : "Refer a friend to earn coins"}
+                {coins.on ? `${formatAed(coins.offAed)} taken off your total` : coins.usable ? (payBy ? spendLabel(coins.usable) : "Coins cannot be used while online ordering is closed") : coins.balance ? "You cannot use coins on this order" : "Refer a friend to earn coins"}
               </span>
             </p>
-            {cod && coins.usable ? (
+            {payBy && coins.usable ? (
               <Button type="button" variant={coins.on ? "outline" : "default"} className="min-h-11 rounded-full px-5" aria-label={coins.on ? "Remove coins" : "Apply coins"} onClick={() => coins.setTicked(!coins.on)}>
                 {coins.on ? "Remove" : "Apply"}
               </Button>
             ) : null}
           </div>
         ) : null}
+      </section>
+      <section aria-label="Pay" className="flex flex-col gap-4 border-t border-border pt-6">
+        {payBy ? <PayMethods methods={methods} value={payBy} onChange={setPicked} /> : null}
         {quote ? (
           <dl className="flex flex-col gap-2 py-1 type-body-s">
             {quote.discountAed > 0 || quote.couponAed || quote.coinsAed ? <Amount label="Price" value={formatAed(Math.round((quote.totalAed + quote.discountAed + (quote.couponAed ?? 0) + (quote.coinsAed ?? 0)) * 100) / 100)} /> : null}
@@ -209,9 +241,9 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
         ) : (
           <p className="type-body-s text-muted-foreground">{totalText(quote)}</p>
         )}
-        {cod ? (
+        {payBy ? (
           <Button size="lg" className="h-12 w-full rounded-full" disabled={placing || clash || !mealSizeId} onClick={() => void place()}>
-            {placing ? "Placing your order" : "Place order, pay cash on delivery"}
+            {placing ? "Placing your order" : payBy === "cash" ? "Place order, pay cash on delivery" : quote ? `Pay ${formatAed(quote.totalAed)} by card` : "Pay by card"}
           </Button>
         ) : null}
         {refused ? (
@@ -219,16 +251,8 @@ export function Review({ profile, cod, slots, mealSizeId, meals, pick, start, ho
             {refused}
           </p>
         ) : null}
-        <Button size="lg" variant="outline" className="h-12 w-full rounded-full" disabled aria-describedby="pay-locked">
-          Pay by card
-        </Button>
-        <p id="pay-locked" className="type-body-s text-muted-foreground">
-          Online payment is not open yet. Nothing has been charged and no order has been placed.
-        </p>
-        <a href={homeUrl} className="inline-flex min-h-11 items-center self-start type-label font-medium underline underline-offset-4">
-          Go to my plan
-        </a>
-      </div>
+        {payBy ? null : <p className="type-body-s text-muted-foreground">Online ordering is closed right now. Nothing has been charged and no order has been placed.</p>}
+      </section>
     </div>
   );
 }

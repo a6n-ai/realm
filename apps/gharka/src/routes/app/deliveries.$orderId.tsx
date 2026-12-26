@@ -26,7 +26,7 @@ function DeliveriesPage() {
     <CustomerShell me={me} publicUrl={publicUrl} tab="deliveries">
       <main data-page="app-deliveries" className={`${PAGE} pt-2 pb-16`}>
         {plan && detail ? (
-          <PlanScreen name={me.profile.name} plans={me.plans} plan={plan} detail={detail} />
+          <PlanScreen card={me.card} name={me.profile.name} plans={me.plans} plan={plan} detail={detail} />
         ) : (
           <p className={`${CARD} p-6 type-body text-muted-foreground`}>We could not find this plan. Sign in with the email you ordered with.</p>
         )}

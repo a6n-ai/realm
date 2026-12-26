@@ -13,6 +13,8 @@ import { estimateLinkSchema } from "../estimate/schemas";
 import { open } from "../guarded.fns";
 import { createMenuService } from "../menu/service";
 import { codEnabled } from "../payments/cod";
+import { createPaymentService } from "../payments/service";
+import { checkoutMaker, stripeDepsFor, stripeStatus } from "../payments/stripe";
 import { deliveryDates } from "../orders/schedule";
 import { orderRules } from "../rules";
 import { validate } from "../schemas";
@@ -28,16 +30,37 @@ import { createDraftService } from "../unfinished/service";
 import { COUPON_TRIES, refusalText } from "../coupons/pricing";
 import { withinLimit } from "../rate-limit";
 import { currentCustomer, linkedCustomer } from "./current";
-import { changeMyDay, changeMyDays, chooseMyDish, couponQuote, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
-import { changeDaySchema, couponQuoteSchema, changeDaysSchema, chooseDishSchema, myDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, placeOrderSchema } from "./schemas";
+import { changeMyDay, changeMyDays, chooseMyDish, couponQuote, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, ownedOrder, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
+import { changeDaySchema, couponQuoteSchema, changeDaysSchema, chooseDishSchema, myDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, payOrderSchema, placeOrderSchema } from "./schemas";
 
 export type Me =
   | { state: "signed_out" }
   | { state: "conflict" }
   | { state: "staff" }
-  | { state: "ok"; userId: string; email: string; profile: Profile; plans: MyPlan[]; cod: boolean; coins: number; slots: string[]; referrals: boolean; supportReplies: Record<string, number> };
+  | { state: "ok"; userId: string; email: string; profile: Profile; plans: MyPlan[]; cod: boolean; card: boolean; coins: number; slots: string[]; referrals: boolean; supportReplies: Record<string, number> };
 
 const current = () => currentCustomer(env, getRequestHeaders());
+
+/** Card payment is open exactly while this kitchen's Stripe is connected. */
+async function cardOpen(db: CrmDb, org: string): Promise<boolean> {
+  const s = await stripeStatus(await stripeDepsFor(env, db, org));
+  return s.connected && s.encryptionReady;
+}
+
+/** The Stripe page for what one of the customer's own orders still owes; null when it cannot be opened. */
+async function cardLink(me: { db: CrmDb; org: string; user: { id: string; name: string } }, orderId: string): Promise<string | null> {
+  const home = env.BETTER_AUTH_URL.replace(/\/$/, "");
+  const actor = { userId: me.user.id, name: me.user.name, organizationId: me.org, role: "customer", permissions: [] };
+  try {
+    const deps = await stripeDepsFor(env, me.db, me.org);
+    const res = await createPaymentService(me.db, me.org).stripeLink(orderId, actor, checkoutMaker(deps, `${home}/`, `${home}/`));
+    return res.ok ? (res.url ?? null) : null;
+  } catch (err) {
+    // The order stands and can be paid later from the plan page, so the customer is not shown Stripe's own error.
+    console.error("stripe checkout link failed", err);
+    return null;
+  }
+}
 
 type Seen = { me: Me; db?: CrmDb; org?: string; customerId?: string };
 
@@ -49,16 +72,17 @@ async function loadMe(): Promise<Seen> {
   const { db, org, user } = me;
   const customerId = me.link.customerId;
   const coinSvc = createCoinService(db, org);
-  const [profile, plans, cod, coins, s, slots, supportReplies] = await Promise.all([
+  const [profile, plans, cod, card, coins, s, slots, supportReplies] = await Promise.all([
     profileOf(db, org, customerId),
     myPlans(db, org, customerId),
     codEnabled(db, org),
+    cardOpen(db, org),
     coinSvc.balance(customerId),
     coinSvc.settings(),
     createSettingsService(db, org).deliverySlots(),
     myReplyTimes(db, org, customerId),
   ]);
-  return { me: { state: "ok", userId: user.id, email: user.email, profile, plans, cod, coins, slots, referrals: s.referrerCoins > 0 || s.friendCoins > 0, supportReplies }, db, org, customerId };
+  return { me: { state: "ok", userId: user.id, email: user.email, profile, plans, cod, card, coins, slots, referrals: s.referrerCoins > 0 || s.friendCoins > 0, supportReplies }, db, org, customerId };
 }
 
 // POST because the first visit links the account to its record.
@@ -104,7 +128,21 @@ export const placeOrderFn = createServerFn({ method: "POST" })
       const me = await current();
       if (!me?.link.ok) return { ok: false as const, code: "signed_out" as const };
       if (data.couponCode && !(await withinLimit(me.db, `coupon:${me.link.customerId}`, COUPON_TRIES))) return { ok: false as const, code: "coupon_rate" as const };
-      return placeOrder(me.db, me.org, me.link.customerId, me.user, data);
+      const card = data.payBy === "card";
+      const made = await placeOrder(me.db, me.org, me.link.customerId, me.user, data, Date.now, card && (await cardOpen(me.db, me.org)));
+      return made.ok && card ? { ...made, payUrl: await cardLink(me, made.id) } : made;
+    }),
+  );
+
+/** Card payment for an order already placed: one left unpaid at Stripe, or a cash order the customer would rather pay now. */
+export const payOrderFn = createServerFn({ method: "POST" })
+  .validator(validate(payOrderSchema))
+  .handler(({ data }) =>
+    open(async () => {
+      checkCustomerOrigin(env, getRequestHeaders());
+      const me = await current();
+      if (!me?.link.ok || !(await ownedOrder(me.db, me.org, me.link.customerId, data.orderId))) return { url: null };
+      return { url: await cardLink(me, data.orderId) };
     }),
   );
 
