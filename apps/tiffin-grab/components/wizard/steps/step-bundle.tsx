@@ -1,6 +1,6 @@
 import { useFormatMoney } from "@/components/app-currency";
 import { Fragment, useState } from "react";
-import { listableMealSizes, type ClientCatalogSnapshot, type ClientMealSizeView } from "@/lib/catalog/types";
+import { listableMealSizes, type CatalogMealStyle, type ClientCatalogSnapshot, type ClientMealSizeView } from "@/lib/catalog/types";
 import { DEFAULT_EATING_DAYS, offeredAddons, type WizardSelections } from "@/lib/wizard/selections";
 import { mealStyleOf, mealStylesFor, styleOptionFits } from "@/lib/catalog/meal-styles";
 import { StepStyle } from "./step-style";
@@ -32,7 +32,14 @@ export function StepBundle({
   trial = null,
   popular = [],
   initialStyle = null,
+  styles: offered,
+  sections = [],
+  onSection,
 }: {
+  /** The section row, weekly sections included. Defaults to the styles with size cards. */
+  styles?: CatalogMealStyle[];
+  sections?: string[];
+  onSection?: (dietPlanKey: string, style: string) => void;
   catalog: ClientCatalogSnapshot;
   selections: WizardSelections;
   set: (patch: Partial<WizardSelections>) => void;
@@ -50,12 +57,14 @@ export function StepBundle({
   // A size picked by a link, a saved cart or a deal brings its style along, and the style outlives a change of diet.
   const pickedMeal = planMeals.find((m) => m.publicId === selections.mealSizeId);
   if (pickedMeal && mealStyleOf(pickedMeal) !== chosenStyle) setChosenStyle(mealStyleOf(pickedMeal));
-  const styles = mealStylesFor(catalog, selections.planKey, trial != null);
-  const style = styles.find((s) => s.key === chosenStyle)?.key ?? styles[0]?.key;
+  const cards = mealStylesFor(catalog, selections.planKey, trial != null);
+  const styles = offered ?? cards;
+  const style = cards.find((s) => s.key === chosenStyle)?.key ?? cards[0]?.key;
   // No styles: a catalog cached before they existed. Show every size.
   const meals = style ? planMeals.filter((m) => mealStyleOf(m) === style) : planMeals;
   const pickStyle = (key: string) => {
     if (key === style) return;
+    if (sections.includes(key)) return onSection?.(selections.planKey!, key);
     setChosenStyle(key);
     setLevel("all");
     setShowAll(false);

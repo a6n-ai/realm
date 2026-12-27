@@ -12,7 +12,7 @@ import { foodCategoryRef } from "@/lib/catalog/food-category-ref.d1";
 import { withDefaultStyle } from "@/lib/catalog/meal-styles";
 import { RESOURCE_HOOKS_D1, type CatalogLoadCtx } from "@/lib/catalog/resource-hooks.d1";
 import { RESOURCES, STATUS_SORT_KEY, WEEKDAY_LABELS, sortableColumns, type ResourceDef } from "@/lib/catalog/resource-config";
-import { TEMPLATES, weeklyLimits } from "@/lib/catalog/templates";
+import { templateOf, weeklyLimits } from "@/lib/catalog/templates";
 import { orderDeliveryDays, WEEK_DAYS, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { pageOrderD1 } from "@/lib/list/page-order.d1";
 import { enabledCategories } from "@/lib/menu/dish-categories.d1";
@@ -51,8 +51,8 @@ export async function catalogResourcePageData(
   }
 
   const needsCategories = def.fields.some((f) => f.optionsSource === "categories");
-  const needsPlans = def.fields.some((f) => f.optionsSource === "plans") || hooks.needsPlans;
-  const needsFoodCategories = def.fields.some((f) => f.optionsSource === "food-categories");
+  const needsPlans = def.fields.some((f) => f.optionsSource === "plans" || f.optionsSource === "diet-plans") || hooks.needsPlans;
+  const needsFoodCategories = def.fields.some((f) => f.optionsSource === "food-categories" || f.optionsSource === "diet-plans");
   const needsMealStyles = def.fields.some((f) => f.optionsSource === "meal-styles");
   const needsTargets = def.fields.some((f) => f.optionsSource === "discount-targets");
 
@@ -103,6 +103,9 @@ export async function catalogResourcePageData(
       dynamicOptions[f.key] = foodCategoryRows.map((c) => ({ value: c.key, label: c.active ? c.name : `${c.name} (off)` }));
     } else if (f.optionsSource === "meal-styles") {
       dynamicOptions[f.key] = withDefaultStyle(mealStyleRows).map((x) => ({ value: x.key, label: x.active ? x.name : `${x.name} (off)` }));
+    } else if (f.optionsSource === "diet-plans") {
+      const byDays = new Set(foodCategoryRows.filter((c) => templateOf(c).ordering === "days").map((c) => c.key));
+      dynamicOptions[f.key] = planRows.filter((p) => byDays.has(p.foodCategory)).map((p) => ({ value: p.publicId, label: p.name }));
     } else if (f.optionsSource === "plans") {
       dynamicOptions[f.key] = planRows.map((p) => ({ value: p.publicId, label: p.name }));
     } else if (f.optionsSource === "discount-targets" && targetRows) {
@@ -219,7 +222,7 @@ export async function trialSettingsPageData(
   ]);
   const forms = await Promise.all(
     categories.map(async (c) => {
-      const template = TEMPLATES[c.template];
+      const template = templateOf(c);
       const frequencies = options
         .filter((f) => f.foodCategory === c.key)
         .map((f) => ({

@@ -4,7 +4,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { appTodayIso } from "@/lib/dates/today";
 import { WEEK_DAYS, type DayOfWeek } from "@/db/schema/enums";
-import { TEMPLATES } from "@/lib/catalog/templates";
+import { templateOf } from "@/lib/catalog/templates";
 import { rebaseOpenCutoffStatements } from "@/lib/deliveries/cutoff-rebase.d1";
 import { ConflictError } from "@/lib/errors";
 import { commit, guard } from "@/lib/menu/batch.d1";
@@ -19,9 +19,9 @@ export type CategoryCutoff = { key: string; name: string; weekday: DayOfWeek | n
 
 /** Categories that can close weekly: those ordered by meals a week, and any already set to it. */
 export async function listCategoryCutoffs(db: Db): Promise<CategoryCutoff[]> {
-  const rows = await db.select({ key: s.foodCategories.key, name: s.foodCategories.name, template: s.foodCategories.template, weekday: s.foodCategories.cutoffWeekday, hour: s.foodCategories.cutoffHour })
+  const rows = await db.select({ key: s.foodCategories.key, name: s.foodCategories.name, template: s.foodCategories.template, mealStyle: s.foodCategories.mealStyle, weekday: s.foodCategories.cutoffWeekday, hour: s.foodCategories.cutoffHour })
     .from(s.foodCategories).orderBy(asc(s.foodCategories.sortOrder), asc(s.foodCategories.name));
-  return rows.filter((r) => r.weekday || TEMPLATES[r.template].ordering === "quantity")
+  return rows.filter((r) => r.weekday || templateOf(r).ordering === "quantity")
     .map((r) => ({ key: r.key, name: r.name, weekday: r.weekday, hour: r.hour }));
 }
 

@@ -71,7 +71,7 @@ type Options = Record<string, { value: string; label: string; group?: string }[]
 
 const isNumberType = (f: FieldDef) => f.type === "number";
 const isArrayType = (f: FieldDef) => f.type === "csv" || f.type === "multiselect";
-const isSpanningType = (f: FieldDef) => isArrayType(f) || f.type === "categoryCounts" || f.type === "composition";
+const isSpanningType = (f: FieldDef) => isArrayType(f) || f.type === "categoryCounts" || f.type === "planPrices" || f.type === "composition" || (f.type === "select" && !!f.pills && !!f.help);
 
 // The table and its .Skeleton twin both render from this, so they can't drift.
 const visibleCols = (def: ResourceDef) => def.fields.filter((f) => !f.tableHidden && f.key !== "key");
@@ -234,6 +234,29 @@ function FieldControl({
                 );
               })}
             </div>
+          ) : f.type === "planPrices" ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {opts.map((o) => {
+                const prices = (field.value as Record<string, string | number | null>) ?? {};
+                return (
+                  <div key={o.value} className="flex items-center justify-between gap-3">
+                    <span className="text-sm">{o.label}</span>
+                    <InputGroup className="w-32">
+                      <InputGroupAddon><InputGroupText>$</InputGroupText></InputGroupAddon>
+                      <InputGroupInput
+                        aria-label={`${o.label} price`}
+                        className="nums"
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={prices[o.value] ?? ""}
+                        onChange={(e) => field.onChange({ ...prices, [o.value]: e.target.value })}
+                      />
+                    </InputGroup>
+                  </div>
+                );
+              })}
+            </div>
           ) : f.type === "csv" ? (
             <FormControl>
               <Input
@@ -333,7 +356,7 @@ function EditorDialog({
 
   const submitting = form.formState.isSubmitting;
   const watched = form.watch();
-  const formFields = isNew ? def.fields.filter((f) => f.key !== "key") : def.fields;
+  const formFields = def.fields.filter((f) => !(isNew && f.key === "key") && (!f.showWhen || watched[f.showWhen.field] === f.showWhen.value));
 
   return (
     <ResponsiveDialog

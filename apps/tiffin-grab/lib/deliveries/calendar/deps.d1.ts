@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { TEMPLATES } from "@/lib/catalog/templates";
+import { isQuantityOrder } from "@/lib/orders/ordering";
 import { weekStartFor } from "@/lib/menu/week";
 import { coveredDates } from "@/lib/deliveries/schedule/coverage";
 import { planDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
@@ -106,9 +107,9 @@ export function d1CalendarDeps(db: Db): CalendarDeps {
       return { onTrip: (date) => trips.get(date) ?? null, onEat: (date) => eats.has(date) };
     },
     moveEnv: async (order) => {
-      const [plan, [limits]] = await Promise.all([planOf(db, order), db.select({ maxTiffinsPerTrip: s.app.maxTiffinsPerTrip, moveWindowDays: s.app.moveWindowDays }).from(s.app).limit(1)]);
+      const [limits] = await db.select({ maxTiffinsPerTrip: s.app.maxTiffinsPerTrip, moveWindowDays: s.app.moveWindowDays }).from(s.app).limit(1);
       return {
-        maxWeeksPerDelivery: TEMPLATES[plan.planType].maxWeeksPerDelivery,
+        maxWeeksPerDelivery: isQuantityOrder(order) ? TEMPLATES.healthy.maxWeeksPerDelivery : null,
         maxTiffinsPerTrip: limits?.maxTiffinsPerTrip ?? APP_DEFAULTS.maxTiffinsPerTrip,
         moveWindowDays: limits?.moveWindowDays ?? APP_DEFAULTS.moveWindowDays,
         listedDishes: (date) => listedDishes(db, order, date),

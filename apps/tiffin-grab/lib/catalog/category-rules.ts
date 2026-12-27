@@ -1,13 +1,13 @@
 import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import type { Ordering, PlanType } from "@/db/schema/enums";
-import { TEMPLATES, weeklyLimits } from "./templates";
+import { templateOf, weeklyLimits } from "./templates";
 import type { CatalogSnapshot } from "./types";
 
 export type CategoryRules = {
   key: string;
   template: PlanType;
   ordering: Ordering;
-  unit: "tiffin" | "meal";
+  unit: string;
   weekStartDay: "mon" | "sun";
   limits: { min: number; max: number };
   /** null: the shared delivery charge applies. */
@@ -22,7 +22,7 @@ export function categoryRules(
   const entry = snapshot.foodCategories?.find((c) => c.key === foodCategory);
   // An unknown key reads as Indian.
   const template = entry?.template ?? "tiffin";
-  const t = TEMPLATES[template];
+  const t = templateOf(entry ?? { template });
   return {
     key: foodCategory,
     template,

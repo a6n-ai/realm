@@ -1,5 +1,4 @@
 import { WEEK_DAYS, type DayOfWeek, type Ordering } from "@/db/schema/enums";
-import type { Unit } from "@/lib/deliveries/view";
 import type { CategoryRules } from "@/lib/catalog/category-rules";
 export type { DraftDishPick } from "@/db/schema/orders.types";
 import { subscriptionDeliveryDates } from "@/lib/deliveries/schedule/delivery-dates";
@@ -17,7 +16,7 @@ export function unitsByWeekday(split: readonly number[], deliveryWeekdays: reado
   return Object.fromEntries(mondayFirst(deliveryWeekdays).map((day, i) => [day, split[i] ?? 0]));
 }
 
-export const unitCount = (n: number, unit: Unit): string => `${n} ${unit}${n === 1 ? "" : "s"}`;
+export const unitCount = (n: number, unit: string): string => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
 /** "Wed 3 · Sun 4", Monday first. */
 export function splitLabel(split: readonly number[], deliveryWeekdays: readonly DayOfWeek[]): string {

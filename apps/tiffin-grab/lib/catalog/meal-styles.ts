@@ -22,3 +22,10 @@ export function mealStylesFor(catalog: Pick<ClientCatalogSnapshot, "mealSizes" |
   const sold = new Set(listableMealSizes(catalog.mealSizes).filter((m) => m.planKey === planKey && (trials || !m.trial)).map(mealStyleOf));
   return (catalog.mealStyles ?? []).filter((s) => sold.has(s.key));
 }
+
+/** The section row under a diet: its size-card styles plus the weekly sections (`open`) that sell a plan for it. */
+export function dietStyles(catalog: Pick<ClientCatalogSnapshot, "mealSizes" | "mealStyles" | "plans">, planKey: string | null, trials: boolean, open: readonly string[]): CatalogMealStyle[] {
+  const shown = new Set(mealStylesFor(catalog, planKey, trials).map((s) => s.key));
+  for (const p of catalog.plans) if (p.mealStyle && p.dietPlanKey === planKey && open.includes(p.mealStyle)) shown.add(p.mealStyle);
+  return (catalog.mealStyles ?? []).filter((s) => shown.has(s.key));
+}

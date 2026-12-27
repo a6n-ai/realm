@@ -48,14 +48,15 @@ export function mealStepReason(
   o: { rules: CategoryRules; trial: HealthTrial; isTrial: boolean; mealsPerWeek: number; planned: { date: string; units: number }[] },
 ): string | null {
   const { min, max } = o.rules.limits;
+  const { unit } = o.rules;
   if (step === "meals") {
     if (s.mealSizeId === "") return "Pick a meal size.";
     if (o.isTrial) {
       if (!o.trial) return "Trial meals are not open.";
       const n = s.trialDays ?? 0;
-      return n < o.trial.minMeals || n > o.trial.maxMeals ? `Pick ${o.trial.minMeals} to ${o.trial.maxMeals} trial meals.` : null;
+      return n < o.trial.minMeals || n > o.trial.maxMeals ? `Pick ${o.trial.minMeals} to ${o.trial.maxMeals} trial ${unit}s.` : null;
     }
-    return o.mealsPerWeek < min || o.mealsPerWeek > max ? `Pick ${min} to ${max} meals a week.` : null;
+    return o.mealsPerWeek < min || o.mealsPerWeek > max ? `Pick ${min} to ${max} ${unit}s a week.` : null;
   }
   if (step === "schedule") {
     if (catalog.durations?.length && !catalog.durations.some((d) => d.weeks === s.durationWeeks)) return "Choose how many weeks.";
@@ -69,7 +70,7 @@ export function mealStepReason(
   for (const p of s.dishPicks ?? []) spent.set(p.delivery, (spent.get(p.delivery) ?? 0) + p.quantity);
   for (const [delivery, n] of spent) {
     const d = o.planned[delivery];
-    if (d && n > d.units) return `Too many meals chosen for ${dateLabel(d.date)}.`;
+    if (d && n > d.units) return `Too many ${unit}s chosen for ${dateLabel(d.date)}.`;
   }
   return null;
 }
@@ -123,10 +124,10 @@ export function mealCheckoutFacts(catalog: ClientCatalogSnapshot, s: WizardSelec
   const from = WEEK_DAYS.indexOf(rules.weekStartDay);
   const inWeekOrder = [...WEEK_DAYS.slice(from), ...WEEK_DAYS.slice(0, from)].filter((d) => weekdays.includes(d));
   return {
-    perWeek: trial ? `${s.trialDays ?? 0} trial ${s.trialDays === 1 ? "meal" : "meals"}` : `${unitCount(weeklyUnitsOf(split) || mealsPerWeek || 0, "meal")} a week`,
+    perWeek: trial ? `${s.trialDays ?? 0} trial ${s.trialDays === 1 ? rules.unit : `${rules.unit}s`}` : `${unitCount(weeklyUnitsOf(split) || mealsPerWeek || 0, rules.unit)} a week`,
     split: trial || weekdays.length < 2 ? null : inWeekOrder.map((d) => `${d[0]!.toUpperCase()}${d.slice(1)} ${byDay[d]}`).join(" · "),
-    total: (n: number) => unitCount(n, "meal"),
+    total: (n: number) => unitCount(n, rules.unit),
     dishes: [...lines].sort(([a], [b]) => a - b).flatMap(([delivery, picked]) => (planned[delivery] ? [{ date: dateLabel(planned[delivery].date), lines: picked }] : [])),
-    firstArrives: "Your first meals arrive",
+    firstArrives: `Your first ${rules.unit}s arrive`,
   };
 }

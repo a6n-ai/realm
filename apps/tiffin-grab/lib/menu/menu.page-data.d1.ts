@@ -17,10 +17,11 @@ export async function menuPageDataD1(db: Db, userId: string, weekParam: string |
   // Today is fixed here in the app timezone, so the client never reads the clock for it.
   const today = zonedDateIso(now, timezone);
   // The mode picks the template; the customer's own category within it picks the menu (a Jain customer sees Jain).
-  const { week, scope, scopes } = await browsePublishedWeekD1(db, now, timezone, weekParam === "next" ? "next" : "this", await customerFoodCategoryD1(db, userId, mode));
+  const category = await customerFoodCategoryD1(db, userId, mode);
+  const { week, scope, scopes } = await browsePublishedWeekD1(db, now, timezone, weekParam === "next" ? "next" : "this", category);
   if (!week) return { released: false as const };
   const [mine, picks] = await Promise.all([
-    myDeliveries(db, userId, week.weekStart, weekEnd(week.weekStart), mode),
+    myDeliveries(db, userId, week.weekStart, weekEnd(week.weekStart), mode, category),
     menuPublicD1(db).dishPickCounts(popularSince(week.weekStart), mode).then(foldPicks),
   ]);
   return shapeCustomerMenu({ week, scope, scopes, mine, picks, today, now });

@@ -10,7 +10,7 @@ import { ofCategory } from "@/lib/pricing/discounts";
 import { mealSizeDiscountFor } from "@/lib/pricing/meal-size-discount";
 import { formatTuHuman } from "@/lib/menu/format-tu";
 import { mealStyleOf, withDefaultStyle } from "./meal-styles";
-import { TEMPLATES } from "./templates";
+import { templateOf } from "./templates";
 import { WAIVER_KINDS, type CatalogAddon, type CatalogSnapshot, type WaiverKind } from "./types";
 
 /** The app-settings facts a snapshot carries. They live outside the catalog tables, so the caller reads them. */
@@ -87,6 +87,13 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
   const activeFoodCategories = foodCategoryRows.filter((c) => c.active);
   // A plan or delivery option hides only when its category is known and off; an unknown key reads as live.
   const offKeys = new Set(foodCategoryRows.filter((c) => !c.active).map((c) => c.key));
+  // A section shows once its first menu is out. A later gap between menus must not take it off sale, so any released week counts.
+  const sections = activeFoodCategories.filter((c): c is typeof c & { mealStyle: string } => "mealStyle" in c && !!c.mealStyle);
+  if (sections.length) {
+    const released = new Set((await db.selectDistinct({ key: s.menuWeeks.foodCategory }).from(s.menuWeeks).where(eq(s.menuWeeks.status, "released"))).map((r) => r.key));
+    for (const c of sections) if (!released.has(c.key)) offKeys.add(c.key);
+  }
+  const sectionStyle = new Map(sections.map((c) => [c.key, c.mealStyle]));
   const freqRows = allFreqRows.filter((f) => !offKeys.has(f.foodCategory));
   const groupPublicIdById = new Map(groupRows.map((g) => [g.id, g.publicId]));
   const publicIdByTarget = new Map<string, string>([
@@ -157,13 +164,16 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
     }
   };
   const stylesWithDays = new Set(styles.filter((x) => x.deliveryDays?.length).map((x) => x.key));
-  const quantityCategories = new Set(activeFoodCategories.filter((c) => TEMPLATES[c.template as keyof typeof TEMPLATES].ordering === "quantity").map((c) => c.key));
-  // A category that orders by quantity keeps its own options.
-  const ownDelivery = (m: (typeof mealRows)[number]) => stylesWithDays.has(mealStyleOf(m)) && !quantityCategories.has(planCategoryById.get(m.planId) ?? "");
+  const quantityCategories = new Set(activeFoodCategories.filter((c) => templateOf(c).ordering === "quantity").map((c) => c.key));
+  // A category that orders by quantity keeps its own options, unless it is the style's own section.
+  const ownDelivery = (m: (typeof mealRows)[number]) => {
+    const category = planCategoryById.get(m.planId) ?? "";
+    return stylesWithDays.has(mealStyleOf(m)) && (!quantityCategories.has(category) || sectionStyle.has(category));
+  };
   const snapshot = {
     validUntil,
-    foodCategories: activeFoodCategories.map((c) => ({ key: c.key, name: c.name, template: c.template, ordering: TEMPLATES[c.template as keyof typeof TEMPLATES].ordering, minUnitsPerWeek: c.minUnitsPerWeek, maxUnitsPerWeek: c.maxUnitsPerWeek, baseDeliveryCharge: c.baseDeliveryCharge })),
-    plans: planRows.map((p) => ({ id: p.id, publicId: p.publicId, key: p.key, name: p.name, description: p.description, planType: p.planType, foodCategory: p.foodCategory, offeredSlots: slotKeys[p.foodCategory] ?? [], allowedStartDays: p.allowedStartDays })),
+    foodCategories: activeFoodCategories.map((c) => ({ key: c.key, name: c.name, template: c.template, ordering: templateOf(c).ordering, minUnitsPerWeek: c.minUnitsPerWeek, maxUnitsPerWeek: c.maxUnitsPerWeek, baseDeliveryCharge: c.baseDeliveryCharge, ...(sectionStyle.has(c.key) && { mealStyle: sectionStyle.get(c.key) }) })),
+    plans: planRows.map((p) => ({ id: p.id, publicId: p.publicId, key: p.key, name: p.name, description: p.description, planType: p.planType, foodCategory: p.foodCategory, offeredSlots: slotKeys[p.foodCategory] ?? [], allowedStartDays: p.allowedStartDays, ...(sectionStyle.has(p.foodCategory) && { mealStyle: sectionStyle.get(p.foodCategory), dietPlanKey: p.dietPlanId ? planKeyById.get(p.dietPlanId) ?? null : null }) })),
     mealSizes: mealRows.map((m) => {
       const items = itemsByMealSize.get(m.id) ?? [];
       const priced = customPrice(m, items);

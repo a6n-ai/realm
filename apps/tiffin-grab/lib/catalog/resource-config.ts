@@ -6,14 +6,14 @@ import { DEFAULT_MEAL_STYLE } from "@/lib/catalog/meal-styles";
 import { PLAN_TYPE_LABEL } from "@/lib/catalog/plan-type";
 import { DAY_NAME } from "@/lib/dates/weekdays";
 
-export type FieldType = "text" | "number" | "csv" | "select" | "multiselect" | "date" | "boolean" | "color" | "categoryCounts" | "composition" | "image";
+export type FieldType = "text" | "number" | "csv" | "select" | "multiselect" | "date" | "boolean" | "color" | "categoryCounts" | "composition" | "image" | "planPrices";
 
 export interface FieldDef {
   key: string;
   label: string;
   type: FieldType;
   options?: string[];
-  optionsSource?: "weekdays" | "categories" | "plans" | "discount-targets" | "food-categories" | "meal-styles";
+  optionsSource?: "weekdays" | "categories" | "plans" | "discount-targets" | "food-categories" | "meal-styles" | "diet-plans";
   optionLabels?: Record<string, string>;
   // Options depend on another field's value (EditorExtras.scopedOptions); empty until that field is set.
   scopedBy?: string;
@@ -29,6 +29,8 @@ export interface FieldDef {
   /** Not stored on the row: the food category of the plan(s) in this field. Table, filter and a read-only form line only; the server derives it. */
   derivedFrom?: string;
   tableHidden?: boolean;
+  /** Shown in the form only while another field has this value. */
+  showWhen?: { field: string; value: string };
   // A header renders before the first field of each new section; fields with none lead, unlabeled.
   section?: string;
 }
@@ -55,6 +57,8 @@ const ENUM_LABELS: Record<string, string> = {
   ...PLAN_TYPE_LABEL, budget: "Budget", medium: "Medium", premium: "Premium",
   veg: "Veg", nonveg: "Non-veg", both: "Both",
 };
+
+export const STYLE_TEMPLATE_LABEL = { plans: "1 · Meal plans", weekly: "2 · Meals a week" };
 
 export function slug(name: string): string {
   return name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
@@ -119,6 +123,11 @@ const mealStylesSchema = z.object({
   description: z.string().trim().optional().nullable(),
   icon: z.preprocess((v) => (v === "" || v == null ? null : v), z.enum(CATEGORY_ICONS).nullable().optional()),
   deliveryDays: z.array(z.enum(WEEK_DAYS)).optional(),
+  template: z.enum(["plans", "weekly"]).optional(),
+  // The three below belong to a weekly section (meal-style-sections.d1.ts), not to the meal_styles row.
+  prices: z.record(z.string(), optNum(z.coerce.number().min(0).max(1000).transform((n) => n || null))).optional(),
+  minUnitsPerWeek: optNum(z.coerce.number().int().min(1).max(99)),
+  maxUnitsPerWeek: optNum(z.coerce.number().int().min(1).max(99)),
   sortOrder: reqNum(z.coerce.number().int().min(0).optional()),
   active,
 });
@@ -337,13 +346,17 @@ export const RESOURCES: Record<string, ResourceDef> = {
   },
   "meal-styles": {
     key: "meal-styles", label: "Meal styles", singular: "meal style", keyed: true, schema: mealStylesSchema,
-    note: "Shown under Veg / Non-Veg on the subscribe page, once a style has an active meal size. Retiring a style takes all its sizes off sale. Tiffins is built in: add a style named Tiffins to rename or reorder it.",
+    note: "Shown under Veg / Non-Veg on the subscribe page, once a style has something to sell. Retiring a style takes all its sizes off sale. Tiffins is built in: add a style named Tiffins to rename or reorder it.",
     fields: [
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "name", label: "Name", type: "text" },
       { key: "description", label: "Description", type: "text", optional: true },
       { key: "icon", label: "Icon", type: "select", options: [...CATEGORY_ICONS], optionLabels: CATEGORY_ICON_LABELS, optional: true },
-      { key: "deliveryDays", label: "Delivery days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS, optional: true, help: "Only for a style with its own days, like bowls on Sunday: each delivery brings the meals until the next one. Leave empty for the usual delivery options." },
+      { key: "template", label: "Template", type: "select", pills: true, options: ["plans", "weekly"], optionLabels: STYLE_TEMPLATE_LABEL, nullValue: "plans", help: "1 shows meal size cards, like Tiffins. 2 asks how many a week, then the customer picks from this section's own weekly menu, like Health. Can't change once the style has orders." },
+      { key: "prices", label: "Price each", type: "planPrices", optionsSource: "diet-plans", unit: "$", tableHidden: true, showWhen: { field: "template", value: "weekly" }, help: "Leave one blank to not sell it there. The section shows on the website once its first menu is released." },
+      { key: "minUnitsPerWeek", label: "Min a week", type: "number", optional: true, tableHidden: true, showWhen: { field: "template", value: "weekly" }, help: "Blank is 2." },
+      { key: "maxUnitsPerWeek", label: "Max a week", type: "number", optional: true, tableHidden: true, showWhen: { field: "template", value: "weekly" }, help: "Blank is 14." },
+      { key: "deliveryDays", label: "Delivery days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS, optional: true, help: "Template 2 needs one or two. In template 1, only for a style with its own days, like bowls on Sunday: each delivery brings the meals until the next one. Leave empty for the usual delivery options." },
       { key: "sortOrder", label: "Sort order", type: "number", help: "Lowest first." },
     ],
   },
@@ -456,7 +469,7 @@ export function rowToForm(def: ResourceDef, row: Record<string, unknown>): Recor
     else if (f.type === "composition") out[f.key] = Array.isArray(v) ? v : [];
     else if (f.type === "boolean") out[f.key] = Boolean(v);
     else if (f.type === "image") out[f.key] = v && typeof v === "object" ? v : null;
-    else if (f.type === "categoryCounts") out[f.key] = v && typeof v === "object" ? v : {};
+    else if (f.type === "categoryCounts" || f.type === "planPrices") out[f.key] = v && typeof v === "object" ? v : {};
     else out[f.key] = v == null ? (f.nullValue ?? "") : String(v);
   }
   return out;
@@ -469,7 +482,7 @@ export function emptyForm(def: ResourceDef): Record<string, unknown> {
     else if (f.type === "composition") out[f.key] = [];
     else if (f.type === "boolean") out[f.key] = false;
     else if (f.type === "image") out[f.key] = null;
-    else if (f.type === "categoryCounts") out[f.key] = {};
+    else if (f.type === "categoryCounts" || f.type === "planPrices") out[f.key] = {};
     else out[f.key] = f.nullValue ?? "";
   }
   return out;

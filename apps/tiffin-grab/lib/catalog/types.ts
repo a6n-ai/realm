@@ -40,6 +40,9 @@ export interface MealSizeView {
   allowedDays?: DayOfWeek[] | null;
 }
 
+/** The diets a customer picks from (Veg, Non-Veg). A weekly section's plans sit under one of these and are never a diet themselves. */
+export const dietPlans = <P extends { mealStyle?: string | null }>(plans: P[]): P[] => plans.filter((p) => !p.mealStyle);
+
 /** Sizes a picker may offer: never custom sizes, except `keepId` (admin editing an order that already has one). Customers never see custom sizes, renewal included. */
 export function listableMealSizes<T extends { custom: boolean; publicId: string; priceable?: boolean }>(sizes: T[], keepId?: string | null): T[] {
   return sizes.filter((m) => !m.custom || (keepId != null && m.publicId === keepId && m.priceable !== false));
@@ -115,6 +118,8 @@ export type CatalogFoodCategory = {
   maxUnitsPerWeek: number | null;
   /** null: the shared delivery charge applies. 0 means free. */
   baseDeliveryCharge: number | null;
+  /** The weekly section (`mealStyles` key) this category sells. */
+  mealStyle?: string | null;
 };
 
 /** Tiffins, Bowls, Paranthas: the choice under the diet. */
@@ -123,9 +128,10 @@ export type CatalogMealStyle = { key: string; name: string; description: string 
 export interface CatalogSnapshot {
   /** Epoch ms of the next discount start/end; the snapshot's prices are wrong after it. null = no boundary. */
   validUntil?: number | null;
+  // plans[].mealStyle / dietPlanKey: set only on a weekly section's plans (see dietPlans).
   /** Active food categories only; a plan whose category is off is not in `plans`. */
   foodCategories?: CatalogFoodCategory[];
-  plans: { id: bigint; publicId: string; key: string; name: string; description: string | null; planType: PlanType; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
+  plans: { id: bigint; publicId: string; key: string; name: string; description: string | null; planType: PlanType; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[]; mealStyle?: string | null; dietPlanKey?: string | null }[];
   mealSizes: MealSizeView[];
   /** Active styles in staff order. Sizes of a style that is off are not in `mealSizes`. */
   mealStyles?: CatalogMealStyle[];
@@ -190,7 +196,7 @@ export type ClientMealSizeView = Omit<MealSizeView, "id" | "planId">;
 export interface ClientCatalogSnapshot {
   /** Active food categories; the schedule card reads a chosen frequency's template from here. */
   foodCategories?: CatalogFoodCategory[];
-  plans: { publicId: string; key: string; name: string; description: string | null; planType: PlanType; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
+  plans: { publicId: string; key: string; name: string; description: string | null; planType: PlanType; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[]; mealStyle?: string | null; dietPlanKey?: string | null }[];
   mealSizes: ClientMealSizeView[];
   mealStyles?: CatalogMealStyle[];
   frequencies: { publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string; mealStyle?: string | null }[];

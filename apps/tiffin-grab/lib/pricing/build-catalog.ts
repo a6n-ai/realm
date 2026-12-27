@@ -106,7 +106,7 @@ export function buildPricingCatalog(snapshot: CatalogSnapshot, selections: Prici
     deliveryCount,
     waivers: catalogWaivers(snapshot, foodCategory),
     deliveryChargeConfig,
-    ...(quantity ? { ordering: "quantity" as const, unit: "meal" as const } : {}),
+    ...(quantity ? { ordering: "quantity" as const, unit: rules.unit } : {}),
   };
 }
 

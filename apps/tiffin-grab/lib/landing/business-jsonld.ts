@@ -1,6 +1,6 @@
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { isComingSoon, publicPlans } from "@/lib/landing/plan-options";
-import { listableMealSizes } from "@/lib/catalog/types";
+import { dietPlans, listableMealSizes } from "@/lib/catalog/types";
 import { BRAND_NAME, BUSINESS_ADDRESS, CONTACT_EMAIL, SUPPORT_E164 } from "@/lib/brand";
 import { deliveryCharge, type MerchantProduct } from "@/lib/google/merchant/products";
 import { shortMoney } from "@/lib/landing/live-figures";
@@ -104,7 +104,7 @@ function offer(origin: string, currency: string, price: number, delivery: number
 
 // The offers here carry no shippingDetails: each links to its size page, which lists the delivery prefixes once, instead of repeating them for every size.
 export function pricingJsonLd(catalog: CatalogSnapshot, origin: string, currency: string) {
-  const tiffin = new Set(catalog.plans.filter((p) => TEMPLATES[p.planType].listedOnMainSite).map((p) => p.key));
+  const tiffin = new Set(dietPlans(catalog.plans).filter((p) => TEMPLATES[p.planType].listedOnMainSite).map((p) => p.key));
   const offers = orderableSizes(catalog).map((m) => ({
     ...offer(origin, currency, priceOf(m), deliveryCharge(catalog, priceOf(m)), tiffin.has(m.planKey) ? sizePath(m.key) : "/pricing"),
     name: m.name,
