@@ -15,10 +15,12 @@
     "images:migrate": "node scripts/migrate-images.ts"
   },
   "dependencies": {
+    "@caravan/sdk": "github:a6n-ai/caravan#path:packages/sdk",
     "allo-font": "^1.2.5",
     "@fontsource-variable/outfit": "^5.3.1",
     "@foundry/auth": "github:a6n-ai/foundry#path:packages/auth",
     "@foundry/auth-ui": "github:a6n-ai/foundry#path:packages/auth-ui",
+    "@foundry/caravan": "github:a6n-ai/foundry#path:packages/caravan",
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",
     "@foundry/database": "github:a6n-ai/foundry#path:packages/database",
     "@foundry/design-system": "github:a6n-ai/foundry#path:packages/design-system",
@@ -40,6 +42,7 @@
     "drizzle-orm": "^0.45.4",
     "gsap": "3.15.0",
     "lucide-react": "^1.70.0",
+    "maplibre-gl": "^6.15.0",
     "nanoid": "^5.1.16",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
