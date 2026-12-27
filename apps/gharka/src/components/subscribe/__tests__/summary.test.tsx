@@ -24,19 +24,24 @@ test("the price minus every saving is the server's total", () => {
   ]);
 });
 
-test("every month shows six whole weeks, and days before the earliest start cannot be picked", () => {
+test("a month shows only the whole weeks it needs, and days before the earliest start cannot be picked", () => {
   const html = renderToStaticMarkup(<StartDate value="2026-12-24" days={2} rules={DEFAULT_RULES} earliest={fromIso("2026-12-24")} onPick={() => {}} />);
   expect(html).toMatch(/disabled=""[^>]*aria-label="Tuesday 1 December"/);
   expect(html).toMatch(/disabled=""[^>]*aria-label="Wednesday 23 December"/);
   expect(html).toContain("Monday 21 December");
   expect(html).toContain("Thursday 31 December");
-  // 30 November to 10 January: the neighbours' days fill the first and last weeks, and a plan can start on them.
-  expect(html.match(/aria-label="\w+ \d+ \w+/g)).toHaveLength(42);
+  // 30 November to 3 January: the neighbours' days fill the first and last weeks, and a plan can start on them.
+  expect(html.match(/aria-label="\w+ \d+ \w+/g)).toHaveLength(35);
+  expect(html).not.toContain("Monday 4 January");
   expect(html).toContain("Monday 30 November");
   expect(html).toMatch(/<button type="button" aria-pressed="false" aria-label="Saturday 2 January"/);
   const next = renderToStaticMarkup(<StartDate value="2027-02-03" days={2} rules={DEFAULT_RULES} earliest={fromIso("2026-12-24")} onPick={() => {}} />);
   expect(next).toContain("Monday 1 February");
   expect(next).toContain("Sunday 28 February");
+  // February 2027 is exactly four weeks; August 2027 starts on a Sunday and needs six.
+  expect(next.match(/aria-label="\w+ \d+ \w+/g)).toHaveLength(28);
+  const august = renderToStaticMarkup(<StartDate value="2027-08-04" days={2} rules={DEFAULT_RULES} earliest={fromIso("2026-12-24")} onPick={() => {}} />);
+  expect(august.match(/aria-label="\w+ \d+ \w+/g)).toHaveLength(42);
 });
 
 test("a step past the last one ticks every stop and leaves none current", () => {

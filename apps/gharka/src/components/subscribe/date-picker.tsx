@@ -47,8 +47,10 @@ export function StartDate({ value, end, range = false, days, rules, earliest, fi
     onPick(from, to);
   };
   const monday = nextMondayStart(earliest, rules);
-  // Always six whole weeks, neighbouring months' days included, so the page does not move from month to month.
-  const from = addDays(view, -((view.getUTCDay() + 6) % 7));
+  // Whole weeks, Monday to Sunday: the first and last are filled up with the neighbouring months' days.
+  const lead = (view.getUTCDay() + 6) % 7;
+  const from = addDays(view, -lead);
+  const cells = Math.ceil((lead + addDays(addMonths(view, 1), -1).getUTCDate()) / 7) * 7;
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border p-3.5 max-sm:gap-3 sm:p-5">
       <div className="flex items-center gap-3">
@@ -87,7 +89,7 @@ export function StartDate({ value, end, range = false, days, rules, earliest, fi
               {d}
             </span>
           ))}
-          {Array.from({ length: 42 }, (_, i) => {
+          {Array.from({ length: cells }, (_, i) => {
             const d = addDays(from, i);
             const outside = d.getUTCMonth() !== view.getUTCMonth();
             const iso = toIso(d);
