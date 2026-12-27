@@ -71,6 +71,9 @@ test("a failed attach is swallowed and the cookie is kept for next time", async 
   expect(await claimReferral(broken, org, "cus_x", "ASHAASHA")).toBe(false);
 });
 
-test("a signed-out visitor to the coins page is asked to sign in", async () => {
-  expect(await (await get("http://app.localhost/coins")).text()).toContain("Sign in to see your coins");
+test("a signed-out visitor to the coins page signs in on the login page, then comes back", async () => {
+  const res = await get("http://app.localhost/coins");
+  const to = new URL(res.headers.get("location")!, "http://app.localhost");
+  expect(to.pathname).toBe("/login");
+  expect(to.searchParams.get("redirect")).toBe("/app/coins");
 });
