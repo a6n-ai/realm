@@ -18,13 +18,6 @@ export function InquiriesSkeleton() {
   return (
     <>
       <PageHeader crumbs={[{ label: "Inquiries" }]} />
-      <nav aria-hidden="true" className="flex gap-1 px-3 pb-2">
-        {["w-12", "w-20", "w-8"].map((w) => (
-          <div key={w} className="flex h-9 items-center px-3">
-            <Skeleton className={`h-4 ${w}`} />
-          </div>
-        ))}
-      </nav>
       <ToolbarSkeleton />
       <TableSkeleton columns={inquiryColumns} />
       <Loading />
