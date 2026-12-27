@@ -2,7 +2,7 @@
 // nothing: only a code mailed to the account's address links it. Asking for a code must look the same whether or not an account was
 // found, and no error leaving this file may carry a code, an address or a number (database errors list the statement's values).
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { and, eq, exists, gt, inArray, like, lt, not, sql, type SQL } from "drizzle-orm";
+import { and, eq, exists, gt, inArray, like, lt, not, or, sql, type SQL } from "drizzle-orm";
 import { makePublicId } from "@foundry/database";
 import { normalizeEmail, OTP_LENGTH, OTP_TTL_SECONDS, Role } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
@@ -173,18 +173,27 @@ async function link(db: Db, who: { waUserId: string; phone: string | null }, cod
           .where(and(mine, activeCustomer)) as never,
       )
       .returning({ id: links.id }),
-    db.delete(codes).where(and(mine, inArray(codes.userId, account))),
+    // This code and every other one for the account: one asked for earlier from another WhatsApp must not take the link over.
+    db.delete(codes).where(inArray(codes.userId, account)),
   ]);
   if (linked.length) return "linked";
   // Another message used the code first, or the account was closed since the mail, which reads like no account.
   return waiting.length ? "wrong" : "expired";
 }
 
-/** Disconnects, and forgets the chosen plan and any code still waiting for that WhatsApp user. */
+/**
+ * Disconnects, and forgets the chosen plan and every code still waiting: that WhatsApp user's own, and any for the account no matter
+ * who asked, or its holder could connect right after.
+ */
 export async function unlink(db: Db, by: { userId: string } | { waUserId: string }): Promise<void> {
   await guarded("unlink", async () => {
     const mine = "waUserId" in by ? eq(links.waUserId, by.waUserId) : eq(links.userId, by.userId);
-    const waiting = "waUserId" in by ? eq(codes.waUserId, by.waUserId) : inArray(codes.waUserId, db.select({ id: links.waUserId }).from(links).where(mine));
-    await db.batch([db.delete(codes).where(waiting), db.delete(links).where(mine)]);
+    const own = "waUserId" in by ? eq(codes.waUserId, by.waUserId) : eq(codes.userId, by.userId);
+    const linkedTo = or(
+      inArray(codes.waUserId, db.select({ id: links.waUserId }).from(links).where(mine)),
+      inArray(codes.userId, db.select({ id: links.userId }).from(links).where(mine)),
+    );
+    // Codes first: finding them needs the link.
+    await db.batch([db.delete(codes).where(or(own, linkedTo)), db.delete(links).where(mine)]);
   });
 }

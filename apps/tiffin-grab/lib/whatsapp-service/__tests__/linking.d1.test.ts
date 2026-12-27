@@ -132,7 +132,7 @@ describe("asking for a code", () => {
     expect((mail!.payload as { vars: object }).vars).not.toHaveProperty("magicToken");
     const { event, locale, vars } = mail!.payload as { event: string; locale: string; vars: Record<string, unknown> };
     const sent = await renderRelayEmail(h.db, { event, locale, vars, stream: "transactional" }, null);
-    expect(sent).toMatchObject({ subject: `${code} connects WhatsApp to your TiffinGrab account` });
+    expect(sent).toMatchObject({ subject: "Your code to connect WhatsApp to TiffinGrab" });
     expect((sent as { html: string }).html).not.toMatch(/magic-link|\{\{/);
     // Nor is it kept anywhere but in the mail itself.
     expect(mail!.idempotencyKey).not.toContain(code);
@@ -313,5 +313,45 @@ describe("the link", () => {
       expect((await h.db.select().from(s.whatsappCodes)).map((c) => c.waUserId)).toEqual(["CA.other"]);
       await h.db.delete(s.otpThrottle);
     }
+  });
+
+  describe("ends every code still waiting for the account, whoever asked for it", () => {
+    const OTHER = { waUserId: "CA.2", phone: PHONE };
+    const connect = async () => expect(await submitCode(h.db, ME, await mailedCode(), T0)).toBe("linked");
+
+    it.each(["userId", "waUserId"] as const)("when disconnecting by %s", async (by) => {
+      const id = await account();
+      await connect();
+      const code = await mailedCode(OTHER);
+      await account({ email: "ravi@example.com", phone: null });
+      const ravis = { waUserId: "CA.ravi", phone: null, email: "ravi@example.com" };
+      const unrelated = await mailedCode(ravis);
+      await unlink(h.db, by === "userId" ? { userId: id } : { waUserId: WA });
+      expect(await submitCode(h.db, OTHER, code, T0)).toBe("expired");
+      expect(await links()).toEqual([]);
+      expect(await submitCode(h.db, ravis, unrelated, T0)).toBe("linked");
+    });
+
+    it("when the account was never connected", async () => {
+      const id = await account();
+      const code = await mailedCode(OTHER);
+      await unlink(h.db, { userId: id });
+      expect(await submitCode(h.db, OTHER, code, T0)).toBe("expired");
+    });
+
+    it("when another WhatsApp connects first", async () => {
+      await account();
+      const code = await mailedCode(OTHER);
+      await connect();
+      expect(await submitCode(h.db, OTHER, code, T0)).toBe("expired");
+      expect((await links()).map((l) => l.waUserId)).toEqual([WA]);
+    });
+
+    it("so two WhatsApp users answering at once leave one link", async () => {
+      await account();
+      const [a, b] = [await mailedCode(), await mailedCode(OTHER)];
+      expect((await Promise.all([submitCode(h.db, ME, a, T0), submitCode(h.db, OTHER, b, T0)])).sort()).toEqual(["expired", "linked"]);
+      expect(await links()).toHaveLength(1);
+    });
   });
 });

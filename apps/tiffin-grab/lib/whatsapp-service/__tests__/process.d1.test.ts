@@ -364,12 +364,19 @@ describe("limits", () => {
       { messageId: "wamid.recent", waUserId: "CA.9", kind: "text", status: "done", receivedAt: old + 2 * DAY },
     ]);
     await h.db.insert(s.whatsappSessions).values({ waUserId: "CA.9", openUntil: old, openedAt: old, createdAt: old });
+    await h.db.delete(s.whatsappCodes);
+    await h.db.insert(s.whatsappCodes).values([
+      { waUserId: "CA.9", waitingFor: "code", expiresAt: old },
+      { waUserId: "CA.recent", waitingFor: "code", expiresAt: old + 2 * DAY },
+    ]);
     await processMessage(h.db, message("Hi"), deps());
     expect(await rows()).toHaveLength(2);
+    expect(await h.db.select().from(s.whatsappCodes)).toHaveLength(2);
     await processMessage(h.db, message("manage", { phone: null }), deps());
     expect((await rows()).map((r) => r.messageId)).not.toContain("wamid.old");
     expect(await rows()).toHaveLength(2);
     expect((await h.db.select().from(s.whatsappSessions)).map((r) => r.waUserId)).toEqual([ID]);
+    expect((await h.db.select().from(s.whatsappCodes)).map((r) => r.waUserId)).toEqual(["CA.recent"]);
   });
 
   it("a fresh close mark survives on an old session row", async () => {

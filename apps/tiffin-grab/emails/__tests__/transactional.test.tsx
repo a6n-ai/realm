@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { render } from "react-email";
 import { Layout, TEMPLATES } from "../transactional";
@@ -50,10 +51,13 @@ describe("transactional email templates", () => {
     expect(TEMPLATES.find((x) => x.event === "order_receipt")!.subject).toBe("Your TiffinGrab receipt for order {{order.code}}");
   });
 
-  it("whatsapp_link_code shows the code and warns against sharing it", async () => {
+  it("whatsapp_link_code shows the code in the body only and warns against sharing it", async () => {
     const t = TEMPLATES.find((x) => x.event === "whatsapp_link_code")!;
     const text = (await render(t.element, { plainText: true })).replace(/\s+/g, " ");
-    expect(t.subject).toBe("{{otp}} connects WhatsApp to your TiffinGrab account");
+    expect(t.subject).toBe("Your code to connect WhatsApp to TiffinGrab");
+    expect((t.element as ReactElement<{ preview: string }>).props.preview).not.toContain("{{otp}}");
+    // Once, so not in the preview or anywhere else an inbox list would show it.
+    expect((await render(t.element)).split("{{otp}}")).toHaveLength(2);
     expect(text).toContain("{{otp}}");
     expect(text).toContain("Only type this code in your own WhatsApp chat with TiffinGrab. Never share it. Didn't ask for it? Ignore this email.");
     expect(await render(t.element)).not.toContain("magic-link");

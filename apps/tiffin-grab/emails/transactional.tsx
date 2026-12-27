@@ -400,10 +400,11 @@ export const TEMPLATES: EmailTemplate[] = [
     ),
   },
   {
+    // Unlike the sign-in codes, kept out of the subject and preview: mail logs and lock screens show those.
     event: "whatsapp_link_code",
-    subject: "{{otp}} connects WhatsApp to your TiffinGrab account",
+    subject: "Your code to connect WhatsApp to TiffinGrab",
     element: (
-      <Layout preview={`Your code is {{otp}}. It expires in ${OTP_TTL_MINUTES} minutes.`}>
+      <Layout preview={`Open this email for your code. It expires in ${OTP_TTL_MINUTES} minutes.`}>
         <Eyebrow>WhatsApp</Eyebrow>
         <Title lead="Connect your" accent="WhatsApp." />
         <Lead>Enter this code in your WhatsApp chat with TiffinGrab to manage your tiffins there.</Lead>

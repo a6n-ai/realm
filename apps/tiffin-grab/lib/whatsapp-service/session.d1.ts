@@ -95,6 +95,7 @@ export function forgetting(db: Db, old: number, now: number) {
   const l = s.runtimeLeases;
   return [
     db.delete(t).where(and(lt(t.openUntil, old), lt(t.openedAt, old), or(isNull(t.closedAt), lt(t.closedAt, old)))),
+    db.delete(s.whatsappCodes).where(lt(s.whatsappCodes.expiresAt, old)),
     // ";" follows ":", so this is every key that starts with "wa:".
     db.delete(l).where(and(gte(l.key, LEASE), lt(l.key, "wa;"), lt(l.updatedAt, old), or(isNull(l.expiresAt), lt(l.expiresAt, now)))),
   ] as const;
