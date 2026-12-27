@@ -92,13 +92,18 @@ test("the book has a limit", async () => {
   expect(await add(me, "Extra")).toEqual({ ok: false, code: "too_many" });
 });
 
-test("the profile fills what is missing and never overwrites it", async () => {
+test("the phone can be changed; the rest of the profile only fills what is missing", async () => {
   const me = await linked(asha);
   const row = () => env.DB.prepare("select name, phone, dietary from customers where id = ?").bind(me).first();
   expect(await saveProfile(db(), TEST_ORG, me, asha.id, { phone: "nope" })).toEqual({ ok: false, code: "invalid" });
   await saveProfile(db(), TEST_ORG, me, asha.id, { name: "Asha K", phone: "+971501234567", dietary: "No nuts" });
   await saveProfile(db(), TEST_ORG, me, asha.id, { phone: "+971509999999", dietary: "Anything" });
-  expect(await row()).toEqual({ name: "Asha K", phone: "+971501234567", dietary: "No nuts" });
+  expect(await row()).toEqual({ name: "Asha K", phone: "+971509999999", dietary: "No nuts" });
+  await saveProfile(db(), TEST_ORG, me, asha.id, { name: "Asha Khan" });
+  expect(await row()).toEqual({ name: "Asha Khan", phone: "+971509999999", dietary: "No nuts" });
+  await env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values ('cus_other', ?, ?, ?, 'Other', '+971501111111')").bind(NOW, NOW, TEST_ORG).run();
+  expect(await saveProfile(db(), TEST_ORG, me, asha.id, { phone: "050 111 1111" })).toEqual({ ok: false, code: "phone_taken" });
+  expect(await row()).toMatchObject({ phone: "+971509999999" });
 });
 
 test("a mail on/off change is logged against the address and who did it", async () => {

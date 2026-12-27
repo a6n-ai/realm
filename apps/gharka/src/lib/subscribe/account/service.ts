@@ -90,14 +90,14 @@ export async function removeAddress(db: CrmDb, org: string, customerId: string, 
   return { ok: true };
 }
 
-/** The same rule as checkout: fill what the record lacks, never overwrite what staff typed. */
+/** The same rule as checkout: the phone can be changed; the rest only fills what the record lacks. */
 export async function saveProfile(db: CrmDb, org: string, customerId: string, userId: string, input: ProfileInput): Promise<{ ok: true } | { ok: false; code: "invalid" | "phone_taken" }> {
   const phone = input.phone ? normalizePhone(input.phone) : null;
   if (input.phone && !phone) return { ok: false, code: "invalid" };
   try {
     await atomic(db, () => [
       sql`UPDATE customers SET name = CASE WHEN created_by = ${userId} THEN ${input.name ?? sql`name`} ELSE name END,
-          phone = coalesce(nullif(phone, ''), ${phone}), dietary = coalesce(nullif(dietary, ''), ${input.dietary || null}),
+          phone = coalesce(${phone}, phone), dietary = coalesce(nullif(dietary, ''), ${input.dietary || null}),
           updated_at = ${Date.now()}, updated_by = ${userId}
         WHERE id = ${customerId} AND organization_id = ${org}`,
       audit(org, userId, "customer.profile", customerId),

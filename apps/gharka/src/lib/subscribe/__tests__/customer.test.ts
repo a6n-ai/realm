@@ -81,12 +81,12 @@ test("a phone written another way still belongs to its record", async () => {
   expect((await profileOf(db(), TEST_ORG, id)).address).toBeNull();
 });
 
-test("what staff typed is kept and the address becomes the default", async () => {
+test("the phone can be changed, the rest staff typed is kept, and the address becomes the default", async () => {
   await record("cus_1", { email: asha.email, phone: "0509999999" });
   const id = await linked();
   expect(await saveDelivery(db(), TEST_ORG, id, asha.id, { phone: "0501111111", address })).toEqual({ ok: true });
   await saveDelivery(db(), TEST_ORG, id, asha.id, { phone: "0501111111", address });
-  expect(await profileOf(db(), TEST_ORG, id)).toMatchObject({ name: "Staff typed", phone: "0509999999", address: { building: "Villa 12" } });
+  expect(await profileOf(db(), TEST_ORG, id)).toMatchObject({ name: "Staff typed", phone: "+971501111111", address: { building: "Villa 12" } });
   expect(await count("customer_addresses")).toBe(1);
 });
 
@@ -125,6 +125,18 @@ test("a plan shows its size's current name, and renews by key", async () => {
   expect(await plan()).toMatchObject({ portion: "Regular" });
   await env.DB.prepare("delete from portion_sizes where key = 'medium'").run();
   expect(await plan()).toMatchObject({ portion: "" });
+});
+
+test("a plan is over once its last delivery day has passed, unless a paused day is still to come", async () => {
+  const mine = await linked(asha);
+  const id = await orderFor(mine);
+  const over = async (day: string) => (await myPlans(db(), TEST_ORG, mine, () => Date.parse(`${day}T06:00:00Z`)))[0].over;
+  expect(await over("2026-12-15")).toBe(false);
+  expect(await over("2026-12-16")).toBe(true);
+  await env.DB.prepare("update deliveries set status = 'paused' where order_id = ? and date = '2026-12-15'").bind(id).run();
+  expect(await over("2026-12-15")).toBe(false);
+  await env.DB.prepare("update orders set status = 'cancelled' where id = ?").bind(id).run();
+  expect(await over("2026-12-16")).toBe(false);
 });
 
 test("a customer pauses and resumes a day of their own plan before its cut-off", async () => {

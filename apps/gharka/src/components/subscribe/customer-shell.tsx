@@ -8,6 +8,7 @@ import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef,
 import wordmark from "../../assets/icons/wordmark.svg";
 import { authClient } from "../../lib/auth/client";
 import type { Me } from "../../lib/subscribe/me.fns";
+import { currentPlan } from "../../lib/subscribe/plan-state";
 import { APP_THEME_KEY, applyAppTheme, isThemePref, type ThemePref } from "../../lib/theme";
 import { PAGE } from "../home/parts";
 import { useRefreshOn } from "../tickets/live";
@@ -79,8 +80,7 @@ export function CustomerShell({ me, publicUrl, tab, children }: { me: Me; public
   const unread = useSupportUnread(me.state === "ok" ? me.supportReplies : EMPTY_REPLIES);
   useRefreshOn(me.state === "ok" ? `notify:${me.userId}` : null);
   useEffect(() => rememberShell(me, publicUrl), [me, publicUrl]);
-  // The plan to offer again: the running one, else the newest.
-  const renew = me.state === "ok" ? (me.plans.find((p) => p.status === "active") ?? me.plans[0])?.renew : undefined;
+  const renew = me.state === "ok" ? currentPlan(me.plans)?.renew : undefined;
   const site = (path: string) => new URL(path, publicUrl).href;
   // The tapped tab lights at once, ahead of the route.
   const lit = tapped ?? (tab === "menu" ? "more" : tab);

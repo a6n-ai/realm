@@ -19,7 +19,7 @@ const LOCKED = "To change this, contact us.";
 export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continue" }: { profile: Profile; onSaved: () => void | Promise<void>; submitLabel?: string }) {
   const [v, setV] = useState({
     name: profile.name,
-    phone: profile.phone ?? "",
+    phone: normalizePhone(profile.phone ?? "") ?? "",
     dietary: profile.dietary ?? "",
     building: profile.address?.building ?? "",
     street: profile.address?.street ?? "",
@@ -60,11 +60,7 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 max-sm:gap-3">
       <Field label="Name" autoComplete="name" maxLength={80} value={v.name} readOnly={!profile.ownName} hint={profile.ownName ? undefined : LOCKED} onChange={set("name")} />
-      {profile.phone ? (
-        <Field label="Phone" name="phone" type="tel" value={v.phone} readOnly hint={LOCKED} />
-      ) : (
-        <PhoneField label="Phone" value={v.phone} onChange={(phone) => setV((now) => ({ ...now, phone }))} onBlur={() => v.phone && check("phone")} error={errors.phone} />
-      )}
+      <PhoneField label="Phone" value={v.phone} onChange={(phone) => setV((now) => ({ ...now, phone: phone ?? "" }))} onBlur={() => v.phone && check("phone")} error={errors.phone} />
       <AddressFields value={v} set={set} errors={errors} check={check} />
       <label className="flex flex-col gap-1.5 type-label font-medium">
         Allergies or foods you do not eat (optional)

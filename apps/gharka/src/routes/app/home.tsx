@@ -9,14 +9,14 @@ import { getShell } from "../../lib/auth/shell.fns";
 import { getSignUpConfigFn } from "../../lib/auth/sign-up.fns";
 import { getSiteUrls } from "../../lib/site.fns";
 import { homeFn } from "../../lib/subscribe/me.fns";
+import { currentPlan } from "../../lib/subscribe/plan-state";
 import { HomePending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/home")({
   loader: async () => {
     const [shell, { me, detail }, urls, config] = await Promise.all([getShell(), homeFn(), getSiteUrls(), getSignUpConfigFn()]);
     if (shell?.organization || me.state === "staff") throw redirect({ to: "/app/staff" });
-    // The running plan opens first, else the newest one.
-    const current = me.state === "ok" ? (me.plans.find((p) => p.status === "active") ?? me.plans[0]) : undefined;
+    const current = me.state === "ok" ? currentPlan(me.plans) : undefined;
     return { me, current, detail, ...urls, siteKey: config.siteKey };
   },
   staleTime: 30_000,
@@ -58,7 +58,7 @@ function HomePage() {
           </section>
         ) : (
           current && detail ? (
-            <PlanScreen card={me.card} profile={me.profile} email={me.email} plans={me.plans} plan={current} detail={detail} />
+            <PlanScreen card={me.card} profile={me.profile} email={me.email} plans={me.plans} plan={current} detail={detail} publicUrl={publicUrl} />
           ) : (
             <MyPlans plans={me.plans} planUrl={publicUrl} />
           )
