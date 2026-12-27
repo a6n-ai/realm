@@ -261,6 +261,9 @@ importers:
 
   apps/gharka:
     dependencies:
+      '@caravan/sdk':
+        specifier: github:a6n-ai/caravan#path:packages/sdk
+        version: https://codeload.github.com/a6n-ai/caravan/tar.gz/6a135d53d8a499d86f265235a6f7c901ee565279#path:packages/sdk
       '@fontsource-variable/outfit':
         specifier: ^5.3.1
         version: 5.3.1
@@ -270,6 +273,9 @@ importers:
       '@foundry/auth-ui':
         specifier: github:a6n-ai/foundry#path:packages/auth-ui
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/31816ac78b8fcc47d0f23b893e78d406700c1b80#path:packages/auth-ui(@standard-schema/spec@1.1.0)(@types/react@19.3.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(better-auth@1.7.29(e1b80a87bec782a56326049bb78f3f98))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@foundry/caravan':
+        specifier: github:a6n-ai/foundry#path:packages/caravan
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/31816ac78b8fcc47d0f23b893e78d406700c1b80#path:packages/caravan(@types/react@19.3.0)(react@19.3.1)
       '@foundry/commons':
         specifier: github:a6n-ai/foundry#path:packages/commons
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/31816ac78b8fcc47d0f23b893e78d406700c1b80#path:packages/commons
@@ -336,6 +342,9 @@ importers:
       lucide-react:
         specifier: ^1.70.0
         version: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      maplibre-gl:
+        specifier: ^6.15.0
+        version: 6.15.0
       nanoid:
         specifier: ^5.1.16
         version: 5.1.16

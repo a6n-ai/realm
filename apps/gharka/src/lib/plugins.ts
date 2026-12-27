@@ -1,3 +1,4 @@
+import { CARAVAN_PLUGIN_META } from "@foundry/caravan/plugin";
 import type { PluginMeta } from "@foundry/commons/plugin";
 import { CASH_PLUGIN, STRIPE_PLUGIN } from "@foundry/payments/plugin";
 
@@ -7,4 +8,5 @@ const at = (page: string) => `/app/staff/settings/integrations/${page}`;
 export const PLUGINS: readonly PluginMeta[] = [
   { ...CASH_PLUGIN, settingsHref: at("cash") },
   { ...STRIPE_PLUGIN, settingsHref: at("stripe") },
+  { ...CARAVAN_PLUGIN_META, description: "Finds each delivery address, for the delivery map.", settingsHref: at("caravan") },
 ];
