@@ -124,7 +124,7 @@ export async function listOrderActivities(db: Db, orderId: string, visible: Visi
   const rows = await db.select({
     publicId: s.orderActivities.id, type: s.orderActivities.type, note: s.orderActivities.note, fromStatus: s.orderActivities.fromStatus, toStatus: s.orderActivities.toStatus,
     deliveryId: s.orderActivities.deliveryId, createdAt: s.orderActivities.createdAt, createdBy: s.orderActivities.createdBy,
-    actorName: s.users.name, actorEmail: s.users.email, actorRole: s.users.role,
+    actorName: s.users.name, actorEmail: s.users.email, actorRole: s.users.role, source: s.orderActivities.source,
   }).from(s.orderActivities).leftJoin(s.users, eq(s.orderActivities.createdBy, s.users.id))
     .where(eq(s.orderActivities.orderId, orderId)).orderBy(desc(s.orderActivities.createdAt), sql`${s.orderActivities}.rowid desc`);
   return withoutPaymentActivity(rows, finance);
@@ -139,7 +139,7 @@ export async function listCustomerOrderActivities(db: Db, customerId: string, { 
   const rows = await db.select({
     publicId: s.orderActivities.id, type: s.orderActivities.type, note: s.orderActivities.note, fromStatus: s.orderActivities.fromStatus, toStatus: s.orderActivities.toStatus,
     createdAt: s.orderActivities.createdAt, createdBy: s.orderActivities.createdBy, actorName: s.users.name, actorEmail: s.users.email, actorRole: s.users.role,
-    orderPublicId: s.orders.id, deploymentId: s.orders.deploymentId,
+    orderPublicId: s.orders.id, deploymentId: s.orders.deploymentId, source: s.orderActivities.source,
   }).from(s.orderActivities).innerJoin(s.orders, eq(s.orders.id, s.orderActivities.orderId)).leftJoin(s.users, eq(s.orderActivities.createdBy, s.users.id))
     .where(and(eq(s.orders.userId, customerId), orgScope(s.orders.organizationId, visible))).orderBy(desc(s.orderActivities.createdAt), sql`${s.orderActivities}.rowid desc`);
   return withoutPaymentActivity(rows, finance);

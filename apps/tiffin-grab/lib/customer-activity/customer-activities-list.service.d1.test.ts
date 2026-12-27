@@ -25,10 +25,11 @@ describe("listCustomerActivitiesPageD1", () => {
       { entity: "users", entityPublicId: customer.publicId, operation: "update", changes: { allergens: ["nuts"] }, createdBy: customer.id, createdAt: at + 1 },
       { entity: "users", entityPublicId: customer.publicId, operation: "update", changes: { name: "Other" }, createdBy: customer.id, createdAt: at },
     ] as never);
-    await h.db.insert(s.orderActivities).values({ orderId: order.id, type: "paused", note: "paused for travel", createdBy: customer.id, createdAt: at + 4 } as never);
+    await h.db.insert(s.orderActivities).values({ orderId: order.id, type: "paused", note: "paused for travel", createdBy: customer.id, createdAt: at + 4, source: "whatsapp" } as never);
 
     const all = await listCustomerActivitiesPageD1(h.db, "all", true, undefined, { page: 0, size: 10 });
     expect(all.total).toBe(4);
+    expect(all.items.map((r) => r.source)).toEqual(["whatsapp", null, null, null]);
     await h.db.insert(s.orderActivities).values({ orderId: order.id, type: "payment_claimed", note: "etransfer ref 123", createdBy: customer.id, createdAt: at + 9 } as never);
     expect((await listCustomerActivitiesPageD1(h.db, "all", true, undefined, { page: 0, size: 10 })).total).toBe(5);
     expect((await listCustomerActivitiesPageD1(h.db, "all", false, undefined, { page: 0, size: 10 })).total).toBe(4);

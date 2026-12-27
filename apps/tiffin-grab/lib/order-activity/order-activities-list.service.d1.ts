@@ -74,6 +74,7 @@ export async function listOrderActivitiesPageD1(
         toStatus: s.orderActivities.toStatus,
         createdAt: s.orderActivities.createdAt,
         createdBy: s.orderActivities.createdBy,
+        source: s.orderActivities.source,
         actorName: actor.name,
         actorEmail: actor.email,
         actorRole: actor.role,
@@ -104,6 +105,7 @@ export async function listOrderActivitiesPageD1(
         note: r.note,
         fromStatus: r.fromStatus,
         toStatus: r.toStatus,
+        source: r.source,
         createdAt: r.createdAt,
         action: describeActivity(r),
         actorLabel: who.label,
@@ -129,6 +131,7 @@ export type ActivityListRow = {
   note: string | null;
   fromStatus: string | null;
   toStatus: string | null;
+  source: string | null;
   createdAt: number;
   action: string;
   actorLabel: string;

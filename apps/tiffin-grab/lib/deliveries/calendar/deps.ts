@@ -5,6 +5,8 @@ import type { MoveEnv } from "./moves";
 
 /** The read-only facts calendar work needs about an order. Production wires the real catalog and settings; tests hand in fixed ones. */
 export type CalendarDeps = {
+  /** Set when the change comes from chat: stamped on the activity it writes. */
+  source?: "whatsapp";
   /** Cutoff rules and timezone for this order's plan category. */
   settings(order: OrderRow): Promise<CutoffSettings>;
   /** Weekday keys this order can be delivered on (loadPlanDays). */

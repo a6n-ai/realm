@@ -13,6 +13,7 @@ import {
   CUSTOMER_ACTIVITY_FACETS,
 } from "@/lib/customer-activity/log-facets";
 import { formatEpoch } from "@/lib/format/datetime";
+import { describeActivityVia } from "@/lib/order-activity/order-activity-describe";
 import type { SortState } from "@foundry/design-system/list-sort";
 import type {
   CustomerActivityActorKind,
@@ -30,9 +31,10 @@ const COLUMNS: readonly Column<CustomerActivitySortColumn | "customer" | "activi
     { key: "by", label: "By" },
   ];
 
-function ActorBadge({ kind, label }: { kind: CustomerActivityActorKind; label: string }) {
+function ActorBadge({ kind, label, source }: { kind: CustomerActivityActorKind; label: string; source: string | null }) {
+  const via = describeActivityVia(source);
   if (kind === "system") {
-    return <span className="text-muted-foreground">{label}</span>;
+    return <span className="text-muted-foreground">{via ? `${label} ${via}` : label}</span>;
   }
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -40,6 +42,7 @@ function ActorBadge({ kind, label }: { kind: CustomerActivityActorKind; label: s
       <Badge variant={kind === "staff" ? "secondary" : "outline"} className="text-caption-2">
         {kind === "staff" ? "Admin" : "Customer"}
       </Badge>
+      {via ? <span className="text-muted-foreground">{via}</span> : null}
     </span>
   );
 }
@@ -113,7 +116,7 @@ export function CustomerLogsTable({
               {row.details ?? "—"}
             </TableCell>
             <TableCell className="whitespace-nowrap text-xs">
-              <ActorBadge kind={row.actorKind} label={row.by} />
+              <ActorBadge kind={row.actorKind} label={row.by} source={row.source} />
             </TableCell>
           </>
         )}
@@ -140,7 +143,7 @@ export function CustomerLogsTable({
               <p className="text-muted-foreground text-xs">{row.details}</p>
             ) : null}
             <div className="text-xs">
-              <ActorBadge kind={row.actorKind} label={row.by} />
+              <ActorBadge kind={row.actorKind} label={row.by} source={row.source} />
             </div>
             <Link
               href={row.href}

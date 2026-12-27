@@ -10,6 +10,7 @@ import { ReuiFacetFilters } from "@/components/filters/reui-facet-filters";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { SETTINGS_ACTIVITY_FACETS } from "@/lib/order-activity/log-facets";
 import { formatEpoch } from "@/lib/format/datetime";
+import { describeActivityVia } from "@/lib/order-activity/order-activity-describe";
 import type { SortState } from "@foundry/design-system/list-sort";
 import type {
   ActivityListRow,
@@ -28,12 +29,15 @@ const COLUMNS: readonly Column<ActivitySortColumn | "details">[] = [
 function ActorBadge({
   kind,
   label,
+  source,
 }: {
   kind: ActivityListRow["actorKind"];
   label: string;
+  source: string | null;
 }) {
+  const via = describeActivityVia(source);
   if (kind === "system") {
-    return <span className="text-muted-foreground">{label}</span>;
+    return <span className="text-muted-foreground">{via ? `${label} ${via}` : label}</span>;
   }
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -41,6 +45,7 @@ function ActorBadge({
       <Badge variant={kind === "staff" ? "secondary" : "outline"} className="text-caption-2">
         {kind === "staff" ? "Staff" : "Customer"}
       </Badge>
+      {via ? <span className="text-muted-foreground">{via}</span> : null}
     </span>
   );
 }
@@ -95,7 +100,7 @@ export function LogsTable({
             </TableCell>
             <TableCell className="font-medium">{r.action}</TableCell>
             <TableCell>
-              <ActorBadge kind={r.actorKind} label={r.actorLabel} />
+              <ActorBadge kind={r.actorKind} label={r.actorLabel} source={r.source} />
             </TableCell>
             <TableCell className="text-muted-foreground max-w-[240px] truncate text-xs">
               {r.note ?? (r.fromStatus && r.toStatus ? `${r.fromStatus} → ${r.toStatus}` : "—")}
@@ -111,7 +116,7 @@ export function LogsTable({
               </span>
             </div>
             <p className="text-sm">{r.customerName}</p>
-            <ActorBadge kind={r.actorKind} label={r.actorLabel} />
+            <ActorBadge kind={r.actorKind} label={r.actorLabel} source={r.source} />
             {r.note ? <p className="text-muted-foreground text-xs">{r.note}</p> : null}
             <Link
               href={`/dashboard/orders/${r.orderPublicId}`}

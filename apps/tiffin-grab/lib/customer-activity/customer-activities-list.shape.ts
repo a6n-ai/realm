@@ -25,6 +25,7 @@ export type CustomerActivityListRow = {
   customerPublicId: string;
   by: string;
   actorKind: CustomerActivityActorKind;
+  source: string | null;
   href: string;
   contextLabel: string;
 };
@@ -150,6 +151,7 @@ export type OrderActivityRow = {
   actorName: string | null;
   actorEmail: string | null;
   actorRole: string | null;
+  source: string | null;
   orderPublicId: string;
   orderDeploymentId: string;
 };
@@ -202,6 +204,7 @@ export function shapeActivityPage(
         customerPublicId: row.customerPublicId,
         by: who.label,
         actorKind: who.kind,
+        source: row.source,
         href: `/dashboard/orders/${row.orderPublicId}`,
         contextLabel: row.orderDeploymentId,
       };
@@ -227,6 +230,7 @@ export function shapeActivityPage(
         customerPublicId: row.customerPublicId,
         by: who.label,
         actorKind: who.kind,
+        source: null,
         href: `/dashboard/customers/${row.customerPublicId}`,
         contextLabel: "Customer profile",
       };

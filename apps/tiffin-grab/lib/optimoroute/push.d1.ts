@@ -180,7 +180,7 @@ export async function pushOneDelivery(db: Db, deps: CalendarDeps, orderNo: strin
   const target = (await buildPlannedOrders(db, deps, date)).find((o) => o.orderNo === orderNo);
   if (!target) throw new Error(`No planned delivery ${orderNo} for ${date} — nothing to push`);
   await createOrder(target.payload);
-  await recordPushActivities(db, date, [{ orderNo, customerName: target.customerName, ok: true, message: "Sent" }], actorId);
+  await recordPushActivities(db, date, [{ orderNo, customerName: target.customerName, ok: true, message: "Sent" }], actorId, undefined, deps.source);
 }
 
 /** Unlike removeStops, does not require the preview to have flagged the stop stale. */
@@ -291,6 +291,7 @@ async function recordPushActivities(
   outcomes: PushOutcome[],
   actorId: string | null,
   describe: (o: PushOutcome) => string = (o) => (o.ok ? `Sent to OptimoRoute for ${date}` : `OptimoRoute push failed: ${o.message}`),
+  source: CalendarDeps["source"] = undefined,
 ): Promise<void> {
   if (outcomes.length === 0) return;
   const byPublicId = new Map<string, { id: string; orderId: string; organizationId: string | null }>();
@@ -308,9 +309,9 @@ async function recordPushActivities(
   const rows = outcomes.flatMap((o) => {
     const delivery = byPublicId.get(o.orderNo);
     if (!delivery) return [];
-    return [{ orderId: delivery.orderId, deliveryId: delivery.id, type: "route_pushed" as const, note: describe(o), createdBy: actorId, organizationId: delivery.organizationId, createdAt: now }];
+    return [{ orderId: delivery.orderId, deliveryId: delivery.id, type: "route_pushed" as const, note: describe(o), createdBy: actorId, organizationId: delivery.organizationId, createdAt: now, source }];
   });
-  // 9 columns a row, 100 bound values a statement.
+  // At most 10 bound values a row, 100 a statement.
   for (let i = 0; i < rows.length; i += 8) await db.insert(s.orderActivities).values(rows.slice(i, i + 8) as never);
 }
 

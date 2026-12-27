@@ -183,6 +183,8 @@ export const orderActivitiesDef = defineTable(
     toStatus: c.string("to_status", 64).$type<(typeof orderStatus.enumValues)[number]>(),
     deliveryId: c.ref("delivery_id"),
     organizationId: c.string("organization_id", 255).references(() => organizationDef.columns.id),
+    /** The channel a customer change came through; null = website or staff. */
+    source: c.string("source", 16).$type<"whatsapp">(),
   },
   (t) => [
     index("order_activities_type_created_idx").on(t.type, t.createdAt),

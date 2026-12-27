@@ -28,7 +28,7 @@ import { ReuiFacetFilters } from "@/components/filters/reui-facet-filters";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { Timeline, TimelineContent, TimelineDate, TimelineHeader, TimelineIndicator, TimelineItem, TimelineSeparator, TimelineTitle } from "@/components/reui/timeline";
 import { formatEpoch } from "@/lib/format/datetime";
-import { describeActivity, describeActivityActor } from "@/lib/order-activity/order-activity-describe";
+import { describeActivity, describeActivityActor, describeActivityVia } from "@/lib/order-activity/order-activity-describe";
 import { cn } from "@foundry/ui/cn";
 import Link from "@/lib/web/link";
 import type { FacetDef } from "@/components/ds";
@@ -46,6 +46,7 @@ export type OrderActivityLogRow = {
   actorName: string | null;
   actorEmail: string | null;
   actorRole: string | null;
+  source?: string | null;
   /** Customer page: which order the row belongs to. */
   order?: { publicId: string; label: string } | null;
   /** Account events carry their own "by …" in the note, so no actor line. */
@@ -157,7 +158,7 @@ function RouteLine({ entry, fmt }: { entry: Extract<Entry, { kind: "route" }>; f
       </summary>
       <ul className="text-muted-foreground mt-1 space-y-0.5 text-xs">
         {entry.rows.map((r) => (
-          <li key={r.publicId}><span className="tabular-nums">{fmt(r.createdAt)}</span> · {r.action}{r.note ? ` · ${r.note}` : ""} · {r.actorLabel}</li>
+          <li key={r.publicId}><span className="tabular-nums">{fmt(r.createdAt)}</span> · {r.action}{r.note ? ` · ${r.note}` : ""} · {[r.actorLabel, describeActivityVia(r.source)].filter(Boolean).join(" ")}</li>
         ))}
       </ul>
     </details>
@@ -212,6 +213,7 @@ export function OrderActivityLog({ activities, facets = ORDER_ACTIVITY_FACETS }:
                       {e.row.noActor && !e.row.order ? null : (
                         <p className="flex flex-wrap items-center gap-2 text-xs">
                           {e.row.noActor ? null : <ActorBadge kind={e.row.actorKind} label={e.row.actorLabel} />}
+                          {describeActivityVia(e.row.source) ? <span className="text-muted-foreground">{describeActivityVia(e.row.source)}</span> : null}
                           {e.row.order ? (
                             <Link href={`/dashboard/orders/${e.row.order.publicId}`} className="text-muted-foreground font-mono underline-offset-2 hover:underline">{e.row.order.label}</Link>
                           ) : null}

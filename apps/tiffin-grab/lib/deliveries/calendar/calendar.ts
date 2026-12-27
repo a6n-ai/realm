@@ -58,6 +58,8 @@ export class Calendar {
   /** Dates paused through the day-set pause and never put back: a hold on one is a lapsed pause. */
   readonly lapsedPause = new Set<string>();
   private fp = { n: 0, max: 0, sum: 0 };
+  /** Stamped on every activity this calendar writes. */
+  source: "whatsapp" | null = null;
 
   private constructor(readonly db: Db, readonly order: OrderRow, readonly now: number) {}
 
@@ -223,7 +225,7 @@ export class Calendar {
   }
 
   activity(a: { deliveryId?: string | null; type: (typeof s.orderActivities.$inferInsert)["type"]; note?: string | null; createdBy?: string | null; fromStatus?: string; toStatus?: string }): void {
-    this.ops.push(this.db.insert(s.orderActivities).values({ id: newActivityId(), createdAt: this.now, orderId: this.orderId, organizationId: this.order.organizationId, deliveryId: a.deliveryId ?? null, type: a.type, note: a.note ?? null, createdBy: a.createdBy ?? null, fromStatus: a.fromStatus ?? null, toStatus: a.toStatus ?? null } as typeof s.orderActivities.$inferInsert));
+    this.ops.push(this.db.insert(s.orderActivities).values({ id: newActivityId(), createdAt: this.now, orderId: this.orderId, organizationId: this.order.organizationId, deliveryId: a.deliveryId ?? null, type: a.type, note: a.note ?? null, createdBy: a.createdBy ?? null, fromStatus: a.fromStatus ?? null, toStatus: a.toStatus ?? null, source: this.source } as typeof s.orderActivities.$inferInsert));
   }
 
   /**

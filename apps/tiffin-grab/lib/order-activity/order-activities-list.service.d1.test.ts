@@ -13,12 +13,12 @@ describe("order activity feed on D1", () => {
     const { order } = await seedRows(h.db, [{ date: "2030-11-04" }]);
     await h.db.insert(s.orderActivities).values([
       { orderId: order.id, type: "note", note: "first", createdAt: 1000 },
-      { orderId: order.id, type: "note", note: "second", createdAt: 2000 },
+      { orderId: order.id, type: "note", note: "second", createdAt: 2000, source: "whatsapp" },
     ] as never);
     const page = await listOrderActivitiesPageD1(h.db, "all", true, undefined, { page: 0, size: 1 });
     expect(page.total).toBeGreaterThanOrEqual(2);
     expect(page.items).toHaveLength(1);
-    expect(page.items[0]).toMatchObject({ actorKind: "system", orderPublicId: order.id });
+    expect(page.items[0]).toMatchObject({ actorKind: "system", orderPublicId: order.id, source: "whatsapp" });
     const asc = await listOrderActivitiesPageD1(h.db, "all", true, undefined, { page: 0, size: 50 }, { column: "time", dir: "asc" });
     expect((await listOrderActivitiesPageD1(h.db, [], true, undefined, { page: 0, size: 50 })).total).toBe(0);
     await h.db.insert(s.orderActivities).values({ orderId: order.id, type: "payment_verified", note: "cash", createdAt: 3000 } as never);

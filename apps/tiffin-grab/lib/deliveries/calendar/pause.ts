@@ -105,6 +105,7 @@ export async function pauseDays(db: Db, orderId: string, dates: string[], actorI
   const core = await withOrderLock(orderId, async (still) => {
     const cal = await Calendar.load(db, orderId, now);
     if (!cal) throw new ValidationError("Order not found");
+    cal.source = deps.source ?? null;
     const order = cal.order;
     if (order.trialLength != null) throw new ValidationError("A trial can only have its dishes edited.");
     if (!inOrderStatuses(RUNNING, order.status)) throw new ValidationError(`Cannot pause an order that is ${order.status}`);
@@ -200,6 +201,7 @@ export async function releasePausedDaysDetailed(db: Db, orderId: string, dates: 
   const core = await withOrderLock(orderId, async (still) => {
     const cal = await Calendar.load(db, orderId, now);
     if (!cal) throw new ValidationError("Order not found");
+    cal.source = deps.source ?? null;
     if (!inOrderStatuses(RUNNING, cal.order.status)) throw new ValidationError(`Cannot resume an order that is ${cal.order.status}`);
     cal.lapsePaused(now);
     const stayPaused: { deliveryId: string; eat: string; trip: string }[] = [];

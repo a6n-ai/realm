@@ -3,8 +3,9 @@ import { eq } from "drizzle-orm";
 import { openD1 } from "@/db/d1/spike/harness";
 import { bindDbForTests } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
+import { listCustomerOrderActivities, listOrderActivities } from "@/lib/orders/orders.service.d1";
 import { moveTiffinFor, pauseDaysFor, resumeDaysFor, type Change } from "../customer-changes.d1";
-import { NOW_2029, seedRows, testDeps } from "./calendar-fixture";
+import { NOW_2029, seedRows, seedTrips, testDeps } from "./calendar-fixture";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); bindDbForTests(h.db); });
@@ -56,5 +57,23 @@ describe("customer changes", () => {
     const acts = await h.db.select().from(s.orderActivities).where(eq(s.orderActivities.orderId, m.order.id));
     expect(acts.every((a) => a.createdBy === m.order.userId)).toBe(true);
     expect(acts.some((a) => a.note === "Moved by chat to 2030-01-09")).toBe(true);
+  });
+
+  it.each(["whatsapp" as const, undefined])("records where the change came from: %s", async (source) => {
+    const m = await seedTrips(h.db);
+    const c: Change = { ...change(m.order.userId), deps: { ...testDeps(), source } };
+    // Tue off the Mon+Tue truck: that tiffin moves to the end of the plan.
+    expect((await pauseDaysFor(h.db, c, m.order.id, ["2030-01-08"])).movedToEnd).toEqual(["2030-01-08"]);
+    await pauseDaysFor(h.db, c, m.order.id, ["2030-01-09", "2030-01-10"]);
+    await resumeDaysFor(h.db, c, m.order.id, "all");
+    await moveTiffinFor(h.db, c, m.fri.id, "2030-01-15", { from: "2030-01-11", note: (d) => `Moved by chat to ${d}` });
+    const acts = await h.db.select().from(s.orderActivities).where(eq(s.orderActivities.orderId, m.order.id));
+    expect(acts.some((a) => a.note?.endsWith("the end of the plan"))).toBe(true);
+    expect(acts.some((a) => a.note?.startsWith("Moved by chat"))).toBe(true);
+    expect([...new Set(acts.map((a) => a.source))]).toEqual([source ?? null]);
+    // Both order logs hand it to the view.
+    for (const log of [await listOrderActivities(h.db, m.order.id, "all", { finance: true }), await listCustomerOrderActivities(h.db, m.order.userId!, { finance: true }, "all")]) {
+      expect([...new Set(log.map((a) => a.source))]).toEqual([source ?? null]);
+    }
   });
 });

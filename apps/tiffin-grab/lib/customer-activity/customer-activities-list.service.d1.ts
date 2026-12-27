@@ -181,6 +181,7 @@ export async function listCustomerActivitiesPageD1(
         actorName: orderActor.name,
         actorEmail: orderActor.email,
         actorRole: orderActor.role,
+        source: s.orderActivities.source,
         orderPublicId: s.orders.publicId,
         orderDeploymentId: s.orders.deploymentId,
       })

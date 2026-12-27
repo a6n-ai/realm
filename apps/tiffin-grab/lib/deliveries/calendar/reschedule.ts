@@ -57,6 +57,7 @@ export async function rescheduleDelivery(db: Db, deliveryId: string, eatingDateI
   return withOrderLock(pre.order_id, async (still) => {
     const cal = await Calendar.load(db, pre.order_id, now);
     if (!cal) throw new ValidationError("Delivery not found");
+    cal.source = deps.source ?? null;
     let oldStop: SyncedStop | null = null;
     const refreshIds: string[] = [];
 

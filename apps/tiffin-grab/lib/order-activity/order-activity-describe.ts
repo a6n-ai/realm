@@ -59,6 +59,9 @@ export function describeActivity(a: OrderActivityLike): string {
   }
 }
 
+/** Shown beside the actor when the change did not come through the website. */
+export const describeActivityVia = (source: string | null | undefined): string | null => (source === "whatsapp" ? "via WhatsApp" : null);
+
 export function describeActivityActor(a: {
   createdBy: bigint | true | null;
   actorName: string | null;

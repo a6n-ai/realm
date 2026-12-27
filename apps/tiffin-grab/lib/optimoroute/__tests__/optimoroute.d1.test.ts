@@ -23,7 +23,7 @@ vi.mock("../config", async (importOriginal) => ({
 }));
 vi.mock("@/lib/payments/integrations-config.d1", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/payments/integrations-config.d1")>()), isInstalled: async () => false }));
 
-const { pushDay, previewPush, getDeliveryActivities, pushEarly, undoEarly } = await import("../push.d1");
+const { pushDay, pushOneDelivery, previewPush, getDeliveryActivities, pushEarly, undoEarly } = await import("../push.d1");
 const { pullRoutes } = await import("../pull.d1");
 const { pullCompletions } = await import("../completions.d1");
 const { applyCompletion, movedSourceIds } = await import("../completions.d1");
@@ -70,6 +70,13 @@ describe("OptimoRoute push on D1", () => {
     expect(log).toEqual([expect.objectContaining({ type: "route_pushed", note: `Sent to OptimoRoute for ${DATE}` })]);
     const [act] = await h.db.select().from(s.orderActivities).where(eq(s.orderActivities.deliveryId, a.delivery.id));
     expect(act!.organizationId).toBe(a.org.id);
+  });
+
+  it("marks a re-push caused by a chat change with its source", async () => {
+    const a = await paidDelivery("Chat Change");
+    await pushOneDelivery(h.db, { ...d1CalendarDeps(h.db), source: "whatsapp" }, a.delivery.id, DATE);
+    const rows = await h.db.select({ source: s.orderActivities.source }).from(s.orderActivities).where(eq(s.orderActivities.deliveryId, a.delivery.id));
+    expect(rows).toEqual([{ source: "whatsapp" }]);
   });
 
   it("records a failed send in the log instead of throwing", async () => {
