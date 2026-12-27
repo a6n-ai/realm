@@ -88,7 +88,7 @@ export function MealSheet({ orderId, date, meals, blocked, onResume, onMove, ope
                       className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border p-2.5 transition-colors has-checked:border-brand has-checked:bg-tint has-focus-visible:outline-2 has-focus-visible:outline-ring"
                     >
                       <input type="radio" className="sr-only" name={meal.key} checked={o.dishId === meal.dishId} onChange={() => choose(meal.key, o.dishId)} />
-                      <DishThumb name={o.name} image={o.image} className="size-12 rounded-xl" />
+                      <DishThumb name={o.name} image={o.image} className="size-12" />
                       <span className={cn("min-w-0 flex-1 type-body-s font-semibold", saving === o.dishId && "opacity-50")}>{o.name}</span>
                       <DietMark veg={o.veg} />
                     </label>
