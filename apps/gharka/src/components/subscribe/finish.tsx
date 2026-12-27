@@ -5,7 +5,7 @@ import { type Me, meFn } from "../../lib/subscribe/me.fns";
 import type { useUsableCoins } from "../coins/use-coins";
 import type { useCoupon } from "../coupons/use-coupon";
 import { DeliveryForm } from "./delivery-form";
-import { Review } from "./review";
+import { type Ordered, Review } from "./review";
 import { SignIn } from "./sign-in";
 
 export const FINISH_TITLES = { 4: "Sign in or create an account", 5: "Where should we deliver?", 6: "Payment" } as const;
@@ -23,7 +23,7 @@ export function useAccount(enabled: boolean) {
   return { me, shown, reload, setEditing };
 }
 
-export function Finish({ account, siteKey, homeUrl, mealSizeId, c, order, quote, coins, coupon, onPickDate, onBack, onFinished }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; order: ComponentProps<typeof Review>["order"]; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onBack: () => void; onFinished: (finished: boolean) => void }) {
+export function Finish({ account, siteKey, homeUrl, mealSizeId, c, order, quote, coins, coupon, onPickDate, onBack, onOrdered }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; order: ComponentProps<typeof Review>["order"]; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onBack: () => void; onOrdered: (ordered: Ordered) => void }) {
   const { me, shown, reload, setEditing } = account;
   const staff = me?.state === "staff";
   // The app home sends staff on to their dashboard.
@@ -59,5 +59,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, order, quote,
       />
     );
   }
-  return <Review order={order} profile={me.profile} email={me.email} cod={me.cod} card={me.card} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} coupon={coupon} onPickDate={onPickDate} onEdit={() => setEditing(true)} onBack={onBack} onFinished={onFinished} />;
+  return <Review order={order} profile={me.profile} email={me.email} cod={me.cod} card={me.card} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} coupon={coupon} onPickDate={onPickDate} onEdit={() => setEditing(true)} onBack={onBack} onOrdered={onOrdered} />;
 }

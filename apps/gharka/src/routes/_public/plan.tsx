@@ -8,6 +8,7 @@ import { PLANS } from "../../components/home/content";
 import { CARD, Pill, Plate, SplitTitle } from "../../components/home/parts";
 import { Photo } from "../../components/photo";
 import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/finish";
+import type { Ordered } from "../../components/subscribe/review";
 import { StartDate } from "../../components/subscribe/date-picker";
 import { PeriodPicker, Section } from "../../components/subscribe/period-picker";
 import { MealToggles, PortionPlates } from "../../components/subscribe/meal-picker";
@@ -103,8 +104,9 @@ function PlanStepper() {
 
   const cardPrices = usePeriodPrices(step === 3 && c.meals ? { plan: c.plan!, portion: c.portion!, meals: c.meals, set: c.set! } : null);
 
+  const [ordered, setOrdered] = useState<Ordered>(null);
   /** The order is placed and nothing is left to pay here. */
-  const [finished, setFinished] = useState(false);
+  const finished = ordered === "finished";
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
   useEffect(() => {
@@ -152,7 +154,8 @@ function PlanStepper() {
   const labels = new Map(size.times.map((t) => [t.key, t.label]));
   const mealNames = pickLabel(labels, c.meals!);
   const line = `${mealNames}, ${size.sizeName} portion`;
-  const changeDate = step === 3 ? `Tap the calendar to change your ${custom ? "dates" : "start date"}` : (
+  // Once the order is saved its dates are fixed, and leaving the payment step would start a second order.
+  const changeDate = ordered ? undefined : step === 3 ? `Tap the calendar to change your ${custom ? "dates" : "start date"}` : (
     <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go(3)}>
       Change your {custom ? "dates" : "start date"}
     </button>
@@ -165,7 +168,12 @@ function PlanStepper() {
   ];
 
   const choosing = step <= 3;
-  const back = () => (step > 1 ? go(choosing ? step - 1 : 3) : void navigate({ to: "/" }));
+  // Payment goes back to the delivery details. Delivery goes back to the dates: a signed-in customer has nothing to do on Account.
+  const back = () => {
+    if (step === 6) return account.setEditing(true);
+    if (step > 1) return go(choosing ? step - 1 : 3);
+    void navigate({ to: "/" });
+  };
   const next = (extra: string) => (
     <Button size="lg" className={cn("h-12 rounded-full", extra)} disabled={(step === 3 && !sold) || quote === null} onClick={() => go(step === 3 ? 4 : step + 1)}>
       {step === 3 && hint ? hint : "Continue"}
@@ -276,9 +284,9 @@ function PlanStepper() {
             </>
           )}
 
-          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} order={{ name: size.planName, line: line, rows }} quote={priced} coins={coins} coupon={coupon} onPickDate={() => go(3)} onBack={back} onFinished={setFinished} />}
+          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} order={{ name: size.planName, line: line, rows }} quote={priced} coins={coins} coupon={coupon} onPickDate={() => go(3)} onBack={back} onOrdered={setOrdered} />}
 
-          <div className={cn("flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4", finished && "lg:hidden")}>
+          <div className={cn("flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4", ordered && "lg:hidden")}>
             {step > 1 ? (
               <Button variant="outline" size="lg" className="h-12 rounded-full px-6.5" onClick={back}>
                 Back
