@@ -31,6 +31,7 @@ import type {
 } from "@/lib/optimoroute/drivers.pure";
 import type { DeliveryActivity } from "@/lib/optimoroute/push.pure";
 import { sortDispatchRows } from "./dispatch-excel";
+import { showError } from "@foundry/ui/toast";
 
 const COLUMNS: readonly Column<"customer" | "category" | "driver" | "stop" | "actions">[] = [
   { key: "customer", label: "Customer" },
@@ -57,10 +58,6 @@ export function DispatchView({
   const params = useSearchParams();
   const { page, size } = parsePagination(params);
   const [pending, startTransition] = useTransition();
-  const [errorFor, setErrorFor] = useState<{
-    orderNo: string;
-    message: string;
-  } | null>(null);
   const [driverBySerial, setDriverBySerial] = useState<
     Record<string, string | undefined>
   >(() =>
@@ -90,31 +87,28 @@ export function DispatchView({
     driverSerial: string,
     revertTo: string | undefined,
   ) {
-    setErrorFor(null);
     setDriverBySerial((prev) => ({ ...prev, [orderNo]: driverSerial }));
     startTransition(async () => {
       const result = await reassignDriverAction(orderNo, date, driverSerial);
       if ("error" in result) {
-        setErrorFor({ orderNo, message: result.error });
+        showError(`${orderNo}: ${result.error}`);
         setDriverBySerial((prev) => ({ ...prev, [orderNo]: revertTo }));
       }
     });
   }
 
   function push(orderNo: string) {
-    setErrorFor(null);
     startTransition(async () => {
       const result = await pushDeliveryAction(orderNo, date);
-      if ("error" in result) setErrorFor({ orderNo, message: result.error });
+      if ("error" in result) showError(`${orderNo}: ${result.error}`);
     });
   }
 
   function remove(orderNo: string) {
-    setErrorFor(null);
     setConfirmRemove(null);
     startTransition(async () => {
       const result = await removeDeliveryAction(orderNo, date);
-      if ("error" in result) setErrorFor({ orderNo, message: result.error });
+      if ("error" in result) showError(`${orderNo}: ${result.error}`);
     });
   }
 
@@ -198,11 +192,6 @@ export function DispatchView({
                   Remove
                 </Button>
               </div>
-              {errorFor?.orderNo === r.orderNo ? (
-                <p className="text-destructive mt-1 text-right text-xs">
-                  {errorFor.message}
-                </p>
-              ) : null}
             </TableCell>
           </>
         )}
@@ -261,9 +250,6 @@ export function DispatchView({
                 Remove
               </Button>
             </div>
-            {errorFor?.orderNo === r.orderNo ? (
-              <p className="text-destructive text-xs">{errorFor.message}</p>
-            ) : null}
           </div>
         )}
       />

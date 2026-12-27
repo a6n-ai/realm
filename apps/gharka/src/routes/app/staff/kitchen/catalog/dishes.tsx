@@ -9,13 +9,12 @@ import { Button } from "@foundry/ui/admin/button";
 import { Tooltip } from "@foundry/ui/admin/tooltip";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { Input } from "@foundry/ui/admin/input";
-import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { ExternalLinkIcon, PlusIcon, UtensilsIcon } from "lucide-react";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { useState } from "react";
 import { round2, servingsText } from "../../../../../components/kitchen/meal-size-form";
-import { Choice, Field } from "../../../../../components/customers/forms";
+import { Field } from "../../../../../components/customers/forms";
 import { DishDialog } from "../../../../../components/kitchen/dish-dialog";
 import { VegMark } from "../../../../../components/kitchen/format";
 import { EmptyState } from "../../../../../components/page/empty-state";
@@ -32,6 +31,7 @@ import { errorText } from "../../../../../lib/error-copy";
 import { nextCycleDate } from "../../../../../lib/kitchen/cycle";
 import { kcalRangeText } from "../../../../../lib/kitchen/nutrition";
 import { fromIso } from "../../../../../lib/plan-builder";
+import { showError } from "@foundry/ui/toast";
 
 export const Route = createFileRoute("/app/staff/kitchen/catalog/dishes")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -382,21 +382,19 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
   const [planIds, setPlanIds] = useState(category?.planIds ?? []);
   const [newTime, setNewTime] = useState("");
   const [adding, setAdding] = useState(false);
-  const [timeError, setTimeError] = useState("");
   const times = data.mealTimes.filter((t) => t.active || mealTimeIds.includes(t.id));
   const addTime = async () => {
     const name = newTime.trim();
     if (!name || adding) return;
     setAdding(true);
-    setTimeError("");
     try {
       const res = await createMealTimeFn({ data: { label: name, icon: null, sortOrder: data.mealTimes.length, active: true } });
-      if (!res.ok) return setTimeError("Could not add that meal time. A kitchen can have 8 at most.");
+      if (!res.ok) return showError("Could not add that meal time. A kitchen can have 8 at most.");
       await router.invalidate();
       setMealTimeIds((ids) => [...ids, res.id]);
       setNewTime("");
     } catch (e) {
-      setTimeError(errorText(e as Error));
+      showError(errorText(e as Error));
     } finally {
       setAdding(false);
     }
@@ -429,7 +427,6 @@ function CategoryDialog({ category, data, onClose }: { category: CategoryRow | n
           <Button type="button" variant="outline" disabled={!newTime.trim() || adding} onClick={() => void addTime()} prefix={<PlusIcon />}>Add time</Button>
         </div>
       </Field>
-      {timeError ? <p role="alert" className="text-xs text-destructive">{timeError}</p> : null}
       <Ticks id="cat-plans" label="Plans that use it" options={data.plans.filter((p) => p.active || planIds.includes(p.id)).map((p) => ({ id: p.id, label: p.name }))} value={planIds} onChange={setPlanIds} />
       {category ? (
         <Field id="cat-sort" label="Sort order">

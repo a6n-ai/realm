@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { trialDaysCap, type TrialSettings } from "@/lib/trial/schedule";
 import { saveTrialSettings } from "./actions";
+import { showError } from "@foundry/ui/toast";
 
 const HINT =
   "A trial rides one delivery frequency: its days are the days a trial can be sent. When creating a trial, staff or the customer pick 1 to max days of them as eating days; one tiffin arrives on each, within one week.";
@@ -31,7 +32,6 @@ export function TrialSettingsForm({ category, value, frequencies }: { category: 
   const [frequencyKey, setFrequencyKey] = useState(value.frequencyKey ?? frequencies[0]?.key ?? "");
   const [maxDays, setMaxDays] = useState(value.maxDays ?? 1);
   const [minUnits, setMinUnits] = useState<number | null>(value.minUnits);
-  const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
 
@@ -49,13 +49,12 @@ export function TrialSettingsForm({ category, value, frequencies }: { category: 
 
   const save = () =>
     start(async () => {
-      setError(null);
       try {
         await unwrapAction(saveTrialSettings(category.key, on ? { frequencyKey, maxDays: max, minUnits: meals ? min : null } : { frequencyKey: null, maxDays: null, minUnits: null }));
         setSaved(true);
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to save");
+        showError(e instanceof Error ? e.message : "Failed to save");
       }
     });
 
@@ -111,7 +110,6 @@ export function TrialSettingsForm({ category, value, frequencies }: { category: 
           </Select>
         </div>
       </fieldset>
-      {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={pending || (on && !frequency)} className="w-fit">Save</Button>
         {saved && <span className="text-muted-foreground text-sm" aria-live="polite">Saved</span>}

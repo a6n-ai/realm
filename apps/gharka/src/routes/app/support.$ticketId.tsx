@@ -14,13 +14,14 @@ import { SupportHours } from "../../components/subscribe/support/hours";
 import { StatusPill, time, topicFor } from "../../components/subscribe/support/parts";
 import { useMarkTicketSeen } from "../../components/subscribe/support/unread";
 import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../components/tickets/attachments";
-import { composerAction, removePick, thumbnailOrExplain, toAttachments, TOO_LARGE, withDayChips } from "../../components/tickets/chat";
+import { composerAction, thumbnailOrExplain, toAttachments, TOO_LARGE, withDayChips } from "../../components/tickets/chat";
 import { useRefreshOn } from "../../components/tickets/live";
 import { STAR_ON, Stars } from "../../components/tickets/stars";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myTicketFn, rateTicketFn, replyTicketFormFn } from "../../lib/subscribe/me.fns";
 import type { MyTicketDetail } from "../../lib/tickets/customer";
 import { TicketPending } from "../../components/subscribe/pending";
+import { showError } from "@foundry/ui/toast";
 
 export const Route = createFileRoute("/app/support/$ticketId")({
   loader: async ({ params }) => {
@@ -64,14 +65,12 @@ function RateChat({ ticket }: { ticket: MyTicketDetail }) {
   const [stars, setStars] = useState(ticket.rating ?? 0);
   const [hover, setHover] = useState(0);
   const [text, setText] = useState(ticket.ratingNote ?? "");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const shown = hover || stars;
 
   const openEdit = () => {
     setStars(ticket.rating ?? 0);
     setText(ticket.ratingNote ?? "");
-    setError(null);
     setEditing(true);
   };
 
@@ -95,7 +94,6 @@ function RateChat({ ticket }: { ticket: MyTicketDetail }) {
 
   const select = (n: number) => {
     setStars(n);
-    setError(null);
   };
 
   const onStarKeyDown = (e: KeyboardEvent<HTMLButtonElement>, n: number) => {
@@ -114,21 +112,20 @@ function RateChat({ ticket }: { ticket: MyTicketDetail }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (stars < 1 || stars > 5) {
-      setError("Pick 1 to 5 stars.");
+      showError("Pick 1 to 5 stars.");
       return;
     }
-    setError(null);
     setPending(true);
     try {
       const res = await rateTicketFn({ data: { id: ticket.id, rating: stars, note: text } });
       if (!res.ok) {
-        setError(RATE_WHY[res.code] ?? "Could not save your rating. Try again.");
+        showError(RATE_WHY[res.code] ?? "Could not save your rating. Try again.");
         return;
       }
       await router.invalidate();
       setEditing(false);
     } catch {
-      setError("Could not save your rating. Try again.");
+      showError("Could not save your rating. Try again.");
     } finally {
       setPending(false);
     }
@@ -181,11 +178,6 @@ function RateChat({ ticket }: { ticket: MyTicketDetail }) {
           className="rounded-xl bg-card"
         />
       </div>
-      {error ? (
-        <p role="alert" className="type-caption text-destructive">
-          {error}
-        </p>
-      ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" className="min-h-11 rounded-full px-6" disabled={pending}>
           {pending ? "Sending" : "Send rating"}
@@ -200,7 +192,6 @@ function RateChat({ ticket }: { ticket: MyTicketDetail }) {
             onClick={() => {
               setStars(ticket.rating ?? 0);
               setText(ticket.ratingNote ?? "");
-              setError(null);
               setEditing(false);
             }}
           >
@@ -285,7 +276,7 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
           className="flex flex-col gap-2"
         >
           <FilePickerInput inputRef={composer.inputRef} onPick={composer.addFiles} />
-          <PickedFiles files={composer.files} pending={composer.pending} onRemove={(i) => removePick(composer, i)} />
+          <PickedFiles files={composer.files} pending={composer.pending} onRemove={composer.removeFile} />
           <div className="flex items-end gap-2">
             <Button type="button" variant="outline" className="size-12 shrink-0 rounded-full bg-card p-0" disabled={composer.pending} aria-label="Attach images" onClick={() => composer.inputRef.current?.click()}>
               <Paperclip aria-hidden className="size-5" />
@@ -295,11 +286,6 @@ function Thread({ ticket }: { ticket: MyTicketDetail }) {
               <SendHorizontal aria-hidden className="size-5" />
             </Button>
           </div>
-          {composer.error ? (
-            <p role="alert" className="type-caption text-destructive">
-              {composer.error}
-            </p>
-          ) : null}
           {/* Under the composer, so the load scroll keeps all of it above the phone tab bar. */}
           <div ref={end} className="-mt-2 scroll-mb-[calc(var(--tabbar-h,4rem)+1.5rem+env(safe-area-inset-bottom))] md:scroll-mb-16" />
         </form>

@@ -7,10 +7,10 @@ import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { ResponsiveDialog } from "@/components/ds";
-import { Alert, AlertDescription } from "@/components/reui/alert";
 import { NewGroupWizard } from "../../customer-groups/new/new-group-wizard";
 import { GiveCoinsDialog } from "../../customer-groups/[id]/give-coins-dialog";
 import { useGroupSearch } from "../../customer-groups/use-group-search";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 type Group = { publicId: string; name: string; memberCount: number };
 type Stage = "pick" | "create";
@@ -73,12 +73,7 @@ function PickGroup({ onPick, onCreate }: { onPick: (g: Group) => void; onCreate:
         </Button>
       </div>
       {error ? (
-        <Alert variant="destructive">
-          <AlertDescription className="flex items-center justify-between gap-2">
-            {error}
-            <Button type="button" size="sm" variant="outline" onClick={() => reload()}>Retry</Button>
-          </AlertDescription>
-        </Alert>
+        <LoadFailed message={error} onRetry={() => reload()} />
       ) : groups === null ? (
         <div className="flex flex-col gap-2">
           <Skeleton className="h-10 w-full" />

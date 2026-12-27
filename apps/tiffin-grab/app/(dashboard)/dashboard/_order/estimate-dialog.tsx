@@ -13,6 +13,7 @@ import { RadioGroup, RadioGroupItem } from "@foundry/ui/radio-group";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { discountLine } from "@/components/customer/home/coupons-section";
 import { OrderForm, type EstimateState } from "./order-form";
+import { RefusedCoupon } from "./order-sections";
 import { OrderPricingBreakdown } from "./order-pricing-breakdown";
 import { CostingNote } from "./costing-note";
 import { CustomerSearch } from "../_leads/customer-search";
@@ -23,6 +24,7 @@ import { CustomerCodeField } from "./customer-code-field";
 import { CoinsField } from "./coins-field";
 import { useAppCurrency, useFormatMoney } from "@/components/app-currency";
 import { isSubmitEnter } from "@/lib/enter-key";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 type FormData = Awaited<ReturnType<typeof estimateFormData>>;
 
@@ -150,10 +152,7 @@ export function EstimateDialog({ open, onOpenChange, fromOrder }: { open: boolea
               <Button type="button" className="justify-self-end" disabled={existing && !customer} onClick={() => setStep(2)}>Continue</Button>
               </section>
             {loadError || prefillError ? (
-              <div className="flex items-center justify-between gap-3">
-                <p role="alert" className="text-destructive text-sm">{prefillError ?? "Couldn't load the plans."}</p>
-                <Button type="button" variant="outline" size="sm" onClick={retry}>Retry</Button>
-              </div>
+              <LoadFailed message={prefillError ?? "Couldn't load the plans."} onRetry={retry} />
             ) : !data || (fromOrder && !prefill) ? (
               <div className={step === 1 ? "hidden" : "grid gap-3"}>
                 <Skeleton className="h-9 w-full" />
@@ -184,7 +183,7 @@ export function EstimateDialog({ open, onOpenChange, fromOrder }: { open: boolea
               {estimate?.preview && data ? (
                 <OrderPricingBreakdown result={estimate.preview} currency={data.currency} />
               ) : estimate?.error ? (
-                <p role="alert" className="text-destructive text-sm">{estimate.error}</p>
+                <LoadFailed message={estimate.error} />
               ) : (
                 <p className="text-muted-foreground text-sm">Pick a diet and meal size to see the total.</p>
               )}
@@ -260,14 +259,14 @@ function CouponsField({ estimate }: { estimate: EstimateState }) {
       {coupons && codes
         .filter((code) => !coupons.applied.some((c) => c.code.toUpperCase() === code))
         .map((code) => (
-          <p key={code} role="alert" className="text-destructive flex items-center justify-between gap-2 text-sm">
-            <span><span className="tabular-nums">{code}</span>: {coupons.codeErrors.find((e) => e.code === code)?.error
-              ?? coupons.notApplied.find((n) => n.code.toUpperCase() === code)?.reason
-              ?? "Not applied"}</span>
-            <Button type="button" variant="ghost" size="sm" onClick={() => remove(code)}>Remove</Button>
-          </p>
+          <RefusedCoupon
+            key={code}
+            code={code}
+            why={coupons.codeErrors.find((e) => e.code === code)?.error ?? coupons.notApplied.find((n) => n.code.toUpperCase() === code)?.reason ?? "Not applied"}
+            onRemove={() => remove(code)}
+          />
         ))}
-      {coupons?.error && <p role="alert" className="text-destructive text-sm">{coupons.error}</p>}
+      {coupons?.error && <LoadFailed message={coupons.error} />}
       {coupons && open.length === 0 && coupons.applied.length === 0 && (
         <p className="text-muted-foreground text-sm">No coupons for this customer.</p>
       )}

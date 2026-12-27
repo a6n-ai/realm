@@ -10,6 +10,7 @@ import { ReviewStep } from "./steps/review-step";
 import { SaveStep } from "./steps/save-step";
 import { createGroupAction } from "../actions";
 import type { Candidate } from "./types.types";
+import { showError } from "@foundry/ui/toast";
 
 const STEPS = ["Find", "Review", "Save"] as const;
 
@@ -29,16 +30,14 @@ export function NewGroupWizard({
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
 
   const [saving, setSaving] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
 
   const save = async (name: string) => {
     setSaving(true);
-    setError(null);
     try {
       const { publicId } = await unwrapAction(createGroupAction({ name, filters: payload, userPublicIds: [...selected] }));
       onSaved({ publicId, count: selected.size });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the group");
+      showError(e instanceof Error ? e.message : "Could not save the group");
       setSaving(false);
     }
   };
@@ -89,7 +88,7 @@ export function NewGroupWizard({
       )}
 
       {step === 3 && (
-        <SaveStep count={selected.size} saving={saving} error={error} onBack={() => setStep(2)} onSave={save} />
+        <SaveStep count={selected.size} saving={saving} onBack={() => setStep(2)} onSave={save} />
       )}
     </div>
   );

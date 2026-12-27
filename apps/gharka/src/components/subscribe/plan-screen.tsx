@@ -17,6 +17,7 @@ import { MoveSheet } from "./plan/move-sheet";
 import { useSheet } from "./use-sheet";
 import { PaymentCard } from "./plan/payment-card";
 import { PauseSheet } from "./plan/pause-sheet";
+import { showError } from "@foundry/ui/toast";
 
 const WHY: Record<string, string> = {
   too_late: "That day is past its cut-off, so it can no longer change.",
@@ -260,12 +261,10 @@ function DayFood({ meals }: { meals: DayMeals }) {
 function DayPanel({ detail, closed, date, day, today, isNext, moveTo, lastDate, timeZone, onGo }: { detail: MyDeliveries; closed: boolean; date: string; day: MyDelivery | undefined; today: string; isNext: boolean; moveTo: string[]; lastDate: string; timeZone: string; onGo: (date: string) => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"pause" | "resume" | "move" | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const moving = useSheet();
   const canChange = Boolean(day && (day.canPause || day.canResume));
   const editing = useSheet();
   const { meals, reload } = useDayMeals(detail.id, date);
-  useEffect(() => setError(null), [date]);
   const canMove = canChange && moveTo.length > 0;
   const dayName = formatDay(fromIso(date));
   // Why the dishes cannot be changed; the Edit meal button stays and says so.
@@ -278,15 +277,14 @@ function DayPanel({ detail, closed, date, day, today, isNext, moveTo, lastDate, 
         : null;
 
   async function change(action: "pause" | "resume" | "move", to?: string) {
-    setError(null);
     setBusy(action);
     try {
       const res = await changeMyDayFn({ data: { orderId: detail.id, date, action, to } });
-      if (!res.ok) setError(WHY[res.code] ?? "Could not save. Try again.");
+      if (!res.ok) showError(WHY[res.code] ?? "Could not save. Try again.");
       else moving.hide();
       await router.invalidate();
     } catch {
-      setError("Could not save. Try again.");
+      showError("Could not save. Try again.");
     } finally {
       setBusy(null);
     }
@@ -315,9 +313,6 @@ function DayPanel({ detail, closed, date, day, today, isNext, moveTo, lastDate, 
         {kind ? <span className={cn("rounded-full px-3 py-1 type-caption font-semibold", KIND[kind].chip)}>{KIND[kind].label}</span> : null}
       </div>
       {note ? <p className="type-body-s text-muted-foreground">{note}</p> : null}
-      {error ? (
-        <p role="alert" className="type-body-s text-destructive">{error}</p>
-      ) : null}
       {day?.movedTo ? (
         <Button type="button" variant="link" className="h-11 self-start px-0" onClick={() => onGo(day.movedTo!)}>
           Moved to {formatDay(fromIso(day.movedTo))}
@@ -363,7 +358,7 @@ function DayPanel({ detail, closed, date, day, today, isNext, moveTo, lastDate, 
       ) : null}
 
       {moving.turn ? (
-        <MoveSheet key={moving.turn} open={moving.open} date={date} today={today} targets={moveTo} lastDate={lastDate} busy={busy !== null} error={error} onClose={moving.hide} onMove={(to) => change("move", to)} />
+        <MoveSheet key={moving.turn} open={moving.open} date={date} today={today} targets={moveTo} lastDate={lastDate} busy={busy !== null} onClose={moving.hide} onMove={(to) => change("move", to)} />
       ) : null}
     </section>
   );

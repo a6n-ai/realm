@@ -2,7 +2,7 @@
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
 import { Loader2Icon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
@@ -20,7 +20,6 @@ export function StoreSection({ section, saved, defaults, sentAt, savedAt, timezo
   const keys = section.fields.map((f) => f.key);
   const initial = Object.fromEntries(keys.map((k) => [k, saved[k] ?? ""])) as Record<string, string>;
   const [values, setValues] = useState<Record<string, string>>(initial);
-  const [error, setError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [pending, start] = useTransition();
   const dirty = keys.some((k) => (values[k] ?? "") !== (initial[k] ?? ""));
@@ -34,8 +33,7 @@ export function StoreSection({ section, saved, defaults, sentAt, savedAt, timezo
   const save = () =>
     start(async () => {
       const res = await saveStoreSection(section.area, values);
-      if ("error" in res) return setError(res.error);
-      setError(null);
+      if ("error" in res) return showError(res.error);
       setJustSaved(true);
       toast.success(`${section.title} saved`);
       router.refresh();
@@ -63,11 +61,7 @@ export function StoreSection({ section, saved, defaults, sentAt, savedAt, timezo
     return <Input id={id} value={values[f.key] ?? ""} placeholder={defaults[f.key]} onChange={(e) => set(f.key, e.target.value)} />;
   };
 
-  const hint = error ? (
-    <span role="alert" className="text-destructive">
-      {error}
-    </span>
-  ) : dirty ? (
+  const hint = dirty ? (
     "You have unsaved changes."
   ) : justSaved || (unsent && sentAt !== null) ? (
     <>

@@ -3,7 +3,7 @@
 import { round2 } from "@foundry/commons/util/money";
 import { useEffect, useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@foundry/ui/card";
 import { Input } from "@foundry/ui/input";
@@ -37,14 +37,13 @@ export function CustomerCodeField({
   const [allowance, setAllowance] = useState<RepCodeAllowance | null>(null);
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [issued, setIssued] = useState<{ code: string; amount: number; expiresAt: number } | null>(null);
   const { copied, copy: copyText, reset: resetCopied } = useCopy();
 
   useEffect(() => {
     repCodeAllowance()
-      .then((r) => ("error" in r ? setError(r.error) : setAllowance(r.allowance)))
-      .catch(() => setError("Couldn't load your allowance"));
+      .then((r) => ("error" in r ? showError(r.error) : setAllowance(r.allowance)))
+      .catch(() => showError("Couldn't load your allowance"));
   }, []);
 
   // A new customer remounts the form: put the issued code back on it. applyCoupon ignores a repeat.
@@ -60,10 +59,9 @@ export function CustomerCodeField({
 
   const generate = async () => {
     setBusy(true);
-    setError(null);
     const r = await issueRepCode(value, note).catch(() => ({ error: "Couldn't create the code. Try again." }));
     setBusy(false);
-    if ("error" in r) return setError(r.error);
+    if ("error" in r) return showError(r.error);
     setAllowance(r.allowance);
     setIssued({ code: r.code, amount: value, expiresAt: r.expiresAt });
     resetCopied();
@@ -74,7 +72,7 @@ export function CustomerCodeField({
     if (!(await copyText(issued.code))) toast.error("Couldn't copy. Select the code and copy it by hand.");
   };
 
-  if (!allowance && !error) return null;
+  if (!allowance) return null;
 
   return (
     <section className="grid gap-3">
@@ -126,7 +124,6 @@ export function CustomerCodeField({
           </Button>
         </div>
       ) : null}
-      {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
     </section>
   );
 }

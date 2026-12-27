@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@foundry/ui/skeleton";
 import { saveAppSettings } from "./actions";
 import { CURRENCIES } from "./options";
+import { showError } from "@foundry/ui/toast";
 
 const ZONES = ["America/Toronto", "America/Vancouver", "America/Edmonton", "America/Winnipeg", "America/Halifax", "Asia/Kolkata", "UTC"];
 const COUNTRIES: { code: string; name: string }[] = [
@@ -63,12 +64,10 @@ export function SettingsForm({
   const [maxPauseStretchDays, setMaxPauseStretchDays] = useState(defaultMaxPauseStretchDays == null ? "" : String(defaultMaxPauseStretchDays));
   const [perTrip, setPerTrip] = useState(String(maxTiffinsPerTrip));
   const [windowDays, setWindowDays] = useState(String(moveWindowDays));
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const save = () => {
     start(async () => {
-      setError(null);
       try {
         const res = await saveAppSettings({
           timezone: tz,
@@ -80,17 +79,16 @@ export function SettingsForm({
           maxTiffinsPerTrip: toNullableInt(perTrip) ?? NaN,
           moveWindowDays: toNullableInt(windowDays) ?? NaN,
         });
-        if ("error" in res) return setError(res.error);
+        if ("error" in res) return showError(res.error);
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to save");
+        showError(e instanceof Error ? e.message : "Failed to save");
       }
     });
   };
 
   return (
     <div className="grid max-w-md gap-4">
-      {error && <p className="text-destructive text-sm">{error}</p>}
       <div>
         <Label>{FIELDS[0].label}</Label>
         <Select value={tz} onValueChange={setTz}>

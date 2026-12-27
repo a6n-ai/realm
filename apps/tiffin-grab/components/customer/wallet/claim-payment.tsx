@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { inStatuses, UNPAID } from "@/lib/payments/status";
 import { useRouter } from "@/lib/web/navigation";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { ClockIcon, Loader2Icon, UploadIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/kit";
 import { Input } from "@foundry/ui/input";
@@ -33,7 +33,6 @@ export function ClaimPayment({
   const router = useRouter();
   const [reference, setReference] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
   const orderSubmittedPixelFired = useRef(false);
@@ -63,28 +62,26 @@ export function ClaimPayment({
   }
 
   function pickFile(f: File | null) {
-    setError(null);
     setFile(null);
     if (!f) return;
     if (!ACCEPT.includes(f.type)) {
-      setError("Only PNG, JPEG, WebP or GIF images are allowed");
+      showError("Only PNG, JPEG, WebP or GIF images are allowed");
       return;
     }
     if (f.size > MAX_BYTES) {
-      setError("Screenshot must be 5 MB or smaller");
+      showError("Screenshot must be 5 MB or smaller");
       return;
     }
     setFile(f);
   }
 
   function submit() {
-    setError(null);
     if (ctx.requireProof && !file) {
-      setError("A payment screenshot is required");
+      showError("A payment screenshot is required");
       return;
     }
     if (!reference.trim() && !file) {
-      setError("Add a payment reference or upload a screenshot");
+      showError("Add a payment reference or upload a screenshot");
       return;
     }
     start(async () => {
@@ -98,7 +95,7 @@ export function ClaimPayment({
         }
         const res = await claimPaymentAction(ctx.paymentPublicId, form);
         if ("error" in res) {
-          setError(sanitizeClientError(res.error));
+          showError(sanitizeClientError(res.error));
           return;
         }
         // Purchase waits for staff verify (server CAPI). Same event_id as the claim CAPI.
@@ -121,7 +118,7 @@ export function ClaimPayment({
         onDone?.();
         router.refresh();
       } catch (e) {
-        setError(sanitizeClientError(e, "Could not submit payment. Please try again."));
+        showError(sanitizeClientError(e, "Could not submit payment. Please try again."));
       }
     });
   }
@@ -197,8 +194,6 @@ export function ClaimPayment({
           onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
         />
       </div>
-
-      {error && <p className="text-destructive text-sm">{error}</p>}
 
       <Button variant="primary" onClick={submit} disabled={pending} className="w-full sm:w-auto">
         {pending ? (

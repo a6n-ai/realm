@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { Button } from "@foundry/ui/button";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { pushDeliveryToOptimoAction, removeDeliveryFromOptimoAction } from "./actions";
+import { showError } from "@foundry/ui/toast";
 
 export type OptimoRouteRow = {
   publicId: string;
@@ -20,15 +21,13 @@ export type OptimoRouteRow = {
  */
 export function RouteControls({ orderId, row }: { orderId: string; row: OptimoRouteRow }) {
   const [pending, startTransition] = useTransition();
-  const [failed, setFailed] = useState(false);
 
   function run(action: (orderId: string, deliveryPublicId: string, date: string) => Promise<ActionResult>) {
-    setFailed(false);
     startTransition(async () => {
       try {
         await unwrapAction(action(orderId, row.publicId, row.deliveryDate));
       } catch {
-        setFailed(true);
+        showError("Action failed. Try again.");
       }
     });
   }
@@ -37,7 +36,6 @@ export function RouteControls({ orderId, row }: { orderId: string; row: OptimoRo
     <div className="flex flex-wrap items-center justify-between gap-2" data-testid="route-controls" data-date={row.deliveryDate}>
       <p className="text-muted-foreground text-sm">
         {row.routeDriverName ?? (row.routeSyncedAt ? "Synced, unassigned" : "Not synced")}
-        {failed ? <span className="text-destructive block text-xs" role="alert">Action failed. Try again.</span> : null}
       </p>
       <div className="flex gap-2">
         <Button size="sm" variant="outline" disabled={pending} onClick={() => run(pushDeliveryToOptimoAction)}>

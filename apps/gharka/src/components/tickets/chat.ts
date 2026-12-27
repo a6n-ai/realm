@@ -50,18 +50,10 @@ export function composerAction(send: (form: FormData) => Promise<{ ok: true } | 
 
 /** A photo picked for an internal note must never go out to the customer, or the other way round. */
 export function dropPicksAcrossNote(
-  composer: { files: File[]; addFiles: (picked: FileList | null) => void; removeFile: (i: number) => void },
+  composer: { files: File[]; removeFile: (i: number) => void },
   from: MessageKind,
   to: MessageKind,
 ) {
   if ((from === "note") === (to === "note")) return;
-  // An empty pick is the hook's only way to clear its error. It re-sets the old files, so it goes before the removes.
-  composer.addFiles([] as unknown as FileList);
   composer.files.forEach(() => composer.removeFile(0));
-}
-
-/** Removing a photo also clears a stale "Attach up to 4 images". The hook has no reset, so an empty pick clears its error first. */
-export function removePick(composer: { addFiles: (picked: FileList | null) => void; removeFile: (i: number) => void }, i: number) {
-  composer.addFiles([] as unknown as FileList);
-  composer.removeFile(i);
 }

@@ -1,4 +1,3 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";
@@ -9,23 +8,22 @@ import { errorText } from "../../lib/error-copy";
 import { changeStageFn } from "../../lib/inquiries/inquiries.fns";
 import { LOST_REASONS, type LostReason, type Stage } from "../../lib/inquiries/stages";
 import { LOST_LABEL } from "./labels";
+import { showError } from "@foundry/ui/toast";
 
 export function LostForm({ id, from, done }: { id: string; from: Stage; done: () => void }) {
   const router = useRouter();
   const [reason, setReason] = useState<LostReason | "">("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!reason) return setError("Pick a reason.");
-    setError(null);
+    if (!reason) return showError("Pick a reason.");
     setPending(true);
     try {
       await confirmAction(() => changeStageFn({ data: { id, from, to: "lost", lostReason: reason } }), "Marked as lost", () => router.invalidate(), errorText);
       done();
     } catch (err) {
-      setError(err instanceof Error ? err.message : errorText(err));
+      showError(err instanceof Error ? err.message : errorText(err));
     } finally {
       setPending(false);
     }
@@ -48,7 +46,6 @@ export function LostForm({ id, from, done }: { id: string; from: Stage; done: ()
           </SelectContent>
         </Select>
       </div>
-      <FormError error={error} />
       <Button type="submit" variant="destructive" disabled={pending}>
         Mark as lost
       </Button>

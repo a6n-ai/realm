@@ -15,7 +15,7 @@ const NO_MENU = "This week's menu isn't released yet.";
 /** Before cutoff, unchosen meals are previewed as ours; staff past it must account for every meal. */
 export function MealCountSheet({ trip, plan, open, onDone, ui, staff = false }: ActionSheetProps & { staff?: boolean }) {
   const U = useSheetUi(ui);
-  const { pending, error, run } = useCommit(onDone);
+  const { pending, run } = useCommit(onDone);
   const [now] = useState(() => Date.now());
   const past = staff && isCutoffPassed(trip.cutoffAt, now);
   const noMenu = !trip.meals || trip.meals.state === "no-menu";
@@ -52,7 +52,6 @@ export function MealCountSheet({ trip, plan, open, onDone, ui, staff = false }: 
       footer={<U.PrimaryButton pending={pending} disabled={noMenu || pending} disabledReason={blocked} onClick={() => void save()}>Save meals</U.PrimaryButton>}
     >
       <div className="flex flex-col gap-4 pb-2">
-        {error && <U.Notice tone="error">{error}</U.Notice>}
         {noMenu ? <U.Notice>{NO_MENU}</U.Notice> : (
           <>
             {summary && <p aria-live="polite" className="text-sm font-semibold">{summary}</p>}

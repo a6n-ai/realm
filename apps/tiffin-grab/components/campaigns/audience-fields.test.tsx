@@ -104,7 +104,7 @@ describe("audienceSlot", () => {
   it("offers another try when the count fails", async () => {
     const count = vi.fn<CountAudience>().mockRejectedValueOnce(new Error("down")).mockResolvedValue(5);
     setup({ value: "active_customers", count });
-    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     expect(await screen.findByText("About 5 people")).toBeInTheDocument();
   });
 

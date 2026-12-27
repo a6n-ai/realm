@@ -1,11 +1,10 @@
 import { Button } from "@foundry/ui/admin/button";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
@@ -45,12 +44,10 @@ function DeliverySlotsCard({ slots, canUpdate }: { slots: string[]; canUpdate: b
   const router = useRouter();
   // One slot per line: the easiest list to edit without a row editor.
   const [text, setText] = useState(slots.join("\n"));
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const list = text.split("\n").map((s) => s.replace(/\s+/g, "")).filter(Boolean);
@@ -58,7 +55,7 @@ function DeliverySlotsCard({ slots, canUpdate }: { slots: string[]; canUpdate: b
       toast.success("Delivery slots saved");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -69,7 +66,6 @@ function DeliverySlotsCard({ slots, canUpdate }: { slots: string[]; canUpdate: b
       <SettingsCard
         title="Delivery slots"
         description="The time windows a customer picks at checkout and staff pick on an order. The packing sheet sorts bags by slot. Leave empty to not ask."
-        footer={<FormError error={error} />}
         action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <Field id="delivery-slots" label="Slots, one per line">
@@ -84,19 +80,17 @@ function DeliverySlotsCard({ slots, canUpdate }: { slots: string[]; canUpdate: b
 function VatCard({ vatBps, canUpdate }: { vatBps: number; canUpdate: boolean }) {
   const router = useRouter();
   const [rate, setRate] = useState(vatBps ? String(vatBps / 100) : "");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       await saveVatFn({ data: { vatBps: Math.round(Number(rate) * 100) } });
       toast.success("VAT saved");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -107,7 +101,6 @@ function VatCard({ vatBps, canUpdate }: { vatBps: number; canUpdate: boolean }) 
       <SettingsCard
         title="VAT"
         description="Your prices already include VAT, so totals do not change. A rate makes orders and estimates say how much VAT is inside."
-        footer={<FormError error={error} />}
         action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -130,12 +123,10 @@ const LIMITS = [
 function PauseLimitsCard({ limits, canUpdate }: { limits: PauseLimits; canUpdate: boolean }) {
   const router = useRouter();
   const [values, setValues] = useState(() => Object.fromEntries(LIMITS.map(({ key }) => [key, limits[key]?.toString() ?? ""])));
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     const limit = (key: keyof PauseLimits) => (values[key] ? Number(values[key]) : null);
     try {
@@ -143,7 +134,7 @@ function PauseLimitsCard({ limits, canUpdate }: { limits: PauseLimits; canUpdate
       toast.success("Pause limits saved");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -154,7 +145,6 @@ function PauseLimitsCard({ limits, canUpdate }: { limits: PauseLimits; canUpdate
       <SettingsCard
         title="Pause limits"
         description="How much a customer may pause on one order. Leave a field empty for no limit. Staff are not limited."
-        footer={<FormError error={error} />}
         action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <div className="grid items-start gap-4 sm:grid-cols-3">
@@ -173,19 +163,17 @@ function PauseLimitsCard({ limits, canUpdate }: { limits: PauseLimits; canUpdate
 function MoveWindowCard({ days, canUpdate }: { days: number; canUpdate: boolean }) {
   const router = useRouter();
   const [value, setValue] = useState(String(days));
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       await saveMoveWindowFn({ data: { moveWindowDays: Number(value) } });
       toast.success("Move window saved");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -196,7 +184,6 @@ function MoveWindowCard({ days, canUpdate }: { days: number; canUpdate: boolean 
       <SettingsCard
         title="Moving a day"
         description="How far past an order's last delivery a customer or staff member may move a day to."
-        footer={<FormError error={error} />}
         action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <Field id="move-window" label="Move window (days)">
@@ -211,12 +198,10 @@ function MoveWindowCard({ days, canUpdate }: { days: number; canUpdate: boolean 
 function TimeAndRegionCard({ general, canUpdate }: { general: { timeZone: string; deliveryDays: readonly number[]; cutoffHour: number }; canUpdate: boolean }) {
   const router = useRouter();
   const [timeZone, setTimeZone] = useState(general.timeZone);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       await saveGeneralFn({
@@ -229,7 +214,7 @@ function TimeAndRegionCard({ general, canUpdate }: { general: { timeZone: string
       toast.success("General settings saved");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -240,7 +225,6 @@ function TimeAndRegionCard({ general, canUpdate }: { general: { timeZone: string
       <SettingsCard
         title="Time and region"
         description="Timezone and currency for orders and schedules."
-        footer={<FormError error={error} />}
         action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <div className="grid items-start gap-4 sm:grid-cols-2">

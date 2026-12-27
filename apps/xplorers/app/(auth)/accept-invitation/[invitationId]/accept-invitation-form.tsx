@@ -10,6 +10,7 @@ import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { acceptInvitationAction } from "../actions";
 import { AUTH_BUTTON, AUTH_INPUT, AuthLogo } from "@/components/auth/auth-kit";
+import { showError } from "@foundry/ui/toast";
 
 export function AcceptInvitationForm({ invitationId }: { invitationId: string }) {
   const router = useRouter();
@@ -18,35 +19,32 @@ export function AcceptInvitationForm({ invitationId }: { invitationId: string })
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function onSendCode() {
-    setError(null);
     setSending(true);
     try {
       await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
       setSent(true);
     } catch {
-      setError("Could not send the code. Try again.");
+      showError("Could not send the code. Try again.");
     } finally {
       setSending(false);
     }
   }
 
   async function onVerify() {
-    setError(null);
     setVerifying(true);
     try {
       const result = await acceptInvitationAction({ invitationId, email, otp });
       if (!result.ok) {
-        setError(result.error);
+        showError(result.error);
         return;
       }
       // Fresh session, no password yet — /set-password already gates on exactly
       // that (session present, passwordSet false) and finishes the flow.
       router.push("/set-password");
     } catch {
-      setError("That code doesn't match or has expired. Check the latest email, or send a new code.");
+      showError("That code doesn't match or has expired. Check the latest email, or send a new code.");
     } finally {
       setVerifying(false);
     }
@@ -80,7 +78,6 @@ export function AcceptInvitationForm({ invitationId }: { invitationId: string })
               <CodeOtp value={otp} onChange={setOtp} onComplete={onVerify} aria-label="Verification code" />
             </div>
           ) : null}
-          {error ? <p className="text-destructive text-sm">{error}</p> : null}
           <div className="pt-1">
             {sent ? (
               <Button type="button" className={AUTH_BUTTON} disabled={verifying || otp.length !== 6} onClick={onVerify}>

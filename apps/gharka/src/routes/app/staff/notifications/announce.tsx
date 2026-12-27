@@ -3,7 +3,7 @@ import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { Panel } from "@foundry/ui/admin/panel";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { refusalText } from "../../../../components/campaigns/refusal-text";
@@ -21,20 +21,18 @@ function AnnouncePage() {
   const [days, setDays] = useState("14");
   const [email, setEmail] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function send() {
     setBusy(true);
-    setError(null);
     try {
       const r = await announceFn({ data: { title, body, link: link.trim() || null, days: days ? Number(days) : null, email } });
-      if (!r.ok) return setError(refusalText(r));
+      if (!r.ok) return showError(refusalText(r));
       toast.success(r.emails ? `Announced, and ${r.emails} emails are on their way` : "Announced");
       setTitle("");
       setBody("");
       setLink("");
     } catch (e) {
-      setError(errorText(e));
+      showError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -76,11 +74,6 @@ function AnnouncePage() {
             </div>
           </div>
         </Panel>
-        {error ? (
-          <p role="alert" className="px-4 text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
         <div className="flex justify-end px-4">
           <Button type="submit" disabled={busy}>
             {busy ? "Sending…" : "Send announcement"}

@@ -50,7 +50,7 @@ export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, u
     setWeek(wk(end));
   };
   const renewalFrom = options.find((o) => plan.ctx.otherPlanDays?.[o.carriedOn] === "renewal")?.carriedOn;
-  const { pending, error, run } = useCommit(onDone);
+  const { pending, run } = useCommit(onDone);
   const chosen = options.find((o) => o.date === picked);
   const day = humanDate(source);
   const perTiffin = trip.units / Math.max(1, trip.coversDates.length + (trip.extraDates?.length ?? 0));
@@ -130,7 +130,6 @@ export function MoveSheet({ trip, plan, agenda, day: sourceDate, open, onDone, u
               ) : !reason && <Reason>Pick a day. Greyed days aren&apos;t available.</Reason>}
             </>
           )}
-          {error && <Notice tone="error">{error}</Notice>}
         </div>
       </Shell>
   );

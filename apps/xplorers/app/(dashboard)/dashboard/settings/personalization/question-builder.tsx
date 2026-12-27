@@ -15,6 +15,7 @@ import {
   reorderQuestionsAction,
   updateQuestionAction,
 } from "./actions";
+import { showError } from "@foundry/ui/toast";
 
 const TYPE_LABEL: Record<QuestionDto["type"], string> = {
   single: "Single choice",
@@ -79,12 +80,10 @@ function QuestionEditor({
   );
   const [required, setRequired] = useState(initial?.required ?? true);
   const [active, setActive] = useState(initial?.active ?? true);
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   function save() {
     start(async () => {
-      setError(null);
       const payload = {
         prompt,
         type,
@@ -96,7 +95,7 @@ function QuestionEditor({
         ? await updateQuestionAction(initial.publicId, payload)
         : await createQuestionAction(payload);
       if (res.error) {
-        setError(res.error);
+        showError(res.error);
         return;
       }
       onSaved();
@@ -141,11 +140,6 @@ function QuestionEditor({
           </label>
         ) : null}
       </div>
-      {error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      ) : null}
       <div className="flex gap-2">
         <Button type="button" onClick={save} disabled={pending}>
           {initial ? "Save" : "Add question"}

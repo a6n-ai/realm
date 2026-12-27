@@ -3,7 +3,6 @@ import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { confirmAction } from "@foundry/ui/admin/run-action";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { fromDateInput, tomorrowInput } from "../../lib/dates";
@@ -11,25 +10,24 @@ import { errorText } from "../../lib/error-copy";
 import { reopenFn } from "../../lib/inquiries/inquiries.fns";
 import { OPEN_STAGES, type Stage } from "../../lib/inquiries/stages";
 import { STAGE_LABEL } from "./labels";
+import { showError } from "@foundry/ui/toast";
 
 export function ReopenForm({ id, done }: { id: string; done: () => void }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("contacted");
   const [followUp, setFollowUp] = useState(() => tomorrowInput());
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const at = fromDateInput(followUp);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (at === null) return setError("Pick a follow-up date.");
-    setError(null);
+    if (at === null) return showError("Pick a follow-up date.");
     setPending(true);
     try {
       await confirmAction(() => reopenFn({ data: { id, stage: stage as (typeof OPEN_STAGES)[number], nextFollowUpAt: at } }), "Inquiry reopened", () => router.invalidate(), errorText);
       done();
     } catch (err) {
-      setError(err instanceof Error ? err.message : errorText(err));
+      showError(err instanceof Error ? err.message : errorText(err));
     } finally {
       setPending(false);
     }
@@ -56,7 +54,6 @@ export function ReopenForm({ id, done }: { id: string; done: () => void }) {
         <Label htmlFor="reopen-follow">Next follow-up</Label>
         <Input id="reopen-follow" type="date" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
       </div>
-      <FormError error={error} />
       <Button type="submit" disabled={pending}>
         Reopen inquiry
       </Button>

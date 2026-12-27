@@ -2,7 +2,6 @@ import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
@@ -12,7 +11,7 @@ import { ConsoleLink } from "@foundry/ui/admin/router";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { Textarea } from "@foundry/ui/admin/textarea";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -269,7 +268,6 @@ function GiveCoinsTab() {
   const [direction, setDirection] = useState<"give" | "take">("give");
   const [coins, setCoins] = useState("");
   const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -307,13 +305,12 @@ function GiveCoinsTab() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     const customerId = customersDenied ? manualCustomerId.trim() : (selected?.id ?? "");
-    if (!customerId) return setError("Pick a customer.");
+    if (!customerId) return showError("Pick a customer.");
     const amount = Number(coins);
-    if (!Number.isInteger(amount) || amount < 1) return setError("Enter a whole number of coins.");
+    if (!Number.isInteger(amount) || amount < 1) return showError("Enter a whole number of coins.");
     const reason = note.trim();
-    if (!reason) return setError("Enter a reason.");
+    if (!reason) return showError("Enter a reason.");
 
     setPending(true);
     try {
@@ -325,7 +322,7 @@ function GiveCoinsTab() {
             : res.code === "not_found"
               ? "Customer not found."
               : errorText(new Error(res.code));
-        return setError(message);
+        return showError(message);
       }
       const who = selected?.name ?? customerId;
       toast.success(direction === "give" ? "Coins given" : "Coins taken", { description: `${who} · ${amount} coins` });
@@ -335,7 +332,7 @@ function GiveCoinsTab() {
       setManualCustomerId("");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -346,7 +343,6 @@ function GiveCoinsTab() {
       <SettingsCard
         title="Give coins"
         description="Add coins to a customer or take them back. Taking coins cannot push a balance below zero."
-        footer={<FormError error={error} />}
         action={
           <Button type="submit" disabled={pending}>
             {pending ? "Saving..." : direction === "give" ? "Give coins" : "Take coins"}
@@ -510,7 +506,6 @@ function SettingsTab({ settings, canSave }: { settings: CoinSettings; canSave: b
   const [referrerCoins, setReferrerCoins] = useState(String(settings.referrerCoins));
   const [friendCoins, setFriendCoins] = useState(String(settings.friendCoins));
   const [maxPerReferrer, setMaxPerReferrer] = useState(settings.maxPerReferrer === null ? "" : String(settings.maxPerReferrer));
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const fils = Number(coinValueFils);
@@ -518,7 +513,6 @@ function SettingsTab({ settings, canSave }: { settings: CoinSettings; canSave: b
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await saveCoinSettingsFn({
@@ -531,11 +525,11 @@ function SettingsTab({ settings, canSave }: { settings: CoinSettings; canSave: b
           maxPerReferrer: maxPerReferrer.trim() === "" ? null : Number(maxPerReferrer),
         },
       });
-      if (!res.ok) return setError(errorText(new Error(res.code)));
+      if (!res.ok) return showError(errorText(new Error(res.code)));
       toast.success("Coin settings saved");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -546,7 +540,6 @@ function SettingsTab({ settings, canSave }: { settings: CoinSettings; canSave: b
       <SettingsCard
         title="Coin settings"
         description="Everything is off while earn percent and both referral values are 0."
-        footer={<FormError error={error} />}
         action={
           canSave ? (
             <Button type="submit" disabled={pending}>

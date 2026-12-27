@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NewTicketForm } from "../new-ticket-form";
 import { TICKET_CATEGORIES } from "@/lib/support/ticket-taxonomy";
@@ -132,7 +133,7 @@ describe("NewTicketForm - submit errors", () => {
     fireEvent.change(document.getElementById("ticket-body")!, { target: { value: "Only 4 roti" } });
     fireEvent.submit(document.getElementById("ticket-body")!.closest("form")!);
 
-    await waitFor(() => expect(screen.getByText(/Upload interrupted/)).toBeInTheDocument());
+    await expectToast(/Upload interrupted/);
     expect(screen.queryByText("Failed to fetch")).not.toBeInTheDocument();
   });
 });

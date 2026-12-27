@@ -1,14 +1,12 @@
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button, buttonVariants } from "@foundry/ui/admin/button";
 import { cn } from "@foundry/ui/cn";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { ChefHatIcon } from "lucide-react";
 import { Fragment, useState } from "react";
 import { cycleDates } from "../../lib/kitchen/cycle";
-import { MENU_ERRORS } from "./add-dish-dialog";
 import type { Calendar, CalendarDay, CalendarItem, CalendarWeek, Missing, WeekStatus } from "../../lib/menu/service";
 import { addDays, fromIso, toIso } from "../../lib/plan-builder";
 import { EmptyState } from "../page/empty-state";
@@ -68,11 +66,6 @@ export function MenuCalendar({ calendar, strip, canEdit, date, plan }: { calenda
       </div>
       <WeekStrip strip={strip} selected={week.weekStart} plan={plan} />
       <CycleSummary calendar={calendar} canEdit={canEdit} />
-      {actions.error && actions.error !== MENU_ERRORS.incomplete ? (
-        <div className="px-4">
-          <FormError error={actions.error} />
-        </div>
-      ) : null}
       <WeekBlock
         week={week}
         calendar={calendar}

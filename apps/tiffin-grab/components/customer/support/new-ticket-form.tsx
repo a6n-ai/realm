@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "@/lib/web/navigation";
-import { Button, Field, Notice, Select, Skeleton, Textarea } from "@/components/kit";
+import { Button, Field, Select, Skeleton, Textarea } from "@/components/kit";
 import { cn } from "@/components/kit/cn";
 import { makeImageThumbnail } from "@/components/ds";
 import { MAX_FILES, PhotoPicker, useImageFiles } from "./parts";
@@ -12,6 +12,7 @@ import {
   SUBCATEGORIES,
   type TicketCategoryValue,
 } from "@/lib/support/ticket-taxonomy";
+import { showError } from "@foundry/ui/toast";
 
 export type { TicketCategoryValue };
 
@@ -57,23 +58,20 @@ export function NewTicketForm({
   const [subcategory, setSubcategory] = useState("");
   const [orderId, setOrderId] = useState(defaultOrderId ?? NO_ORDER);
   const [body, setBody] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const { files, inputRef, add: addFiles, setFiles } = useImageFiles(setError);
+  const { files, inputRef, add: addFiles, setFiles } = useImageFiles(showError);
 
   function pickCategory(next: TicketCategoryValue) {
     setCategory(next);
     setSubcategory("");
-    setError(null);
   }
 
   function submit() {
     const trimmedSubject = subject.trim();
     const trimmedBody = body.trim();
-    if (!trimmedSubject) return setError("Please add a short subject.");
-    if (!category) return setError("Please choose a category.");
-    if (!subcategory) return setError("Please choose a sub-category.");
-    if (!trimmedBody) return setError("Please describe what's going on.");
-    setError(null);
+    if (!trimmedSubject) return showError("Please add a short subject.");
+    if (!category) return showError("Please choose a category.");
+    if (!subcategory) return showError("Please choose a sub-category.");
+    if (!trimmedBody) return showError("Please describe what's going on.");
     start(async () => {
       try {
         const form = new FormData();
@@ -93,10 +91,10 @@ export function NewTicketForm({
         if (e && typeof e === "object" && "digest" in e) throw e;
         // The request never reached the server; browsers word it differently ("Failed to fetch", "Load failed", "NetworkError").
         if (e instanceof TypeError && /failed to fetch|load failed|networkerror/i.test(e.message)) {
-          setError("Upload interrupted — check your connection and try again. Fewer or smaller photos help.");
+          showError("Upload interrupted — check your connection and try again. Fewer or smaller photos help.");
           return;
         }
-        setError(e instanceof Error ? e.message : "Couldn't create the ticket. Please try again.");
+        showError(e instanceof Error ? e.message : "Couldn't create the ticket. Please try again.");
       }
     });
   }
@@ -152,8 +150,6 @@ export function NewTicketForm({
         <PhotoPicker id="ticket-photos" files={files} inputRef={inputRef} onAdd={addFiles} onRemove={(i) => setFiles(files.filter((_, j) => j !== i))} disabled={pending} />
         <p className="text-footnote text-[var(--muted-foreground)]">Optional · up to {MAX_FILES} images, 5 MB each.</p>
       </div>
-
-      {error ? <Notice tone="error">{error}</Notice> : null}
 
       {/* In the sheet, the sheet's close button is Cancel. */}
       <div className={onCancel ? "sticky bottom-0 -mx-4 bg-card px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "flex flex-col gap-2 sm:flex-row sm:items-center"}>

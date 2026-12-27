@@ -11,6 +11,8 @@ import type { SwapOption } from "@/lib/menu/meal-validation";
 import { swapLabel } from "@/lib/menu/swap-rules";
 import type { ResolvedCategory } from "@/lib/menu/resolve-delivery-meal.d1";
 import type { ActionSheetProps } from "./types";
+import { showError } from "@foundry/ui/toast";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 const PREFIX = "swap";
 const shortDay = (iso: string) => humanDate(iso).replace(",", "");
@@ -94,7 +96,6 @@ export function SwapSheet({ trip, plan, open, day: startDay, onDone, onChanged }
   const [pair, setPair] = useState<string | null>(null);
   const [bundleIdx, setBundleIdx] = useState(0);
   const [pending, setPending] = useState<"apply" | string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [options, setOptions] = useState<SwapOption[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadKey, setLoadKey] = useState(0);
@@ -149,11 +150,10 @@ export function SwapSheet({ trip, plan, open, day: startDay, onDone, onChanged }
   const run = async (key: string, call: () => Promise<{ ok: true } | { error: string }>, msg: string) => {
     if (pending || !trip.deliveryId) return;
     setPending(key);
-    setError(null);
     try {
       const r = await call();
       if ("error" in r) {
-        setError(sanitizeClientError(r.error));
+        showError(sanitizeClientError(r.error));
         reloadOptions();
       } else {
         setPair(null);
@@ -164,7 +164,7 @@ export function SwapSheet({ trip, plan, open, day: startDay, onDone, onChanged }
         else onDone(msg);
       }
     } catch {
-      setError(NETWORK_CLIENT_ERROR);
+      showError(NETWORK_CLIENT_ERROR);
       reloadOptions();
     } finally {
       setPending(null);
@@ -183,7 +183,6 @@ export function SwapSheet({ trip, plan, open, day: startDay, onDone, onChanged }
   const selectPair = (key: string) => {
     setPair(key);
     setBundleIdx(0);
-    setError(null);
   };
 
   const canApply = !!chosen && !!bundle && !lockReason && !pending;
@@ -220,7 +219,6 @@ export function SwapSheet({ trip, plan, open, day: startDay, onDone, onChanged }
               setDay(d);
               setPair(null);
               setBundleIdx(0);
-              setError(null);
               setOptions(null);
               setLoadError(null);
             }}
@@ -268,14 +266,7 @@ export function SwapSheet({ trip, plan, open, day: startDay, onDone, onChanged }
                     <Skeleton className="h-16 w-full rounded-3xl" />
                   </div>
                 )}
-                {loadError && (
-                  <Notice tone="error">
-                    {loadError}{" "}
-                    <button type="button" className="underline" onClick={reloadOptions}>
-                      Retry
-                    </button>
-                  </Notice>
-                )}
+                {loadError && <LoadFailed message={loadError} onRetry={reloadOptions} />}
                 {options && options.length === 0 && <Notice>No swaps are available for this meal.</Notice>}
                 {options?.map((o) => {
                   const key = pairKey(o.fromCategory, o.toCategory);
@@ -333,7 +324,6 @@ export function SwapSheet({ trip, plan, open, day: startDay, onDone, onChanged }
               </section>
             </>
           )}
-          {error && <Notice tone="error">{error}</Notice>}
         </div>
       </div>
     </Sheet>

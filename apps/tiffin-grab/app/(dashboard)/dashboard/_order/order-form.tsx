@@ -21,6 +21,7 @@ import type { Catalog } from "./order-draft";
 import { SummaryRow, sectionSummaries, sectionsNeedingInput, useIsLg } from "./split-layout";
 import { useFormatMoney } from "@/components/app-currency";
 import { unitCount } from "@/lib/orders/ordering";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 export type { EstimateState };
 
@@ -74,7 +75,7 @@ export function OrderForm({
   const nameMissing = !contact.fullName.trim();
   const [name, setName] = useState(contact.fullName);
   const d = useOrderDraft({ inquiryId, contact: { ...contact, fullName: name }, catalog, enabledSlots, prefill, onCreate, page, onContinue, hasSummary: false, estimateOnly, onEstimate });
-  const { submitting, error, shownPreview, previewError, missing, created, successOpen, setSuccessOpen, customerCtx } = d;
+  const { submitting, shownPreview, previewError, missing, created, successOpen, setSuccessOpen, customerCtx } = d;
   const isLg = useIsLg();
   const split = layout === "split" && isLg && !estimateOnly && !page;
   // Summaries watch the whole form; only the split layout reads them.
@@ -126,9 +127,7 @@ export function OrderForm({
     </span>
   );
   const stillNeeded = missing.length > 0 && <p className="text-muted-foreground text-xs">Still needed: {missing.join(", ")}</p>;
-  const noPreview = !shownPreview && previewError && missing.length === 0 && (
-    <p role="alert" className="text-destructive max-w-80 text-xs">{previewError}</p>
-  );
+  const noPreview = !shownPreview && previewError && missing.length === 0 && <LoadFailed className="max-w-80" message={previewError} />;
 
   return (
     <>
@@ -166,7 +165,6 @@ export function OrderForm({
                 {total}
                 {stillNeeded}
                 {noPreview}
-                {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
                 <Button key="submit" type="submit" disabled={submitting || missing.length > 0}>
                   {submitting ? <><Loader2Icon className="animate-spin" /> Creating…</> : "Create order"}
                 </Button>
@@ -191,8 +189,6 @@ export function OrderForm({
           </div>
           {!estimateOnly && !page && <PriceSection d={d} currency={currency} />}
         </div>
-
-        {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
 
         {/* An estimate's last page has no action, and its side panel already shows the total. */}
         {!(estimateOnly && page === "payment") && (

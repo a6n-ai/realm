@@ -6,6 +6,7 @@ import type { CategoryDish, MenuItemRow } from "../../lib/menu/service";
 import { formatDay, fromIso } from "../../lib/plan-builder";
 import { Choice, Field } from "../customers/forms";
 import { FormDialog } from "../page/form-dialog";
+import { showError } from "@foundry/ui/toast";
 
 // The menu's refusal codes. The shared copy for `duplicate` and `invalid` is about other things.
 export const MENU_ERRORS: Record<string, string> = {
@@ -35,7 +36,7 @@ export function AddDishDialog({
   const [category, setCategory] = useState("");
   const [dishId, setDishId] = useState("");
   // Kept with its category, so a slow answer for the previous one is never shown.
-  const [loaded, setLoaded] = useState<{ category: string; dishes: CategoryDish[]; error?: string } | null>(null);
+  const [loaded, setLoaded] = useState<{ category: string; dishes: CategoryDish[] } | null>(null);
   const activeCategory = replacing?.category ?? category;
   const current = loaded?.category === activeCategory ? loaded : null;
 
@@ -49,7 +50,9 @@ export function AddDishDialog({
         if (!cancelled) setLoaded({ category: replacing.category, dishes: dishes ?? [] });
       },
       (err) => {
-        if (!cancelled) setLoaded({ category: replacing.category, dishes: [], error: errorText(err) });
+        if (cancelled) return;
+        setLoaded({ category: replacing.category, dishes: [] });
+        showError(errorText(err));
       },
     );
     return () => {
@@ -64,7 +67,8 @@ export function AddDishDialog({
     try {
       setLoaded({ category: key, dishes: (await menuDishesFn({ data: { category: key } })) ?? [] });
     } catch (err) {
-      setLoaded({ category: key, dishes: [], error: errorText(err) });
+      setLoaded({ category: key, dishes: [] });
+      showError(errorText(err));
     }
   }
 
@@ -106,11 +110,6 @@ export function AddDishDialog({
           </ComboboxList>
         </Combobox>
       </Field>
-      {current?.error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {current.error}
-        </p>
-      ) : null}
     </FormDialog>
   );
 }

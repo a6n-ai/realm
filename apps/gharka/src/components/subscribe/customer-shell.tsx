@@ -18,6 +18,7 @@ import { forgetShell, rememberShell } from "./loading";
 import { useSupportUnread } from "./support/unread";
 import { customerTabs, type Tab } from "./tabs";
 import { useSheetSide } from "./use-sheet";
+import { showError } from "@foundry/ui/toast";
 
 const TABS = {
   deliveries: { label: "Deliveries", to: "/app/home", Icon: CalendarDays },
@@ -292,16 +293,14 @@ export function ThemeSwitch() {
 
 export function SignOutButton() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function signOut() {
-    setError(null);
     setPending(true);
     try {
       const res = await authClient.signOut().catch(() => ({ error: true }));
       if (res.error) {
-        setError("Could not sign out. Try again.");
+        showError("Could not sign out. Try again.");
         return;
       }
       forgetShell();
@@ -318,11 +317,6 @@ export function SignOutButton() {
       <Button type="button" variant="outline" className="min-h-11 self-start rounded-full px-6" disabled={pending} onClick={signOut}>
         {pending ? "Signing out" : "Sign out"}
       </Button>
-      {error ? (
-        <p role="alert" className="type-caption text-destructive">
-          {error}
-        </p>
-      ) : null}
     </>
   );
 }

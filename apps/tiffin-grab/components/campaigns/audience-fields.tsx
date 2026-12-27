@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@foundry/ui/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { SearchInput } from "@foundry/ui/admin/search-input";
 import { ShowMore } from "@foundry/ui/admin/show-more";
@@ -13,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { AudienceOptions } from "@/lib/relay/audience-options.d1";
 import { audienceValue, parseAudienceValue, type Segment, type Selection } from "@/lib/relay/audience-value";
 import Link from "@/lib/web/link";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 export type CountAudience = (value: string) => Promise<number>;
 
@@ -55,14 +55,7 @@ function Reach({ value, count }: { value: string | null; count: CountAudience })
     );
   }
   if (result.n === null) {
-    return (
-      <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-        Could not count the people.
-        <Button type="button" variant="ghost" onClick={() => setAttempt((a) => a + 1)}>
-          Try again
-        </Button>
-      </p>
-    );
+    return <LoadFailed message="Could not count the people." onRetry={() => setAttempt((a) => a + 1)} />;
   }
   return (
     <p role="status" className="text-2xl font-semibold tracking-tight tabular-nums">

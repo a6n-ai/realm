@@ -15,7 +15,7 @@ vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => 
 // Locks the checkout's validation gates so a restyle cannot silently drop one.
 
 vi.mock("@/lib/auth/captcha-client", () => ({ getCaptchaToken: async () => "tok" }));
-vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@foundry/ui/toast", () => ({ showError: vi.fn(), showFieldErrors: vi.fn(), toast: { error: vi.fn() } }));
 const mockRouter = { push: vi.fn(), replace: vi.fn() };
 vi.mock("@/lib/web/navigation", () => ({ useRouter: () => mockRouter }));
 vi.mock("@/lib/checkout/actions", () => ({ confirmSubscription: vi.fn() }));

@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { ResponsiveDialog, SectionCard } from "@/components/ds";
@@ -39,14 +39,12 @@ function ChangeRow({ change }: { change: CutoffChangeView }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [notify, setNotify] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const cancel = () =>
     start(async () => {
-      setError(null);
       const res = await cancelCutoffChangeAction(change.publicId, notify);
-      if ("error" in res) return setError(res.error);
+      if ("error" in res) return showError(res.error);
       setOpen(false);
       toast.success(res.message ?? "Change cancelled");
       router.refresh();
@@ -60,7 +58,7 @@ function ChangeRow({ change }: { change: CutoffChangeView }) {
       </div>
       <ResponsiveDialog
         open={open}
-        onOpenChange={(o) => { setOpen(o); if (o) { setNotify(true); setError(null); } }}
+        onOpenChange={(o) => { setOpen(o); if (o) { setNotify(true); } }}
         trigger={<Button size="sm" variant="outline" aria-label={`Cancel change: ${cutoffTime(change.hour)}, ${dates(change)}`}>Cancel</Button>}
         title="Cancel this cutoff change?"
         description="Deliveries still open go back to the usual hour."
@@ -76,7 +74,6 @@ function ChangeRow({ change }: { change: CutoffChangeView }) {
           <p className="text-muted-foreground text-xs">
             {notify ? "Customers get an email and an in-app notice that the usual cutoff time is back." : "Nobody is told."}
           </p>
-          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
         </div>
       </ResponsiveDialog>
     </li>

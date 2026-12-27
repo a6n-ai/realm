@@ -1,5 +1,4 @@
 import { confirmAction } from "@foundry/ui/admin/run-action";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
@@ -15,6 +14,7 @@ import type { SourceRow, SubsourceRow } from "../../lib/inquiries/sources";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { CompanyCombobox } from "./company-combobox";
 import { SourcePills } from "./source-pills";
+import { showError } from "@foundry/ui/toast";
 
 type Props = {
   open: boolean;
@@ -33,16 +33,14 @@ function NewInquiryForm({ sources, subsources, onDone }: Pick<Props, "sources" |
   const [pick, setPick] = useState<{ source: string | null; subSource: string | null }>({ source: null, subSource: null });
   const [requirements, setRequirements] = useState("");
   const [followUp, setFollowUp] = useState(() => tomorrowInput());
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const nextFollowUpAt = fromDateInput(followUp);
-    if (!contactName.trim() && !phone.trim()) return setError("Enter a contact name or a phone number.");
-    if (!pick.source) return setError("Pick a source.");
-    if (nextFollowUpAt === null) return setError("Pick a follow-up date.");
-    setError(null);
+    if (!contactName.trim() && !phone.trim()) return showError("Enter a contact name or a phone number.");
+    if (!pick.source) return showError("Pick a source.");
+    if (nextFollowUpAt === null) return showError("Pick a follow-up date.");
     setPending(true);
     let id: string | undefined;
     try {
@@ -59,7 +57,7 @@ function NewInquiryForm({ sources, subsources, onDone }: Pick<Props, "sources" |
       onDone();
       if (id) await navigate({ to: "/inquiries/$id", params: { id } });
     } catch (err) {
-      setError(err instanceof Error ? err.message : errorText(err));
+      showError(err instanceof Error ? err.message : errorText(err));
     } finally {
       setPending(false);
     }
@@ -97,7 +95,6 @@ function NewInquiryForm({ sources, subsources, onDone }: Pick<Props, "sources" |
         <Label htmlFor="ni-follow">Follow-up date</Label>
         <Input id="ni-follow" type="date" required value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
       </div>
-      <FormError error={error} />
       <Button type="submit" disabled={pending}>
         Create inquiry
       </Button>

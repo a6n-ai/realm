@@ -6,8 +6,8 @@ import { Button } from "@foundry/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@foundry/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import { cn } from "@foundry/ui/cn";
-import { Alert, AlertDescription } from "@/components/reui/alert";
 import { useGroupSearch } from "./use-group-search";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 export type PickedGroup = { publicId: string; name: string; memberCount: number };
 
@@ -47,12 +47,7 @@ export function GroupPicker({
           {!error && groups?.length === 0 && <CommandEmpty>{q ? "No group matches that name." : "No customer groups yet."}</CommandEmpty>}
           <CommandList>
             {error ? (
-              <Alert variant="destructive">
-                <AlertDescription className="flex items-center justify-between gap-2">
-                  {error}
-                  <Button type="button" size="sm" variant="outline" onClick={() => reload()}>Retry</Button>
-                </AlertDescription>
-              </Alert>
+              <LoadFailed className="p-2" message={error} onRetry={() => reload()} />
             ) : groups === null ? null : (
               <>
                 <CommandGroup>

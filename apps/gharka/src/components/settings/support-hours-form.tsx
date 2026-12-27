@@ -1,9 +1,8 @@
 import { Button } from "@foundry/ui/admin/button";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { Toggle } from "@foundry/ui/admin/toggle";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -22,7 +21,6 @@ export function SupportHoursForm({ hours, timeZone, canUpdate }: { hours: Suppor
   const router = useRouter();
   const [days, setDays] = useState<DayState[]>(() => initialDays(hours));
   const [replyWithin, setReplyWithin] = useState(() => (hours.replyWithinHours == null ? "" : String(hours.replyWithinHours)));
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const setDay = (index: number, patch: Partial<DayState>) =>
@@ -30,7 +28,6 @@ export function SupportHoursForm({ hours, timeZone, canUpdate }: { hours: Suppor
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     let parsed: SupportHours;
     try {
       parsed = parseSupportHours({
@@ -38,7 +35,7 @@ export function SupportHoursForm({ hours, timeZone, canUpdate }: { hours: Suppor
         replyWithinHours: replyWithin.trim() === "" ? null : Number(replyWithin),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Check the hours and try again.");
+      showError(err instanceof Error ? err.message : "Check the hours and try again.");
       return;
     }
     setPending(true);
@@ -47,7 +44,7 @@ export function SupportHoursForm({ hours, timeZone, canUpdate }: { hours: Suppor
       toast.success("Support hours saved");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -58,7 +55,6 @@ export function SupportHoursForm({ hours, timeZone, canUpdate }: { hours: Suppor
       <SettingsCard
         title="Support hours"
         description={`Shown to customers on support pages. Times are in ${timeZone}. Leave every day closed to hide hours from customers.`}
-        footer={<FormError error={error} />}
         action={canUpdate ? <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button> : undefined}
       >
         <div className="grid gap-6">

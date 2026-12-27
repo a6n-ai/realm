@@ -1,6 +1,5 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -9,7 +8,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, SproutIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -88,21 +87,19 @@ function SourceDialog({ source, onClose }: { source: LeadSource | null; onClose:
   const router = useRouter();
   const [name, setName] = useState(source?.name ?? "");
   const [active, setActive] = useState(source?.active ?? true);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await saveSourceFn({ data: { key: source?.key, name, active } });
-      if (!res.ok) return setError(res.code === "duplicate" ? "A source with that name already exists." : errorText(new Error(res.code)));
+      if (!res.ok) return showError(res.code === "duplicate" ? "A source with that name already exists." : errorText(new Error(res.code)));
       toast.success(source ? "Source saved" : "Source added");
       await router.invalidate();
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -117,7 +114,6 @@ function SourceDialog({ source, onClose }: { source: LeadSource | null; onClose:
         <Label className="flex items-center gap-2 text-sm font-normal">
           <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} /> Active
         </Label>
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

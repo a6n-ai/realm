@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "@/lib/web/navigation";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Loader2Icon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import {
@@ -24,7 +24,6 @@ export function QuickAddDialog({ trigger, sources }: { trigger: React.ReactEleme
   const [sourceKey, setSourceKey] = useState(sources[0]?.key ?? "");
   const [subSourceKey, setSubSourceKey] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -43,13 +42,11 @@ export function QuickAddDialog({ trigger, sources }: { trigger: React.ReactEleme
     setOpen(next);
     if (!next) {
       setText("");
-      setError(null);
     }
   }
 
   async function submit() {
     setBusy(true);
-    setError(null);
     try {
       const res = await unwrapAction(quickAddInquiries({ text, sourceKey, subSourceKey: subSourceKey || undefined }));
       localStore.setJson(LAST_SOURCE_KEY, { source: sourceKey, sub: subSourceKey });
@@ -60,7 +57,7 @@ export function QuickAddDialog({ trigger, sources }: { trigger: React.ReactEleme
       router.refresh();
       handleOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to add leads");
+      showError(e instanceof Error ? e.message : "Failed to add leads");
     } finally {
       setBusy(false);
     }
@@ -127,7 +124,6 @@ export function QuickAddDialog({ trigger, sources }: { trigger: React.ReactEleme
                 </div>
               )}
             </div>
-            {error && <p className="text-destructive text-sm" role="alert">{error}</p>}
           </div>
         )}
         <DialogFooter>

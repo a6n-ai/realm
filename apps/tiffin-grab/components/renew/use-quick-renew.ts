@@ -10,6 +10,7 @@ import type { PricingResult } from "@/lib/pricing";
 import type { QuickRenewData } from "@/lib/renewals/quick-renew-types";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { orderToday } from "@/lib/dates/order-today";
+import { showError } from "@foundry/ui/toast";
 
 export type QuickRenewProps = QuickRenewData & {
   submitLabel: string;
@@ -22,7 +23,6 @@ export function useQuickRenew({ catalog, initial, minStartDate, lastTiffin, holi
   const set = (patch: Partial<WizardSelections>) => setSel((s) => ({ ...s, ...patch }));
   const [addressId, setAddressId] = useState<string | null>(defaultAddressPublicId);
   const [dateError, setDateError] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [price, setPrice] = useState<{ result: PricingResult | null; error: string | null; loading: boolean }>({ result: null, error: null, loading: true });
   const [retry, setRetry] = useState(0);
@@ -62,20 +62,23 @@ export function useQuickRenew({ catalog, initial, minStartDate, lastTiffin, holi
   const onStartDate = (v: string) => {
     if (!v) return;
     const why = dayDisabledReason(v);
-    if (why) return setDateError(v < minDate ? `Earliest available start date is ${formatDateOnly(minDate, { mode: "short" })}` : why === "Not a delivery day" ? "That day isn't a delivery day for this plan" : "We are closed that day. Pick another start date");
+    if (why) {
+      const message = v < minDate ? `Earliest available start date is ${formatDateOnly(minDate, { mode: "short" })}` : why === "Not a delivery day" ? "That day isn't a delivery day for this plan" : "We are closed that day. Pick another start date";
+      setDateError(message);
+      return showError(message);
+    }
     setDateError(null);
     set({ startDate: v });
   };
 
   const submit = async () => {
     setSubmitting(true);
-    setSubmitError(null);
     try {
       const err = await onSubmit(sel, addressId);
       // Stays locked on success so a second tap cannot place a second order.
-      if (err) { setSubmitError(err); setSubmitting(false); }
+      if (err) { showError(err); setSubmitting(false); }
     } catch {
-      setSubmitError(GENERIC_CLIENT_ERROR);
+      showError(GENERIC_CLIENT_ERROR);
       setSubmitting(false);
     }
   };
@@ -83,7 +86,7 @@ export function useQuickRenew({ catalog, initial, minStartDate, lastTiffin, holi
   return {
     catalog, savedAddresses, sel, set, plan, meal, allowed, minDate, earliest, address, addressId, setAddressId, addons, addonCount,
     price, retry: () => setRetry((n) => n + 1), dayDisabledReason, onStartDate, dateError, setDateError,
-    submit, submitting, submitError,
+    submit, submitting,
     canSubmit: !!sel.startDate && !price.loading && !price.error && !!price.result && !submitting,
     keptDefault: sel.startDate === initial.startDate && !!lastTiffin,
   };

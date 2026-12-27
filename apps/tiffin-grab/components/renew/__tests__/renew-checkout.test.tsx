@@ -16,7 +16,7 @@ vi.mock("@/lib/wizard/actions", () => ({
 vi.mock("@/lib/checkout/actions", () => ({ confirmSubscription: vi.fn(), payCheckout: vi.fn() }));
 vi.mock("@/lib/web/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/mode/actions", () => ({ setMode: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@foundry/ui/toast", () => ({ showError: vi.fn(), showFieldErrors: vi.fn(), toast: { error: vi.fn() } }));
 
 import { RenewCheckout } from "../../../app/(customer)/me/renew/quick-renew-client";
 

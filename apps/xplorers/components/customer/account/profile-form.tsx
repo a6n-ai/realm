@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
@@ -35,6 +35,7 @@ export function ProfileForm({
         const res = await updateDisplayNameAction(displayName);
         if (res.error) {
           setNameError(res.error);
+          showError(res.error);
           return;
         }
       }
@@ -42,6 +43,7 @@ export function ProfileForm({
         const res = await updateUsernameAction(handle);
         if (res.error) {
           setUserError(res.error);
+          showError(res.error);
           return;
         }
       }
@@ -72,9 +74,10 @@ export function ProfileForm({
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? "profile-name-error" : undefined}
           />
           {nameError ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p id="profile-name-error" className="text-destructive text-sm" role="alert">
               {nameError}
             </p>
           ) : null}
@@ -87,10 +90,11 @@ export function ProfileForm({
             value={handle}
             onChange={(e) => setHandle(e.target.value)}
             aria-invalid={userError ? true : undefined}
+            aria-describedby={userError ? "profile-username-error" : undefined}
             placeholder="e.g. priya.sharma"
           />
           {userError ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p id="profile-username-error" className="text-destructive text-sm" role="alert">
               {userError}
             </p>
           ) : (

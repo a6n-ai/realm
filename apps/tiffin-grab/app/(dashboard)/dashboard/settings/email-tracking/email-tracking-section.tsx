@@ -2,10 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "@/lib/web/navigation";
-import { toast } from "@foundry/ui/toast";
-import { Button } from "@foundry/ui/button";
+import { showError, toast } from "@foundry/ui/toast";
 import type { ActionResult } from "@/lib/actions/action-result";
-import { Alert, AlertAction, AlertDescription } from "@/components/reui/alert";
 import { SaveBar, SwitchList } from "@/components/ds/switch-list";
 
 export interface EmailTypeRow {
@@ -35,7 +33,6 @@ export function TrackedEmailsForm({
   const router = useRouter();
   const [saved, setSaved] = useState(() => types.filter((t) => t.tracked).map((t) => t.event));
   const [draft, setDraft] = useState(saved);
-  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const dirty = draft.length !== saved.length || draft.some((e) => !saved.includes(e));
   const trackable = types.filter((t) => !t.locked).length;
@@ -44,7 +41,7 @@ export function TrackedEmailsForm({
     start(async () => {
       const res = await onSave(draft);
       const message = "error" in res ? res.error : undefined;
-      setError(message);
+      showError(message);
       if (!message) {
         setSaved(draft);
         toast.success("Tracked emails saved");
@@ -58,7 +55,6 @@ export function TrackedEmailsForm({
         status={`${draft.length} of ${trackable} emails tracked${dirty ? " · unsaved changes" : ""}`}
         dirty={dirty}
         pending={pending}
-        error={error}
         onReset={() => setDraft(saved)}
         onSave={save}
       />
@@ -90,20 +86,5 @@ export function TrackedEmailsForm({
         })}
       </div>
     </div>
-  );
-}
-
-export function LoadErrorAlert({ message }: { message: string }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  return (
-    <Alert variant="destructive">
-      <AlertDescription>{message}</AlertDescription>
-      <AlertAction>
-        <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => start(() => router.refresh())}>
-          Retry
-        </Button>
-      </AlertAction>
-    </Alert>
   );
 }

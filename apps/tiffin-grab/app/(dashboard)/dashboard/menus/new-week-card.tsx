@@ -10,6 +10,7 @@ import { WeekStartPicker } from "./week-start-picker";
 import { upsertWeek } from "./actions";
 import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import { TEMPLATES } from "@/lib/catalog/templates";
+import { showError } from "@foundry/ui/toast";
 
 /**
  * Starting a week is a rare decision, so it is a button that opens the Monday picker instead of a
@@ -20,21 +21,19 @@ export function NewWeekButton({ foodCategory, template, takenWeekStarts }: { foo
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const [weekStart, setWeekStart] = useState("");
-  const [error, setError] = useState<string | null>(null);
 
   const create = () => {
     if (!weekStart) return;
     start(async () => {
-      setError(null);
       try {
         const w = await upsertWeek({ weekStart, foodCategory });
         if ("error" in w) {
-          setError(sanitizeClientError(w.error));
+          showError(sanitizeClientError(w.error));
           return;
         }
         router.push(`/dashboard/menus/${w.publicId}`);
       } catch (e) {
-        setError(sanitizeClientError(e, "Could not create the week"));
+        showError(sanitizeClientError(e, "Could not create the week"));
       }
     });
   };
@@ -50,7 +49,6 @@ export function NewWeekButton({ foodCategory, template, takenWeekStarts }: { foo
           </DialogHeader>
           <div className="flex flex-col gap-2">
             <WeekStartPicker template={template} value={weekStart} onChange={setWeekStart} disabledDates={takenWeekStarts} />
-            {error ? <p className="text-destructive text-sm" role="alert">{error}</p> : null}
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>

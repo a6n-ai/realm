@@ -1,8 +1,7 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/admin/button";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../lib/error-copy";
@@ -21,21 +20,19 @@ export function AdjustWalletDialog({ customerId, customerName, balanceAed, onClo
   const [direction, setDirection] = useState<"credit" | "debit">("credit");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await adjustWalletFn({ data: { customerId, direction, amountAed: Number(amount), note } });
-      if (!res.ok) return setError(errorText(new Error(res.code)));
+      if (!res.ok) return showError(errorText(new Error(res.code)));
       toast.success(direction === "credit" ? "Credit added" : "Credit taken off", { description: `${customerName} · ${formatAed(Number(amount))}` });
       await router.invalidate();
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -53,7 +50,6 @@ export function AdjustWalletDialog({ customerId, customerName, balanceAed, onClo
         <Field id="wal-note" label="Reason">
           <Textarea id="wal-note" required maxLength={500} placeholder="e.g. Late delivery on 9 Dec" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

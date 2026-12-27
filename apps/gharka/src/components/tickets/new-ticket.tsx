@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/ui/admin/form-error";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
@@ -23,7 +23,7 @@ export function NewTicketDialog({ onClose, onCreated }: { onClose: () => void; o
   if (data?.customers.length) return <TicketForm data={data} onClose={onClose} onCreated={onCreated} />;
   return (
     <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="New ticket">
-      {loadError || data ? <FormError error={loadError ?? "Add a customer first."} /> : <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>}
+      {loadError || data ? <LoadFailed message={loadError ?? "Add a customer first."} /> : <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>}
     </ResponsiveDialog>
   );
 }

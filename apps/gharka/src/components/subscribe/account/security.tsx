@@ -1,7 +1,7 @@
 import { passwordSchema } from "@foundry/commons";
 import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { KeyRound, Mail, MonitorSmartphone } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -33,23 +33,21 @@ function SetPassword() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const parsed = passwordSchema.safeParse(password);
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Choose a stronger password.");
-    if (password !== confirm) return setError("Passwords do not match.");
-    setError(null);
+    if (!parsed.success) return showError(parsed.error.issues[0]?.message ?? "Choose a stronger password.");
+    if (password !== confirm) return showError("Passwords do not match.");
     setPending(true);
     try {
       const res = await setPasswordFn({ data: { password } });
-      if (!res.ok) return setError(errorText(new Error(res.code)));
+      if (!res.ok) return showError(errorText(new Error(res.code)));
       toast.success("Password saved.");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -59,11 +57,6 @@ function SetPassword() {
     <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-3">
       <Field label="New password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <Field label="Confirm password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-      {error ? (
-        <p role="alert" className="type-caption text-destructive">
-          {error}
-        </p>
-      ) : null}
       <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending}>
         {pending ? "Saving" : "Set password"}
       </Button>

@@ -7,6 +7,7 @@ import { changeMyStartDate } from "@/lib/deliveries/customer-actions";
 import type { CustomerStartChange } from "@/lib/orders/orders.service.d1";
 import { humanDate } from "@/lib/deliveries/view";
 import { KIT_UI } from "./sheet-ui";
+import { showError } from "@foundry/ui/toast";
 
 const MUTED = "text-[var(--muted-foreground)]";
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -27,7 +28,6 @@ export function StartDateSheet({ orderId, change, open, onDone }: {
   const { Shell, PrimaryButton, Notice, Reason } = KIT_UI;
   const [picked, setPicked] = useState<string | null>(null);
   const [month, setMonth] = useState((change.startDate > change.minDate ? change.startDate : change.minDate).slice(0, 7));
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const count = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
@@ -41,13 +41,12 @@ export function StartDateSheet({ orderId, change, open, onDone }: {
 
   const save = () => start(async () => {
     if (!picked) return;
-    setError(null);
     try {
       const res = await changeMyStartDate(orderId, picked);
-      if ("error" in res) return setError(sanitizeClientError(res.error));
+      if ("error" in res) return showError(sanitizeClientError(res.error));
       onDone(`Your plan now starts ${humanDate(picked)}.`);
     } catch {
-      setError(NETWORK_CLIENT_ERROR);
+      showError(NETWORK_CLIENT_ERROR);
     }
   });
 
@@ -58,7 +57,6 @@ export function StartDateSheet({ orderId, change, open, onDone }: {
       title="Change start date"
       footer={
         <>
-          {error && <Notice tone="error">{error}</Notice>}
           <PrimaryButton pending={pending} disabledReason={!picked ? "Pick a day" : picked === change.startDate ? "That's your current start" : undefined} onClick={save}>
             {picked ? `Start ${humanDate(picked)}` : "Save"}
           </PrimaryButton>

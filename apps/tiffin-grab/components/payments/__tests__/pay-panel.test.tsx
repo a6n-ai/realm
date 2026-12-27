@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEffect, useState } from "react";
 import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
@@ -219,7 +220,7 @@ describe("PayPanel", () => {
     setup({ onPay: vi.fn(async () => ({ error: "A payment is already in progress." })) });
     await openCard();
     fireEvent.click(screen.getByRole("button", { name: "Pay $50.00" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("A payment is already in progress.");
+    await expectToast("A payment is already in progress.");
   });
 
   it("shows the renewal copy in the card dialog", async () => {
@@ -264,7 +265,7 @@ describe("PayPanel", () => {
     const s = setup({ onPay: vi.fn(async () => ({ kind: "requires_action" as const, clientSecret: "cs" })) });
     await openCard();
     fireEvent.click(screen.getByRole("button", { name: "Pay $50.00" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Authentication failed");
+    await expectToast("Authentication failed");
     expect(s.abandon).toHaveBeenCalled();
     expect(s.afterAction).not.toHaveBeenCalled();
   });

@@ -1,6 +1,5 @@
 import { Button } from "@foundry/ui/admin/button";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
@@ -46,7 +45,7 @@ function CostsCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
     deliveryPerDay: String(settings.deliveryPerDay),
     labourPerDay: String(settings.labourPerDay),
   }));
-  const { submit, error, pending } = useSubmit(
+  const { submit, pending } = useSubmit(
     () => saveCostsFn({ data: { packagingPerDay: Number(costs.packagingPerDay), deliveryPerDay: Number(costs.deliveryPerDay), labourPerDay: Number(costs.labourPerDay) } }),
     "Daily costs saved",
     () => {},
@@ -56,7 +55,6 @@ function CostsCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
       <SettingsCard
         title="Daily fixed costs"
         description="What a delivery day costs to pack, deliver and cook, for costing. They do not change what a customer pays."
-        footer={<FormError error={error} />}
         action={canEdit ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <div className="grid gap-4 sm:grid-cols-3">
@@ -75,7 +73,7 @@ function CycleCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
   const [cycleStart, setStart] = useState(settings.cycleStart);
   const [days, setDays] = useState(String(settings.menuCycleDays));
   const max = settings.maxCycleDays;
-  const { submit, error, pending } = useSubmit(
+  const { submit, pending } = useSubmit(
     async () => {
       const res = await saveMenuCycleFn({ data: { cycleStart, menuCycleDays: Number(days) } });
       return !res.ok && res.code === "invalid" ? { ...res, message: `The cycle cannot be longer than ${max} days, the last day that has a dish.` } : res;
@@ -88,7 +86,6 @@ function CycleCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
       <SettingsCard
         title="Menu cycle"
         description={max ? `The menu repeats after this many days. Active dishes go up to day ${max}.` : "Add dishes to the catalog before setting the cycle length."}
-        footer={<FormError error={error} />}
         action={canEdit ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -107,7 +104,7 @@ function CycleCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
 function PicksCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: boolean }) {
   const [minMeals, setMinMeals] = useState(String(settings.minMeals));
   const { activeTimes } = settings;
-  const { submit, error, pending } = useSubmit(
+  const { submit, pending } = useSubmit(
     async () => {
       const rule = { minMeals: Number(minMeals) };
       const refuse = (message: string) => ({ ok: false as const, code: "invalid", message });
@@ -123,7 +120,6 @@ function PicksCard({ settings, canEdit }: { settings: KitchenSettings; canEdit: 
       <SettingsCard
         title="Meal picks"
         description={`What a customer must pick for each delivery day. There are ${activeTimes} active meal times. Orders already placed keep what they have.`}
-        footer={<FormError error={error} />}
         action={canEdit ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <div className="grid gap-4 sm:grid-cols-2">

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Trip } from "@/lib/deliveries/view";
 import type { SwapOption } from "@/lib/menu/meal-validation";
@@ -215,7 +216,7 @@ describe("SwapSheet — backend-driven options", () => {
     const onDone = swap();
     fireEvent.click(await screen.findByRole("button", { name: "Rice → Roti" }));
     fireEvent.click(screen.getByRole("button", { name: "Apply swap" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/even portion exchange/);
+    await expectToast(/even portion exchange/);
     expect(onDone).not.toHaveBeenCalled();
     expect(onChanged).not.toHaveBeenCalled();
     await waitFor(() => expect(loadOptions.mock.calls.length).toBeGreaterThanOrEqual(2));
@@ -227,7 +228,7 @@ describe("SwapSheet — backend-driven options", () => {
     swap();
     fireEvent.click(await screen.findByRole("button", { name: "Sabji → Daal" }));
     fireEvent.click(screen.getByRole("button", { name: "Apply swap" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/At most 1 Sabji/);
+    await expectToast(/At most 1 Sabji/);
     expect(onChanged).not.toHaveBeenCalled();
   });
 
@@ -277,7 +278,7 @@ describe("SwapSheet — backend-driven options", () => {
   it("load error is retryable", async () => {
     loadOptions.mockResolvedValueOnce({ error: "Delivery is locked" });
     swap();
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Delivery is locked/);
+    expect(await screen.findByText(/Delivery is locked/)).toBeInTheDocument();
     loadOptions.mockResolvedValue({ ok: true, options: [riceToRoti2] });
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("button", { name: "Rice → Roti" })).toBeInTheDocument();

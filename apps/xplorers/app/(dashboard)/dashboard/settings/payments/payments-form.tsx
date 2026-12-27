@@ -12,6 +12,7 @@ import { Textarea } from "@foundry/ui/textarea";
 import { Skeleton } from "@foundry/ui/skeleton";
 import type { PaymentConfig, PaymentMethodConfig, TaxLine } from "@foundry/payments";
 import { savePaymentConfig } from "./actions";
+import { showError } from "@foundry/ui/toast";
 
 export function PaymentsForm({
   initial,
@@ -23,7 +24,6 @@ export function PaymentsForm({
   const router = useRouter();
   const [methods, setMethods] = useState<PaymentMethodConfig[]>(initial.methods);
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
   const method = methods.find((m) => m.id === activeMethodId);
 
@@ -32,16 +32,15 @@ export function PaymentsForm({
 
   const save = () =>
     start(async () => {
-      setError(null);
       try {
         const res = await savePaymentConfig({ methods, defaultMethodId: initial.defaultMethodId });
         if (res.error) {
-          setError(res.error);
+          showError(res.error);
           return;
         }
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Save failed");
+        showError(e instanceof Error ? e.message : "Save failed");
       }
     });
 
@@ -58,7 +57,6 @@ export function PaymentsForm({
           Save {method.label}
         </Button>
         <Button variant="ghost" size="sm" render={<Link href="/dashboard/settings/integrations" />}>Activate plugin</Button>
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
       </div>
     </div>
   );

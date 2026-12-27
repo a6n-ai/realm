@@ -10,32 +10,30 @@ import { ResponsiveDialog } from "@/components/ds";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { GroupPicker, type PickedGroup } from "../../customer-groups/group-picker";
 import { emailGroupAction } from "../../customer-groups/actions";
+import { showError } from "@foundry/ui/toast";
 
 export function EmailGroupDialog({ presetGroup = null, groupMissing = false }: { presetGroup?: PickedGroup | null; groupMissing?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(presetGroup !== null || groupMissing);
   const [group, setGroup] = useState<PickedGroup | null>(presetGroup);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const reset = (o: boolean) => {
     setOpen(o);
     if (!o) {
       setGroup(presetGroup);
-      setError(null);
     }
   };
 
   async function create() {
     if (!group || busy) return;
     setBusy(true);
-    setError(null);
     try {
       const result = await unwrapAction(emailGroupAction(group.publicId));
       router.push(`/dashboard/notifications/campaigns/${result.campaignPublicId}?step=content`);
       return;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The request did not finish.");
+      showError(e instanceof Error ? e.message : "The request did not finish.");
     }
     setBusy(false);
   }
@@ -59,11 +57,6 @@ export function EmailGroupDialog({ presetGroup = null, groupMissing = false }: {
           {groupMissing && !group && (
             <Alert variant="destructive">
               <AlertDescription>That customer group was not found. Pick a group below.</AlertDescription>
-            </Alert>
-          )}
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
           <div className="flex justify-end gap-2">

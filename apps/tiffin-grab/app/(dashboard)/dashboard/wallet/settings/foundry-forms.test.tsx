@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WalletCapSettings } from "./foundry-forms";
 
 const { error, saveCap } = vi.hoisted(() => ({ error: vi.fn(), saveCap: vi.fn() }));
-vi.mock("@foundry/ui/toast", () => ({ toast: { error, success: vi.fn() } }));
+vi.mock("@foundry/ui/toast", () => ({ showError: vi.fn(), showFieldErrors: vi.fn(), toast: { error, success: vi.fn() } }));
 vi.mock("@foundry/ui/stale-deploy", () => ({ promptReloadIfStale: (e: Error) => e.message === "stale" }));
 vi.mock("./actions", () => ({ saveCoinRate: vi.fn(), setWalletCapAction: saveCap }));
 

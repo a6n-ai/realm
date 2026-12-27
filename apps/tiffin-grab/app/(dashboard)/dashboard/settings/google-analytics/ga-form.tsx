@@ -2,17 +2,16 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@foundry/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@foundry/ui/input";
 import { removeGaSecret, saveGaSettings, sendGaTestEvent } from "./actions";
 
 export function GaForm({ measurementId, hasSecret, site }: { measurementId: string; hasSecret: boolean; site: string }) {
   const router = useRouter();
   const [values, setValues] = useState({ measurementId, apiSecret: "" });
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const set = (k: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -22,10 +21,9 @@ export function GaForm({ measurementId, hasSecret, site }: { measurementId: stri
     start(async () => {
       const res = await saveGaSettings(values, site);
       if ("error" in res) {
-        setError(res.error);
+        showError(res.error);
         return;
       }
-      setError(null);
       setValues((v) => ({ ...v, apiSecret: "" }));
       toast.success("Google Analytics saved");
       router.refresh();
@@ -72,8 +70,6 @@ export function GaForm({ measurementId, hasSecret, site }: { measurementId: stri
         </FieldDescription>
       </Field>
 
-      {error ? <FieldError>{error}</FieldError> : null}
-
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending || !values.measurementId.trim()}>
           {pending ? "Saving..." : "Save"}
@@ -90,24 +86,19 @@ export function GaForm({ measurementId, hasSecret, site }: { measurementId: stri
 
 export function SendGaTestEvent({ ready, site }: { ready: boolean; site: string }) {
   const [pending, start] = useTransition();
-  const [result, setResult] = useState<{ error?: string; problems?: string[] } | null>(null);
+  const [accepted, setAccepted] = useState(false);
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <Button type="button" variant="outline" disabled={!ready || pending} onClick={() => start(async () => setResult(await sendGaTestEvent(site)))}>
+      <Button type="button" variant="outline" disabled={!ready || pending} onClick={() => start(async () => {
+        const res = await sendGaTestEvent(site);
+        const problem = "error" in res ? res.error : res.problems?.join(" ");
+        setAccepted(!problem);
+        if (problem) showError(`Google did not accept the event: ${problem}`);
+      })}>
         {pending ? "Sending..." : "Send test event"}
       </Button>
-      {result?.error ? (
-        <Alert variant="destructive">
-          <AlertTitle>Google did not accept the event</AlertTitle>
-          <AlertDescription>{result.error}</AlertDescription>
-        </Alert>
-      ) : result?.problems?.length ? (
-        <Alert variant="destructive">
-          <AlertTitle>Google flagged the event</AlertTitle>
-          <AlertDescription>{result.problems.join(" ")}</AlertDescription>
-        </Alert>
-      ) : result ? (
+      {accepted ? (
         <Alert variant="success">
           <AlertTitle>Google accepted the event</AlertTitle>
           <AlertDescription>Open GA → Admin → DebugView. A settings_test event shows within a minute.</AlertDescription>

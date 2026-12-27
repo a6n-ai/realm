@@ -7,6 +7,7 @@ import { Button, Card, Textarea } from "@/components/kit";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { rateTicket } from "@/lib/support/customer-actions";
 import type { TicketStatusValue as TicketStatus } from "@/lib/support/ticket-status";
+import { showError } from "@foundry/ui/toast";
 
 const BANNER: Record<TicketStatus, { icon: typeof Clock; title: string; body: string; tone: string }> = {
   open: { icon: Clock, title: "We got your message", body: "Our team will reply here soon.", tone: "bg-muted" },
@@ -48,7 +49,6 @@ export function RateChat({ ticketId, rating, note }: { ticketId: string; rating:
   const [stars, setStars] = useState(rating ?? 0);
   const [hover, setHover] = useState(0);
   const [text, setText] = useState(note ?? "");
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const shown = hover || stars;
 
@@ -71,11 +71,10 @@ export function RateChat({ ticketId, rating, note }: { ticketId: string; rating:
   }
 
   const submit = () => {
-    if (stars < 1) return setError("Pick 1 to 5 stars");
-    setError(null);
+    if (stars < 1) return showError("Pick 1 to 5 stars");
     start(async () => {
       const r = await rateTicket(ticketId, stars, text);
-      if ("error" in r) return setError(r.error);
+      if ("error" in r) return showError(r.error);
       setEditing(false);
       router.refresh();
     });
@@ -111,7 +110,6 @@ export function RateChat({ ticketId, rating, note }: { ticketId: string; rating:
         onChange={(e) => setText(e.target.value)}
         placeholder="What went well, or what we could do better"
       />
-      {error ? <p role="alert" className="text-footnote text-[#be123c] dark:text-[#fda4af]">{error}</p> : null}
       <div className="flex gap-2">
         <Button variant="primary" pending={pending} onClick={submit}>Send rating</Button>
         {rating != null ? <Button variant="quiet" onClick={() => setEditing(false)}>Cancel</Button> : null}

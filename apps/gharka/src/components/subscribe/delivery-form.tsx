@@ -7,6 +7,7 @@ import { EMIRATES } from "../../lib/customers/schemas";
 import type { Profile } from "../../lib/subscribe/customer";
 import { saveDeliveryFn } from "../../lib/subscribe/me.fns";
 import { Field, PhoneField } from "./field";
+import { showError } from "@foundry/ui/toast";
 
 const ERRORS = {
   phone_taken: "We could not save this number. Please contact us.",
@@ -28,7 +29,6 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
     instructions: profile.address?.instructions ?? "",
   });
   const [errors, setErrors] = useState<Partial<Record<keyof typeof REQUIRED, string>>>({});
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const set = (key: keyof typeof v) => (e: { target: { value: string } }) => setV((now) => ({ ...now, [key]: e.target.value }));
 
@@ -41,7 +41,6 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    setError(null);
     const bad = (["phone", "building", "area"] as const).filter((k) => !check(k));
     if (bad.length) return form.querySelector<HTMLInputElement>(`[name="${bad[0]}"]`)?.focus();
     setPending(true);
@@ -49,9 +48,9 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
       const { name, phone, dietary, ...address } = v;
       const res = await saveDeliveryFn({ data: { name: profile.ownName && name.trim() ? name : undefined, phone, dietary: dietary || undefined, address: { label: profile.address?.label ?? "Home", ...address } } });
       if (res.ok) return await onSaved();
-      setError(ERRORS[res.code]);
+      showError(ERRORS[res.code]);
     } catch {
-      setError("Something went wrong. Try again.");
+      showError("Something went wrong. Try again.");
     } finally {
       setPending(false);
     }
@@ -66,11 +65,6 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
         Allergies or foods you do not eat (optional)
         <Textarea value={v.dietary} maxLength={1000} readOnly={Boolean(profile.dietary)} onChange={set("dietary")} rows={2} className="min-h-16 max-sm:min-h-11 rounded-xl bg-card" />
       </label>
-      {error ? (
-        <p role="alert" className="type-caption text-destructive">
-          {error}
-        </p>
-      ) : null}
       <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending}>
         {pending ? "Saving" : submitLabel}
       </Button>

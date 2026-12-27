@@ -8,8 +8,9 @@ import { formatDay, fromIso } from "../../../lib/plan-builder";
 import type { MyPlan } from "../../../lib/subscribe/customer";
 import { openTicketFormFn, type supportCategoriesFn } from "../../../lib/subscribe/me.fns";
 import { FilePickerInput, PickedFiles } from "../../tickets/attachments";
-import { composerAction, removePick, thumbnailOrExplain, TOO_LARGE } from "../../tickets/chat";
+import { composerAction, thumbnailOrExplain, TOO_LARGE } from "../../tickets/chat";
 import { Field } from "../field";
+import { showError } from "@foundry/ui/toast";
 
 export type SupportCategory = Awaited<ReturnType<typeof supportCategoriesFn>>[number];
 
@@ -44,11 +45,7 @@ export function NewTicketForm({ plans, categories, defaultOrderId, defaultCatego
     orderId: plans.some((p) => p.id === defaultOrderId) ? defaultOrderId! : "",
   });
   const subs = categories.find((c) => c.key === v.category)?.subcategories ?? [];
-  const [formError, setFormError] = useState<string | null>(null);
-  const set = (patch: Partial<typeof v>) => {
-    setFormError(null);
-    setV((now) => ({ ...now, ...patch }));
-  };
+  const set = (patch: Partial<typeof v>) => setV((now) => ({ ...now, ...patch }));
 
   const composer = useMessageComposer({
     makeThumbnail: thumbnailOrExplain,
@@ -65,15 +62,12 @@ export function NewTicketForm({ plans, categories, defaultOrderId, defaultCatego
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!v.subject.trim()) return setFormError("Add a short title.");
-    if (!v.category) return setFormError("Choose what it is about.");
-    if (subs.length && !v.subcategory) return setFormError("Choose a sub-category.");
-    if (!composer.body.trim() && composer.files.length === 0) return setFormError("Tell us what happened.");
-    setFormError(null);
+    if (!v.subject.trim()) return showError("Add a short title.");
+    if (!v.category) return showError("Choose what it is about.");
+    if (subs.length && !v.subcategory) return showError("Choose a sub-category.");
+    if (!composer.body.trim() && composer.files.length === 0) return showError("Tell us what happened.");
     composer.submit();
   }
-
-  const error = formError ?? composer.error;
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -116,20 +110,14 @@ export function NewTicketForm({ plans, categories, defaultOrderId, defaultCatego
           value={composer.body}
           maxLength={4000}
           rows={4}
-          onChange={(e) => {
-            setFormError(null);
-            composer.onBodyChange(e.target.value);
-          }}
+          onChange={(e) => composer.onBodyChange(e.target.value)}
           className="rounded-xl bg-card"
         />
       </label>
       <div className="flex flex-col gap-2">
         <FilePickerInput
           inputRef={composer.inputRef}
-          onPick={(files) => {
-            setFormError(null);
-            composer.addFiles(files);
-          }}
+          onPick={composer.addFiles}
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" className="h-11 rounded-full bg-card px-4" disabled={composer.pending} onClick={() => composer.inputRef.current?.click()}>
@@ -141,17 +129,9 @@ export function NewTicketForm({ plans, categories, defaultOrderId, defaultCatego
         <PickedFiles
           files={composer.files}
           pending={composer.pending}
-          onRemove={(i) => {
-            setFormError(null);
-            removePick(composer, i);
-          }}
+          onRemove={composer.removeFile}
         />
       </div>
-      {error ? (
-        <p role="alert" className="type-caption text-destructive">
-          {error}
-        </p>
-      ) : null}
       <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={composer.pending}>
         {composer.pending ? "Sending" : "Send"}
       </Button>

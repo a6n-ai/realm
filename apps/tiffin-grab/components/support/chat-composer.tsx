@@ -20,7 +20,7 @@ export function ChatComposer({
   shellClassName?: string;
 }) {
   // Destructured: reading fields off an object holding a ref trips the React Compiler.
-  const { body, onBodyChange, files, removeFile, inputRef, addFiles, pending, error, peerTyping, submit } = composer;
+  const { body, onBodyChange, files, removeFile, inputRef, addFiles, pending, peerTyping, submit } = composer;
   const empty = !body.trim() && files.length === 0;
   return (
     <div className="space-y-2">
@@ -37,7 +37,6 @@ export function ChatComposer({
           ))}
         </ul>
       )}
-      {error ? <p role="alert" className="text-destructive px-3 text-sm">{error}</p> : null}
       <form
         onSubmit={(e) => {
           e.preventDefault();
