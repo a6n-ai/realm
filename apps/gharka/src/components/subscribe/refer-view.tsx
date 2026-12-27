@@ -1,5 +1,6 @@
 import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
+import { showError } from "@foundry/ui/toast";
 import { Check, Coins, Copy, Gift, Link2, Mail, MessageCircle, MessageSquare, Send, Share2, UtensilsCrossed, Users, type LucideIcon } from "lucide-react";
 import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import { coinsText } from "../../lib/coins/offer-text";
@@ -31,7 +32,7 @@ function Target({ Icon, tint, label, href, onClick }: { Icon: LucideIcon; tint: 
 export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: string }) {
   const { code, referrerCoins, friendCoins } = coins;
   const link = new URL(`/r/${code}`, publicUrl).href;
-  const [copied, setCopied] = useState<"code" | "link" | "failed" | null>(null);
+  const [copied, setCopied] = useState<"code" | "link" | null>(null);
   // The phone's own share sheet, where there is one.
   const canShare = useSyncExternalStore(never, () => "share" in navigator, () => false);
   const on = referrerCoins > 0 || friendCoins > 0;
@@ -41,7 +42,7 @@ export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: str
   const copy = (what: "code" | "link", value: string) =>
     navigator.clipboard.writeText(value).then(
       () => setCopied(what),
-      () => setCopied("failed"),
+      () => showError("Could not copy. Select the code or link above."),
     );
 
   const rewards = [
@@ -109,9 +110,6 @@ export function ReferView({ coins, publicUrl }: { coins: MyCoins; publicUrl: str
               <Target Icon={copied === "link" ? Check : Link2} tint="gray" label={copied === "link" ? "Copied" : "Copy link"} onClick={() => copy("link", link)} />
               {canShare ? <Target Icon={Share2} tint="plum" label="More" onClick={() => void navigator.share({ text }).catch(() => {})} /> : null}
             </div>
-            <p role="status" className="type-caption text-muted-foreground empty:hidden">
-              {copied === "failed" ? "Could not copy. Select the code or link above." : ""}
-            </p>
           </section>
 
           <section className="flex flex-col gap-3">

@@ -6,6 +6,7 @@ import { DispatchView } from "@/app/(dashboard)/dashboard/dispatch/dispatch-view
 import { DriverRoster } from "@/app/(dashboard)/dashboard/dispatch/driver-roster";
 import Loading from "@/app/(dashboard)/dashboard/dispatch/drivers/loading";
 import { PageHeader, PageShell, SectionCard } from "@/components/ds";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { DriversFailed } from "../../../components/drivers-failed";
 import { loadDispatchDrivers } from "../../../lib/dispatch.fns";
 
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/dashboard/dispatch/drivers")({
           <>
             <DayHeader date={date} today={today} basePath="/dashboard/dispatch/drivers" />
             <SectionCard title="Dispatch data unavailable">
-              <p className="text-sm">{data.message}</p>
+              <LoadFailed message={data.message} />
             </SectionCard>
           </>
         ) : (
