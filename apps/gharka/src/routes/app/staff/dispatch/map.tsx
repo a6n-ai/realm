@@ -108,16 +108,18 @@ function DeliveryMap({ day }: { day: Day }) {
 
   const unsent = count("unsent");
   const note = day.problem ? errorText(new Error(day.problem)) : unsent ? `${unsent} ${unsent === 1 ? "address has" : "addresses have"} not been looked up yet.` : null;
+  const canFind = day.canSend && !day.problem && day.stops.length > 0;
+  const findButton = (variant: "default" | "secondary") => (
+    <Button variant={variant} disabled={sending} onClick={() => void send()}>
+      {sending ? "Sending…" : "Find addresses"}
+    </Button>
+  );
   return (
     <>
       <PageHeader
         crumbs={CRUMBS}
         actions={
-          day.canSend && !day.problem && day.stops.length ? (
-            <Button variant={unsent ? "default" : "secondary"} disabled={sending} onClick={() => void send()}>
-              {sending ? "Sending…" : "Find addresses"}
-            </Button>
-          ) : null
+          canFind ? findButton(unsent ? "default" : "secondary") : null
         }
       />
       <div className="grid grid-cols-1 gap-4 pb-8">
@@ -143,6 +145,7 @@ function DeliveryMap({ day }: { day: Day }) {
                 Open Caravan settings
               </ButtonLink>
             ) : null}
+            {canFind && unsent ? findButton("secondary") : null}
           </div>
         ) : null}
         <div className="px-4">

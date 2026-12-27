@@ -41,7 +41,8 @@ export function StopMap({ pins, selected, onSelect }: { pins: Pin[]; selected: s
       .then((ml) => {
         if (gone || !box.current) return;
         ml.setWorkerUrl(workerUrl);
-        made = new ml.MapLibreMap({ container: box.current, style: STYLE, ...UAE });
+        // A wheel or one finger scrolls the page; zooming takes Ctrl or ⌘, or two fingers.
+        made = new ml.MapLibreMap({ container: box.current, style: STYLE, cooperativeGestures: true, ...UAE });
         made.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-right");
         made.addControl(new ml.FullscreenControl(), "top-right");
         setLib({ ml, map: made });
