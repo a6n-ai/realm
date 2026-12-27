@@ -1,0 +1,177 @@
+// What happens to each webhook from Meta. The number is shared with the team, so anything outside an open menu gets no reply, no row
+// and no log line. Never log an error object here: database errors carry the message, the phone number and our reply.
+import { and, eq, gt, inArray, lt } from "drizzle-orm";
+import { NotFoundError, ValidationError } from "@foundry/commons";
+import { createLogger } from "@foundry/commons/logger";
+import { verifyLeadgenSignature } from "@foundry/meta-pixel";
+import { db as appDb, type Db } from "@/db/d1/client";
+import * as s from "@/db/d1/schema";
+import { publicOrigin } from "@/lib/routing/apex";
+import { markDisconnected, serviceState, type ServiceState } from "./config.d1";
+import { asksForMenu, parseWebhook, type Incoming } from "./incoming";
+import { sendReply } from "./meta-api";
+import { unconfirmedReply, websitePointer, withMenuButton, type Reply } from "./replies";
+import { closing, isOpen, onTeamReply, openMenu, personIds, withPerson } from "./session.d1";
+
+const DAY_MS = 86_400_000;
+const KEEP_MS = 30 * DAY_MS;
+const REPLIES_A_DAY = 30;
+/** `kind` of a row answered with the website pointer instead of the menu. */
+const POINTER = "pointer";
+
+const log = createLogger("whatsapp-service");
+
+/** `endMenu`: close once this reply is sent. */
+export type Hooks = { applying(): Promise<void>; endMenu(): void };
+export type Handler = (m: Incoming, h: Hooks) => Promise<Reply>;
+export type ProcessDeps = { handle: Handler; send(to: string, r: Reply): Promise<{ sentId: string }>; off: boolean; now?: number };
+
+type StoredReply = { reply: Reply; end: boolean };
+
+async function look(db: Db, m: Incoming, off: boolean, now: number) {
+  const [row] = await db
+    .select({ status: s.whatsappMessages.status, reply: s.whatsappMessages.reply })
+    .from(s.whatsappMessages)
+    .where(eq(s.whatsappMessages.messageId, m.messageId))
+    .limit(1);
+  // A recorded message is always finished, even if the menu closed since.
+  return { row, wanted: !!row || asksForMenu(m, now) || (!off && (await isOpen(db, personIds(m), now))) };
+}
+
+export async function processMessage(db: Db, m: Incoming, d: ProcessDeps): Promise<"done" | "duplicate" | "capped" | "ignored"> {
+  const now = d.now ?? Date.now();
+  // Meta retries for days, but a reply is only allowed within 24 hours.
+  if (now - m.at > DAY_MS) return "ignored";
+  // Decided once before the lease, because taking a lease writes a row with the person's identifier.
+  const before = await look(db, m, d.off, now);
+  if (!before.wanted) return "ignored";
+  if (before.row?.status === "done") return "duplicate";
+  return withPerson(m, async (still) => {
+    const { row, wanted } = await look(db, m, d.off, now);
+    if (!wanted) return "ignored";
+    if (row?.status === "done") return "duplicate";
+
+    let pointer = d.off;
+    if (!row) {
+      const recent = await db
+        .select({ kind: s.whatsappMessages.kind })
+        .from(s.whatsappMessages)
+        .where(and(inArray(s.whatsappMessages.waUserId, personIds(m)), gt(s.whatsappMessages.receivedAt, now - DAY_MS)));
+      pointer = d.off || recent.length >= REPLIES_A_DAY;
+      if (pointer && recent.some((r) => r.kind === POINTER)) return "capped";
+      if (!d.off) await openMenu(db, personIds(m), now);
+      await record(db, m, pointer, now);
+    }
+
+    const stored = row?.status === "applied" ? (row.reply as StoredReply) : await answer(db, m, d.handle, { pointer, interrupted: row?.status === "applying", still, now });
+    const { sentId } = await d.send(m.phone ?? m.waUserId, stored.reply);
+    const done = db.update(s.whatsappMessages).set({ status: "done", sentId, reply: null }).where(eq(s.whatsappMessages.messageId, m.messageId));
+    if (stored.end) await db.batch([done, closing(db, personIds(m), now)]);
+    else await done;
+    return "done";
+  });
+}
+
+async function record(db: Db, m: Incoming, pointer: boolean, now: number): Promise<void> {
+  const old = now - KEEP_MS;
+  await db.batch([
+    db.insert(s.whatsappMessages).values({
+      messageId: m.messageId,
+      waUserId: m.waUserId,
+      kind: pointer ? POINTER : m.kind,
+      // A pointer needs no handler, so a retry only has to send it.
+      ...(pointer ? { status: "applied" as const, reply: pointerReply() } : { status: "received" as const }),
+      receivedAt: now,
+    }),
+    db.delete(s.whatsappMessages).where(lt(s.whatsappMessages.receivedAt, old)),
+    db.delete(s.whatsappSessions).where(and(lt(s.whatsappSessions.openUntil, old), lt(s.whatsappSessions.createdAt, old))),
+  ]);
+}
+
+const pointerReply = (): StoredReply => ({ reply: websitePointer(publicOrigin()), end: false });
+
+/** Works out the reply and stores it, so a failed send can be repeated without doing the change again. */
+async function answer(
+  db: Db,
+  m: Incoming,
+  handle: Handler,
+  c: { pointer: boolean; interrupted: boolean; still: () => Promise<boolean>; now: number },
+): Promise<StoredReply> {
+  const mine = eq(s.whatsappMessages.messageId, m.messageId);
+  let applying = false;
+  let end = false;
+  const hooks: Hooks = {
+    async applying() {
+      if (applying) return;
+      // Only one run may start the change: if ours stalled and a retry took over, the row has moved on.
+      const moved = (await c.still())
+        ? await db.update(s.whatsappMessages).set({ status: "applying" }).where(and(mine, eq(s.whatsappMessages.status, "received"))).returning({ id: s.whatsappMessages.id })
+        : [];
+      if (moved.length === 0) throw new Error("Another run is handling this WhatsApp message");
+      applying = true;
+    },
+    endMenu() {
+      end = true;
+    },
+  };
+
+  let stored: StoredReply;
+  if (c.interrupted) stored = { reply: unconfirmedReply(c.now), end: false };
+  else if (c.pointer) stored = pointerReply();
+  else {
+    try {
+      const reply = await handle(m, hooks);
+      stored = { reply, end };
+    } catch (e) {
+      // A refusal comes before anything is written, so it is an answer even after applying().
+      if (!(e instanceof ValidationError || e instanceof NotFoundError)) throw e;
+      stored = { reply: withMenuButton(e.message, c.now), end: false };
+    }
+  }
+  if (!(await c.still())) throw new Error("Another run is handling this WhatsApp message");
+  await db
+    .update(s.whatsappMessages)
+    .set({ status: "applied", reply: stored, ...(c.pointer && !c.interrupted ? { kind: POINTER } : {}) })
+    .where(mine);
+  return stored;
+}
+
+/** Logs a failure by name only. */
+async function step<T>(name: string, run: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false }> {
+  try {
+    return { ok: true, value: await run() };
+  } catch (e) {
+    log.error({ step: name, error: e instanceof Error ? e.name : "unknown" }, "whatsapp webhook step failed");
+    return { ok: false };
+  }
+}
+
+export async function handleWhatsAppWebhook(
+  raw: string,
+  signature: string | null,
+  handle: Handler = async () => pointerReply().reply,
+  f: typeof fetch = fetch,
+  now?: number,
+): Promise<{ status: 200 | 400 | 401 | 500 | 503 }> {
+  const settings = await step<ServiceState>("settings", () => serviceState(appDb));
+  if (!settings.ok) return { status: 500 };
+  const state = settings.value;
+  // verifyLeadgenSignature accepts everything without a secret, so never reach it without one.
+  if (state.state === "unset" || !state.appSecret) return { status: 503 };
+  if (!verifyLeadgenSignature(raw, signature, state.appSecret)) return { status: 401 };
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return { status: 400 };
+  }
+
+  const { messages, teamReplies, disconnected } = parseWebhook(body, state.phoneNumberId);
+  const deps: ProcessDeps = { handle, send: (to, reply) => sendReply(state, to, reply, f), off: state.state === "off" || !!disconnected, now };
+  let ok = true;
+  // One at a time and in order. A failure is retried by Meta, and what already finished is then a duplicate.
+  if (disconnected) ok = (await step("disconnect", () => markDisconnected(appDb, disconnected))).ok && ok;
+  for (const m of messages) ok = (await step("message", () => processMessage(appDb, m, deps))).ok && ok;
+  for (const r of teamReplies) ok = (await step("team reply", () => onTeamReply(appDb, r, now))).ok && ok;
+  return { status: ok ? 200 : 500 };
+}

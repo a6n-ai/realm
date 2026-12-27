@@ -116,6 +116,7 @@ import { Route as ApiRenewalsExportRouteImport } from './routes/api/renewals/exp
 import { Route as ApiReviewNudgeUnsubscribeRouteImport } from './routes/api/review-nudge/unsubscribe'
 import { Route as ApiWebhooksSesRouteImport } from './routes/api/webhooks/ses'
 import { Route as ApiWebhooksStripeRouteImport } from './routes/api/webhooks/stripe'
+import { Route as ApiWebhooksWhatsappRouteImport } from './routes/api/webhooks/whatsapp'
 import { Route as DashboardAccountIndexRouteImport } from './routes/dashboard/account/index'
 import { Route as DashboardAccountContactRouteImport } from './routes/dashboard/account/contact'
 import { Route as DashboardAccountProfileRouteImport } from './routes/dashboard/account/profile'
@@ -849,6 +850,11 @@ const ApiWebhooksSesRoute = ApiWebhooksSesRouteImport.update({
 const ApiWebhooksStripeRoute = ApiWebhooksStripeRouteImport.update({
   id: '/api/webhooks/stripe',
   path: '/api/webhooks/stripe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebhooksWhatsappRoute = ApiWebhooksWhatsappRouteImport.update({
+  id: '/api/webhooks/whatsapp',
+  path: '/api/webhooks/whatsapp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardAccountIndexRoute = DashboardAccountIndexRouteImport.update({
@@ -2051,6 +2057,7 @@ export interface FileRoutesByFullPath {
   '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/api/webhooks/stripe': typeof ApiWebhooksStripeRoute
+  '/api/webhooks/whatsapp': typeof ApiWebhooksWhatsappRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -2332,6 +2339,7 @@ export interface FileRoutesByTo {
   '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/api/webhooks/stripe': typeof ApiWebhooksStripeRoute
+  '/api/webhooks/whatsapp': typeof ApiWebhooksWhatsappRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -2634,6 +2642,7 @@ export interface FileRoutesById {
   '/api/review-nudge/unsubscribe': typeof ApiReviewNudgeUnsubscribeRoute
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/api/webhooks/stripe': typeof ApiWebhooksStripeRoute
+  '/api/webhooks/whatsapp': typeof ApiWebhooksWhatsappRoute
   '/dashboard/account/contact': typeof DashboardAccountContactRoute
   '/dashboard/account/profile': typeof DashboardAccountProfileRoute
   '/dashboard/account/security': typeof DashboardAccountSecurityRoute
@@ -2934,6 +2943,7 @@ export interface FileRouteTypes {
     | '/api/review-nudge/unsubscribe'
     | '/api/webhooks/ses'
     | '/api/webhooks/stripe'
+    | '/api/webhooks/whatsapp'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -3215,6 +3225,7 @@ export interface FileRouteTypes {
     | '/api/review-nudge/unsubscribe'
     | '/api/webhooks/ses'
     | '/api/webhooks/stripe'
+    | '/api/webhooks/whatsapp'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -3516,6 +3527,7 @@ export interface FileRouteTypes {
     | '/api/review-nudge/unsubscribe'
     | '/api/webhooks/ses'
     | '/api/webhooks/stripe'
+    | '/api/webhooks/whatsapp'
     | '/dashboard/account/contact'
     | '/dashboard/account/profile'
     | '/dashboard/account/security'
@@ -3765,6 +3777,7 @@ export interface RootRouteChildren {
   ApiReviewNudgeUnsubscribeRoute: typeof ApiReviewNudgeUnsubscribeRoute
   ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
   ApiWebhooksStripeRoute: typeof ApiWebhooksStripeRoute
+  ApiWebhooksWhatsappRoute: typeof ApiWebhooksWhatsappRoute
   MenuWeeklyPdfRoute: typeof MenuWeeklyPdfRoute
   ApiNotificationsIndexRoute: typeof ApiNotificationsIndexRoute
   ApiRealtimeIndexRoute: typeof ApiRealtimeIndexRoute
@@ -4562,6 +4575,13 @@ declare module '@tanstack/react-router' {
       path: '/api/webhooks/stripe'
       fullPath: '/api/webhooks/stripe'
       preLoaderRoute: typeof ApiWebhooksStripeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/whatsapp': {
+      id: '/api/webhooks/whatsapp'
+      path: '/api/webhooks/whatsapp'
+      fullPath: '/api/webhooks/whatsapp'
+      preLoaderRoute: typeof ApiWebhooksWhatsappRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/account/': {
@@ -6622,6 +6642,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReviewNudgeUnsubscribeRoute: ApiReviewNudgeUnsubscribeRoute,
   ApiWebhooksSesRoute: ApiWebhooksSesRoute,
   ApiWebhooksStripeRoute: ApiWebhooksStripeRoute,
+  ApiWebhooksWhatsappRoute: ApiWebhooksWhatsappRoute,
   MenuWeeklyPdfRoute: MenuWeeklyPdfRoute,
   ApiNotificationsIndexRoute: ApiNotificationsIndexRoute,
   ApiRealtimeIndexRoute: ApiRealtimeIndexRoute,
