@@ -33,7 +33,7 @@ import { checkCouponFn, saveDraftFn } from "../../lib/subscribe/me.fns";
 import type { PeriodPrice } from "../../lib/subscribe/public";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { barLines } from "../../lib/subscribe/bar";
-import { STEP_NAMES } from "../../lib/subscribe/steps";
+import { canOpenStep, STEP_NAMES } from "../../lib/subscribe/steps";
 
 const layout = getRouteApi("/_public");
 const DESCRIPTION = "Choose your plan, meals and start date. You see the price as you choose.";
@@ -176,6 +176,11 @@ function PlanStepper() {
     if (step > 1) return go(choosing ? step - 1 : 3);
     void navigate({ to: "/" });
   };
+  const canOpen = (n: number) => canOpenStep(n, { step, ordered: ordered !== null, priced: Boolean(sold) && quote !== null, signedIn: account.me?.state === "ok", hasDetails: !account.needsDetails });
+  const openStep = (n: number) => {
+    account.setEditing(n === 5);
+    if (n <= 3 || urlStep !== 4) go(Math.min(n, 4));
+  };
   const next = (extra: string) => (
     <Button size="lg" className={cn("h-12 rounded-full", extra)} disabled={(step === 3 && !sold) || quote === null} onClick={() => go(step === 3 ? 4 : step + 1)}>
       {step === 3 && hint ? hint : "Continue"}
@@ -198,7 +203,7 @@ function PlanStepper() {
   return (
     <main
       data-page="public-plan"
-      className={cn("mx-auto grid w-full gap-3 px-5 pt-2 sm:gap-10 sm:px-8 sm:pt-6 lg:pb-24", finished ? "max-w-3xl" : "max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_25rem] xl:px-20", step === 6 ? "max-lg:pb-[calc(var(--pay-bar,8rem)+0.75rem)]" : "pb-20 sm:pb-32")}
+      className={cn("mx-auto grid w-full gap-3 px-5 pt-2 max-lg:flex max-lg:flex-1 max-lg:flex-col sm:gap-10 sm:px-8 sm:pt-6 lg:pb-24", finished ? "max-w-3xl" : "max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_25rem] xl:px-20", step === 6 && "max-lg:pb-[calc(var(--pay-bar,8rem)+0.75rem)]")}
     >
       <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
         <div className={cn("flex flex-col gap-2.5 max-sm:sr-only", finished && "sr-only")}>
@@ -210,7 +215,7 @@ function PlanStepper() {
             {swapped ? "Some choices in this link are not available now. Please check your choices." : "Some choices are not sold now. We changed them. Please check your choices."}
           </p>
         )}
-        <StepProgress step={finished ? step + 1 : step} names={STEP_NAMES} />
+        <StepProgress step={finished ? step + 1 : step} names={STEP_NAMES} canOpen={canOpen} onOpen={openStep} />
 
         <div key={step} className={cn(CARD, "flex flex-col gap-3 p-3 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
           <h2 ref={heading} tabIndex={-1} className={cn("type-h2 font-bold outline-none max-sm:type-h3", (choosing || (step === 6 && account.me)) && "max-sm:sr-only", finished && "sr-only")}>
