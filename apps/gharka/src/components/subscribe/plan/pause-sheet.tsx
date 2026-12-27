@@ -7,7 +7,7 @@ import { useState } from "react";
 import { formatDay, fromIso } from "../../../lib/plan-builder";
 import type { MyDeliveries } from "../../../lib/subscribe/customer";
 import { changeMyDaysFn } from "../../../lib/subscribe/me.fns";
-import { DAYS_PER_CALL } from "../../../lib/subscribe/schemas";
+import { dayCalls } from "../../../lib/subscribe/day-calls";
 import { monthCells, part, shiftMonth } from "./dates";
 import { FOCUS } from "./day-strip";
 import { useSheetSide } from "../use-sheet";
@@ -52,9 +52,7 @@ export function PauseSheet({ detail, open, onClose }: { detail: MyDeliveries; op
   async function commit(pause: string[], resume: string[]) {
     setBusy(true);
     try {
-      // Long plans go up in batches: resumes first, latest day first, as the server orders them.
-      const batches = (list: string[]) => Array.from({ length: Math.ceil(list.length / DAYS_PER_CALL) }, (_, i) => list.slice(i * DAYS_PER_CALL, (i + 1) * DAYS_PER_CALL));
-      const calls = [...batches([...resume].sort().reverse()).map((list) => ({ pause: [], resume: list })), ...batches([...pause].sort()).map((list) => ({ pause: list, resume: [] }))];
+      const calls = dayCalls(pause, resume);
       let changed = 0;
       let code: string | undefined;
       for (const call of calls) {

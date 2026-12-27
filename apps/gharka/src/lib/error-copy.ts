@@ -51,6 +51,7 @@ export const { errorText, reasonText } = createErrorText({
   payment_changed: "This payment was just refunded elsewhere. Check what is left and try again.",
   too_late: "That day is past its cut-off.",
   pause_limit: "That would go past the pause limit.",
+  overlap: "The customer's other plan already delivers on one of those days.",
   start_too_soon: "That start date is before the next cut-off allows.",
   role_in_use: "Someone still has this role. Give them another role first.",
   not_a_member: "Only members of this organisation can join its teams.",

@@ -635,13 +635,21 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const [key, time] = category.split("@");
       const at = now();
       // Gharka orders have no head count, so every choice is person 1, first pick.
-      const res = await db.run(sql`INSERT INTO meal_selections (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index, dish_id)
-        SELECT ${newId("msl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${week.id}, ${dayKey(date)}, c.id,
-          coalesce((SELECT id FROM meal_times WHERE organization_id = ${org} AND key = ${time ?? ""}), ''), 1, 1, ${dishId}
-        FROM dish_categories c WHERE c.organization_id = ${org} AND c.key = ${key}
-          AND EXISTS (SELECT 1 FROM deliveries d WHERE d.organization_id = ${org} AND d.order_id = ${orderId} AND d.date = ${date} AND d.status = 'scheduled' AND d.cutoff_at > ${at})
-        ON CONFLICT (order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index)
-        DO UPDATE SET dish_id = excluded.dish_id, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+      const logged = { date, meal: meal.category, dish: meal.options.find((o) => o.dishId === dishId)!.name };
+      const [res] = await atomic(db, () => [
+        sql`INSERT INTO meal_selections (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index, dish_id)
+          SELECT ${newId("msl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${week.id}, ${dayKey(date)}, c.id,
+            coalesce((SELECT id FROM meal_times WHERE organization_id = ${org} AND key = ${time ?? ""}), ''), 1, 1, ${dishId}
+          FROM dish_categories c WHERE c.organization_id = ${org} AND c.key = ${key}
+            AND EXISTS (SELECT 1 FROM deliveries d WHERE d.organization_id = ${org} AND d.order_id = ${orderId} AND d.date = ${date} AND d.status = 'scheduled' AND d.cutoff_at > ${at})
+          ON CONFLICT (order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index)
+          DO UPDATE SET dish_id = excluded.dish_id, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+        {
+          onlyIfPreviousChanged: 1 as const,
+          query: sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
+            SELECT ${newId("oac")}, ${at}, ${actor.userId}, ${org}, ${orderId}, 'meal', ${JSON.stringify(logged)}`,
+        },
+      ]);
       return changed(res) ? { ok: true } : { ok: false, code: "too_late" };
     },
 

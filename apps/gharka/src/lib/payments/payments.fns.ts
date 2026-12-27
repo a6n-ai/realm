@@ -8,7 +8,7 @@ import { cardNeedsApproval, setCardNeedsApproval } from "./card-approval";
 import { codEnabled, setCod } from "./cod";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { cardApprovalSchema, codSchema, connectStripeSchema, paymentIdSchema, paymentListSchema, recordPaymentSchema, refundSchema, stripeLinkSchema } from "./schemas";
+import { cardApprovalSchema, codSchema, connectStripeSchema, paymentIdSchema, paymentListSchema, recordPaymentSchema, referenceSchema, refundSchema, stripeLinkSchema } from "./schemas";
 import { createPaymentService } from "./service";
 import { startPaid } from "./settle";
 import { checkoutMaker, refunder, sessionExpirer, stripeDepsFor, stripeStatus, webhookUrl } from "./stripe";
@@ -48,6 +48,10 @@ export const orderPaymentsFn = createServerFn({ method: "GET" })
       ...may(actor),
     })),
   );
+
+export const setReferenceFn = createServerFn({ method: "POST" })
+  .validator(validate(referenceSchema))
+  .handler(({ data }) => refusing(WRITE("payment:create"), (actor) => svc(actor.organizationId).setReference(data.id, data.reference, actor)));
 
 export const recordPaymentFn = createServerFn({ method: "POST" })
   .validator(validate(recordPaymentSchema))
