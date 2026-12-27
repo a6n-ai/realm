@@ -50,6 +50,15 @@ describe("transactional email templates", () => {
     expect(TEMPLATES.find((x) => x.event === "order_receipt")!.subject).toBe("Your TiffinGrab receipt for order {{order.code}}");
   });
 
+  it("whatsapp_link_code shows the code and warns against sharing it", async () => {
+    const t = TEMPLATES.find((x) => x.event === "whatsapp_link_code")!;
+    const text = (await render(t.element, { plainText: true })).replace(/\s+/g, " ");
+    expect(t.subject).toBe("{{otp}} connects WhatsApp to your TiffinGrab account");
+    expect(text).toContain("{{otp}}");
+    expect(text).toContain("Only type this code in your own WhatsApp chat with TiffinGrab. Never share it. Didn't ask for it? Ignore this email.");
+    expect(await render(t.element)).not.toContain("magic-link");
+  });
+
   it("renders HealthGrab name and green accent for the healthgrab brand", async () => {
     const html = await render(<Layout preview="p" brand="healthgrab">hi</Layout>);
     expect(html).toContain("Health");

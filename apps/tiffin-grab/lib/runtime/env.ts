@@ -67,7 +67,7 @@ export const awsRegion = () => process.env.AWS_REGION;
 export const cookieDomain = () => process.env.AUTH_COOKIE_DOMAIN;
 
 // Dev fallbacks keep local .env files without BETTER_AUTH_SECRET working; production must set it.
-const DEV_SECRETS = { "receipt-link": "dev-receipt-secret", "magic-link": "dev-magic-link-secret" } as const;
+const DEV_SECRETS = { "receipt-link": "dev-receipt-secret", "magic-link": "dev-magic-link-secret", "whatsapp-link": "dev-whatsapp-link-secret" } as const;
 
 /**
  * What CI sets for `next build` only, so importing lib/auth while collecting page data doesn't throw. It is public, so

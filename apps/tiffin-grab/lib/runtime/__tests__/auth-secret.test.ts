@@ -13,7 +13,7 @@ describe("authSecret build placeholder", () => {
   it("refuses to sign anything with the placeholder during next build", () => {
     vi.stubEnv("BETTER_AUTH_SECRET", BUILD_PLACEHOLDER_SECRET);
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
-    for (const purpose of ["receipt-link", "magic-link", "review-nudge"] as const) {
+    for (const purpose of ["receipt-link", "magic-link", "whatsapp-link", "review-nudge"] as const) {
       expect(() => authSecret(purpose)).toThrow(/build placeholder/);
     }
   });

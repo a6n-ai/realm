@@ -218,7 +218,8 @@ function Cta({
   );
 }
 
-function Code({ value }: { value: string }) {
+/** `copyLink`: the button opens our site with the sealed code, so the sender must pass `magicToken`. */
+function Code({ value, copyLink = true }: { value: string; copyLink?: boolean }) {
   return (
     <>
       <Section style={{ backgroundColor: C.saffronWash, borderRadius: "16px", padding: "18px 12px", margin: "4px 0 8px", textAlign: "center" as const }}>
@@ -239,9 +240,11 @@ function Code({ value }: { value: string }) {
         </Text>
       </Section>
       {/* Email can't copy to the clipboard. The link carries the code sealed (lib/auth/magic-code.ts), never in clear. */}
-      <Cta href={`${BASE}/magic-link?t={{magicToken}}`} fallback={false} center>
-        Copy code
-      </Cta>
+      {copyLink && (
+        <Cta href={`${BASE}/magic-link?t={{magicToken}}`} fallback={false} center>
+          Copy code
+        </Cta>
+      )}
     </>
   );
 }
@@ -393,6 +396,19 @@ export const TEMPLATES: EmailTemplate[] = [
         <Lead>Enter this code to continue.</Lead>
         <Code value="{{otp}}" />
         <Note>{`It expires in ${OTP_TTL_MINUTES} minutes. Didn't request it? You can ignore this email.`}</Note>
+      </Layout>
+    ),
+  },
+  {
+    event: "whatsapp_link_code",
+    subject: "{{otp}} connects WhatsApp to your TiffinGrab account",
+    element: (
+      <Layout preview={`Your code is {{otp}}. It expires in ${OTP_TTL_MINUTES} minutes.`}>
+        <Eyebrow>WhatsApp</Eyebrow>
+        <Title lead="Connect your" accent="WhatsApp." />
+        <Lead>Enter this code in your WhatsApp chat with TiffinGrab to manage your tiffins there.</Lead>
+        <Code value="{{otp}}" copyLink={false} />
+        <Note>{`It expires in ${OTP_TTL_MINUTES} minutes. Only type this code in your own WhatsApp chat with TiffinGrab. Never share it. Didn't ask for it? Ignore this email.`}</Note>
       </Layout>
     ),
   },
