@@ -24,8 +24,8 @@ beforeAll(async () => {
   );
   await run("insert into customers (id, created_at, updated_at, organization_id, name, phone, dietary) values ('cus_a', 1, 1, ?, 'Asha', '+971500000001', 'No nuts')", TEST_ORG);
   await run(
-    `insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, meals, days, start_date, price_per_day, total, meal_size_id, address_text, delivery_slot)
-     values ('ord_a', 1, 1, ?, 'cus_a', 'balanced', 'medium', 'lunch,dinner', 1, ?, 1, 1, (select id from meal_sizes where key = 'balanced-medium-full'), 'Villa 1', '07:00-09:00')`,
+    `insert into orders (id, created_at, updated_at, organization_id, customer_id, plan_key, tier, meals, days, start_date, price_per_day, total, meal_size_id, address_text, delivery_slot, notes)
+     values ('ord_a', 1, 1, ?, 'cus_a', 'balanced', 'medium', 'lunch,dinner', 1, ?, 1, 1, (select id from meal_sizes where key = 'balanced-medium-full'), 'Villa 1', '07:00-09:00', 'Call Omar at the gate')`,
     TEST_ORG, TUESDAY,
   );
   await run("insert into deliveries (id, created_at, updated_at, organization_id, order_id, date, status, cutoff_at) values ('dlv_a', 1, 1, ?, 'ord_a', ?, 'scheduled', 1)", TEST_ORG, TUESDAY);
@@ -51,6 +51,6 @@ test("a stop carries its kitchen details, and its dishes once the week is releas
 test("without customer:read no customer detail leaves the server", async () => {
   const hidden = withoutCustomers(await day());
   expect(hidden.customers).toBe(false);
-  expect(hidden.routes[0].stops[0]).toMatchObject({ customerName: null, phone: null, address: null, instructions: null, dietary: null });
-  expect(JSON.stringify(hidden)).not.toMatch(/Asha|971500000001|Villa 1|No nuts/);
+  expect(hidden.routes[0].stops[0]).toMatchObject({ customerName: null, phone: null, address: null, instructions: null, notes: null, dietary: null });
+  expect(JSON.stringify(hidden)).not.toMatch(/Asha|971500000001|Villa 1|No nuts|Omar/);
 });

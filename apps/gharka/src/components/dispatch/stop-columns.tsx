@@ -41,7 +41,7 @@ export const STOP_COLUMNS: StopColumn[] = [
   { id: "address", group: "Delivery", header: "Address", customer: true, text: (s) => s.address ?? "", cell: (s) => (s.address ? wrap(s.address) : <span className="text-warn">No address</span>) },
   { id: "area", group: "Delivery", header: "Area", text: areaOf, cell: (s) => areaOf(s) || muted("No area") },
   { id: "instructions", group: "Delivery", header: "Instructions", customer: true, text: (s) => s.instructions ?? "", cell: (s) => (s.instructions ? wrap(s.instructions) : muted("None")) },
-  { id: "notes", group: "Delivery", header: "Notes", text: (s) => s.notes ?? "", cell: (s) => (s.notes ? wrap(s.notes) : muted("None")) },
+  { id: "notes", group: "Delivery", header: "Notes", customer: true, text: (s) => s.notes ?? "", cell: (s) => (s.notes ? wrap(s.notes) : muted("None")) },
   { id: "kind", group: "Delivery", header: "Day", text: (s) => (s.makeup ? "Make-up" : "Regular") },
   { id: "plan", group: "Kitchen", header: "Meal plan", text: (s) => s.planName },
   { id: "size", group: "Kitchen", header: "Meal size", text: (s) => s.sizeName, cell: (s) => s.sizeName || muted("None") },
