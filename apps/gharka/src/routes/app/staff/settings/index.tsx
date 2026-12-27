@@ -20,7 +20,7 @@ function SettingsDirectory() {
     },
     {
       title: "Integrations",
-      items: [{ label: "Integrations", description: "Connect payments", to: "/app/staff/settings/integrations", icon: PuzzleIcon, tone: "indigo", hidden: !can("payment:settings") }],
+      items: [{ label: "Integrations", description: "Payments and other plugins", to: "/app/staff/settings/integrations", icon: PuzzleIcon, tone: "indigo", hidden: !can("payment:settings") }],
     },
     {
       title: "Setup",

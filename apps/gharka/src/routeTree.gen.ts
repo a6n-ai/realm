@@ -97,7 +97,6 @@ import { Route as AppStaffSettingsCutoffRouteImport } from './routes/app/staff/s
 import { Route as AppStaffSettingsGeneralRouteImport } from './routes/app/staff/settings/general'
 import { Route as AppStaffSettingsHolidaysRouteImport } from './routes/app/staff/settings/holidays'
 import { Route as AppStaffSettingsImportRouteImport } from './routes/app/staff/settings/import'
-import { Route as AppStaffSettingsIntegrationsRouteImport } from './routes/app/staff/settings/integrations'
 import { Route as AppStaffSettingsKitchenRouteImport } from './routes/app/staff/settings/kitchen'
 import { Route as AppStaffSettingsLeadSourcesRouteImport } from './routes/app/staff/settings/lead-sources'
 import { Route as AppStaffSettingsMembersRouteImport } from './routes/app/staff/settings/members'
@@ -123,6 +122,9 @@ import { Route as AppStaffKitchenCatalogPortionSizesRouteImport } from './routes
 import { Route as AppStaffKitchenDishesCodeRouteImport } from './routes/app/staff/kitchen/dishes.$code'
 import { Route as AppStaffNotificationsTemplatesIndexRouteImport } from './routes/app/staff/notifications/templates/index'
 import { Route as AppStaffNotificationsTemplatesEventRouteImport } from './routes/app/staff/notifications/templates/$event'
+import { Route as AppStaffSettingsIntegrationsIndexRouteImport } from './routes/app/staff/settings/integrations/index'
+import { Route as AppStaffSettingsIntegrationsCashRouteImport } from './routes/app/staff/settings/integrations/cash'
+import { Route as AppStaffSettingsIntegrationsStripeRouteImport } from './routes/app/staff/settings/integrations/stripe'
 
 const PublicRoute = PublicRouteImport.update({
   id: '/_public',
@@ -576,12 +578,6 @@ const AppStaffSettingsImportRoute = AppStaffSettingsImportRouteImport.update({
   path: '/import',
   getParentRoute: () => AppStaffSettingsRoute,
 } as any)
-const AppStaffSettingsIntegrationsRoute =
-  AppStaffSettingsIntegrationsRouteImport.update({
-    id: '/integrations',
-    path: '/integrations',
-    getParentRoute: () => AppStaffSettingsRoute,
-  } as any)
 const AppStaffSettingsKitchenRoute = AppStaffSettingsKitchenRouteImport.update({
   id: '/kitchen',
   path: '/kitchen',
@@ -725,6 +721,24 @@ const AppStaffNotificationsTemplatesEventRoute =
     path: '/templates/$event',
     getParentRoute: () => AppStaffNotificationsRoute,
   } as any)
+const AppStaffSettingsIntegrationsIndexRoute =
+  AppStaffSettingsIntegrationsIndexRouteImport.update({
+    id: '/integrations/',
+    path: '/integrations/',
+    getParentRoute: () => AppStaffSettingsRoute,
+  } as any)
+const AppStaffSettingsIntegrationsCashRoute =
+  AppStaffSettingsIntegrationsCashRouteImport.update({
+    id: '/integrations/cash',
+    path: '/integrations/cash',
+    getParentRoute: () => AppStaffSettingsRoute,
+  } as any)
+const AppStaffSettingsIntegrationsStripeRoute =
+  AppStaffSettingsIntegrationsStripeRouteImport.update({
+    id: '/integrations/stripe',
+    path: '/integrations/stripe',
+    getParentRoute: () => AppStaffSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
@@ -804,7 +818,6 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
   '/app/staff/settings/holidays': typeof AppStaffSettingsHolidaysRoute
   '/app/staff/settings/import': typeof AppStaffSettingsImportRoute
-  '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsRoute
   '/app/staff/settings/kitchen': typeof AppStaffSettingsKitchenRoute
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
@@ -838,8 +851,11 @@ export interface FileRoutesByFullPath {
   '/app/staff/kitchen/catalog/portion-sizes': typeof AppStaffKitchenCatalogPortionSizesRoute
   '/app/staff/kitchen/dishes/$code': typeof AppStaffKitchenDishesCodeRoute
   '/app/staff/notifications/templates/$event': typeof AppStaffNotificationsTemplatesEventRoute
+  '/app/staff/settings/integrations/cash': typeof AppStaffSettingsIntegrationsCashRoute
+  '/app/staff/settings/integrations/stripe': typeof AppStaffSettingsIntegrationsStripeRoute
   '/app/staff/kitchen/catalog/': typeof AppStaffKitchenCatalogIndexRoute
   '/app/staff/notifications/templates/': typeof AppStaffNotificationsTemplatesIndexRoute
+  '/app/staff/settings/integrations/': typeof AppStaffSettingsIntegrationsIndexRoute
 }
 export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
@@ -913,7 +929,6 @@ export interface FileRoutesByTo {
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
   '/app/staff/settings/holidays': typeof AppStaffSettingsHolidaysRoute
   '/app/staff/settings/import': typeof AppStaffSettingsImportRoute
-  '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsRoute
   '/app/staff/settings/kitchen': typeof AppStaffSettingsKitchenRoute
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
@@ -947,8 +962,11 @@ export interface FileRoutesByTo {
   '/app/staff/kitchen/catalog/portion-sizes': typeof AppStaffKitchenCatalogPortionSizesRoute
   '/app/staff/kitchen/dishes/$code': typeof AppStaffKitchenDishesCodeRoute
   '/app/staff/notifications/templates/$event': typeof AppStaffNotificationsTemplatesEventRoute
+  '/app/staff/settings/integrations/cash': typeof AppStaffSettingsIntegrationsCashRoute
+  '/app/staff/settings/integrations/stripe': typeof AppStaffSettingsIntegrationsStripeRoute
   '/app/staff/kitchen/catalog': typeof AppStaffKitchenCatalogIndexRoute
   '/app/staff/notifications/templates': typeof AppStaffNotificationsTemplatesIndexRoute
+  '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1030,7 +1048,6 @@ export interface FileRoutesById {
   '/app/staff/settings/general': typeof AppStaffSettingsGeneralRoute
   '/app/staff/settings/holidays': typeof AppStaffSettingsHolidaysRoute
   '/app/staff/settings/import': typeof AppStaffSettingsImportRoute
-  '/app/staff/settings/integrations': typeof AppStaffSettingsIntegrationsRoute
   '/app/staff/settings/kitchen': typeof AppStaffSettingsKitchenRoute
   '/app/staff/settings/lead-sources': typeof AppStaffSettingsLeadSourcesRoute
   '/app/staff/settings/members': typeof AppStaffSettingsMembersRoute
@@ -1064,8 +1081,11 @@ export interface FileRoutesById {
   '/app/staff/kitchen/catalog/portion-sizes': typeof AppStaffKitchenCatalogPortionSizesRoute
   '/app/staff/kitchen/dishes/$code': typeof AppStaffKitchenDishesCodeRoute
   '/app/staff/notifications/templates/$event': typeof AppStaffNotificationsTemplatesEventRoute
+  '/app/staff/settings/integrations/cash': typeof AppStaffSettingsIntegrationsCashRoute
+  '/app/staff/settings/integrations/stripe': typeof AppStaffSettingsIntegrationsStripeRoute
   '/app/staff/kitchen/catalog/': typeof AppStaffKitchenCatalogIndexRoute
   '/app/staff/notifications/templates/': typeof AppStaffNotificationsTemplatesIndexRoute
+  '/app/staff/settings/integrations/': typeof AppStaffSettingsIntegrationsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1147,7 +1167,6 @@ export interface FileRouteTypes {
     | '/app/staff/settings/general'
     | '/app/staff/settings/holidays'
     | '/app/staff/settings/import'
-    | '/app/staff/settings/integrations'
     | '/app/staff/settings/kitchen'
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
@@ -1181,8 +1200,11 @@ export interface FileRouteTypes {
     | '/app/staff/kitchen/catalog/portion-sizes'
     | '/app/staff/kitchen/dishes/$code'
     | '/app/staff/notifications/templates/$event'
+    | '/app/staff/settings/integrations/cash'
+    | '/app/staff/settings/integrations/stripe'
     | '/app/staff/kitchen/catalog/'
     | '/app/staff/notifications/templates/'
+    | '/app/staff/settings/integrations/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/robots.txt'
@@ -1256,7 +1278,6 @@ export interface FileRouteTypes {
     | '/app/staff/settings/general'
     | '/app/staff/settings/holidays'
     | '/app/staff/settings/import'
-    | '/app/staff/settings/integrations'
     | '/app/staff/settings/kitchen'
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
@@ -1290,8 +1311,11 @@ export interface FileRouteTypes {
     | '/app/staff/kitchen/catalog/portion-sizes'
     | '/app/staff/kitchen/dishes/$code'
     | '/app/staff/notifications/templates/$event'
+    | '/app/staff/settings/integrations/cash'
+    | '/app/staff/settings/integrations/stripe'
     | '/app/staff/kitchen/catalog'
     | '/app/staff/notifications/templates'
+    | '/app/staff/settings/integrations'
   id:
     | '__root__'
     | '/_public'
@@ -1372,7 +1396,6 @@ export interface FileRouteTypes {
     | '/app/staff/settings/general'
     | '/app/staff/settings/holidays'
     | '/app/staff/settings/import'
-    | '/app/staff/settings/integrations'
     | '/app/staff/settings/kitchen'
     | '/app/staff/settings/lead-sources'
     | '/app/staff/settings/members'
@@ -1406,8 +1429,11 @@ export interface FileRouteTypes {
     | '/app/staff/kitchen/catalog/portion-sizes'
     | '/app/staff/kitchen/dishes/$code'
     | '/app/staff/notifications/templates/$event'
+    | '/app/staff/settings/integrations/cash'
+    | '/app/staff/settings/integrations/stripe'
     | '/app/staff/kitchen/catalog/'
     | '/app/staff/notifications/templates/'
+    | '/app/staff/settings/integrations/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -2061,13 +2087,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffSettingsImportRouteImport
       parentRoute: typeof AppStaffSettingsRoute
     }
-    '/app/staff/settings/integrations': {
-      id: '/app/staff/settings/integrations'
-      path: '/integrations'
-      fullPath: '/app/staff/settings/integrations'
-      preLoaderRoute: typeof AppStaffSettingsIntegrationsRouteImport
-      parentRoute: typeof AppStaffSettingsRoute
-    }
     '/app/staff/settings/kitchen': {
       id: '/app/staff/settings/kitchen'
       path: '/kitchen'
@@ -2243,6 +2262,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffNotificationsTemplatesEventRouteImport
       parentRoute: typeof AppStaffNotificationsRoute
     }
+    '/app/staff/settings/integrations/': {
+      id: '/app/staff/settings/integrations/'
+      path: '/integrations'
+      fullPath: '/app/staff/settings/integrations/'
+      preLoaderRoute: typeof AppStaffSettingsIntegrationsIndexRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
+    '/app/staff/settings/integrations/cash': {
+      id: '/app/staff/settings/integrations/cash'
+      path: '/integrations/cash'
+      fullPath: '/app/staff/settings/integrations/cash'
+      preLoaderRoute: typeof AppStaffSettingsIntegrationsCashRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
+    '/app/staff/settings/integrations/stripe': {
+      id: '/app/staff/settings/integrations/stripe'
+      path: '/integrations/stripe'
+      fullPath: '/app/staff/settings/integrations/stripe'
+      preLoaderRoute: typeof AppStaffSettingsIntegrationsStripeRouteImport
+      parentRoute: typeof AppStaffSettingsRoute
+    }
   }
 }
 
@@ -2390,7 +2430,6 @@ interface AppStaffSettingsRouteChildren {
   AppStaffSettingsGeneralRoute: typeof AppStaffSettingsGeneralRoute
   AppStaffSettingsHolidaysRoute: typeof AppStaffSettingsHolidaysRoute
   AppStaffSettingsImportRoute: typeof AppStaffSettingsImportRoute
-  AppStaffSettingsIntegrationsRoute: typeof AppStaffSettingsIntegrationsRoute
   AppStaffSettingsKitchenRoute: typeof AppStaffSettingsKitchenRoute
   AppStaffSettingsLeadSourcesRoute: typeof AppStaffSettingsLeadSourcesRoute
   AppStaffSettingsMembersRoute: typeof AppStaffSettingsMembersRoute
@@ -2401,6 +2440,9 @@ interface AppStaffSettingsRouteChildren {
   AppStaffSettingsSupportHoursRoute: typeof AppStaffSettingsSupportHoursRoute
   AppStaffSettingsTeamsRoute: typeof AppStaffSettingsTeamsRoute
   AppStaffSettingsIndexRoute: typeof AppStaffSettingsIndexRoute
+  AppStaffSettingsIntegrationsCashRoute: typeof AppStaffSettingsIntegrationsCashRoute
+  AppStaffSettingsIntegrationsStripeRoute: typeof AppStaffSettingsIntegrationsStripeRoute
+  AppStaffSettingsIntegrationsIndexRoute: typeof AppStaffSettingsIntegrationsIndexRoute
 }
 
 const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
@@ -2410,7 +2452,6 @@ const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
   AppStaffSettingsGeneralRoute: AppStaffSettingsGeneralRoute,
   AppStaffSettingsHolidaysRoute: AppStaffSettingsHolidaysRoute,
   AppStaffSettingsImportRoute: AppStaffSettingsImportRoute,
-  AppStaffSettingsIntegrationsRoute: AppStaffSettingsIntegrationsRoute,
   AppStaffSettingsKitchenRoute: AppStaffSettingsKitchenRoute,
   AppStaffSettingsLeadSourcesRoute: AppStaffSettingsLeadSourcesRoute,
   AppStaffSettingsMembersRoute: AppStaffSettingsMembersRoute,
@@ -2421,6 +2462,11 @@ const AppStaffSettingsRouteChildren: AppStaffSettingsRouteChildren = {
   AppStaffSettingsSupportHoursRoute: AppStaffSettingsSupportHoursRoute,
   AppStaffSettingsTeamsRoute: AppStaffSettingsTeamsRoute,
   AppStaffSettingsIndexRoute: AppStaffSettingsIndexRoute,
+  AppStaffSettingsIntegrationsCashRoute: AppStaffSettingsIntegrationsCashRoute,
+  AppStaffSettingsIntegrationsStripeRoute:
+    AppStaffSettingsIntegrationsStripeRoute,
+  AppStaffSettingsIntegrationsIndexRoute:
+    AppStaffSettingsIntegrationsIndexRoute,
 }
 
 const AppStaffSettingsRouteWithChildren =

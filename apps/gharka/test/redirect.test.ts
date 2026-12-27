@@ -45,6 +45,9 @@ test("staff set a password before any staff page, then the page renders in the a
     ["/staff/settings/owner-assignment", "New leads"],
     ["/staff/settings/catalogue-guide", "Three questions, one catalogue"],
     ["/staff/settings", "Search settings"],
+    ["/staff/settings/integrations", 'href="/staff/settings/integrations/stripe"'],
+    ["/staff/settings/integrations/cash", "Accept cash on delivery"],
+    ["/staff/settings/integrations/stripe", "Connect Stripe"],
   ]) {
     const res = await get(path, cookie);
     expect(res.status).toBe(200);
