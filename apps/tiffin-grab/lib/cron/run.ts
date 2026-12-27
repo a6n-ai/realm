@@ -1,3 +1,5 @@
+import { syncAllGroupContactLists } from "@/lib/customer-groups/group-lists.d1";
+import { relayRpc } from "@/lib/relay/client";
 import { zonedDateIso } from "@foundry/commons";
 import { DAY_MS } from "@foundry/commons/util/dates";
 import { pageOffset } from "@foundry/design-system/filters/parse-filter-state";
@@ -55,6 +57,16 @@ async function runMerchantDaily(): Promise<string> {
     return r.error ? `error: ${r.error}` : `${r.pushed} pushed, ${r.removed} removed`;
   } catch {
     return "failed";
+  }
+}
+
+async function syncGroupListsNightly(): Promise<Summary> {
+  try {
+    const r = await syncAllGroupContactLists(db, relayRpc());
+    return { groupLists: r.groups, groupListsFailed: r.failed };
+  } catch (err) {
+    log.error({ err }, "customer group lists sync failed");
+    return { groupListsFailed: "all" };
   }
 }
 
@@ -118,7 +130,9 @@ const RUNNERS: Partial<Record<CronJobKey, (opts: RunOptions) => Promise<Summary>
       pauses = { lapseChecked: 0, lapsed: 0, lapseFailed: "all" };
     }
     const done = await completeFinishedOrders(db, deps);
-    return { ...pauses, checked: done.checked, completed: done.completed };
+    // A member who has paid since the group last changed joins its list in Relay.
+    const lists = await syncGroupListsNightly();
+    return { ...pauses, checked: done.checked, completed: done.completed, ...lists };
   },
   "renewal-reminders": async () => {
     const { timezone } = await getAppSettingsD1(db);

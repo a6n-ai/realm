@@ -50,3 +50,21 @@ export const customerGroupActionsDef = defineTable(
     index("customer_group_actions_group_created_idx").on(t.groupId, t.createdAt),
   ],
 );
+
+// Relay holds the contact lists. This keeps what Relay does not: when people agreed, and the filter, group or coin grant a list is made from.
+export const relayListsDef = defineTable(
+  "relay_lists",
+  {
+    ...c.updatable("rls"),
+    listId: c.string("list_id", 64).notNull(),
+    consentAt: c.time("consent_at").notNull(),
+    segmentDef: c.json<Record<string, unknown>>("segment_def"),
+    groupId: c.ref("group_id").references(() => customerGroupsDef.columns.id),
+    actionId: c.ref("action_id").references(() => customerGroupActionsDef.columns.id),
+  },
+  (t) => [
+    unique("relay_lists_list_uq").on(t.listId),
+    unique("relay_lists_group_uq").on(t.groupId),
+    unique("relay_lists_action_uq").on(t.actionId),
+  ],
+);

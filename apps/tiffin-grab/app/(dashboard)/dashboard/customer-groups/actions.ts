@@ -112,13 +112,13 @@ export async function getCoinsActionMembersAction(
   return staffAction(READ_WALLET, async () => ({ rows: await getCoinsActionMembers(parseInput(idSchema, actionPublicId)) }));
 }
 
-export async function emailGroupAction(groupPublicId: string): Promise<ActionResult<{ campaignPublicId: string }>> {
+export async function emailGroupAction(groupPublicId: string): Promise<ActionResult<{ campaignId: string }>> {
   return staffAction(GROUPS, async () => {
     return emailGroup(parseInput(idSchema, groupPublicId), await currentUserId());
   });
 }
 
-export async function emailAwardedMembersAction(actionPublicId: string): Promise<ActionResult<{ campaignPublicId: string }>> {
+export async function emailAwardedMembersAction(actionPublicId: string): Promise<ActionResult<{ campaignId: string }>> {
   return staffAction(GROUPS, async () => {
     return emailAwardedMembers(parseInput(idSchema, actionPublicId), await currentUserId());
   });

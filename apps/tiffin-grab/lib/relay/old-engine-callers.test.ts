@@ -17,7 +17,7 @@ const RETRIGGER_ROUTE = /retrigger[\\/]route\.ts$/;
 const GATED_WHEN_LIST_IDS = /\blistIds\?\.length\b[^]*?\bassertCampaignOldEngineOpen\(/;
 
 // These call Relay over the RELAY binding, not the old engine; they share verbs with it by name only.
-const RELAY_SIDE = /lib[\\/]relay[\\/]client\.ts$|src[\\/]lib[\\/]relay-embed\.fns\.ts$/;
+const RELAY_SIDE = /lib[\\/]relay[\\/]client\.ts$|src[\\/]lib[\\/]relay-embed\.fns\.ts$|lib[\\/]customer-groups[\\/]group-lists\.d1\.ts$/;
 // The wire layer only binds the db to the engine and exports the gate; each route that calls it is checked below.
 const WIRE_BINDING = /lib[\\/]wire[\\/]campaign-routes\.d1\.ts$/;
 // The D1 copy of the old engine is library code like the @relay/engine package (never walked); its callers must still call the gate.
@@ -31,7 +31,7 @@ describe("old engine callers", () => {
     .filter((f) => CREATES_OR_SENDS.test(f.text));
 
   it("finds the known callers", () => {
-    expect(callers.length).toBeGreaterThanOrEqual(8);
+    expect(callers.length).toBeGreaterThanOrEqual(7);
   });
 
   it.each(callers.map((f) => [f.path, f.text] as const))("%s asks the gate first", (path, text) => {

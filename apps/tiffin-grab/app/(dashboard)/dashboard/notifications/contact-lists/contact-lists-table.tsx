@@ -11,19 +11,9 @@ import { ContactListResyncButton } from "@relay/engine/ui/contact-list-resync-bu
 import { formatConsentDate } from "@relay/engine/ui/date";
 import { ReuiFacetFilters } from "@/components/filters/reui-facet-filters";
 import type { SortState } from "@foundry/design-system/list-sort";
-import type { ContactListSortColumn } from "./(index)/page";
+import type { ContactListSortColumn } from "@/lib/notifications/contact-lists.page-data.d1";
+import type { ContactListRow } from "@/lib/relay/lists.d1";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
-
-export type ContactListRow = {
-  publicId: string;
-  name: string;
-  consentSource: string;
-  consentAt: number;
-  consentNote: string | null;
-  memberCount: number;
-  createdAt: number;
-  isSegment: boolean;
-};
 
 const COLUMNS: readonly Column<ContactListSortColumn | "consent" | "actions">[] = [
   { key: "name", label: "Name", sortable: true },

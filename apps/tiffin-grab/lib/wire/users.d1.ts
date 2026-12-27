@@ -11,6 +11,7 @@ import * as s from "@/db/d1/schema";
 import { getSession } from "@/lib/auth/session.d1";
 import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { syncGroupsForUser } from "@/lib/customer-groups/group-lists.d1";
+import { relayRpc } from "@/lib/relay/client";
 import { recordAuditD1 } from "@/lib/identity/audit.d1";
 import { isStaffRole } from "@/lib/roles";
 import * as u from "@/lib/services/users.service.d1";
@@ -32,7 +33,7 @@ const deps = (by: string | null): u.UserDeps => ({
   audit: (e) => recordAuditD1(db, { ...e, createdBy: by }),
   authEvent: (e) => recordAuditD1(db, { entity: "auth", entityPublicId: e.userId, operation: e.operation as never, changes: e.changes, createdBy: e.userId }),
   staffChanged: invalidateAssignableStaff,
-  syncGroups: (id) => syncGroupsForUser(db, id),
+  syncGroups: (id) => syncGroupsForUser(db, relayRpc, id),
   onEffectError: (err, what) => console.error("user effect failed", what, err),
 });
 /** The signed-in user's own id, refusing a call that names anyone else. */

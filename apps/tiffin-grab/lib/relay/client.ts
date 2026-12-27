@@ -92,6 +92,19 @@ export type RelaySuppressionStatus = {
   brandOptOut: boolean;
 };
 
+export type RelayListInput = { name: string; consentSource: ListSummary["consentSource"]; consentNote?: string };
+/** An email, a phone or both. One bad row makes Relay refuse the whole call. */
+export type RelayMemberInput = { email?: string; phone?: string; firstName?: string; lastName?: string; consentAt?: number };
+export type RelayMember = {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  firstName: string | null;
+  lastName: string | null;
+};
+/** `conflicts` counts people left out because their phone belongs to someone else. */
+export type RelayImportResult = { added: number; existing: number; suppressed: number; conflicts: number };
+
 /** Every method takes the app's key bound: callers never pass apiKey. */
 export interface RelayClient {
   send(input: RelaySendInput): Promise<RelaySendResult>;
@@ -113,7 +126,18 @@ export interface RelayClient {
   getMessage(id: string): Promise<unknown>;
   /** One page of the app's campaigns, newest first; `nextCursor` is null on the last page. */
   listCampaigns(cursor?: string, filter?: RelayCampaignFilter): Promise<{ rows: RelayCampaignRow[]; nextCursor: string | null }>;
-  listLists(): Promise<ListSummary[]>;
+  listSegments(): Promise<ListSummary[]>;
+  getSegment(id: string): Promise<ListSummary>;
+  createSegment(input: RelayListInput): Promise<ListSummary>;
+  updateSegment(id: string, patch: Partial<RelayListInput>): Promise<unknown>;
+  /** Relay refuses a list that a scheduled, sending or paused campaign uses. */
+  deleteSegment(id: string): Promise<void>;
+  /** Pages of 50, newest first; `q` finds an email, a phone or a name. */
+  listMembers(id: string, cursor?: string, q?: string): Promise<{ rows: RelayMember[]; nextCursor: string | null }>;
+  /** ≤1,000 rows. */
+  importMembers(id: string, rows: RelayMemberInput[]): Promise<RelayImportResult>;
+  /** ≤10,000 rows. Everyone not in `rows` leaves the list. */
+  replaceMembers(id: string, rows: RelayMemberInput[]): Promise<RelayImportResult & { removed: number }>;
   getCampaign(id: string): Promise<RelayCampaign>;
   campaignStats(id: string): Promise<RelayCampaignStats>;
   /** A draft with a name; the rest goes in through updateCampaign. */
@@ -137,7 +161,11 @@ export type RelayCampaignStatus = "draft" | "scheduled" | "sending" | "paused" |
 export type RelayCampaignFooter = { address: string | null; names: Record<string, string> };
 export type RelayCampaign = Campaign;
 export type RelayCampaignStats = CampaignStats;
-export type RelayCampaignPatch = CampaignPatch;
+// The pinned SDK still says lists. This becomes plain CampaignPatch once it is updated.
+export type RelayCampaignPatch = Omit<CampaignPatch, "audienceKind"> & {
+  audienceKind?: CampaignPatch["audienceKind"] | "segments";
+  segmentIds?: string[];
+};
 export type RelayCampaignRow = {
   id: string;
   name: string;
@@ -184,7 +212,14 @@ export function relayRpc(brand: "tiffin" | "health" = "tiffin"): RelayClient {
     isSuppressed: (email, stream, from) => call("isSuppressed", email, stream, from),
     getMessage: (id) => call("getMessage", id),
     listCampaigns: (cursor, filter) => call("listCampaigns", cursor, filter),
-    listLists: () => call("listLists"),
+    listSegments: () => call("listSegments"),
+    getSegment: (id) => call("getSegment", id),
+    createSegment: (input) => call("createSegment", input),
+    updateSegment: (id, patch) => call("updateSegment", id, patch),
+    deleteSegment: (id) => call("deleteSegment", id),
+    listMembers: (id, cursor, q) => call("listMembers", id, cursor, q),
+    importMembers: (id, rows) => call("importMembers", id, rows),
+    replaceMembers: (id, rows) => call("replaceMembers", id, rows),
     campaignSenders: () => call("campaignSenders"),
     campaignFooter: () => call("campaignFooter"),
     getCampaign: (id) => call("getCampaign", id),
