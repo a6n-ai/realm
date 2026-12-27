@@ -5,7 +5,7 @@ import { orderDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/del
 import { ValidationError } from "@foundry/commons";
 import { makePublicId } from "@foundry/database";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref.d1";
-import { TEMPLATES, weeklyLimits } from "@/lib/catalog/templates";
+import { templateOf, weeklyLimits } from "@/lib/catalog/templates";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { assertTrialMax, type TrialSettings } from "./schedule";
 
@@ -45,7 +45,7 @@ export async function setTrialSettingsD1(
       .limit(1);
     if (!f) throw new ValidationError("Pick an active delivery frequency");
     const category = (await foodCategoryRef(db)).find((c) => c.key === foodCategory);
-    const template = TEMPLATES[category?.template ?? "tiffin"];
+    const template = templateOf(category ?? { template: "tiffin" });
     if (template.ordering === "quantity") {
       const { max } = weeklyLimits(category ?? { minUnitsPerWeek: null, maxUnitsPerWeek: null }, template, await getAppSettingsD1(db));
       if (!Number.isInteger(input.maxDays) || input.maxDays < 1 || input.maxDays > max) throw new ValidationError(`Max meals must be 1 to ${max} for this food category`);

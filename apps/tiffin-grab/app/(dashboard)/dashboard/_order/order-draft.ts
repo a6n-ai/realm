@@ -18,8 +18,8 @@ import { nextTrialStart } from "@/lib/trial/schedule";
 export type Catalog = {
   foodCategories?: CategoryRules[];
   plans: { key: string; name: string; planType?: PlanType; foodCategory?: string }[];
-  mealSizes: { id: string; name: string; diet: string; trial?: boolean; servesWeekends?: boolean; allowedDays?: DayOfWeek[] | null; addons?: CatalogAddon[] }[];
-  frequencies: { key: string; name: string; foodCategory: string; weekdays?: string[] | null; savePct?: number; tiered?: boolean }[];
+  mealSizes: { id: string; name: string; diet: string; mealStyle?: string | null; ownDelivery?: boolean; trial?: boolean; servesWeekends?: boolean; allowedDays?: DayOfWeek[] | null; addons?: CatalogAddon[] }[];
+  frequencies: { key: string; name: string; foodCategory: string; mealStyle?: string | null; weekdays?: string[] | null; savePct?: number; tiered?: boolean }[];
   minTiffinsPerWeek?: number;
   timezone?: string;
   /** App-settings cutoff hour: a day whose cutoff has passed can't be a start date. */
@@ -37,17 +37,18 @@ export function planRules<C extends Pick<CategoryRules, "key" | "ordering">>(
   return (category && catalog.foodCategories?.find((c) => c.key === category)) || null;
 }
 
+/** The server's rule: a plan starts on one of its delivery days. Until an option is picked, any weekday. */
 export function startDayOk(
   day: DayOfWeek,
   o: { quantity: boolean; trial: boolean; trialWeekdays: readonly DayOfWeek[]; deliveryWeekdays: readonly DayOfWeek[] },
 ): boolean {
   if (o.trial) return o.trialWeekdays.includes(day);
-  if (o.quantity) return o.deliveryWeekdays.includes(day);
+  if (o.quantity || o.deliveryWeekdays.length) return o.deliveryWeekdays.includes(day);
   return !isWeekendDay(day);
 }
 
 export function renewalStartDay(renewFrom: string, o: { quantity: boolean; deliveryWeekdays: readonly DayOfWeek[] }): string {
-  return o.quantity ? (nextTrialStart(renewFrom, o.deliveryWeekdays) ?? renewFrom) : firstWeekdayOnOrAfter(renewFrom);
+  return o.quantity || o.deliveryWeekdays.length ? (nextTrialStart(renewFrom, o.deliveryWeekdays) ?? renewFrom) : firstWeekdayOnOrAfter(renewFrom);
 }
 
 export function firstWeekdayOnOrAfter(iso: string): string {
@@ -157,6 +158,8 @@ export function missingFields(s: {
   estimateOnly: boolean;
   mealSizeId: string;
   startDate: string;
+  /** False when the picked date is not a delivery day. */
+  startOnDeliveryDay?: boolean;
   isTrial: boolean;
   trialStartOk: boolean;
   addressLine?: string;
@@ -168,6 +171,7 @@ export function missingFields(s: {
   const orderMissing = [
     !s.mealSizeId && "meal size",
     !s.estimateOnly && !s.startDate && "start date",
+    !s.estimateOnly && !s.isTrial && !!s.startDate && s.startOnDeliveryDay === false && "a start date on a delivery day",
     !s.estimateOnly && s.isTrial && !!s.startDate && !s.trialStartOk && "a start date on a trial day",
   ];
   const paymentMissing = [

@@ -3,9 +3,10 @@ import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, getRouteApi, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import emptyPlate from "../../assets/plates/empty.webp";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS } from "../../components/home/content";
-import { CARD, Pill, Plate, SplitTitle } from "../../components/home/parts";
+import { CARD, PhotoPlate, Pill, Plate, SplitTitle } from "../../components/home/parts";
 import { Photo } from "../../components/photo";
 import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/finish";
 import type { Ordered } from "../../components/subscribe/review";
@@ -32,7 +33,7 @@ import { checkCouponFn, saveDraftFn } from "../../lib/subscribe/me.fns";
 import type { PeriodPrice } from "../../lib/subscribe/public";
 import { offerFn, periodPricesFn, quoteFn } from "../../lib/subscribe/public.fns";
 import { barLines } from "../../lib/subscribe/bar";
-import { STEP_NAMES } from "../../lib/subscribe/steps";
+import { canOpenStep, STEP_NAMES } from "../../lib/subscribe/steps";
 
 const layout = getRouteApi("/_public");
 const DESCRIPTION = "Choose your plan, meals and start date. You see the price as you choose.";
@@ -150,7 +151,8 @@ function PlanStepper() {
   // More plans than fit one phone screen at full size get smaller pictures, so there is less to scroll.
   const many = planKeys.length > 4;
   const written = PLANS.find((p) => p.id === c.plan);
-  const art = pictureOf(offer, c.plan ?? "") ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
+  const uploaded = pictureOf(offer, c.plan ?? "");
+  const art = uploaded ?? (written?.id === "balanced" ? summaryPlate : (written?.plate ?? emptyPlate));
   const labels = new Map(size.times.map((t) => [t.key, t.label]));
   const mealNames = pickLabel(labels, c.meals!);
   const line = `${mealNames}, ${size.sizeName} portion`;
@@ -174,6 +176,11 @@ function PlanStepper() {
     if (step > 1) return go(choosing ? step - 1 : 3);
     void navigate({ to: "/" });
   };
+  const canOpen = (n: number) => canOpenStep(n, { step, ordered: ordered !== null, priced: Boolean(sold) && quote !== null, signedIn: account.me?.state === "ok", hasDetails: !account.needsDetails });
+  const openStep = (n: number) => {
+    account.setEditing(n === 5);
+    if (n <= 3 || urlStep !== 4) go(Math.min(n, 4));
+  };
   const next = (extra: string) => (
     <Button size="lg" className={cn("h-12 rounded-full", extra)} disabled={(step === 3 && !sold) || quote === null} onClick={() => go(step === 3 ? 4 : step + 1)}>
       {step === 3 && hint ? hint : "Continue"}
@@ -196,7 +203,7 @@ function PlanStepper() {
   return (
     <main
       data-page="public-plan"
-      className={cn("mx-auto grid w-full gap-3 px-5 pt-2 sm:gap-10 sm:px-8 sm:pt-6 lg:pb-24", finished ? "max-w-3xl" : "max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_25rem] xl:px-20", step === 6 ? "max-lg:pb-[calc(var(--pay-bar,8rem)+0.75rem)]" : "pb-20 sm:pb-32")}
+      className={cn("mx-auto grid w-full gap-3 px-5 pt-2 max-lg:flex max-lg:flex-1 max-lg:flex-col sm:gap-10 sm:px-8 sm:pt-6 lg:pb-24", finished ? "max-w-3xl" : "max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_25rem] xl:px-20", step === 6 && "max-lg:pb-[calc(var(--pay-bar,8rem)+0.75rem)]")}
     >
       <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
         <div className={cn("flex flex-col gap-2.5 max-sm:sr-only", finished && "sr-only")}>
@@ -208,7 +215,7 @@ function PlanStepper() {
             {swapped ? "Some choices in this link are not available now. Please check your choices." : "Some choices are not sold now. We changed them. Please check your choices."}
           </p>
         )}
-        <StepProgress step={finished ? step + 1 : step} names={STEP_NAMES} />
+        <StepProgress step={finished ? step + 1 : step} names={STEP_NAMES} canOpen={canOpen} onOpen={openStep} />
 
         <div key={step} className={cn(CARD, "flex flex-col gap-3 p-3 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
           <h2 ref={heading} tabIndex={-1} className={cn("type-h2 font-bold outline-none max-sm:type-h3", (choosing || (step === 6 && account.me)) && "max-sm:sr-only", finished && "sr-only")}>
@@ -223,6 +230,8 @@ function PlanStepper() {
                 const here = sizeForPlan(offer.sizes, c, key);
                 const kcal = kcalText(here);
                 const on = c.plan === key;
+                const picture = pictureOf(offer, key);
+                const pictureClass = cn(many ? "size-16" : "size-28", "transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105");
                 return (
                   <button
                     key={key}
@@ -237,7 +246,7 @@ function PlanStepper() {
                       on ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
                     )}
                   >
-                    {pictureOf(offer, key) ?? written?.small ? <Photo src={pictureOf(offer, key) ?? written?.small} alt="" width={120} height={120} className={cn(many ? "size-16" : "size-28", "transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
+                    {picture ? <PhotoPlate fill src={picture} className={pictureClass} /> : <Photo src={written?.small ?? emptyPlate} alt="" width={120} height={120} className={pictureClass} />}
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
                     <PlanBadge plan={offer.plans.find((x) => x.key === key) ?? { tagLabel: null, tagColor: null }} />
                     {kcal ? <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{kcal} kcal a day</span> : null}
@@ -253,7 +262,8 @@ function PlanStepper() {
               <Section title="How big should each meal be?">
                 <PortionPlates
                   value={c.portion!}
-                  tile={written?.tile ?? pictureOf(offer, c.plan!)}
+                  tile={written?.tile ?? (uploaded ? undefined : emptyPlate)}
+                  picture={uploaded}
                   options={planSizes.map((s) => ({ id: s.tier, label: s.sizeName, scale: s.scale, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: s.tier })) ?? "" }))}
                   onChange={(portion) => pick({ portion })}
                 />
@@ -306,12 +316,10 @@ function PlanStepper() {
         quote={priced}
         waiting={!sold}
         art={
-          art ? (
-            <div data-carry-summary className="self-center">
-              {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
-              <Plate eager src={art} className="-mt-14 w-55" />
-            </div>
-          ) : undefined
+          <div data-carry-summary className="self-center">
+            {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
+            {uploaded ? <PhotoPlate eager src={uploaded} className="-mt-14 w-55" /> : <Plate eager src={art} className="-mt-14 w-55" />}
+          </div>
         }
       />}
 

@@ -4,8 +4,8 @@ import { appTodayIso } from "@/lib/dates/today";
 import { useState } from "react";
 import { useSearchParams } from "@/lib/web/navigation";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
-import { AlertTriangleIcon, TruckIcon } from "lucide-react";
-import { Button } from "@foundry/ui/button";
+import { TruckIcon } from "lucide-react";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { PageShell, PageHeader, SectionCard } from "@/components/ds";
 import { DispatchTabs } from "../dispatch-tabs";
 
@@ -30,18 +30,8 @@ export default function DriversError({
       <PageHeader icon={TruckIcon} title="Dispatch" subtitle="Today's routes and driver assignments." />
       <DispatchTabs date={date} />
       <SectionCard title="Drivers unavailable">
-        <div className="flex items-start gap-2">
-          <AlertTriangleIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
-          <div>
-            <p className="text-muted-foreground text-sm">
-              This tab failed to load. Try again, or check another tab.
-            </p>
-            {error.digest ? (
-              <p className="text-muted-foreground mt-1 text-xs">Ref: {error.digest}</p>
-            ) : null}
-          </div>
-        </div>
-        <Button onClick={reset} className="mt-3">Try again</Button>
+        <LoadFailed message="This tab failed to load. Try again, or check another tab." onRetry={reset} />
+        {error.digest ? <p className="text-muted-foreground mt-1 text-xs">Ref: {error.digest}</p> : null}
       </SectionCard>
     </PageShell>
   );

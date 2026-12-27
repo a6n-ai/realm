@@ -19,6 +19,8 @@ import { useState } from "react";
 import { Field } from "../../../../../components/customers/forms";
 import { PlanBadge } from "../../../../../components/catalog/plan-badge";
 import { ImageField } from "../../../../../components/files/image-field";
+import { PLANS } from "../../../../../components/home/content";
+import { PhotoPlate } from "../../../../../components/home/parts";
 import { LINK } from "../../../../../components/link-class";
 import { FormDialog } from "../../../../../components/page/form-dialog";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -171,6 +173,7 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
   const [name, setName] = useState(plan?.name ?? "");
   const [description, setDescription] = useState(plan?.description ?? "");
   const [image, setImage] = useState(plan?.image ?? "");
+  const ownPlate = PLANS.some((p) => p.id === plan?.key);
   // A switched-off size shows only while the plan ticks it, so it can be unticked.
   const [tagLabel, setTagLabel] = useState(plan?.tagLabel ?? "");
   const [tagColor, setTagColor] = useState<BadgeColor>(BADGE_COLORS.find((c) => c === plan?.tagColor) ?? "green");
@@ -199,6 +202,7 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
           categoryKeys: categories.length ? ticked : undefined,
         };
         if (fields.categoryKeys && !fields.categoryKeys.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one category." });
+        if (!ownPlate && !fields.image) return Promise.resolve({ ok: false as const, code: "photo_required" });
         if (!fields.sizes.length) return Promise.resolve({ ok: false as const, code: "invalid", message: "Tick at least one size." });
         return plan ? updatePlanFn({ data: { id: plan.id, ...fields } }) : createPlanFn({ data: { ...fields, vegOnly, copyFromPlanId: copyFrom === "none" ? undefined : copyFrom } });
       }}
@@ -211,8 +215,21 @@ function PlanDialog({ plan, plans, sizes, categories, onClose }: { plan: StaffPl
       <Field id="pln-description" label="Description (optional)">
         <Textarea id="pln-description" rows={3} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
-      <Field id="pln-image" label="Picture (optional)">
-        <ImageField id="pln-image" area="plans" value={image} onChange={setImage} />
+      <Field id="pln-image" label={ownPlate ? "Photo (optional)" : "Photo"}>
+        <ImageField
+          id="pln-image"
+          area="plans"
+          value={image}
+          onChange={setImage}
+          minSide={600}
+          hint="Food only, taken from above, no text or posters. At least 600 × 600. We put it on our brass plate."
+          preview={(url) => (
+            <div className="flex items-center gap-4">
+              <PhotoPlate fill eager src={url} className="size-36" />
+              <p className="text-xs text-muted-foreground">How customers will see it</p>
+            </div>
+          )}
+        />
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field id="pln-badge" label="Badge text (optional)">

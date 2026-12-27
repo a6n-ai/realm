@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comingWeekStartIso, subscriptionDeliveryDates, subscriptionTrips, thisWeekStartIso, tripsByWeek } from "../delivery-dates";
+import { comingWeekStartIso, previewWeeks, subscriptionDeliveryDates, subscriptionTrips, thisWeekStartIso, tripsByWeek } from "../delivery-dates";
 import { mondayOfIso } from "@foundry/commons/util/dates";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri"] as const;
@@ -91,5 +91,10 @@ describe("a weekly Sunday option", () => {
     expect(thisWeekStartIso(wed, "UTC")).toBe("2026-11-30");
     expect(thisWeekStartIso(wed, "UTC", "healthy")).toBe("2026-11-30");
     expect(comingWeekStartIso(wed, "UTC", "healthy")).toBe("2026-12-07");
+  });
+
+  it("a weekly Sunday drop reads from its Sunday, never the Monday before the plan starts", () => {
+    const r = subscriptionTrips({ startDate: "2027-01-03", durationWeeks: 2, deliveryDays: ["sun"], eatingDays: ["mon", "tue", "wed", "thu", "fri"] })!;
+    expect(previewWeeks(r.trips).map((w) => [w.weekStart, w.trips.map((t) => t.units)])).toEqual([["2027-01-03", [5]], ["2027-01-10", [5]]]);
   });
 });

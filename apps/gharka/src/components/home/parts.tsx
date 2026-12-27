@@ -2,9 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import dietNonVeg from "../../assets/icons/diet-nonveg.svg";
 import dietVeg from "../../assets/icons/diet-veg.svg";
+import plateFrame from "../../assets/plates/frame.webp";
 import { Photo } from "../photo";
 import type { PlanCardData } from "../../lib/home-plans";
 import { PlanBadge } from "../catalog/plan-badge";
@@ -29,6 +30,25 @@ export function carryPlate(plate: Element | null | undefined) {
   plate?.setAttribute("data-carry", "");
 }
 
+/** A dish picture staff uploaded: any shape or background, cropped to a round plate. Never give one to Plate, which is for our own cutouts. */
+export function RoundPicture({ src, alt = "", eager, className, style }: { src: string; alt?: string; eager?: boolean; className?: string; style?: CSSProperties }) {
+  return <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} width={448} height={448} style={style} className={cn("aspect-square h-auto shrink-0 rounded-full object-cover shadow-plate", className)} />;
+}
+
+/* frame.webp is one of our 448px cutouts with its middle cut away: the plate is 352px of it, 48px in from the left and 20px down.
+   The box is the plate and the shadow overhangs it, as with Plate; `fill` keeps the shadow inside the box. */
+/** A plan photo staff uploaded, set into our brass plate so it matches the built-in plans. */
+export function PhotoPlate({ src, eager, fill, className, style }: { src: string; eager?: boolean; fill?: boolean; className?: string; style?: CSSProperties }) {
+  return (
+    <span aria-hidden data-plate className={cn("relative block aspect-square shrink-0", className)} style={style}>
+      <span data-thali className={cn("absolute block", fill ? "inset-0" : "-top-[5.68%] -left-[13.64%] size-[127.27%]")}>
+        <img src={src} alt="" loading={eager ? "eager" : "lazy"} className="absolute top-[8.9%] left-[15.2%] size-[69.6%] max-w-none rounded-full bg-brass object-cover" />
+        <Photo src={plateFrame} alt="" loading={eager ? "eager" : "lazy"} className="absolute inset-0 size-full max-w-none" />
+      </span>
+    </span>
+  );
+}
+
 // Card plates are 130-224px wide with their shadow; only dense screens need the full file.
 const PLATE_SIZES = "(min-width: 640px) 224px, 136px";
 
@@ -48,7 +68,7 @@ export function PlanCard({ plan }: { plan: PlanCardData }) {
   return (
     <li data-card className={cn(CARD, "relative mt-10 flex min-w-0 flex-col gap-2 rounded-2xl px-3 pb-4 sm:mt-18 sm:gap-3 sm:rounded-[1.75rem] sm:px-6 sm:pb-6")}>
       {plan.image ? (
-        <img src={plan.image} alt="" loading="lazy" width={448} height={448} className="-mt-10 aspect-square w-28 shrink-0 self-center rounded-full object-cover shadow-plate sm:-mt-16 sm:mb-2.5 sm:w-44" />
+        <PhotoPlate src={plan.image} className="-mt-10 w-28 self-center sm:-mt-16 sm:mb-2.5 sm:w-44" />
       ) : (
         <Plate src={plan.plate} srcSet={plan.small ? `${plan.small} 240w, ${plan.plate} 448w` : undefined} sizes={plan.small ? PLATE_SIZES : undefined} className="-mt-10 w-28 self-center sm:-mt-16 sm:mb-2.5 sm:w-44" />
       )}

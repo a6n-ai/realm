@@ -5,7 +5,6 @@ import { openD1 } from "@/db/d1/spike/harness";
 import {
   getIntegrationsConfig,
   getIntegrationsConfigFresh,
-  installedPlugins,
   integrationsConfigStore,
   integrationsKeyStore,
   isInstalled,
@@ -21,7 +20,6 @@ afterAll(async () => { await h?.close(); });
 describe("integrations-config.d1", () => {
   it("throws on integrationsKeyStore before an app row exists, then supports whole and per-key writes with actor", async () => {
     const empty = await getIntegrationsConfig(h.db);
-    expect(await installedPlugins(h.db)).toEqual([]);
     expect(await isInstalled(h.db, "clover")).toBe(false);
     expect(await whenInstalled(h.db, "clover", async () => "ran", "off")).toBe("off");
     expect(empty).toBeTruthy();
@@ -38,7 +36,6 @@ describe("integrations-config.d1", () => {
     // First setIntegrationsConfig inserts app row with actor stamped
     await setIntegrationsConfig(h.db, { clover: { installed: true } } as never, actor!.id);
     expect(await isInstalled(h.db, "clover")).toBe(true);
-    expect(await installedPlugins(h.db)).toContain("clover");
     expect(await whenInstalled(h.db, "clover", async () => "ran", "off")).toBe("ran");
 
     const [row1] = await h.db.select().from(s.app).limit(1);

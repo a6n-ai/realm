@@ -28,8 +28,9 @@ export function priceSubscription(
   const perTiffinPrice = round2(catalog.mealSize.basePrice);
   const tiffinSubtotal = round2(perTiffinPrice * tiffinCount);
 
+  const unit = quantity ? catalog.unit ?? "meal" : "tiffin";
   const lineItems: PricingLine[] = [
-    { label: `${quantity ? "Meals" : "Tiffins"} (${tiffinCount} × $${perTiffinPrice.toFixed(2)})`, amount: tiffinSubtotal },
+    { label: `${unit[0]!.toUpperCase()}${unit.slice(1)}s (${tiffinCount} × $${perTiffinPrice.toFixed(2)})`, amount: tiffinSubtotal },
   ];
 
   // Each add-on qty rides in every tiffin, so it bills per tiffin like the meal.

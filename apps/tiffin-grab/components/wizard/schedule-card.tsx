@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { PlanType } from "@/db/schema/enums";
 import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { formatDateOnly, formatMenuWeekRange } from "@/lib/format/datetime";
-import { placeHolidays, subscriptionTrips, tripsByWeek, type DatedTrip } from "@/lib/deliveries/schedule/delivery-dates";
+import { placeHolidays, previewWeeks, subscriptionTrips, type DatedTrip } from "@/lib/deliveries/schedule/delivery-dates";
 import { orderDeliveryDays, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { trialDeliveryDates } from "@/lib/trial/schedule";
 import { TripTimeline } from "../kit/trip-timeline";
@@ -44,7 +44,7 @@ const H = "text-muted-foreground text-footnote font-semibold tracking-[0.02em]";
 
 export function ScheduleCard({ trips: planned, shifted, planType, holidays }: { trips: DatedTrip[]; shifted: boolean; planType: PlanType; holidays?: Record<string, string> }) {
   const { trips, closures } = useMemo(() => placeHolidays(planned, holidays), [planned, holidays]);
-  const weeks = tripsByWeek(trips, planType);
+  const weeks = previewWeeks(trips, planType);
   const [page, setPage] = useState(0);
   // A new start or duration reshapes the weeks.
   const shape = `${trips[0]!.dateIso}:${trips.length}`;

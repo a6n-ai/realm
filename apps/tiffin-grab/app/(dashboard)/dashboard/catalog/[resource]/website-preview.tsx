@@ -23,6 +23,12 @@ const INTERNAL_PREVIEW: Record<string, string> = {
 };
 
 const PREVIEWS: Record<string, (values: Record<string, unknown>) => ReactNode> = {
+  "meal-styles": (values) => (
+    <div className="max-w-xs">
+      <p className="text-sm font-medium">{String(values.name || "Style name")}</p>
+      {values.description ? <p className="text-muted-foreground mt-1 text-sm">{String(values.description)}</p> : null}
+    </div>
+  ),
   "meal-sizes": (values) => (
     <div className="max-w-xs">
       <MealCard

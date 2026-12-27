@@ -1,5 +1,6 @@
 import { cn } from "@foundry/ui/cn";
 import { Photo } from "../photo";
+import { PhotoPlate } from "../home/parts";
 import { Check } from "lucide-react";
 import { useId, useRef } from "react";
 import { isValidPick, type MealTime, type PickRule, pickHint, pickKey } from "../../lib/orders/meal-pick";
@@ -117,7 +118,7 @@ export function MealToggles({ times, rule, value, onChange }: { times: MealTime[
 type PortionOption = { id: string; label: string; kcal: string; scale: number };
 
 /** Plates that grow with the portion: the chosen one settles, the others step back. */
-export function PortionPlates({ value, options, tile, onChange }: { value: string; options: PortionOption[]; tile?: string; onChange: (id: string) => void }) {
+export function PortionPlates({ value, options, tile, picture, onChange }: { value: string; options: PortionOption[]; tile?: string; picture?: string; onChange: (id: string) => void }) {
   return (
     <div role="radiogroup" aria-label="Portion" className={cn("flex flex-wrap justify-center gap-2 sm:gap-3", options.length <= 3 && "max-sm:flex-nowrap")}>
       {options.map((o) => {
@@ -139,6 +140,8 @@ export function PortionPlates({ value, options, tile, onChange }: { value: strin
             <span className="grid h-28 place-items-end max-sm:h-24 max-sm:justify-items-center">
               {tile ? (
                 <Photo src={tile} alt="" width={width} height={width} style={{ width }} className={cn("aspect-square transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
+              ) : picture ? (
+                <PhotoPlate src={picture} style={{ width }} className={cn("transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
               ) : (
                 <span aria-hidden style={{ width }} className="aspect-square rounded-full bg-cream" />
               )}

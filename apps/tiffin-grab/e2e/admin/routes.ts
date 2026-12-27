@@ -70,8 +70,8 @@ export const ADMIN_SETTINGS_ROUTES: AdminRoute[] = [
   },
   {
     id: "settings-payments",
-    path: "/dashboard/settings/payments",
-    heading: /Payment|e-Transfer|Stripe|No payment/i,
+    path: "/dashboard/settings/payments/etransfer",
+    heading: /e-Transfer/i,
   },
   {
     id: "settings-optimoroute",

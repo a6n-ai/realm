@@ -21,7 +21,6 @@ export function CodeForm({
   before,
   gate,
   ready = true,
-  footer,
   onStep,
 }: {
   /** The labelled input of the page: the website's or the sign-in card's. */
@@ -33,11 +32,10 @@ export function CodeForm({
   onDone: () => void | Promise<void>;
   /** A code was mailed already, so start on the boxes. */
   sent?: boolean;
-  /** Shown only until the code is sent: more fields, the security check, other ways in. */
+  /** Shown only until the code is sent: more fields, the security check. */
   before?: ReactNode;
   gate?: ReactNode;
   ready?: boolean;
-  footer?: ReactNode;
   onStep?: (boxes: boolean) => void;
 }) {
   const [sentTo, setSentTo] = useState(sent && email ? email : null);
@@ -131,9 +129,7 @@ export function CodeForm({
             Use another email
           </Button>
         </div>
-      ) : (
-        footer
-      )}
+      ) : null}
     </form>
   );
 }

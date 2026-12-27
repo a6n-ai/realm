@@ -16,13 +16,14 @@ type Props = {
   picks: readonly DraftDishPick[];
   onPick: (delivery: number, dishId: string, quantity: number) => void;
   onSkip: () => void;
+  unit?: string;
 };
 
 const IDS = "dish-delivery";
 const TABS = "gap-2 pb-1 [&>[role=tab]]:relative [&>[role=tab]]:min-h-14 [&>[role=tab]]:min-w-[calc(50%-0.25rem)] [&>[role=tab]]:grow [&>[role=tab]]:rounded-2xl [&>[role=tab]]:px-3 [&>[role=tab]]:py-1.5 [&>[role=tab]]:text-left [&>[aria-selected=false]]:!bg-card [&>[aria-selected=true]]:!bg-primary [&>[aria-selected=true]]:!text-primary-foreground";
 const PILL = "w-full justify-between !bg-primary text-primary-foreground [--ring:var(--primary-foreground)] [&>button:active]:!bg-(--primary-hover)";
 
-export function StepDishes({ offered, picks, onPick, onSkip }: Props) {
+export function StepDishes({ offered, picks, onPick, onSkip, unit = "meal" }: Props) {
   const [tab, setTab] = useState(offered[0]?.delivery);
   const [info, setInfo] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -65,7 +66,7 @@ export function StepDishes({ offered, picks, onPick, onSkip }: Props) {
               {" "}
               <span className="sr-only">·</span>
               {" "}
-              <span className="block text-footnote font-medium tabular-nums">{chosenOf(x.delivery)} of {unitCount(x.units, "meal")}</span>
+              <span className="block text-footnote font-medium tabular-nums">{chosenOf(x.delivery)} of {unitCount(x.units, unit)}</span>
             </>
           ),
         }))}

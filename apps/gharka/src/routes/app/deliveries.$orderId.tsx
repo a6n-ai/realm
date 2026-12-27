@@ -2,14 +2,16 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { CARD, PAGE } from "../../components/home/parts";
 import { CustomerShell } from "../../components/subscribe/customer-shell";
 import { PlanScreen } from "../../components/subscribe/plan-screen";
+import { getShell } from "../../lib/auth/shell.fns";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myDeliveriesFn } from "../../lib/subscribe/me.fns";
 import { HomePending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/deliveries/$orderId")({
-  loader: async ({ params }) => {
-    const [me, detail, urls] = await Promise.all([meFn(), myDeliveriesFn({ data: { orderId: params.orderId } }), getSiteUrls()]);
-    // Signed out, or an account we could not link: the home page explains either.
+  loader: async ({ params, location }) => {
+    const [shell, me, detail, urls] = await Promise.all([getShell(), meFn(), myDeliveriesFn({ data: { orderId: params.orderId } }), getSiteUrls()]);
+    if (!shell) throw redirect({ to: "/app/login", search: { redirect: location.href } });
+    // An account we could not link: the home page explains it.
     if (me.state !== "ok") throw redirect({ to: "/app/home" });
     return { me, detail, ...urls };
   },

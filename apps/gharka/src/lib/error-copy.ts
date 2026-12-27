@@ -26,6 +26,7 @@ export const { errorText, reasonText } = createErrorText({
   unknown_role: "That role does not exist.",
   builtin_role: "Built-in roles cannot be changed.",
   name_taken: "That name is already used.",
+  photo_required: "Add a photo of the food. Every new plan needs one.",
   plan_in_use: "This plan is in use: meal sizes, orders, inquiries, checkouts or dishes. Retire it instead.",
   category_in_use: "A meal size of this plan uses that category.",
   meal_time_in_use: "A meal size uses that meal time.",
@@ -54,6 +55,9 @@ export const { errorText, reasonText } = createErrorText({
   role_in_use: "Someone still has this role. Give them another role first.",
   not_a_member: "Only members of this organisation can join its teams.",
   already_in_team: "That person is already in the team.",
+  caravan_off: "Caravan is not connected. Add it in Settings → Plugin marketplace.",
+  caravan_key: "Caravan no longer accepts the API key. Replace it in Settings → Plugin marketplace.",
+  caravan_down: "Could not reach Caravan. Try again.",
   // Relay send refusals, shown when an invite could not be mailed.
   no_default_sender: "Relay has no default sender for this app. Set one in Relay, then resend the invite.",
   sender_not_verified: "Relay does not let this app send from its sender address. Check the app's senders in Relay.",

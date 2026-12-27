@@ -6,6 +6,8 @@ import * as s from "@/db/d1/schema";
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { balance, creditCoins } from "@/lib/wallet/wallet.d1";
+import { createMealSize, createMealStyle } from "@/lib/catalog/catalog.service.d1";
+import { loadCatalogSnapshotD1, type CatalogSettings } from "@/lib/catalog/load.d1";
 import { withLease } from "../order-lock.d1";
 import { createOrderD1, type CreateOrderDeps } from "../create-order.d1";
 
@@ -78,6 +80,58 @@ const order = (id: string) => h.db.select().from(s.orders).where(eq(s.orders.id,
 const count = async (q: string) => (await h.d1.prepare(q).first<{ n: number }>())!.n;
 
 describe("createOrderD1", () => {
+  it("a style with its own delivery days: the week's bowls ride one Sunday drop, and neither side can take the other's option", async () => {
+    const [cat] = await h.db.insert(s.dishCategories).values({ key: "bowl", label: "Bowl", enabled: true } as never).returning();
+    await h.db.insert(s.categoryPlans).values({ categoryId: cat!.id, planId: ids.plan } as never);
+    const size = (key: string, mealStyle?: string) =>
+      createMealSize(h.db, "all", { key, name: key, tier: "medium", planId: ids.plan, kcalMin: 1, kcalMax: 2, basePrice: "10", mealStyle, items: [{ category: "bowl", planId: ids.plan, tuAmount: "1", role: "main" }] });
+    await createMealStyle(h.db, "all", { key: "bowls", name: "Bowls", deliveryDays: ["sun"] });
+    const [bowl, thali] = [await size("rajma_bowl", "bowls"), await size("thali")];
+    const live = deps({ loadSnapshot: async () => loadCatalogSnapshotD1(h.db, { timezone: "UTC", cutoffHour: 17 } as CatalogSettings) });
+    const book = (mealSizeId: string, frequencyKey: string, startDate: string) => {
+      const p = place({ startDate, durationWeeks: 2 });
+      return createOrderD1(h.db, live, { ...p, selections: { ...p.selections, mealSizeId, frequencyKey, eatingDays: ["mon", "tue", "wed", "thu", "fri"] } });
+    };
+    await h.db.insert(s.durationPackages).values({ weeks: 2 } as never);
+
+    const sunday = "style_bowls_tiffin";
+    const { publicId } = await book(bowl.id, sunday, "2029-12-09");
+    const drops = await h.db.select().from(s.deliveries).where(eq(s.deliveries.orderId, publicId)).orderBy(s.deliveries.deliveryDate);
+    expect(drops.map((d) => [d.deliveryDate, d.tiffinUnits])).toEqual([["2029-12-09", 5], ["2029-12-16", 5]]);
+    expect(drops[0]!.coversDates).toEqual(["2029-12-10", "2029-12-11", "2029-12-12", "2029-12-13", "2029-12-14"]);
+
+    await expect(book(bowl.id, "5_day", START)).rejects.toThrow(/isn't available for this meal/);
+    await expect(book(thali.id, sunday, "2029-12-09")).rejects.toThrow(/isn't available for this meal/);
+    await expect(book(bowl.id, sunday, START)).rejects.toThrow();
+    await book(thali.id, "5_day", START);
+  });
+
+  it("a weekly section: 4 bowls a week land in one Sunday drop, priced per bowl, beside the customer's thali plan but never beside another bowl plan", async () => {
+    const plan = (await h.db.select().from(s.plans).where(eq(s.plans.id, ids.plan)))[0]!;
+    await createMealStyle(h.db, "all", { key: "jars", name: "Jars", template: "weekly", deliveryDays: ["sun"], prices: { [ids.plan]: "12" }, minUnitsPerWeek: "2", maxUnitsPerWeek: "8" });
+    await h.db.insert(s.menuWeeks).values({ foodCategory: "jars", weekStart: "2029-12-03", orderCutoff: 1, status: "released" } as never);
+    await h.db.insert(s.durationPackages).values({ weeks: 1 } as never);
+    const live = deps({ loadSnapshot: async () => loadCatalogSnapshotD1(h.db, { timezone: "UTC", cutoffHour: 17 } as CatalogSettings) });
+    const [size] = await h.db.select().from(s.mealSizes).where(eq(s.mealSizes.key, `jars_${plan.key}`));
+    const c = who();
+    const jars = (units: number[], startDate = "2029-12-09") => {
+      const p = place({ startDate }, c);
+      return createOrderD1(h.db, live, { ...p, planKey: `jars_${plan.key}`, selections: { ...p.selections, mealSizeId: size!.id, frequencyKey: "style_jars_jars", mealSlots: ["jars"], unitsPerDelivery: units } });
+    };
+    await createOrderD1(h.db, deps(), place({}, c));
+    await expect(jars([9])).rejects.toThrow(/2 to 8/);
+    await expect(jars([1])).rejects.toThrow(/2 to 8/);
+    const { publicId } = await jars([4]);
+    const o = await order(publicId);
+    expect(o).toMatchObject({ ordering: "quantity", unitsPerDelivery: [4], tiffinCount: 4 });
+    expect(Number(o.perTiffinPrice)).toBe(12);
+    expect(JSON.stringify(o.pricingSnapshot)).toContain("Jars (4 × $12.00)");
+    expect(Number(o.total)).toBeGreaterThanOrEqual(48);
+    const drops = await h.db.select().from(s.deliveries).where(eq(s.deliveries.orderId, publicId));
+    expect(drops.map((d) => [d.deliveryDate, d.tiffinUnits])).toEqual([["2029-12-09", 4]]);
+    await expect(jars([4])).rejects.toThrow(/already have a plan running/);
+  });
+
   it("a no-rail checkout places an active, paid order: customer, address, payment, ledger credit, activity, deliveries, awards", async () => {
     seen.awards = 0;
     const r = await createOrderD1(h.db, deps(), place());

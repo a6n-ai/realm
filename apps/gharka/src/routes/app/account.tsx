@@ -10,14 +10,15 @@ import { AccountPending } from "../../components/subscribe/pending";
 
 export const Route = createFileRoute("/app/account")({
   validateSearch: (s: Record<string, unknown>): { section?: Section } => ({ section: SECTIONS.find((x) => x === s.section) }),
-  loader: async () => {
+  loader: async ({ location }) => {
     // The first visit is what links the account to its record, so the reads below wait for meFn; the shell check does not.
     const [shell, me] = await Promise.all([getShell(), meFn()]);
-    if (shell?.organization) throw redirect({ to: "/app/staff" });
-    // Signed out, or an account we could not link: the plan page explains either.
+    if (!shell) throw redirect({ to: "/app/login", search: { redirect: location.href } });
+    if (shell.organization) throw redirect({ to: "/app/staff" });
+    // An account we could not link: the plan page explains it.
     if (me.state !== "ok") throw redirect({ to: "/app/home" });
     const [addresses, marketing, urls] = await Promise.all([myAddressesFn(), myMarketingFn(), getSiteUrls()]);
-    return { me, addresses, marketing, passwordSet: shell?.user.passwordSet ?? false, ...urls };
+    return { me, addresses, marketing, passwordSet: shell.user.passwordSet, ...urls };
   },
   // Opens from the cache; a save or a refresh reloads it.
   staleTime: 300_000,

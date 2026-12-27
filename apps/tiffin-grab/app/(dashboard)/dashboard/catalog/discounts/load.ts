@@ -1,6 +1,6 @@
 import { asc, desc, eq } from "drizzle-orm";
 import { foodCategoryRef } from "@/lib/wire/kitchen.d1";
-import { TEMPLATES } from "@/lib/catalog/templates";
+import { templateOf } from "@/lib/catalog/templates";
 import { zonedDateIso } from "@foundry/commons";
 import { db } from "@/db/d1/client";
 import { deliveryFrequencies, deliveryStrategies, deliveryStrategyGroups, discounts, durationPackages, mealSizes, plans } from "@/db/d1/schema";
@@ -48,7 +48,7 @@ export async function loadDiscountData() {
   // Same name twice under different place types (Home/Apartment "Upstairs") needs the group to tell apart.
   const strategies = strategyRows.map((s) => ({ publicId: s.publicId, name: s.group ? `${s.group} · ${s.name}` : s.name }));
   // Unfiltered above: publicById must still resolve a discount that targets a custom size.
-  const categories: FoodCategoryOption[] = categoryRows.map((c) => ({ key: c.key, name: c.name, unit: TEMPLATES[c.template].unit, ordering: TEMPLATES[c.template].ordering, active: c.active }));
+  const categories: FoodCategoryOption[] = categoryRows.map((c) => ({ key: c.key, name: c.name, unit: templateOf(c).unit, ordering: templateOf(c).ordering, active: c.active }));
   // Public ids only: these lists go to the browser. A size with no plan reads as Indian, as the column default does.
   return {
     freqs: freqs.map(({ publicId, name, foodCategory }) => ({ publicId, name, foodCategory })),

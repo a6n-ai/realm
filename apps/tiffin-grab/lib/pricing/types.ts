@@ -33,7 +33,8 @@ export interface PricingSelections {
 export interface PricingCatalog {
   /** Set by the server from the food category. Absent means eating days. */
   ordering?: Ordering;
-  unit?: "tiffin" | "meal";
+  /** What a quantity plan counts, singular: "meal", or a section's "bowl". */
+  unit?: string;
   mealSize: { id: string; basePrice: number };
   frequency: { key: string; daysPerWeek: number };
   // buildPricingCatalog rejects add-ons the meal size cannot carry and clamps qty, so every entry is billable as-is.

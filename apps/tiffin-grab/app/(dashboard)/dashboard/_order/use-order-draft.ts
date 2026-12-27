@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { useDeliveryArea } from "@/components/address/delivery-area";
+import { styleOptionFits } from "@/lib/catalog/meal-styles";
 import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { dropOffCatalog, NO_DROP_OFF, validDropOff, type DropOffValue } from "@/lib/catalog/drop-off";
 import type { PricingResult } from "@/lib/pricing";
@@ -26,7 +27,7 @@ import { plannedSchedule } from "@/components/wizard/schedule-card";
 import { evenSplit, plannedMealDeliveries, splitError } from "@/lib/orders/ordering";
 import {
   buildOrderInput, eligibleAddonsFor, estimateCopyText, estimateLink, fitSplit, missingFields, moveMeal, multiDayTrialPicks, orderingFlipDrops, planRules, previewKey,
-  renewalStartDay, trialMode,
+  renewalStartDay, startDayOk, trialMode,
   type Catalog,
 } from "./order-draft";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
@@ -163,7 +164,7 @@ export function useOrderDraft({
     defaultValues: {
       planKey: "",
       mealSizeId: "",
-      frequencyKey: catalog.frequencies.find((f) => f.weekdays?.length)?.key ?? "",
+      frequencyKey: catalog.frequencies.find((f) => f.weekdays?.length && !f.mealStyle)?.key ?? "",
       eatingDays: DEFAULT_EATING_DAYS.slice(0, tiffinBounds(catalog).max),
       persons: 1,
       mealSlots: defaultSlots,
@@ -208,14 +209,15 @@ export function useOrderDraft({
   const renewFrom = customerCtx.renewFrom;
 
   // The picked size's allowed days: only frequencies that deliver on them are offered (non-veg only, Tue/Thu veg-only).
-  const sizeDays = catalog.mealSizes.find((m) => m.id === mealSizeId)?.allowedDays ?? null;
-  const deliveryFrequencies = catalog.frequencies.filter((f) => f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], sizeDays) && deliveryOptionFits(f.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory) && (!quantity || (f.weekdays?.length ?? 0) <= 2));
+  const size = catalog.mealSizes.find((m) => m.id === mealSizeId);
+  const sizeDays = size?.allowedDays ?? null;
+  const deliveryFrequencies = catalog.frequencies.filter((f) => f.weekdays?.length && styleOptionFits(f, size) && frequencyFits(f.weekdays as DayOfWeek[], sizeDays) && deliveryOptionFits(f.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory) && (!quantity || (f.weekdays?.length ?? 0) <= 2));
   const pickedFreq = catalog.frequencies.find((f) => f.key === frequencyKey);
   useEffect(() => {
-    if (planKey && pickedFreq && (!deliveryOptionFits(pickedFreq.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory) || (quantity && !deliveryFrequencies.some((f) => f.key === pickedFreq.key)))) {
+    if (planKey && pickedFreq && (!deliveryOptionFits(pickedFreq.foodCategory, catalog.plans.find((p) => p.key === planKey)?.foodCategory) || !styleOptionFits(pickedFreq, size) || (quantity && !deliveryFrequencies.some((f) => f.key === pickedFreq.key)))) {
       form.setValue("frequencyKey", deliveryFrequencies[0]?.key ?? "", { shouldDirty: true, shouldValidate: true });
     }
-  }, [planKey, pickedFreq, catalog.plans, deliveryFrequencies, quantity, form]);
+  }, [planKey, pickedFreq, size, catalog.plans, deliveryFrequencies, quantity, form]);
   const bounds = tiffinBounds(catalog);
   const deliveryDays = (deliveryFrequencies.find((f) => f.key === frequencyKey)?.weekdays ?? []) as DayOfWeek[];
   const toggleEating = (d: DayOfWeek) => {
@@ -631,7 +633,7 @@ export function useOrderDraft({
     showError(`${label}: ${err?.message || "check this field"}${field === "email" && page ? " (go back to Contact to fix it)" : ""}`);
   });
 
-  const missing = missingFields({ page, estimateOnly, mealSizeId, startDate, isTrial, trialStartOk, addressLine, city, postalCode, realPayments, paymentMethodId });
+  const missing = missingFields({ page, estimateOnly, mealSizeId, startDate, startOnDeliveryDay: !startDay || startDayOk(startDay, { quantity, trial: false, trialWeekdays, deliveryWeekdays: deliveryDays }), isTrial, trialStartOk, addressLine, city, postalCode, realPayments, paymentMethodId });
   const liveDraft = page === "payment" && hasSummary
     ? {
         order: buildInput({ ...(form.getValues() as OrderFormValues), persons: Number(persons), durationWeeks: Number(durationWeeks) }),

@@ -1,7 +1,7 @@
 import type { Db } from "@/db/d1/client";
 import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { listAvailableCoupons } from "@/lib/coupons/coupons.service.d1";
-import { loadHealthFormInputsD1 } from "@/lib/health-form/inputs.d1";
+import { loadHealthFormInputsD1, loadSectionInputsD1 } from "@/lib/health-form/inputs.d1";
 import { reviewsD1 } from "@/lib/landing/reviews.d1";
 import { openModesD1 } from "@/lib/mode/open-modes.d1";
 import { loadReferralOfferD1 } from "@/lib/referrals/offer.d1";
@@ -21,6 +21,7 @@ export const subscribeD1 = (db: Db) =>
     summaryOrNull: (site) => reviewsD1(db).summaryOrNull(site),
     openModes: (orgId) => openModesD1(db, orgId),
     loadHealthFormInputs: loadHealthFormInputsD1(db),
+    loadSectionInputs: loadSectionInputsD1(db),
     findReferrerByCode: (code) => findReferrerByCode(db, code),
     loadReferralOffer: () => loadReferralOfferD1(db),
   });

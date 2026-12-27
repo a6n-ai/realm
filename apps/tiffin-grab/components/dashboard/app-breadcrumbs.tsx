@@ -9,6 +9,7 @@ import {
 } from "@foundry/ui/breadcrumb";
 import { sessionStore } from "@foundry/ui/safe-storage";
 import { labelForSegment } from "@/components/ds/route-labels";
+import { pluginAt } from "@/lib/plugins";
 
 type Labels = { set: (segment: string, label: string | null) => void; overrides: Record<string, string> };
 const Ctx = createContext<Labels | null>(null);
@@ -51,7 +52,11 @@ export function AppBreadcrumbs() {
     sessionStore.set(KEY(pathname), search ? `${pathname}?${search}` : pathname);
   }, [pathname, search]);
 
-  const crumbs = deriveBreadcrumbs(pathname, labelForSegment, overrides);
+  const plugin = pluginAt(pathname);
+  // A plugin is opened from the marketplace, so its page leads back there.
+  const crumbs = plugin
+    ? [...deriveBreadcrumbs("/dashboard/settings/integrations/plugin", labelForSegment).slice(0, -1), { label: plugin.label }]
+    : deriveBreadcrumbs(pathname.replace("/settings/payments/", "/settings/"), labelForSegment, overrides);
   return (
     <Breadcrumb>
       <BreadcrumbList>

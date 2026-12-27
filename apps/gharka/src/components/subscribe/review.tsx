@@ -261,27 +261,29 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
           </section>
         </>
       )}
-      <div ref={bar} className={cn(BOTTOM_BAR, "flex flex-col gap-3 max-lg:gap-2 max-lg:pt-3")}>
-        {byCard ? <WalletPay {...charge} disabled={needsSlot} /> : null}
-        <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-3">
-          {placed ? (
-            <a href={homeUrl} className={cn(buttonVariants({ size: "lg", variant: byCard ? "outline" : "default" }), "h-12 min-w-0 flex-1 rounded-full bg-clip-border lg:order-last lg:flex-none")}>
-              Go to my plan
-            </a>
-          ) : (
-            <Button variant="ghost" size="lg" className="h-12 rounded-full px-4 lg:hidden" disabled={placing} onClick={onBack}>
-              Back
-            </Button>
-          )}
+      <div ref={bar} className={cn(BOTTOM_BAR, "flex flex-col gap-3 max-lg:flex-row max-lg:items-end max-lg:gap-2 max-lg:pt-3")}>
+        {placed ? null : (
+          <Button variant="ghost" size="lg" className="h-12 rounded-full px-4 lg:hidden" disabled={placing} onClick={onBack}>
+            Back
+          </Button>
+        )}
+        {/* One column, so the wallets and our own buttons are the same width. */}
+        <div className="flex min-w-0 flex-col gap-3 max-lg:flex-1 max-lg:gap-2">
+          {byCard ? <WalletPay {...charge} disabled={needsSlot} /> : null}
           {byCard ? (
-            <Button size="lg" className="h-12 min-w-0 flex-1 rounded-full bg-clip-border lg:flex-none" onClick={openCard}>
+            <Button size="lg" className="h-12 rounded-full bg-clip-border" onClick={openCard}>
               {`Pay ${formatAed(amountAed)} by card`}
             </Button>
           ) : !placed && payBy ? (
             // A card order waits for its price: nothing is saved before the customer has seen what it costs.
-            <Button size="lg" className="h-12 min-w-0 flex-1 rounded-full bg-clip-border lg:flex-none" disabled={placing || !mealSizeId || (payBy === "card" && !quote)} onClick={() => void place()}>
+            <Button size="lg" className="h-12 rounded-full bg-clip-border" disabled={placing || !mealSizeId || (payBy === "card" && !quote)} onClick={() => void place()}>
               {placing ? "Placing your order" : payBy === "cash" ? "Place order, pay in cash" : "Pay by card"}
             </Button>
+          ) : null}
+          {placed ? (
+            <a href={homeUrl} className={cn(buttonVariants({ size: "lg", variant: byCard ? "outline" : "default" }), "h-12 rounded-full bg-clip-border")}>
+              Go to my plan
+            </a>
           ) : null}
         </div>
       </div>

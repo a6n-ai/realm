@@ -19,7 +19,7 @@ const NOT_PRELOADED: Record<string, string[]> = {
   "inserts a file access key per attachment": ["me/support/$id", "dashboard/tickets/$id", "dashboard/payments/all", "dashboard/payments/requests", "dashboard/customers/$id/orders"],
   "creates a referral code": ["me/refer"],
   "syncs contact lists": ["dashboard/notifications/campaigns/$id"],
-  "seeds a campaign or the payment catalog": ["dashboard/notifications/templates/index", "dashboard/settings/payments/index", "dashboard/settings/payments/$methodId"],
+  "seeds a campaign or the payment catalog": ["dashboard/notifications/templates/index", "dashboard/settings/payments/$methodId"],
   "refreshes and stores OAuth tokens": ["dashboard/settings/clover"],
   "calls the Google Merchant API": ["dashboard/settings/google-merchant"],
   "calls the Stripe API": ["dashboard/settings/payments/stripe"],
@@ -51,7 +51,7 @@ const READ_ONLY = `
   dashboard/settings/caravan dashboard/settings/google dashboard/settings/holidays/$id dashboard/settings/holidays/index dashboard/settings/index
   dashboard/settings/integrations/index dashboard/settings/lead-sources dashboard/settings/logs/customers dashboard/settings/logs/index
   dashboard/settings/logs/route dashboard/settings/meal-types dashboard/settings/meta-pixel dashboard/settings/optimoroute
-  dashboard/settings/owner-assignment dashboard/settings/payments/add dashboard/settings/payments/checkout-rules dashboard/settings/promotions/$id
+  dashboard/settings/owner-assignment dashboard/settings/payments/checkout-rules dashboard/settings/promotions/$id
   dashboard/settings/promotions/index dashboard/settings/public-website/faq dashboard/settings/public-website/index
   dashboard/settings/scheduled-jobs/$job dashboard/settings/scheduled-jobs/index dashboard/settings/whatsapp dashboard/tickets/index dashboard/wallet/balances dashboard/wallet/give
   dashboard/wallet/ledger dashboard/wallet/referrals dashboard/wallet/settings

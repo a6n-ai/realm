@@ -830,7 +830,10 @@ export function Checkout({
   // Name and email are the account's; confirmSubscription re-takes both from the session regardless.
   const lockContact = prefill != null;
   const meal = catalog?.mealSizes.find((m) => m.publicId === selections.mealSizeId);
-  const baseline = catalog?.plans.find((p) => p.key === selections.planKey)?.name;
+  const pickedPlan = catalog?.plans.find((p) => p.key === selections.planKey);
+  // A weekly section's plan and its one size share a name; say it once.
+  const baseline = pickedPlan?.name === meal?.name ? undefined : pickedPlan?.name;
+  const healthOrder = pickedPlan?.planType === "healthy";
   const meals = catalog ? mealCheckoutFacts(catalog, selections, wizardSession.dishNames()) : null;
   const freq = catalog?.frequencies.find((f) => f.key === selections.frequencyKey);
   const deliveryType = selections.trialDays != null
@@ -1086,7 +1089,7 @@ export function Checkout({
         backLabel={backLabel}
         stepTag={step === 0 ? "Renew" : CHECKOUT_STEPS[step]}
         trailing={step === 0 ? plan?.trailing : undefined}
-        brand={meals ? <HealthBrandLink href={closeHref} /> : undefined}
+        brand={healthOrder ? <HealthBrandLink href={closeHref} /> : undefined}
       />
 
       <div className={ORDER_FRAME}>
@@ -1263,7 +1266,7 @@ export function Checkout({
   );
   const paidLayout = (kind: "paid" | "processing" | "submitted", receipt: ReactNode, ready: boolean, primary: { label: string; href: string }, secondary?: { label: string; href: string }) => (
     <div className="pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-10">
-      <SubscribeChrome topBack closeHref="/me/deliveries" onBack={() => router.replace("/me/deliveries")} backLabel="Deliveries" stepTag="Paid" brand={meals ? <HealthBrandLink href="/me/deliveries" /> : undefined} />
+      <SubscribeChrome topBack closeHref="/me/deliveries" onBack={() => router.replace("/me/deliveries")} backLabel="Deliveries" stepTag="Paid" brand={healthOrder ? <HealthBrandLink href="/me/deliveries" /> : undefined} />
       <div className="mx-auto max-w-xl">
         <Progress steps={CHECKOUT_STEPS} current={CHECKOUT_STEPS.length - 1} planParts={planSteps.length} planNames={planSteps} />
         <PaidPage

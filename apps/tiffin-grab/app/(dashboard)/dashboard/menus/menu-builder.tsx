@@ -81,8 +81,9 @@ function MealImpact({ meals, affectedOrders, deliveryDates, pastCutoff }: AmendP
 }
 
 export function MenuBuilder({
-  mealType, slots, plans, categoryCounts, dishes, week, items, copySources, problems, sides: sidesInput, days = WEEK_DAYS, quantity = false,
+  mealType, slots, plans, categoryCounts, dishes, week, items, copySources, problems, sides: sidesInput, days = WEEK_DAYS, dayLabel, quantity = false,
 }: {
+  dayLabel?: string;
   /** The grid columns; one day on a meal week. */
   days?: readonly DayOfWeek[];
   /** A meal week: one dish list, and an amend is counted in meals. */
@@ -461,6 +462,7 @@ export function MenuBuilder({
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <MenuGrid
           days={days}
+          dayLabel={dayLabel}
           slots={slots}
           rows={rows}
           dishes={allDishes}
@@ -477,6 +479,7 @@ export function MenuBuilder({
           ) : cell && cellSlot ? (
             <CellPanel
               day={cell.day}
+              dayLabel={dayLabel}
               slot={cellSlot}
               needed={cellNeeded}
               rows={cellRows}

@@ -45,6 +45,9 @@ test("staff set a password before any staff page, then the page renders in the a
     ["/staff/settings/owner-assignment", "New leads"],
     ["/staff/settings/catalogue-guide", "Three questions, one catalogue"],
     ["/staff/settings", "Search settings"],
+    ["/staff/settings/integrations", 'href="/staff/settings/integrations/stripe"'],
+    ["/staff/settings/integrations/cash", "Accept cash on delivery"],
+    ["/staff/settings/integrations/stripe", "Connect Stripe"],
   ]) {
     const res = await get(path, cookie);
     expect(res.status).toBe(200);
@@ -75,11 +78,26 @@ test("each old organisation URL redirects to its new one with the search kept", 
   expect(await (await get("/staff/settings/general", cookie)).text()).toContain(">General</h1>");
 });
 
+test("a signed-out visitor to a customer page signs in first, then returns to the same place", async () => {
+  for (const [path, back] of [
+    ["/account?section=security", "/app/account?section=security"],
+    ["/finances?tab=bills", "/app/finances?tab=bills"],
+    ["/deliveries/ord_1", "/app/deliveries/ord_1"],
+    ["/support?ticket=new", "/app/support?ticket=new"],
+    ["/support/tkt_1", "/app/support/tkt_1"],
+  ]) {
+    const to = await redirectOf(path!);
+    expect(to.pathname).toBe("/login");
+    expect(to.searchParams.get("redirect")).toBe(back);
+  }
+});
+
 test("the app root and customer home send each visitor to their own place", async () => {
   expect((await redirectOf("/")).pathname).toBe("/login");
-  // A signed-out customer signs in on the page itself, in the public look.
-  const signedOut = await (await get("/home")).text();
-  expect(signedOut).toContain("Sign in to see your plan");
+  // One sign-in page for everyone, in the public look.
+  expect((await redirectOf("/home")).pathname).toBe("/login");
+  const signedOut = await (await get("/login")).text();
+  expect(signedOut).toContain("Email me a code");
   expect(signedOut).not.toContain("admin-ui");
 
   // The kitchen the customer app serves.
@@ -95,7 +113,15 @@ test("the app root and customer home send each visitor to their own place", asyn
   expect(home).not.toContain("This week&#x27;s menu");
   expect(home).not.toContain("admin-ui");
   expect(await (await get("/account", customer)).text()).toContain("Sign out");
+  expect(await (await get("/support", customer)).text()).toContain("How can we help?");
   expect(signedOut).not.toContain('aria-label="Primary"');
+
+  // Signed in with an address nobody has confirmed: home and login must not send them back and forth.
+  await env.DB.prepare("update users set email_verified = 0 where email = 'home-customer@example.com'").run();
+  const unverified = await get("/home", customer);
+  expect(unverified.status).toBe(200);
+  expect(await unverified.text()).toContain("We could not set up this account");
+  expect((await redirectOf("/support", customer)).pathname).toBe("/home");
 
   await insertUser("home-staff@example.com", "member");
   const staff = await signIn("home-staff@example.com");
