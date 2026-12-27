@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
@@ -33,7 +33,6 @@ function CategoryRow({ category }: { category: CategoryCutoff }) {
   const router = useRouter();
   const [day, setDay] = useState<string>(category.weekday ?? DAILY);
   const [hour, setHour] = useState(category.hour == null ? "18" : String(category.hour));
-  const [error, setError] = useState<string | null>(null);
   const [notify, setNotify] = useState(true);
   const [pending, start] = useTransition();
 
@@ -44,9 +43,8 @@ function CategoryRow({ category }: { category: CategoryCutoff }) {
 
   const save = () =>
     start(async () => {
-      setError(null);
       const res = await saveCategoryCutoffAction({ key: category.key, weekday: weekly ? (day as DayOfWeek) : null, hour: weekly ? parsed : null, notify });
-      if ("error" in res) return setError(res.error);
+      if ("error" in res) return showError(res.error);
       toast.success(res.message ?? "Cutoff saved");
       router.refresh();
     });
@@ -71,7 +69,6 @@ function CategoryRow({ category }: { category: CategoryCutoff }) {
       ) : null}
       <NotifySwitch id={`notify-${category.key}`} checked={notify} onCheckedChange={setNotify} />
       <Button size="sm" variant="outline" disabled={pending || !changed || (weekly && !hourOk)} onClick={save}>{pending ? "Saving…" : "Save"}</Button>
-      {error ? <p role="alert" className="text-destructive w-full text-xs">{error}</p> : null}
     </li>
   );
 }

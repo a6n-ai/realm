@@ -14,6 +14,7 @@ import {
   type TicketCategoryValue,
 } from "@/lib/support/ticket-taxonomy";
 import { PhotoPicker, useImageFiles } from "./parts";
+import { showError } from "@foundry/ui/toast";
 
 const NO_BOOKING = "__none__";
 
@@ -38,23 +39,20 @@ export function NewTicketForm({
   const [subcategory, setSubcategory] = useState("");
   const [bookingId, setBookingId] = useState(defaultBookingId ?? NO_BOOKING);
   const [body, setBody] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const { files, inputRef, add: addFiles, setFiles } = useImageFiles(setError);
+  const { files, inputRef, add: addFiles, setFiles } = useImageFiles(showError);
 
   function pickCategory(next: TicketCategoryValue) {
     setCategory(next);
     setSubcategory("");
-    setError(null);
   }
 
   function submit() {
     const trimmedSubject = subject.trim();
     const trimmedBody = body.trim();
-    if (!trimmedSubject) return setError("Please add a short subject.");
-    if (!category) return setError("Please choose a category.");
-    if (!subcategory) return setError("Please choose a sub-category.");
-    if (!trimmedBody) return setError("Please describe what's going on.");
-    setError(null);
+    if (!trimmedSubject) return showError("Please add a short subject.");
+    if (!category) return showError("Please choose a category.");
+    if (!subcategory) return showError("Please choose a sub-category.");
+    if (!trimmedBody) return showError("Please describe what's going on.");
     start(async () => {
       try {
         const form = new FormData();
@@ -71,7 +69,7 @@ export function NewTicketForm({
         await createTicket(form);
       } catch (e) {
         if (e && typeof e === "object" && "digest" in e) throw e;
-        setError(e instanceof Error ? e.message : "Couldn't create the ticket. Please try again.");
+        showError(e instanceof Error ? e.message : "Couldn't create the ticket. Please try again.");
       }
     });
   }
@@ -171,12 +169,6 @@ export function NewTicketForm({
           disabled={pending}
         />
       </div>
-
-      {error ? (
-        <p className="text-destructive text-sm" role="alert">
-          {error}
-        </p>
-      ) : null}
 
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={submit} disabled={pending}>

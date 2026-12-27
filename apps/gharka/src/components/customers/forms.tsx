@@ -1,11 +1,10 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/admin/select";
 import { Textarea } from "@foundry/ui/admin/textarea";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { addAddressFn, createCustomerFn, updateCustomerFn } from "../../lib/customers/customers.fns";
@@ -45,24 +44,22 @@ export function Choice<T extends string>({ id, value, options, onChange, placeho
 // Shared submit plumbing: the server answers { ok } or a refusal code.
 function useSubmit<T>(run: () => Promise<{ ok: true; id: string } | { ok: false; code: string }>, done: (id: string) => T) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await run();
-      if (!res.ok) return setError(errorText(new Error(res.code)));
+      if (!res.ok) return showError(errorText(new Error(res.code)));
       await router.invalidate();
       done(res.id);
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
   }
-  return { submit, error, pending };
+  return { submit, pending };
 }
 
 type Address = { label: string; building: string; street: string; area: string; emirate: (typeof EMIRATES)[number]; instructions: string };
@@ -122,7 +119,7 @@ export function CustomerDialog({ customer, sources, onClose, onCreated }: { cust
   const [withAddress, setWithAddress] = useState(false);
   const [address, setAddress] = useState(BLANK_ADDRESS);
   const fields = { ...form, source: form.source || undefined };
-  const { submit, error, pending } = useSubmit(
+  const { submit, pending } = useSubmit(
     () =>
       customer
         ? updateCustomerFn({ data: { id: customer.id, ...fields } })
@@ -167,7 +164,6 @@ export function CustomerDialog({ customer, sources, onClose, onCreated }: { cust
             {withAddress ? <AddressFields value={address} onChange={setAddress} required /> : null}
           </>
         )}
-        <FormError error={error} />
         <Actions pending={pending} onClose={onClose} label={customer ? "Save" : "Add customer"} />
       </form>
     </ResponsiveDialog>
@@ -177,7 +173,7 @@ export function CustomerDialog({ customer, sources, onClose, onCreated }: { cust
 export function AddressDialog({ customerId, first, onClose }: { customerId: string; first: boolean; onClose: () => void }) {
   const [address, setAddress] = useState(BLANK_ADDRESS);
   const [isDefault, setIsDefault] = useState(first);
-  const { submit, error, pending } = useSubmit(
+  const { submit, pending } = useSubmit(
     () => addAddressFn({ data: { ...addressPayload(address), customerId, isDefault } }),
     () => {
       toast.success("Address added");
@@ -194,7 +190,6 @@ export function AddressDialog({ customerId, first, onClose }: { customerId: stri
             Make this the default address
           </label>
         )}
-        <FormError error={error} />
         <Actions pending={pending} onClose={onClose} label="Add address" />
       </form>
     </ResponsiveDialog>

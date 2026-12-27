@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
@@ -20,7 +20,6 @@ export function CutoffChangeDialog({ today }: { today: string }) {
   const [from, setFrom] = useState("");
   const [until, setUntil] = useState("");
   const [notify, setNotify] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const parsed = Number(hour);
@@ -28,9 +27,8 @@ export function CutoffChangeDialog({ today }: { today: string }) {
 
   const submit = () =>
     start(async () => {
-      setError(null);
       const res = await createCutoffChangeAction({ fromDate: from, untilDate: until || undefined, hour: parsed, notify });
-      if ("error" in res) return setError(res.error);
+      if ("error" in res) return showError(res.error);
       setOpen(false);
       toast.success(res.message ?? "Cutoff change saved");
       router.refresh();
@@ -41,7 +39,7 @@ export function CutoffChangeDialog({ today }: { today: string }) {
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) { setHour(""); setFrom(""); setUntil(""); setNotify(true); setError(null); }
+        if (o) { setHour(""); setFrom(""); setUntil(""); setNotify(true); }
       }}
       trigger={<Button size="sm">Change cutoff</Button>}
       title="Change cutoff"
@@ -86,7 +84,6 @@ export function CutoffChangeDialog({ today }: { today: string }) {
             )}
           </div>
         )}
-        {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
       </div>
     </ResponsiveDialog>
   );

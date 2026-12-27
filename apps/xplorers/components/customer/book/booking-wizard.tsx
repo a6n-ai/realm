@@ -14,6 +14,8 @@ import { formatSessionTime } from "@/lib/sessions/format";
 import { BookHeader } from "./book-header";
 import { ChildPicker } from "./child-picker";
 import type { ChildView, QuoteView, WizardProps } from "./types";
+import { showError } from "@foundry/ui/toast";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 const MIN_MS = 60_000;
 
@@ -63,7 +65,6 @@ export function BookingWizard({ session, options, initialChildren, timeZone, cur
   const [useCoins, setUseCoins] = useState(false);
   const [methodId, setMethodId] = useState(rails[0]?.id);
   const [answer, setAnswer] = useState<{ key: string; quote?: QuoteView; error?: string } | null>(null);
-  const [bookError, setBookError] = useState<string | null>(null);
   const [submitting, submit] = useTransition();
 
   const endMs = new Date(session.endsAt).getTime();
@@ -101,13 +102,15 @@ export function BookingWizard({ session, options, initialChildren, timeZone, cur
   const requestKey = JSON.stringify(request);
   const current = answer?.key === requestKey ? answer : null;
   const quote = current?.quote ?? null;
-  const error = bookError ?? current?.error ?? null;
+  const error = current?.error ?? null;
 
   useEffect(() => {
     if (step !== 5 || !request) return;
     let stale = false;
     void quoteAction(request).then((res) => {
-      if (!stale) setAnswer({ key: requestKey, ...("error" in res ? { error: res.error } : { quote: res.quote }) });
+      if (stale) return;
+      if ("quote" in res) showError(res.quote.codeError);
+      setAnswer({ key: requestKey, ...("error" in res ? { error: res.error } : { quote: res.quote }) });
     });
     return () => {
       stale = true;
@@ -118,17 +121,13 @@ export function BookingWizard({ session, options, initialChildren, timeZone, cur
 
   const time = (iso: string) => formatSessionTime(new Date(iso), timeZone);
   const charges = rails.length > 0;
-  const back = step === 3 ? backHref : () => {
-    setBookError(null);
-    setStep((step - 1) as 3 | 4);
-  };
+  const back = step === 3 ? backHref : () => setStep((step - 1) as 3 | 4);
 
   const book = () =>
     request &&
     submit(async () => {
-      setBookError(null);
       const res = await bookAction(request);
-      if (res?.error) setBookError(res.error);
+      showError(res?.error);
     });
 
   return (
@@ -259,7 +258,7 @@ export function BookingWizard({ session, options, initialChildren, timeZone, cur
                   {quote.taxTotal > 0 ? <Line label="Tax" amount={money(quote.taxTotal, currency)} /> : null}
                 </>
               ) : null}
-              {quote.codeError ? <p className="text-destructive">{quote.codeError}</p> : null}
+              {quote.codeError ? <p className="text-muted-foreground">{quote.codeError}</p> : null}
               <div className="flex items-center justify-between border-t pt-2 text-base font-semibold">
                 <span>Total</span>
                 <span>{charges ? money(quote.total, currency) : "Nothing to pay"}</span>
@@ -270,11 +269,7 @@ export function BookingWizard({ session, options, initialChildren, timeZone, cur
         </section>
       ) : null}
 
-      {error ? (
-        <div role="alert" className="border-destructive/40 text-destructive rounded-2xl border p-3 text-sm">
-          {error}
-        </div>
-      ) : null}
+      {error ? <LoadFailed message={error} /> : null}
 
       {/* Sits above the mobile bottom nav. */}
       <div className="bg-background/95 fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 border-t px-4 py-3 backdrop-blur md:bottom-0">

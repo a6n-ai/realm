@@ -1,6 +1,5 @@
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
@@ -10,7 +9,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ChefHatIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { AddDishDialog, MENU_ERRORS } from "../../../../components/kitchen/add-dish-dialog";
+import { AddDishDialog } from "../../../../components/kitchen/add-dish-dialog";
 import { DateNav } from "../../../../components/kitchen/date-nav";
 import { VegMark } from "../../../../components/kitchen/format";
 import { MenuCalendar, ViewSwitch } from "../../../../components/kitchen/menu-calendar";
@@ -60,7 +59,7 @@ function WeekPage() {
 
 function WeekView({ week, canEdit, cycleDays, date, plan }: { week: Week; canEdit: boolean; cycleDays: number; date?: string; plan?: string }) {
   const router = useRouter();
-  const { error, pending, fill, fillGaps, release } = useWeekActions();
+  const { pending, fill, fillGaps, release } = useWeekActions();
   const [adding, setAdding] = useState(false);
   const [replacing, setReplacing] = useState<MenuItemRow | null>(null);
   const [releasing, setReleasing] = useState(false);
@@ -93,12 +92,6 @@ function WeekView({ week, canEdit, cycleDays, date, plan }: { week: Week; canEdi
       <p className="px-4 text-sm text-muted-foreground">
         Week of {day(week.weekStart)} to {day(week.days[6].date)}
       </p>
-      {/* The list of gaps is live, so its refusal goes once the last gap is filled. */}
-      {error && (missing.length || error !== MENU_ERRORS.incomplete) ? (
-        <div className="px-4">
-          <FormError error={error} />
-        </div>
-      ) : null}
       {missing.length ? <Gaps missing={missing} released={week.status === "released"} pending={pending} onFill={canEdit ? () => void fillGaps(week.weekStart) : undefined} /> : null}
 
       {week.status === null ? (

@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@foundry/ui/input";
@@ -21,6 +21,7 @@ export function PlaceIdForm({ placeId, disabled, site }: { placeId: string; disa
       const res = await saveGoogleReviewsPlaceId(value.trim(), site);
       if ("error" in res) {
         setError(res.error);
+        showError(res.error);
         return;
       }
       setError(null);
@@ -44,6 +45,7 @@ export function PlaceIdForm({ placeId, disabled, site }: { placeId: string; disa
           onChange={(e) => setValue(e.target.value)}
           placeholder="ChIJ..."
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "place-id-error" : undefined}
           disabled={disabled}
         />
         <FieldDescription>
@@ -53,7 +55,7 @@ export function PlaceIdForm({ placeId, disabled, site }: { placeId: string; disa
           </a>{" "}
           and paste the ID it shows.
         </FieldDescription>
-        {error ? <FieldError>{error}</FieldError> : null}
+        {error ? <FieldError id="place-id-error">{error}</FieldError> : null}
       </Field>
       <div>
         <Button type="submit" disabled={disabled || pending || !value.trim()}>

@@ -16,6 +16,7 @@ import { unwrapAction } from "@/lib/actions/unwrap";
 import { saveItem } from "@/app/(dashboard)/dashboard/catalog/actions";
 import { ALL_TARGETS_LABEL, type DiscountDto, type DiscountKind, type FoodCategoryOption } from "./build-rows";
 import { DateInput } from "@/components/dashboard/date-fields";
+import { showError } from "@foundry/ui/toast";
 
 export interface DiscountDialogOptions {
   frequencies: { publicId: string; name: string; foodCategory: string }[];
@@ -109,6 +110,7 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
       const next: Record<string, string> = {};
       for (const i of parsed.error.issues) next[String(i.path[0] ?? "root")] ??= i.message;
       setErrors(next);
+      showError(Object.values(next)[0]);
       return;
     }
     setErrors({});
@@ -119,7 +121,7 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
       onSaved?.();
       router.refresh();
     } catch (err) {
-      setErrors({ root: err instanceof Error ? err.message : "Save failed" });
+      showError(err instanceof Error ? err.message : "Save failed");
     } finally {
       setBusy(false);
     }
@@ -232,7 +234,6 @@ function Body({ onOpenChange, discount, prefill, options, onSaved }: DiscountDia
           <Switch id="dd-active" checked={active} onCheckedChange={setActive} />
           <Label htmlFor="dd-active">Active</Label>
         </div>
-        {errors.root ? <p className="text-destructive text-sm sm:col-span-2" role="alert">{errors.root}</p> : null}
       </form>
     </ResponsiveDialog>
   );

@@ -2,7 +2,7 @@
 
 import { useState, type ReactElement } from "react";
 import { useRouter } from "@/lib/web/navigation";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Loader2Icon, PencilIcon } from "lucide-react";
 import { formatPhone } from "@foundry/commons";
 import { Button } from "@foundry/ui/button";
@@ -39,17 +39,14 @@ export function EditContactDialog({ inquiryId, contact, trigger }: { inquiryId: 
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
     if (next) setValues(initial());
-    setError(null);
   }
 
   async function save() {
     setBusy(true);
-    setError(null);
     try {
       const { metaLeadId, ...contactFields } = values;
       await unwrapAction(updateInquiryContact(inquiryId, contactFields));
@@ -58,7 +55,7 @@ export function EditContactDialog({ inquiryId, contact, trigger }: { inquiryId: 
       router.refresh();
       setOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to update contact");
+      showError(e instanceof Error ? e.message : "Failed to update contact");
     } finally {
       setBusy(false);
     }
@@ -107,7 +104,6 @@ export function EditContactDialog({ inquiryId, contact, trigger }: { inquiryId: 
             inputMode: "numeric",
             placeholder: "15–17 digit Instant Forms lead id",
           })}
-          {error && <p className="text-destructive text-sm" role="alert">{error}</p>}
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>

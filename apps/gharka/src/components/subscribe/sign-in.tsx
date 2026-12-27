@@ -1,11 +1,12 @@
 import { useCallback, useState } from "react";
 import { signUpFn } from "../../lib/auth/sign-up.fns";
 import type { EstimateChoices } from "../../lib/estimate/schemas";
-import { AUTH_QUIET_LINK, appAuthUi } from "../auth/auth-kit";
+import { AUTH_QUIET_LINK } from "../auth/auth-kit";
 import { CodeForm } from "../auth/code-form";
 import { PasswordForm } from "../auth/password-form";
 import { TurnstileWidget } from "../auth/turnstile-widget";
 import { Field } from "./field";
+import { showError } from "@foundry/ui/toast";
 
 const ERRORS = {
   captcha: "The security check failed. Try again.",
@@ -25,8 +26,7 @@ export function SignIn({ siteKey, askName = true, draft, onDone }: { siteKey: st
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const checkFailed = useCallback(() => setLoadError("The security check did not load. Check your internet connection and reload the page."), []);
+  const checkFailed = useCallback(() => showError("The security check did not load. Check your internet connection and reload the page."), []);
 
   if (mode === "password") {
     return (
@@ -48,7 +48,6 @@ export function SignIn({ siteKey, askName = true, draft, onDone }: { siteKey: st
   }
 
   const send = async (to: string) => {
-    setLoadError(null);
     const res = await signUpFn({ data: { name, email: to, turnstileToken: token, draft } });
     // A Turnstile token is good once.
     setToken("");
@@ -74,11 +73,6 @@ export function SignIn({ siteKey, askName = true, draft, onDone }: { siteKey: st
       gate={
         <>
           <TurnstileWidget key={attempt} siteKey={siteKey} onToken={setToken} onError={checkFailed} />
-          {loadError ? (
-            <p role="alert" className="type-caption text-destructive">
-              {loadError}
-            </p>
-          ) : null}
         </>
       }
       // Only where an account is expected: checkout asks for a name and may be creating one.

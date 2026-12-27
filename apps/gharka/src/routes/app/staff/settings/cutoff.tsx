@@ -1,6 +1,5 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -12,7 +11,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, TimerResetIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -108,19 +107,17 @@ function GeneralCard({ general, periodDays, canUpdate }: { general: { timeZone: 
   const refresh = useRefresh();
   const [days, setDays] = useState<number[]>([...general.deliveryDays]);
   const [hour, setHour] = useState(String(general.cutoffHour));
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       await saveGeneralFn({ data: { timeZone: general.timeZone, deliveryDays: days, cutoffHour: Number(hour) } });
       toast.success("Delivery settings saved");
       await refresh();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -131,7 +128,6 @@ function GeneralCard({ general, periodDays, canUpdate }: { general: { timeZone: 
       <SettingsCard
         title={periodDays ? "Cutoff" : "Delivery days and cutoff"}
         description="Orders for a delivery day close at the cutoff hour the evening before."
-        footer={<FormError error={error} />}
         action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <div className="grid gap-4">
@@ -183,12 +179,10 @@ function ChangeDialog({ onClose }: { onClose: () => void }) {
   const [untilDate, setUntilDate] = useState("");
   const [hour, setHour] = useState("18");
   const [notify, setNotify] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await createCutoffChangeFn({ data: { fromDate, untilDate: untilDate || null, hour: Number(hour), notify } });
@@ -201,13 +195,13 @@ function ChangeDialog({ onClose }: { onClose: () => void }) {
           not_found: "Cutoff change not found.",
           ended: "That change has already ended.",
         };
-        return setError(text[res.code] ?? errorText(new Error(res.code)));
+        return showError(text[res.code] ?? errorText(new Error(res.code)));
       }
       toast.success("Cutoff change saved");
       await refresh();
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -230,7 +224,6 @@ function ChangeDialog({ onClose }: { onClose: () => void }) {
         <Label className="flex items-center gap-2 text-sm font-normal">
           <Checkbox checked={notify} onCheckedChange={(v) => setNotify(v === true)} /> Tell customers (the mail is not sent yet)
         </Label>
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

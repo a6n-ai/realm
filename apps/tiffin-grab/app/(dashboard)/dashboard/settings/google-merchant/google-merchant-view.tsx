@@ -57,7 +57,7 @@ export function GoogleMerchantView({ setup, installed, googleReady, live, mocked
       ) : null}
       {lastError ? (
         <AdminNotice tone="danger" title="The last sync failed">
-          {lastError}
+          Google answered: {lastError}
         </AdminNotice>
       ) : null}
 

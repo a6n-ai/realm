@@ -14,6 +14,7 @@ import { relayPath } from "@/lib/relay/embed-paths";
 import { siteOfBrand } from "@/lib/relay/embed-flag";
 import Link from "@/lib/web/link";
 import { loadRelayCampaigns, type Brand } from "@/src/lib/relay-embed.fns";
+import { showError } from "@foundry/ui/toast";
 
 type Page = { rows: RelayCampaignRow[]; nextCursor: string | null };
 type Query = { q?: string | undefined; status?: string | undefined };
@@ -34,7 +35,6 @@ const LIVE = new Set(["sending", "sent"]);
 export function RelayCampaignList({ brand, initial, query }: { brand: Brand; initial: Page; query: Query }) {
   const [more, setMore] = useState<Page | null>(null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
   const rows = [...initial.rows, ...(more?.rows ?? [])];
   const cursor = more ? more.nextCursor : initial.nextCursor;
   const create = (
@@ -46,12 +46,11 @@ export function RelayCampaignList({ brand, initial, query }: { brand: Brand; ini
   const loadMore = async () => {
     if (!cursor || busy) return;
     setBusy(true);
-    setFailed(false);
     try {
       const next = await loadRelayCampaigns({ data: { site: siteOfBrand(brand), ...query, cursor } });
       setMore({ rows: [...(more?.rows ?? []), ...next.rows], nextCursor: next.nextCursor });
     } catch {
-      setFailed(true);
+      showError("Could not load more campaigns. Try again.");
     } finally {
       setBusy(false);
     }
@@ -89,11 +88,6 @@ export function RelayCampaignList({ brand, initial, query }: { brand: Brand; ini
           </>
         )}
       />
-      {failed ? (
-        <p role="alert" className="text-center text-sm text-destructive">
-          Could not load more campaigns. Try again.
-        </p>
-      ) : null}
       {cursor ? (
         <div className="flex justify-center">
           <Button variant="outline" disabled={busy} onClick={() => void loadMore()}>

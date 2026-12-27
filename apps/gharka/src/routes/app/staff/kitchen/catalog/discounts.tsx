@@ -1,6 +1,5 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
@@ -11,7 +10,7 @@ import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Menu, MenuButton, MenuContainer, MenuItem } from "@foundry/ui/admin/menu";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, TicketPercentIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -165,19 +164,17 @@ function DiscountsPage() {
 function CapCard({ cap, canUpdate }: { cap: number | null; canUpdate: boolean }) {
   const router = useRouter();
   const [value, setValue] = useState(cap === null ? "" : String(cap / 100));
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       await saveCapFn({ data: { maxPercent: value === "" ? null : Number(value) } });
       toast.success("Discount cap saved");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -188,7 +185,6 @@ function CapCard({ cap, canUpdate }: { cap: number | null; canUpdate: boolean })
       <SettingsCard
         title="Discount cap"
         description="The most all discounts together can take off an order. Leave empty for no cap."
-        footer={<FormError error={error} />}
         action={canUpdate ? <Button type="submit" disabled={pending}>Save</Button> : undefined}
       >
         <Input aria-label="Cap, percent" type="number" inputMode="decimal" step="0.01" min="1" max="100" placeholder="No cap" disabled={!canUpdate} value={value} onChange={(e) => setValue(e.target.value)} className="max-w-40" />
@@ -206,14 +202,12 @@ function DiscountDialog({ kind, discount, targetId, data, onClose }: Editing & {
   const [startsOn, setStartsOn] = useState(discount?.startsOn ?? "");
   const [endsOn, setEndsOn] = useState(discount?.endsOn ?? "");
   const [active, setActive] = useState(discount?.active ?? true);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const targets: { id: string; name: string }[] = kind === "delivery" ? data.periods : data.mealSizes;
   const money = kind === "meal_size" && unit === "aed";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await saveDiscountFn({
@@ -229,12 +223,12 @@ function DiscountDialog({ kind, discount, targetId, data, onClose }: Editing & {
           active,
         },
       });
-      if (!res.ok) return setError(discountError(new Error(res.code)));
+      if (!res.ok) return showError(discountError(new Error(res.code)));
       toast.success(discount ? "Discount saved" : "Discount added");
       await router.invalidate();
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -270,7 +264,6 @@ function DiscountDialog({ kind, discount, targetId, data, onClose }: Editing & {
         <Label className="flex items-center gap-2 text-sm font-normal">
           <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} /> Active
         </Label>
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

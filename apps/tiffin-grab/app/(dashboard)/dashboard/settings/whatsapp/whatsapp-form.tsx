@@ -3,9 +3,8 @@
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { useCopy } from "@/lib/hooks/use-copy";
-import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Button } from "@foundry/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@foundry/ui/input";
@@ -31,7 +30,6 @@ export function WhatsAppForm({ site, showButton, number, greeting, link }: {
   const router = useRouter();
   // The saved number is digits only; the field wants the leading "+".
   const [values, setValues] = useState({ showButton, number: number ? `+${number}` : "", greeting });
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const { copied, copy } = useCopy(2000);
 
@@ -39,10 +37,9 @@ export function WhatsAppForm({ site, showButton, number, greeting, link }: {
     start(async () => {
       const res = await saveWhatsAppSettings(values, site);
       if ("error" in res) {
-        setError(res.error);
+        showError(res.error);
         return;
       }
-      setError(null);
       toast.success("WhatsApp saved");
       router.refresh();
     });
@@ -91,12 +88,6 @@ export function WhatsAppForm({ site, showButton, number, greeting, link }: {
         </div>
         <FieldDescription>Opens a WhatsApp chat with your greeting filled in. Open it to check, then share it. It follows the saved number, so save first.</FieldDescription>
       </Field>
-
-      {error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
 
       <div>
         <Button type="submit" disabled={pending}>

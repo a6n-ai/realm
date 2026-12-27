@@ -20,6 +20,7 @@ import { landingPathFor, safeCallback, signupHref } from "@/lib/auth/landing";
 import { LAST_USER_COOKIE } from "@/lib/auth/last-user-cookie";
 import { promptGoogleOneTap } from "@foundry/auth-ui/google-one-tap-prompt";
 import { AUTH_BUTTON, AUTH_INPUT, AuthLogo, appAuthUi } from "@/components/auth/auth-kit";
+import { showFieldErrors, showError } from "@foundry/ui/toast";
 
 const schema = z.object({
   email: emailSchema,
@@ -59,6 +60,7 @@ export function LoginForm({
   // A Google address with no account: sign-up lives on /signup, so continue there.
   useEffect(() => {
     if (oauthError === "signup_disabled") router.replace(signupHref(callbackUrl, { error: "signup_disabled" }));
+    else if (oauthError) showError(oauthErrorMessage(oauthError));
   }, [oauthError, router]);
   // Google returns to a fixed URL; /me sends staff on to the console.
   const googleCallback = callbackUrl ?? "/me";
@@ -122,11 +124,6 @@ export function LoginForm({
                       })
                     }
                   />
-                  {oauthError ? (
-                    <p role="alert" className="text-destructive text-sm">
-                      {oauthErrorMessage(oauthError)}
-                    </p>
-                  ) : null}
                 </>
               ) : undefined
             }
@@ -180,7 +177,6 @@ export function LoginForm({
 function PasswordPanel({ onUseEmailOtp }: { onUseEmailOtp: () => void }) {
   const router = useRouter();
   const params = useSearchParams();
-  const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -188,10 +184,9 @@ function PasswordPanel({ onUseEmailOtp }: { onUseEmailOtp: () => void }) {
   });
 
   async function onSubmit(values: FormValues) {
-    setError(null);
     const result = await signIn.email({ email: values.email, password: values.password });
     if (result?.error) {
-      setError(authErrorMessage(result.error, "password"));
+      showError(authErrorMessage(result.error, "password"));
       return;
     }
     const role = (result?.data?.user as { role?: string } | undefined)?.role;
@@ -203,7 +198,7 @@ function PasswordPanel({ onUseEmailOtp }: { onUseEmailOtp: () => void }) {
     <Form {...form}>
       {/* method="post": a tap before hydration would otherwise GET /login with
           the email and password in the query string. */}
-      <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-1 flex-col">
+      <form method="post" onSubmit={form.handleSubmit(onSubmit, showFieldErrors)} className="flex flex-1 flex-col">
         <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 flex flex-1 flex-col gap-5 duration-300 ease-out">
           <FormField
             control={form.control}
@@ -247,11 +242,6 @@ function PasswordPanel({ onUseEmailOtp }: { onUseEmailOtp: () => void }) {
               </FormItem>
             )}
           />
-          {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
-          ) : null}
           {/* Same bottom group as every auth screen: main button, then the
               secondary actions centered beneath it. */}
           <div className="flex flex-col gap-3 pt-1">

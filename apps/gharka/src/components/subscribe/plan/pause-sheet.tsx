@@ -11,6 +11,7 @@ import { DAYS_PER_CALL } from "../../../lib/subscribe/schemas";
 import { monthCells, part, shiftMonth } from "./dates";
 import { FOCUS } from "./day-strip";
 import { useSheetSide } from "../use-sheet";
+import { showError } from "@foundry/ui/toast";
 
 /** How many pause days and separate pauses the plan has used. Kitchen closures are not the customer's pauses. */
 function budget(detail: MyDeliveries) {
@@ -43,7 +44,6 @@ export function PauseSheet({ detail, open, onClose }: { detail: MyDeliveries; op
   const [month, setMonth] = useState(months[0] ?? detail.today.slice(0, 7));
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
 
   const toPause = picked.filter((d) => byDate.get(d)?.canPause);
   const toResume = picked.filter((d) => byDate.get(d)?.canResume);
@@ -51,7 +51,6 @@ export function PauseSheet({ detail, open, onClose }: { detail: MyDeliveries; op
 
   async function commit(pause: string[], resume: string[]) {
     setBusy(true);
-    setMessage(null);
     try {
       // Long plans go up in batches: resumes first, latest day first, as the server orders them.
       const batches = (list: string[]) => Array.from({ length: Math.ceil(list.length / DAYS_PER_CALL) }, (_, i) => list.slice(i * DAYS_PER_CALL, (i + 1) * DAYS_PER_CALL));
@@ -70,9 +69,9 @@ export function PauseSheet({ detail, open, onClose }: { detail: MyDeliveries; op
       setPicked([]);
       if (!code) return onClose();
       const done = changed ? `${changed} ${changed === 1 ? "day" : "days"} changed. ` : "";
-      setMessage(done + (code === "pause_limit" ? "The rest would go past the pause limit for your plan." : code === "too_late" ? "The rest are past their cut-off." : "The rest could not be changed."));
+      showError(done + (code === "pause_limit" ? "The rest would go past the pause limit for your plan." : code === "too_late" ? "The rest are past their cut-off." : "The rest could not be changed."));
     } catch {
-      setMessage("Could not save. Try again.");
+      showError("Could not save. Try again.");
     } finally {
       setBusy(false);
     }
@@ -125,9 +124,6 @@ export function PauseSheet({ detail, open, onClose }: { detail: MyDeliveries; op
           ) : (
             <p className="type-body-s text-muted-foreground">No upcoming deliveries can be paused.</p>
           )}
-          {message ? (
-            <p role="alert" className="type-body-s text-destructive">{message}</p>
-          ) : null}
           <div className="flex justify-end gap-2">
             {pausable.length > 1 ? (
               <Button type="button" variant="outline" className="h-11 rounded-full" disabled={busy} onClick={() => commit(pausable, [])}>Pause all</Button>

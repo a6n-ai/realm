@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@foundry/ui/alert-dialog";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
@@ -13,7 +13,6 @@ import { removeGoogleKey, saveGoogleKey, testGoogleConnection } from "./actions"
 
 export function GoogleKeyForm({ hasKey, disabled }: { hasKey: boolean; disabled: boolean }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
 
@@ -21,15 +20,14 @@ export function GoogleKeyForm({ hasKey, disabled }: { hasKey: boolean; disabled:
   const upload = (file: File) =>
     start(async () => {
       if (file.size > MAX_KEY_FILE_BYTES) {
-        setError("That file is too large to be a service account key");
+        showError("That file is too large to be a service account key");
         return;
       }
       const res = await saveGoogleKey(keyUpload(file));
       if ("error" in res) {
-        setError(res.error);
+        showError(res.error);
         return;
       }
-      setError(null);
       toast.success("Google key saved");
       router.refresh();
     });
@@ -56,7 +54,6 @@ export function GoogleKeyForm({ hasKey, disabled }: { hasKey: boolean; disabled:
           accept="application/json,.json"
           disabled={pending || disabled}
           aria-describedby="google-key-help"
-          aria-invalid={error ? true : undefined}
           onChange={(e) => {
             const file = e.target.files?.[0];
             // Cleared so picking the same file again uploads it again.
@@ -66,12 +63,6 @@ export function GoogleKeyForm({ hasKey, disabled }: { hasKey: boolean; disabled:
         />
         <p id="google-key-help" className="text-muted-foreground text-sm">The JSON file from Google Cloud. The private key is stored encrypted.</p>
       </div>
-
-      {error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      ) : null}
 
       {hasKey ? (
         <Button type="button" variant="outline" className="self-start" disabled={pending} onClick={() => setConfirming(true)}>
@@ -99,7 +90,7 @@ export function GoogleKeyForm({ hasKey, disabled }: { hasKey: boolean; disabled:
 
 export function TestGoogleConnection({ ready }: { ready: boolean }) {
   const [pending, start] = useTransition();
-  const [result, setResult] = useState<{ error?: string } | null>(null);
+  const [accepted, setAccepted] = useState(false);
 
   return (
     <div className="flex flex-col items-start gap-3">
@@ -110,17 +101,14 @@ export function TestGoogleConnection({ ready }: { ready: boolean }) {
         onClick={() =>
           start(async () => {
             const res = await testGoogleConnection();
-            setResult("error" in res ? { error: res.error } : {});
+            setAccepted(!("error" in res));
+            if ("error" in res) showError(`The test failed: ${res.error}`);
           })
         }
       >
         {pending ? "Testing..." : "Test connection"}
       </Button>
-      {result?.error ? (
-        <AdminNotice tone="danger" title="The test failed">
-          {result.error}
-        </AdminNotice>
-      ) : result ? (
+      {accepted ? (
         <AdminNotice tone="success" title="Google accepted the key">
           This does not check API access or roles.
         </AdminNotice>

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "@/lib/web/link";
 import { useRouter } from "@/lib/web/navigation";
 import { ArrowLeftIcon, LockIcon, Trash2Icon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import type { PermissionMap, ResourceLabel } from "@foundry/crm";
 import { Button } from "@foundry/ui/button";
 import {
@@ -37,17 +37,15 @@ const heldBy = (orgRole: string) => orgRole.split(",").map((r) => r.trim()).filt
 function RoleMembers({ roleName, members }: { roleName: string; members: RoleMember[] }) {
   const router = useRouter();
   const [candidate, setCandidate] = useState("");
-  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const holders = members.filter((m) => heldBy(m.orgRole).includes(roleName));
   const candidates = members.filter((m) => !heldBy(m.orgRole).includes(roleName));
   const label = (m: RoleMember) => m.name || m.email || "Unnamed";
 
   function change(m: RoleMember, roles: string[], done?: () => void) {
-    setError(undefined);
     start(async () => {
       const res = await setMemberRoles(m.memberId, roles);
-      if ("error" in res) return void setError(res.error);
+      if ("error" in res) return void showError(res.error);
       done?.();
       router.refresh();
     });
@@ -99,7 +97,6 @@ function RoleMembers({ roleName, members }: { roleName: string; members: RoleMem
           </Button>
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </section>
   );
 }
@@ -107,20 +104,18 @@ function RoleMembers({ roleName, members }: { roleName: string; members: RoleMem
 function DeleteRole({ role, id, disabled }: { role: RoleItem; id: string; disabled: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   function confirm() {
-    setError(undefined);
     start(async () => {
       const res = await deleteRole(id);
-      if ("error" in res) return void setError(res.error);
+      if ("error" in res) return void showError(res.error);
       toast.success("Role deleted.");
       setOpen(false);
       router.push(ROLES);
     });
   }
   return (
-    <AlertDialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setError(undefined); }}>
+    <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger render={<Button variant="ghost" size="sm" disabled={disabled} aria-label={`Delete ${role.name}`} />}>
           <Trash2Icon />
       </AlertDialogTrigger>
@@ -133,7 +128,6 @@ function DeleteRole({ role, id, disabled }: { role: RoleItem; id: string; disabl
               : "This can't be undone."}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>Keep</AlertDialogClose>
           <Button variant="destructive" disabled={pending || role.members > 0} onClick={confirm}>
@@ -164,17 +158,15 @@ export function RoleEditor({
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<PermissionMap>(role.permission);
-  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const readOnly = role.id === null;
   const dirty = !samePermissions(draft, role.permission);
 
   function save() {
     if (!role.id) return;
-    setError(undefined);
     start(async () => {
       const res = await updateRole(role.id as string, { permission: draft });
-      if ("error" in res) return void setError(res.error);
+      if ("error" in res) return void showError(res.error);
       toast.success("Role saved.");
       router.refresh();
     });
@@ -220,7 +212,6 @@ export function RoleEditor({
           status={`${countPermissions(draft)} of ${totalPermissions(resources)} permissions${dirty ? " · unsaved changes" : ""}`}
           dirty={dirty && canUpdate}
           pending={pending}
-          error={error}
           onReset={() => setDraft(role.permission)}
           onSave={save}
         />

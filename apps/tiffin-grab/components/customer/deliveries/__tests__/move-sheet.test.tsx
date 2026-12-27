@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Trip } from "@/lib/deliveries/view";
 import type { PlanView } from "@/lib/deliveries/view/adapter";
@@ -125,7 +126,7 @@ describe("MoveSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     fireEvent.click(screen.getByRole("button", { name: /Monday, September 28/ }));
     fireEvent.click(screen.getByRole("button", { name: "Move to Mon, Sep 28" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("That day isn't on your plan");
+    await expectToast("That day isn't on your plan");
     expect(onDone).not.toHaveBeenCalled();
   });
   it("unavailable trip shows the plain-words reason", () => {

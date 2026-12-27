@@ -7,6 +7,7 @@ import { recipeDishesFn, recipeSourceFn } from "../../lib/catalog/catalog.fns";
 import type { RecipeDish } from "../../lib/catalog/service";
 import { errorText } from "../../lib/error-copy";
 import { Choice, Field } from "../customers/forms";
+import { showError } from "@foundry/ui/toast";
 
 export type CopiedLine = { ingredientId: string; role: string; grams: string };
 type Copy = { lines: CopiedLine[]; label: string; skipped: number };
@@ -32,7 +33,7 @@ export function RecipeCopy({
   const [code, setCode] = useState<string | null>(null);
   const [picked, setPicked] = useState("");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [ask, setAsk] = useState<Copy | null>(null);
 
   useEffect(() => {
@@ -42,7 +43,7 @@ export function RecipeCopy({
       (err) => {
         if (cancelled) return;
         setDishes([]);
-        setNote({ text: errorText(err), error: true });
+        showError(errorText(err));
       },
     );
     return () => {
@@ -57,7 +58,7 @@ export function RecipeCopy({
 
   const commit = (c: Copy) => {
     onCopy(c.lines);
-    setNote({ text: `Copied ${count(c.lines.length, "ingredient")} from ${c.label}.${c.skipped ? ` Skipped ${count(c.skipped, "retired ingredient")}.` : ""} Nothing is saved until you press Save.` });
+    setNote(`Copied ${count(c.lines.length, "ingredient")} from ${c.label}.${c.skipped ? ` Skipped ${count(c.skipped, "retired ingredient")}.` : ""} Nothing is saved until you press Save.`);
   };
 
   async function copy(dishId: string, planKey: string, label: string) {
@@ -66,12 +67,12 @@ export function RecipeCopy({
     try {
       const rows = (await recipeSourceFn({ data: { dishId, planKey } })) ?? [];
       const usable = rows.filter((r) => !r.retired);
-      if (!usable.length) return setNote({ text: rows.length ? `Every ingredient in ${label} is retired, so nothing was copied.` : `${label} has no recipe to copy.`, error: true });
+      if (!usable.length) return showError(rows.length ? `Every ingredient in ${label} is retired, so nothing was copied.` : `${label} has no recipe to copy.`);
       const next = { label, skipped: rows.length - usable.length, lines: usable.map((r) => ({ ingredientId: r.ingredientId, role: r.role, grams: String(r.gramsM) })) };
       if (filled) setAsk(next);
       else commit(next);
     } catch (err) {
-      setNote({ text: errorText(err), error: true });
+      showError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -118,8 +119,8 @@ export function RecipeCopy({
         </div>
       ) : null}
       {note ? (
-        <p role={note.error ? "alert" : "status"} className={note.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
-          {note.text}
+        <p role="status" className="text-sm text-muted-foreground">
+          {note}
         </p>
       ) : null}
       {ask ? (

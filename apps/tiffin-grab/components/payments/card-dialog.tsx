@@ -10,9 +10,10 @@ import { Button } from "@/components/kit";
 import { Skeleton } from "@foundry/ui/skeleton";
 import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d1";
 import type { CardSource } from "@/lib/payments/payment-stripe.d1";
-import { ErrorAlert, SurchargeConfirm, type PayOutcome } from "./card-parts";
+import { SurchargeConfirm, type PayOutcome } from "./card-parts";
 import { SavedCardNotice } from "./saved-card-notice";
 import { TrustLine } from "./trust-line";
+import { showError } from "@foundry/ui/toast";
 
 
 type Session = { key: number; secret: string | null };
@@ -69,7 +70,6 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const [error, setError] = useState<string | null>(null);
   const [fee, setFee] = useState<{ surcharge: string; newTotal: string; tokenId: string } | null>(null);
   // A saved card's billing details and redisplay flag belong to the card, not this token.
   const [savedPicked, setSavedPicked] = useState(false);
@@ -78,7 +78,6 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
     if (busy) return;
     if (!next) {
       setReady(false);
-      setError(null);
       setFee(null);
     }
     onOpenChange(next);
@@ -88,19 +87,18 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
     if (!stripe || !elements || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
-    setError(null);
     try {
       let tokenId = fee?.tokenId;
       if (!tokenId) {
         const { error: submitError } = await elements.submit();
-        if (submitError) return setError(submitError.message ?? "Check your card details");
+        if (submitError) return showError(submitError.message ?? "Check your card details");
         const { name, email, phone, address } = ctx.prefill;
         const { error: tokErr, confirmationToken } = await stripe.createConfirmationToken({
           elements,
           // Billing fields are hidden, so Stripe needs them here. "always" lets a saved card show up again.
           ...(savedPicked ? {} : { params: { payment_method_data: { allow_redisplay: "always" as const, billing_details: { name, email, phone: phone ?? "", address } } } }),
         });
-        if (tokErr || !confirmationToken) return setError(tokErr?.message ?? "Could not read your card");
+        if (tokErr || !confirmationToken) return showError(tokErr?.message ?? "Could not read your card");
         tokenId = confirmationToken.id;
       }
       const r = await pay({ confirmationTokenId: tokenId }, accept);
@@ -109,9 +107,9 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
       if (r.kind === "done") return onOpenChange(false);
       if (r.kind === "confirm_surcharge") return setFee({ surcharge: r.surcharge, newTotal: r.newTotal, tokenId });
       setFee(null);
-      setError(r.message);
+      showError(r.message);
     } catch (e) {
-      setError(sanitizeClientError(e));
+      showError(sanitizeClientError(e));
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -160,7 +158,6 @@ function CardForm({ open, onOpenChange, ctx, amountCents, pay, onLoadError }: Co
             onCancel={() => setFee(null)}
           />
         )}
-        {error && <ErrorAlert message={error} busy={busy} onRetry={fee ? undefined : () => run(false)} />}
         <TrustLine />
       </div>
     </ResponsiveDialog>

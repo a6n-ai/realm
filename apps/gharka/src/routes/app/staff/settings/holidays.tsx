@@ -1,6 +1,5 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -8,7 +7,7 @@ import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { Button } from "@foundry/ui/admin/button";
 import { Input } from "@foundry/ui/admin/input";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CalendarOffIcon, PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -100,21 +99,19 @@ function HolidayDialog({ today, onClose }: { today: string; onClose: () => void 
   const refresh = useRefresh();
   const [date, setDate] = useState("");
   const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await addHolidayFn({ data: { date, name } });
-      if (!res.ok) return setError(res.code === "duplicate" ? "That date is already a holiday." : "Holiday not found.");
+      if (!res.ok) return showError(res.code === "duplicate" ? "That date is already a holiday." : "Holiday not found.");
       toast.success("Holiday added");
       await refresh();
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -130,11 +127,10 @@ function HolidayDialog({ today, onClose }: { today: string; onClose: () => void 
           <Input id="hol-name" required maxLength={80} placeholder="National Day" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         {date === today ? (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="status" className="text-sm font-medium">
             This is today. Today&apos;s meals move to the end of each order, so do not add it if they are already delivered.
           </p>
         ) : null}
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

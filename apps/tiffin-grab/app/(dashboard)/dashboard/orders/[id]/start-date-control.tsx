@@ -11,6 +11,7 @@ import { ResponsiveDialog } from "@/components/ds";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { changeStartDateAction } from "./actions";
 import { DateInput } from "@/components/dashboard/date-fields";
+import { showError } from "@foundry/ui/toast";
 
 const dayName = (d: string) => d.charAt(0).toUpperCase() + d.slice(1);
 
@@ -44,7 +45,6 @@ export function StartDateControl({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(startDate);
-  const [error, setError] = useState<string | null>(null);
   const [force, setForce] = useState(false);
   const [pending, start] = useTransition();
   const earliest = force ? forceMinDate : minDate;
@@ -65,13 +65,12 @@ export function StartDateControl({
 
   const save = () =>
     start(async () => {
-      setError(null);
       try {
         await unwrapAction(changeStartDateAction(orderId, value, force, !!resetReason));
         setOpen(false);
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Couldn't change the start date");
+        showError(e instanceof Error ? e.message : "Couldn't change the start date");
       }
     });
 
@@ -80,7 +79,7 @@ export function StartDateControl({
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) { setValue(startDate); setError(null); setForce(false); }
+        if (o) { setValue(startDate); setForce(false); }
       }}
       trigger={<Button size="sm" variant="ghost" className="-my-1 h-7 px-2">Edit</Button>}
       title="Change start date"
@@ -101,7 +100,7 @@ export function StartDateControl({
           ) : (
             <>
               <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button variant="destructive" onClick={() => { setForce(true); setError(null); }}>Force change</Button>
+              <Button variant="destructive" onClick={() => { setForce(true); }}>Force change</Button>
               <Button variant={resetReason ? "destructive" : undefined} disabled={pending || !value || value === startDate} onClick={save}>
                 {pending ? "Saving…" : resetReason ? "Reset changes and save" : "Save"}
               </Button>
@@ -151,7 +150,6 @@ export function StartDateControl({
             </Button>
           </p>
         ) : null}
-        {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
       </div>
     </ResponsiveDialog>
   );

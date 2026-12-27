@@ -1,5 +1,4 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -7,7 +6,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { Choice, Field } from "../../../../components/customers/forms";
@@ -119,7 +118,6 @@ function RuleDialog({ scope, rule, staff, onClose }: { scope: Scope; rule?: Rule
   const [strategy, setStrategy] = useState<Strategy>(rule?.strategy ?? "round_robin");
   // A person is in the pool when they have a weight.
   const [weights, setWeights] = useState<Record<string, string>>(() => Object.fromEntries((rule?.members ?? []).map((m) => [m.userId, String(m.weight)])));
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const toggle = (id: string, on: boolean) => {
@@ -131,19 +129,18 @@ function RuleDialog({ scope, rule, staff, onClose }: { scope: Scope; rule?: Rule
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     // Only people who are still staff are offered, so only they are saved.
     const members = strategy === "creator" ? [] : staff.filter((s) => s.id in weights).map((s) => ({ userId: s.id, weight: Number(weights[s.id]) || 1 }));
-    if (strategy !== "creator" && !members.length) return setError("Pick at least one person.");
+    if (strategy !== "creator" && !members.length) return showError("Pick at least one person.");
     setPending(true);
     try {
       const res = await saveRuleFn({ data: { scope: scope.scope, strategy, members } });
-      if (!res.ok) return setError(errorText(new Error(res.code)));
+      if (!res.ok) return showError(errorText(new Error(res.code)));
       toast.success("Rule saved");
       await router.invalidate();
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -170,7 +167,6 @@ function RuleDialog({ scope, rule, staff, onClose }: { scope: Scope; rule?: Rule
             ))}
           </fieldset>
         )}
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

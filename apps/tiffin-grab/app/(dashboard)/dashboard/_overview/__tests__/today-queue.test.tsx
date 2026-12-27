@@ -73,7 +73,7 @@ describe("TodayQueue", () => {
   it("names the type in an empty filtered view and shows a failed source with Retry", () => {
     mount({ rows: [], activeType: "ticket", failed: ["renewal"] });
     expect(screen.getAllByText("Nothing is waiting in Tickets.").length).toBeGreaterThan(0);
-    expect(screen.getByRole("alert").textContent).toContain("Renewals");
+    expect(screen.getByText(/Couldn't load .*Renewals/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
   });
 });

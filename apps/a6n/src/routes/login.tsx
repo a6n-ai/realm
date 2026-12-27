@@ -5,6 +5,7 @@ import { AUTH_QUIET_LINK, AuthCard, appAuthUi } from "../components/auth/auth-ki
 import { authClient } from "../lib/auth/client";
 import { safeRedirect } from "../lib/auth/redirect";
 import { getShell } from "../lib/auth/shell.fns";
+import { showError } from "@foundry/ui/toast";
 
 type LoginSearch = { email?: string; invited?: boolean; redirect?: string };
 
@@ -25,18 +26,16 @@ export const Route = createFileRoute("/login")({
 function PasswordForm({ onDone, defaultEmail }: { onDone: () => Promise<void>; defaultEmail: string }) {
   const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const Button = appAuthUi.Button!;
   const Field = appAuthUi.Field!;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await authClient.signIn.email({ email, password });
-      if (res.error) return setError(authErrorMessage(res.error, "password"));
+      if (res.error) return showError(authErrorMessage(res.error, "password"));
       await onDone();
     } finally {
       setPending(false);
@@ -47,11 +46,6 @@ function PasswordForm({ onDone, defaultEmail }: { onDone: () => Promise<void>; d
     <form method="post" onSubmit={submit} className="flex flex-col gap-3">
       <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
       <Button type="submit" pending={pending}>
         Continue with password
       </Button>

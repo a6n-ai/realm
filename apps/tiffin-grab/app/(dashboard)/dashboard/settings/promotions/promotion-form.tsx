@@ -3,7 +3,7 @@
 import Link from "@/lib/web/link";
 import { useRouter } from "@/lib/web/navigation";
 import { useRef, useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
@@ -60,7 +60,6 @@ export function PromotionForm({
   const router = useRouter();
   const editor = useRef<EmailContentEditorHandle>(null);
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [blurb, setBlurb] = useState(initial?.blurb ?? "");
   const [badge, setBadge] = useState(initial?.badge ?? "");
@@ -95,7 +94,6 @@ export function PromotionForm({
 
   const save = () =>
     start(async () => {
-      setError(null);
       const out = await exportBody();
       if (out) setPreviewHtml(out.html);
       const res = await savePromotionAction(initial?.publicId ?? null, {
@@ -114,7 +112,7 @@ export function PromotionForm({
         active,
         priority: Number.parseInt(priority, 10) || 0,
       }, site).catch(() => ({ error: "Could not save. Try again." }));
-      if ("error" in res) return setError(res.error);
+      if ("error" in res) return showError(res.error);
       toast.success(res.message ?? "Promotion saved");
       if (!initial) router.replace(`/dashboard/settings/promotions/${res.publicId}`);
       else router.refresh();
@@ -239,7 +237,6 @@ export function PromotionForm({
         />
       </SectionCard>
 
-      {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
       <div className="flex justify-end gap-2">
         <Button variant="outline" render={<Link href={site === "tiffingrab" ? "/dashboard/settings/promotions" : `/dashboard/settings/promotions?site=${site}`} />}>Back to list</Button>
         <Button disabled={pending || !title.trim()} onClick={save}>{pending ? "Saving…" : "Save promotion"}</Button>

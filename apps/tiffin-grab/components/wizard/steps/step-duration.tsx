@@ -14,6 +14,7 @@ import { plannedSchedule, ScheduleCard } from "../schedule-card";
 import { WeeksSlider } from "../weeks-slider";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { orderToday } from "@/lib/dates/order-today";
+import { showError } from "@foundry/ui/toast";
 
 export function StepDuration({
   catalog,
@@ -85,6 +86,10 @@ export function StepDuration({
     sat: "Sat",
     sun: "Sun",
   };
+  const refuseStart = (why: string) => {
+    setStartDateError(why);
+    showError(why);
+  };
   const onStartDate = (v: string) => {
     if (!v) {
       set({ startDate: "" });
@@ -94,7 +99,7 @@ export function StepDuration({
     try {
       if (v < minDate) {
         set({ startDate: "" });
-        setStartDateError(
+        refuseStart(
           overlapBound
             ? `Current ${categoryName ? `${categoryName} ` : ""}plan ends ${formatDateOnly(runsThrough!, { mode: "short" })}. Pick a later date`
             : `Earliest available start date is ${minDate}`,
@@ -103,7 +108,7 @@ export function StepDuration({
       }
       if (closed.has(v)) {
         set({ startDate: "" });
-        setStartDateError(`${holidayNames?.[v] ? `${holidayNames[v]}: we` : "We"} are closed that day. Pick another start date`);
+        refuseStart(`${holidayNames?.[v] ? `${holidayNames[v]}: we` : "We"} are closed that day. Pick another start date`);
         return;
       }
       const wk = weekdayKey(parseIsoDateUtc(v));
@@ -112,7 +117,7 @@ export function StepDuration({
         setStartDateError(null);
       } else {
         set({ startDate: "" });
-        setStartDateError(
+        refuseStart(
           "That day isn't available — choose one of: " + allowed.map((d) => dayLabel[d] ?? d).join(", "),
         );
       }
@@ -161,7 +166,7 @@ export function StepDuration({
           {trial ? "Sent " : ""}
           {allowed.join() === "mon,tue,wed,thu,fri" ? "Weekdays only" : allowed.map((d) => dayLabel[d] ?? d).join(", ")} · earliest {formatDateOnly(earliest, { mode: "short" })}
         </p>
-        {startDateError && <p className="mt-1 text-xs text-destructive">{startDateError}</p>}
+        {startDateError && <p id="wizard-start-date-error" className="mt-1 text-xs text-destructive">{startDateError}</p>}
         {sameWeekConflict && !startDateError ? (
           <p className="mt-2 rounded-2xl bg-warn/10 px-3 py-2 text-xs text-pretty">
             For this week you&apos;re already subscribed on your current plan. You can still continue —

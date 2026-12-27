@@ -1,7 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
 import { AuthPanel, AuthScreen, GoogleSignInButton, oauthErrorMessage } from "@foundry/auth-ui";
-import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -16,6 +16,7 @@ import { afterSignupPath, safeCallback } from "@/lib/auth/landing";
 import { SITE_NAME } from "@/lib/brand";
 import { signUpCustomer } from "./actions";
 import { AUTH_BUTTON, AUTH_INPUT, AuthLogo, appAuthUi } from "@/components/auth/auth-kit";
+import { showFieldErrors, showError } from "@foundry/ui/toast";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
@@ -30,20 +31,21 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
   // Sent here from /login when a Google address has no account yet.
   const params = useSearchParams();
   const oauthError = params.get("error");
+  useEffect(() => {
+    if (oauthError && oauthError !== "signup_disabled") showError(oauthErrorMessage(oauthError));
+  }, [oauthError]);
   const next = safeCallback(params);
   const target = afterSignupPath(next);
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
-  const [error, setError] = useState<string | null>(null);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", password: "" },
   });
 
   async function onSubmit(values: FormValues) {
-    setError(null);
     const created = await signUpCustomer(values);
     if (!created.ok) {
-      setError(created.error);
+      showError(created.error);
       return;
     }
     const result = await signIn.email({ email: values.email, password: values.password });
@@ -64,8 +66,6 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
                 <p role="status" className="text-muted-foreground text-sm">
                   No account for that Google address yet. Create one with Google below.
                 </p>
-              ) : oauthError ? (
-                <p role="alert" className="text-destructive text-sm">{oauthErrorMessage(oauthError)}</p>
               ) : null}
               {/* requestSignUp: this is the one page that may create an account (see lib/auth). */}
               <GoogleSignInButton
@@ -87,7 +87,7 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
             </div>
           ) : null}
           <Form {...form}>
-            <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-1 flex-col">
+            <form method="post" onSubmit={form.handleSubmit(onSubmit, showFieldErrors)} className="flex flex-1 flex-col">
               <div className="flex flex-1 flex-col gap-5">
                                 <FormField
                   control={form.control}
@@ -128,11 +128,6 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
                     </FormItem>
                   )}
                 />
-                {error ? (
-                  <p className="text-destructive text-sm" role="alert">
-                    {error}
-                  </p>
-                ) : null}
                 <div className="pt-1">
 <Button type="submit" className={AUTH_BUTTON} disabled={form.formState.isSubmitting}>
                   Create account

@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
@@ -24,7 +24,6 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
   const [orgId, setOrgId] = useState("");
   const [notify, setNotify] = useState(true);
   const [preview, setPreview] = useState<HolidayPreview | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const single = organizations.length === 1;
@@ -32,9 +31,8 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
 
   const submit = (confirmToday: boolean) =>
     start(async () => {
-      setError(null);
       const res = await createHolidayAction({ organizationId, date, endDate: endDate || undefined, name, notify, confirmToday });
-      if ("error" in res) return setError(res.error);
+      if ("error" in res) return showError(res.error);
       if (res.preview) return setPreview(res.preview);
       setOpen(false);
       toast.success(res.message ?? "Holiday saved");
@@ -46,7 +44,7 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) { setDate(""); setEndDate(""); setName(""); setOrgId(""); setNotify(true); setPreview(null); setError(null); }
+        if (o) { setDate(""); setEndDate(""); setName(""); setOrgId(""); setNotify(true); setPreview(null); }
       }}
       trigger={<Button size="sm">Declare holiday</Button>}
       title="Declare a holiday"
@@ -74,7 +72,6 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
           <p className="text-sm">
             Today&apos;s kitchen is already running. {preview.affected} {preview.affected === 1 ? "delivery" : "deliveries"} will be closed and added back at the end of their plans. {preview.onRoute} are already on a route and will be removed from it. {preview.delivered} already delivered stay as they are.{endDate && endDate !== date ? " The later days in your range are closed as well." : ""}
           </p>
-          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
         </div>
       ) : (
         <div className="grid gap-4">
@@ -107,7 +104,6 @@ export function HolidayDialog({ today, organizations }: { today: string; organiz
             <Switch id="hol-notify" checked={notify} onCheckedChange={setNotify} />
             <Label htmlFor="hol-notify">Notify customers</Label>
           </div>
-          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
         </div>
       )}
     </ResponsiveDialog>

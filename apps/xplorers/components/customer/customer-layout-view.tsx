@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Toaster } from "@foundry/ui/toast";
 import { CustomerHeaderActions } from "@/components/customer/customer-header-actions";
 import { CustomerShell } from "@/components/customer/customer-shell";
 import { InviteBanner } from "@/components/customer/invite-banner";
@@ -22,7 +21,6 @@ export function CustomerLayoutView({ shell, welcome, children }: { shell: Shell;
           <PageTransition>{children}</PageTransition>
         </CustomerShell>
       )}
-      <Toaster position="top-right" />
     </>
   );
 }

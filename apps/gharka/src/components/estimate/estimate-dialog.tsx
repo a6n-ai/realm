@@ -1,9 +1,9 @@
 import { Button, type ButtonProps } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { FormError } from "@foundry/ui/admin/form-error";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { Textarea } from "@foundry/ui/admin/textarea";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { useRouteContext } from "@tanstack/react-router";
 import { CalculatorIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -52,9 +52,9 @@ function EstimateDialog({ initial, name, onClose }: Prefill & { onClose: () => v
       {offer?.sizes.length && offer.periods.length ? (
         <EstimateForm offer={offer} initial={initial} name={name} />
       ) : offer ? (
-        <FormError error={offer.sizes.length ? "No order periods on sale. Set them in Settings." : "No meal sizes on sale. Set them in Catalog, Meal sizes."} />
+        <LoadFailed message={offer.sizes.length ? "No order periods on sale. Set them in Settings." : "No meal sizes on sale. Set them in Catalog, Meal sizes."} />
       ) : error ? (
-        <FormError error={error} />
+        <LoadFailed message={error} />
       ) : (
         <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
       )}
@@ -115,7 +115,7 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
     } catch {
       await text.then(
         (t) => setManual({ key, text: t }),
-        (e) => setManual({ key, error: errorText(e) }),
+        (e) => showError(errorText(e)),
       );
     }
   }
@@ -173,7 +173,6 @@ function EstimateForm({ offer, initial = {}, name }: Prefill & { offer: Offer })
         <span className="text-xs text-muted-foreground">{!size || quote === null ? "No price for these picks" : !sold ? "Pick the dates to see the price" : quote?.discountLabel}</span>
         {quote?.vatBps ? <span className="text-xs text-muted-foreground">{vatText(quote.totalAed, quote.vatBps)}</span> : null}
       </p>
-      {manual?.key === key && manual.error ? <FormError error={manual.error} /> : null}
       {manual?.key === key && manual.text ? <Textarea aria-label="Copy by hand" readOnly rows={manual.text.split("\n").length} value={manual.text} onFocus={(e) => e.currentTarget.select()} /> : null}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" disabled={!quote || !sold} onClick={() => void copy("link")}>

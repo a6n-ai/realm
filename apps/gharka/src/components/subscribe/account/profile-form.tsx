@@ -7,6 +7,7 @@ import { saveProfileFn } from "../../../lib/subscribe/account/account.fns";
 import type { Profile } from "../../../lib/subscribe/customer";
 import { CARD } from "../../home/parts";
 import { Field } from "../field";
+import { showError } from "@foundry/ui/toast";
 
 export const ERRORS = {
   phone_taken: "We could not save this number. Please contact us.",
@@ -18,10 +19,10 @@ export const LOCKED = "To change this, contact us.";
 export function ProfileForm({ email, profile }: { email: string; profile: Profile }) {
   const router = useRouter();
   const [v, setV] = useState({ name: profile.name, dietary: profile.dietary ?? "" });
-  const [note, setNote] = useState<{ error: boolean; text: string } | null>(null);
+  const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const set = (key: keyof typeof v) => (value: string) => {
-    setNote(null);
+    setSaved(false);
     setV((now) => ({ ...now, [key]: value }));
   };
 
@@ -30,10 +31,11 @@ export function ProfileForm({ email, profile }: { email: string; profile: Profil
     setPending(true);
     try {
       const res = await saveProfileFn({ data: { name: (profile.ownName && v.name.trim()) || undefined, dietary: v.dietary || undefined } });
-      setNote(res.ok ? { error: false, text: "Saved." } : { error: true, text: ERRORS[res.code] });
-      if (res.ok) await router.invalidate();
+      if (!res.ok) return showError(ERRORS[res.code]);
+      setSaved(true);
+      await router.invalidate();
     } catch {
-      setNote({ error: true, text: "Something went wrong. Try again." });
+      showError("Something went wrong. Try again.");
     } finally {
       setPending(false);
     }
@@ -48,9 +50,9 @@ export function ProfileForm({ email, profile }: { email: string; profile: Profil
         <Textarea value={v.dietary} maxLength={1000} readOnly={Boolean(profile.dietary)} onChange={(e) => set("dietary")(e.target.value)} rows={2} className="min-h-16 rounded-xl bg-card" />
         {profile.dietary ? <span className="type-caption font-normal text-muted-foreground">{LOCKED}</span> : null}
       </label>
-      {note ? (
-        <p role={note.error ? "alert" : "status"} className={cn("type-caption", note.error ? "text-destructive" : "text-muted-foreground")}>
-          {note.text}
+      {saved ? (
+        <p role="status" className="type-caption text-muted-foreground">
+          Saved.
         </p>
       ) : null}
       <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending}>

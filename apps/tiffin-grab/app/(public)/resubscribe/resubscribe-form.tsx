@@ -3,12 +3,13 @@
 import { useState, useTransition } from "react";
 import { Button } from "@foundry/ui/button";
 import { confirmResubscribe } from "./actions";
+import { showError } from "@foundry/ui/toast";
 
 export function ResubscribeForm({ address, token }: { address: string; token: string }) {
-  const [state, setState] = useState<"idle" | "done" | "invalid" | "unavailable">("idle");
+  const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
 
-  if (state === "done") {
+  if (done) {
     return (
       <>
         <h1 className="text-2xl font-bold tracking-tight">You&apos;re subscribed again</h1>
@@ -22,20 +23,14 @@ export function ResubscribeForm({ address, token }: { address: string; token: st
       <p className="mt-3 text-muted-foreground">
         {address} unsubscribed earlier. Confirm to start getting menu reminders and news from TiffinGrab again.
       </p>
-      {state === "invalid" && (
-        <p className="mt-3 text-sm text-destructive">This link is not valid. Ask us for a new one.</p>
-      )}
-      {state === "unavailable" && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          We could not update your preference right now. Please try again in a few minutes.
-        </p>
-      )}
       <Button
         className="mt-6"
         disabled={pending}
         onClick={() =>
           start(async () => {
-            setState(await confirmResubscribe(address, token));
+            const result = await confirmResubscribe(address, token);
+            if (result === "done") setDone(true);
+            else showError(result === "invalid" ? "This link is not valid. Ask us for a new one." : "We could not update your preference right now. Please try again in a few minutes.");
           })
         }
       >

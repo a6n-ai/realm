@@ -10,6 +10,7 @@ import { Switch } from "@foundry/ui/switch";
 import { encodeCanvasToFile } from "@foundry/design-system/export-image";
 import { ImageCropper } from "./cropper/image-cropper";
 import { useCropper } from "./cropper/use-cropper";
+import { showError } from "@foundry/ui/toast";
 
 type Preset = { label: string; aspect: number | null; round: boolean };
 const PRESETS: Preset[] = [
@@ -39,7 +40,6 @@ export function ImageCropperDialog({
   const [zoom, setZoom] = useState(1);
   const [optimize, setOptimize] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const preset = PRESETS[presetIdx] ?? PRESETS[0]!;
   const api = useCropper({ src, aspect: preset.aspect, round: preset.round, optimize });
@@ -54,14 +54,13 @@ export function ImageCropperDialog({
 
   async function apply() {
     setBusy(true);
-    setError(null);
     try {
       const canvas = api.exportCanvas();
       if (!canvas) throw new Error("Could not process image");
       const file = await encodeCanvasToFile(canvas, { optimize, fileName });
       onApply(file);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not process image");
+      showError(e instanceof Error ? e.message : "Could not process image");
     } finally {
       setBusy(false);
     }
@@ -106,8 +105,6 @@ export function ImageCropperDialog({
             </label>
           </div>
         </div>
-
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>

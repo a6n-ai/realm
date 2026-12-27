@@ -4,7 +4,7 @@ import { unwrapAction } from "@/lib/actions/unwrap";
 import type { Country as CountryCode } from "react-phone-number-input";
 import { useState } from "react";
 import { Loader2Icon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { cn } from "@foundry/ui/cn";
 import { Button } from "@foundry/ui/button";
 import dynamic from "@/lib/web/dynamic";
@@ -86,7 +86,6 @@ export function NewCustomerSheet({
   const [pickedCustomerId, setPickedCustomerId] = useState<string | null>(null);
   const [inquiryId, setInquiryId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const subs = sources.find((s) => s.key === sourceKey)?.subs ?? [];
   // Advisory only — we still save any number they give; deliverability is the PIN's job.
@@ -108,7 +107,6 @@ export function NewCustomerSheet({
     setPickedId(null);
     setInquiryId(null);
     setSaving(false);
-    setError(null);
   }
 
   function onOpenChange(next: boolean) {
@@ -136,21 +134,19 @@ export function NewCustomerSheet({
   const contact = { fullName, phone, email: email.trim() };
 
   async function onSaveOnly() {
-    setError(null);
     setSaving(true);
     try {
       await unwrapAction(createCustomerFlow({ source, contact, pickedInquiryId: pickedId ?? undefined }));
       toast.success("Customer created");
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to create customer");
+      showError(e instanceof Error ? e.message : "Failed to create customer");
     } finally {
       setSaving(false);
     }
   }
 
   async function onSaveAndOrder() {
-    setError(null);
     setSaving(true);
     try {
       const { inquiryId: resolvedId } = await unwrapAction(
@@ -159,7 +155,7 @@ export function NewCustomerSheet({
       setInquiryId(resolvedId);
       setStep(2);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to create customer");
+      showError(e instanceof Error ? e.message : "Failed to create customer");
     } finally {
       setSaving(false);
     }
@@ -305,7 +301,6 @@ export function NewCustomerSheet({
                 )}
               </section>
 
-              {error ? <p className="text-destructive text-sm">{error}</p> : null}
           </div>
         )
       ) : (

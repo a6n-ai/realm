@@ -3,7 +3,7 @@
 import { useRouter } from "@/lib/web/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2Icon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@foundry/ui/alert-dialog";
 import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
@@ -20,7 +20,6 @@ import { claimWebsiteAction, clearActivityLog, connectMerchantAction, disconnect
 export function MerchantConnectForm({ accountId, disabled }: { accountId: string; disabled: boolean }) {
   const router = useRouter();
   const [values, setValues] = useState({ accountId, developerEmail: "" });
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const set = (k: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) => setValues((v) => ({ ...v, [k]: e.target.value }));
@@ -33,10 +32,9 @@ export function MerchantConnectForm({ accountId, disabled }: { accountId: string
         start(async () => {
           const res = await connectMerchantAction(values);
           if ("error" in res) {
-            setError(res.error);
+            showError(res.error);
             return;
           }
-          setError(null);
           toast.success("Merchant Center connected");
           router.refresh();
         });
@@ -51,11 +49,6 @@ export function MerchantConnectForm({ accountId, disabled }: { accountId: string
         <Input id="merchant-email" type="email" value={values.developerEmail} onChange={set("developerEmail")} aria-describedby="merchant-email-help" />
         <p id="merchant-email-help" className="text-muted-foreground text-sm">A person Google contacts about the API. Google may email them an invitation.</p>
       </div>
-      {error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      ) : null}
       <Button type="submit" className="self-start" disabled={disabled || pending || !values.accountId.trim() || !values.developerEmail.trim()}>
         {pending ? "Connecting..." : accountId ? "Reconnect" : "Connect"}
       </Button>
@@ -333,17 +326,15 @@ export function MerchantDetails({ mealKey, name, defaults, saved }: { mealKey: s
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<ListingValues>({ title: "", description: "", link: "", brand: "", productType: "", googleCategory: "", ...saved });
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const changed = Object.values(saved).some(Boolean);
   const save = (next: ListingValues, done: string) =>
     start(async () => {
       const res = await saveMerchantDetails(mealKey, next);
       if ("error" in res) {
-        setError(res.error);
+        showError(res.error);
         return;
       }
-      setError(null);
       setValues(next);
       setOpen(false);
       toast.success(done);
@@ -383,11 +374,6 @@ export function MerchantDetails({ mealKey, name, defaults, saved }: { mealKey: s
                 </div>
               );
             })}
-            {error ? (
-              <p role="alert" className="text-destructive text-sm">
-                {error}
-              </p>
-            ) : null}
           </form>
           <DialogFooter>
             {changed ? (

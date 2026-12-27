@@ -3,12 +3,13 @@
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import Link from "@/lib/web/link";
 import { PlusIcon } from "lucide-react";
-import { Button, Card, Notice, Pill } from "@/components/kit";
+import { Button, Card, Pill } from "@/components/kit";
 import { pickedAddons } from "@/lib/wizard/selections";
 import { StepDuration } from "@/components/wizard/steps/step-duration";
 import type { CurrentPlanSummary } from "@/components/wizard/current-plan-hint";
 import type { useQuickRenew } from "./use-quick-renew";
 import type { QuickRenewData } from "@/lib/renewals/quick-renew-types";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const DAY_LABEL: Record<string, string> = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
@@ -75,12 +76,7 @@ export function RenewPlanStep({ q, data, changePlanHref, onOpenAddons }: {
         holidayNames={data.holidayNames}
       />
 
-      {price.error && (
-        <Notice tone="error">
-          <span className="flex items-center gap-2">{price.error}<Button variant="quiet" pill onClick={q.retry}>Retry</Button></span>
-        </Notice>
-      )}
-      {q.submitError && <Notice tone="error">{q.submitError}</Notice>}
+      {price.error && <LoadFailed message={price.error} onRetry={q.retry} />}
     </div>
   );
 }

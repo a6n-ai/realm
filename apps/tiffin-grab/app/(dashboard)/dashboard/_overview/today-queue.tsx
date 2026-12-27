@@ -13,6 +13,7 @@ import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { formatEpoch } from "@/lib/format/datetime";
 import { TODAY_KIND_LABEL, waitingLabel, type TodayItem, type TodayKind } from "@/lib/today/types";
 import { VerifyPaymentButton } from "./verify-payment-button";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 const COLUMNS: readonly Column<"type" | "who" | "what" | "since" | "action">[] = [
   { key: "type", label: "Type", width: "w-32" },
@@ -43,12 +44,7 @@ export function TodayQueue({
   return (
     <div className="flex flex-col gap-4">
       {failed.length > 0 ? (
-        <div className="text-destructive flex flex-wrap items-center gap-2 text-sm" role="alert">
-          <span>Couldn&apos;t load {failed.map((k) => TODAY_KIND_LABEL[k]).join(", ")}.</span>
-          <Button variant="link" size="sm" onClick={() => router.refresh()}>
-            Retry
-          </Button>
-        </div>
+        <LoadFailed message={`Couldn't load ${failed.map((k) => TODAY_KIND_LABEL[k]).join(", ")}.`} onRetry={() => router.refresh()} />
       ) : null}
       <DataTable
         pagination="client"

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanView } from "@/lib/deliveries/view/adapter";
 import { PauseSheet } from "../pause-sheet";
@@ -73,7 +74,7 @@ describe("PauseSheet", () => {
     const onDone = await open();
     fireEvent.click(await screen.findByRole("button", { name: /Wed, Sep 23/ }));
     fireEvent.click(confirm());
-    expect(await screen.findByText(/Nothing was paused/)).toBeInTheDocument();
+    await expectToast(/Nothing was paused/);
     expect(onDone).not.toHaveBeenCalled();
   });
 
@@ -83,7 +84,7 @@ describe("PauseSheet", () => {
     const onDone = await open();
     fireEvent.click((await screen.findAllByRole("button", { name: /, paused$/ }))[0]!);
     fireEvent.click(screen.getByRole("button", { name: "Resume this delivery" }));
-    expect(await screen.findByText("Nothing was resumed.")).toBeInTheDocument();
+    await expectToast("Nothing was resumed.");
     expect(onDone).not.toHaveBeenCalled();
     a.release.mockResolvedValueOnce({ ok: true, dates: [THU] });
     // The error shows while the first transition is pending; a click on the disabled button is dropped.
@@ -293,7 +294,7 @@ describe("PauseSheet", () => {
     a.auto.mockResolvedValue({ error: "This plan is locked." });
     await open();
     fireEvent.click(await screen.findByRole("switch", { name: "Add paused days to the end of my plan" }));
-    expect(await screen.findByText("This plan is locked.")).toBeInTheDocument();
+    await expectToast("This plan is locked.");
     await waitFor(() =>
       expect(screen.getByRole("switch", { name: "Add paused days to the end of my plan" })).toHaveAttribute("aria-checked", "false"),
     );
@@ -304,7 +305,7 @@ describe("PauseSheet", () => {
     const onDone = await open();
     fireEvent.click(await screen.findByRole("button", { name: /Wed, Sep 23/ }));
     fireEvent.click(confirm());
-    expect(await screen.findByText("You can pause at most 2 days at a time.")).toBeInTheDocument();
+    await expectToast("You can pause at most 2 days at a time.");
     expect(onDone).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
@@ -315,7 +316,7 @@ describe("PauseSheet", () => {
     const onDone = await open();
     fireEvent.click(await screen.findByRole("button", { name: "Wed, Sep 23, paused" }));
     fireEvent.click(screen.getByRole("button", { name: "Resume this delivery" }));
-    expect(await screen.findByText("That day's cutoff has passed.")).toBeInTheDocument();
+    await expectToast("That day's cutoff has passed.");
     expect(onDone).not.toHaveBeenCalled();
   });
 

@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { PencilIcon, RotateCwIcon, SquareArrowOutUpRightIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
@@ -15,23 +15,20 @@ export function HolidayRowActions({ publicId, name: current, canReapply, canRemo
   const [renameOpen, setRenameOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [name, setName] = useState(current);
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const rename = () =>
     start(async () => {
-      setError(null);
       const res = await renameHolidayAction(publicId, name);
-      if ("error" in res) return setError(res.error);
+      if ("error" in res) return showError(res.error);
       setRenameOpen(false);
       toast.success(res.message);
       router.refresh();
     });
   const remove = () =>
     start(async () => {
-      setError(null);
       const res = await removeHolidayAction(publicId);
-      if ("error" in res) return setError(res.error);
+      if ("error" in res) return showError(res.error);
       setRemoveOpen(false);
       // A kept holiday is not a success: the row and its Remove button stay so staff can run it again.
       (res.removed ? toast.success : toast.warning)(res.message);
@@ -49,8 +46,8 @@ export function HolidayRowActions({ publicId, name: current, canReapply, canRemo
     <>
       <RowActionTooltipButton icon={SquareArrowOutUpRightIcon} label="Open" hint="Open: details and what needs doing" onClick={() => router.push(`/dashboard/settings/holidays/${publicId}`)} />
       {canReapply && <RowActionTooltipButton icon={RotateCwIcon} label="Re-apply" hint="Re-apply: close any delivery this holiday missed" disabled={pending} onClick={reapply} />}
-      <RowActionTooltipButton icon={PencilIcon} label="Rename" onClick={() => { setName(current); setError(null); setRenameOpen(true); }} />
-      {canRemove && <RowActionTooltipButton icon={Trash2Icon} label="Remove" tone="text-destructive" onClick={() => { setError(null); setRemoveOpen(true); }} />}
+      <RowActionTooltipButton icon={PencilIcon} label="Rename" onClick={() => { setName(current); setRenameOpen(true); }} />
+      {canRemove && <RowActionTooltipButton icon={Trash2Icon} label="Remove" tone="text-destructive" onClick={() => setRemoveOpen(true)} />}
       <ResponsiveDialog
         open={renameOpen}
         onOpenChange={setRenameOpen}
@@ -65,7 +62,6 @@ export function HolidayRowActions({ publicId, name: current, canReapply, canRemo
         <div className="grid gap-2">
           <Label htmlFor={`hol-rename-${publicId}`}>Name</Label>
           <Input id={`hol-rename-${publicId}`} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
         </div>
       </ResponsiveDialog>
       {canRemove && (
@@ -81,7 +77,7 @@ export function HolidayRowActions({ publicId, name: current, canReapply, canRemo
             </div>
           }
         >
-          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+          {null}
         </ResponsiveDialog>
       )}
     </>

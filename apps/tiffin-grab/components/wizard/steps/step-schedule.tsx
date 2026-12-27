@@ -101,7 +101,7 @@ export function StepSchedule({
           </span>
         </p>
         {closedNote ? <p className="text-muted-foreground mt-2 text-footnote text-pretty">{closedNote}</p> : null}
-        {error ? <p role="alert" className="text-destructive mt-2 text-sm text-pretty">{error}</p> : null}
+        {error ? <p id="schedule-error" role="alert" className="text-destructive mt-2 text-sm text-pretty">{error}</p> : null}
       </section>
 
       <section aria-labelledby="sched-delivery">

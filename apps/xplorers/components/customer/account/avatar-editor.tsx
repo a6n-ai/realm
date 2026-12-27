@@ -8,6 +8,7 @@ import { ResponsiveDialog } from "@foundry/design-system";
 import { Button } from "@foundry/ui/button";
 import { getCroppedBlob } from "@foundry/design-system/image-crop";
 import { removeMyAvatar, updateMyAvatar } from "@/app/(customer)/me/account/avatar-actions";
+import { showError } from "@foundry/ui/toast";
 
 // react-easy-crop's default export is a class with `defaultProps`; next/dynamic's
 // return type drops the JSX LibraryManagedAttributes optionality, so reproduce it.
@@ -31,7 +32,6 @@ export function AvatarEditor({ image, name }: { image: string | null; name: stri
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<Area | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const onComplete = useCallback((_: Area, px: Area) => setArea(px), []);
 
@@ -39,9 +39,8 @@ export function AvatarEditor({ image, name }: { image: string | null; name: stri
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setError(null);
-    if (!ACCEPTED.includes(file.type)) return setError("Choose a PNG, JPEG, or WebP image.");
-    if (file.size > MAX_BYTES) return setError("Image must be 2 MB or smaller.");
+    if (!ACCEPTED.includes(file.type)) return showError("Choose a PNG, JPEG, or WebP image.");
+    if (file.size > MAX_BYTES) return showError("Image must be 2 MB or smaller.");
     const r = new FileReader();
     r.onload = () => {
       setCrop({ x: 0, y: 0 });
@@ -54,16 +53,15 @@ export function AvatarEditor({ image, name }: { image: string | null; name: stri
 
   async function run(fn: () => Promise<{ ok: boolean; error?: string }>, done?: () => void) {
     setPending(true);
-    setError(null);
     try {
       const res = await fn();
-      if (!res.ok) setError(res.error ?? "Something went wrong.");
+      if (!res.ok) showError(res.error ?? "Something went wrong.");
       else {
         done?.();
         router.refresh();
       }
     } catch {
-      setError("Something went wrong. Try again.");
+      showError("Something went wrong. Try again.");
     } finally {
       setPending(false);
     }
@@ -115,11 +113,6 @@ export function AvatarEditor({ image, name }: { image: string | null; name: stri
         onChange={pick}
         aria-label="Photo file"
       />
-      {error && !src ? (
-        <p className="text-destructive basis-full text-sm" role="alert">
-          {error}
-        </p>
-      ) : null}
 
       <ResponsiveDialog
         open={src !== null}
@@ -159,11 +152,6 @@ export function AvatarEditor({ image, name }: { image: string | null; name: stri
                 className="accent-primary mt-2 w-full"
               />
             </label>
-            {error ? (
-              <p className="text-destructive text-sm" role="alert">
-                {error}
-              </p>
-            ) : null}
           </div>
         ) : null}
       </ResponsiveDialog>
