@@ -19,6 +19,8 @@ export async function foodCategoryRef(db: Db): Promise<FoodCategoryRef[]> {
       maxUnitsPerWeek: s.foodCategories.maxUnitsPerWeek,
       baseDeliveryCharge: s.foodCategories.baseDeliveryCharge,
       mealStyle: s.foodCategories.mealStyle,
+      unitLabel: s.foodCategories.unitLabel,
+      maxWeeksPerDelivery: s.foodCategories.maxWeeksPerDelivery,
     })
     .from(s.foodCategories)
     .orderBy(asc(s.foodCategories.sortOrder), asc(s.foodCategories.id));

@@ -172,7 +172,7 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
   };
   const snapshot = {
     validUntil,
-    foodCategories: activeFoodCategories.map((c) => ({ key: c.key, name: c.name, template: c.template, ordering: templateOf(c).ordering, minUnitsPerWeek: c.minUnitsPerWeek, maxUnitsPerWeek: c.maxUnitsPerWeek, baseDeliveryCharge: c.baseDeliveryCharge, ...(sectionStyle.has(c.key) && { mealStyle: sectionStyle.get(c.key) }) })),
+    foodCategories: activeFoodCategories.map((c) => ({ key: c.key, name: c.name, template: c.template, ordering: templateOf(c).ordering, minUnitsPerWeek: c.minUnitsPerWeek, maxUnitsPerWeek: c.maxUnitsPerWeek, baseDeliveryCharge: c.baseDeliveryCharge, ...(sectionStyle.has(c.key) && { mealStyle: sectionStyle.get(c.key), unitLabel: "unitLabel" in c ? c.unitLabel : null }) })),
     plans: planRows.map((p) => ({ id: p.id, publicId: p.publicId, key: p.key, name: p.name, description: p.description, planType: p.planType, foodCategory: p.foodCategory, offeredSlots: slotKeys[p.foodCategory] ?? [], allowedStartDays: p.allowedStartDays, ...(sectionStyle.has(p.foodCategory) && { mealStyle: sectionStyle.get(p.foodCategory), dietPlanKey: p.dietPlanId ? planKeyById.get(p.dietPlanId) ?? null : null }) })),
     mealSizes: mealRows.map((m) => {
       const items = itemsByMealSize.get(m.id) ?? [];

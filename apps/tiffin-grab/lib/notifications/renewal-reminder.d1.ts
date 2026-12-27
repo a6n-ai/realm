@@ -31,6 +31,7 @@ export type RenewalCandidate = {
   /** The food category's name and, for a weekly section (Bowls), its style key. */
   categoryName?: string | null;
   mealStyle?: string | null;
+  unitLabel?: string | null;
 };
 
 export type RenewalEffects = {
@@ -46,7 +47,7 @@ export type RenewalEffects = {
 
 export function renewalReminderMessage(c: RenewalCandidate, daysLeft: number) {
   const when = daysLeft === 1 ? "tomorrow" : `on ${formatDateOnly(c.lastTiffin, { mode: "weekdayLong" })}, ${formatDateOnly(c.lastTiffin, { mode: "short" })}`;
-  const { unit, ordering } = templateOf({ template: c.planType, name: c.categoryName ?? undefined, mealStyle: c.mealStyle });
+  const { unit, ordering } = templateOf({ template: c.planType, name: c.categoryName ?? undefined, mealStyle: c.mealStyle, unitLabel: c.unitLabel });
   const meals = ordering === "quantity";
   return {
     event: meals ? ("order_renewal_reminder_meals" as const) : ("order_renewal_reminder" as const),
@@ -68,7 +69,7 @@ const note = (m: ReturnType<typeof renewalReminderMessage>, c: Pick<RenewalCandi
   event: m.event, recipientId: c.userId, title: m.title, body: m.body, href: c.mealStyle ? `/me/renew?style=${c.mealStyle}` : "/me/renew", data: { order: m.order, ...orderBrand(c.planType) }, dedupeKey,
 });
 
-type Row = { orderId: string; orderPublicId: string; code: string; userId: string; customerName: string | null; mealSize: string | null; planType: PlanType; categoryName: string | null; mealStyle: string | null };
+type Row = { orderId: string; orderPublicId: string; code: string; userId: string; customerName: string | null; mealSize: string | null; planType: PlanType; categoryName: string | null; mealStyle: string | null; unitLabel: string | null };
 
 /**
  * Non-trial plans whose last tiffin is exactly `lastTiffin`, for customers with no later plan of any kind: a running or finished renewal means
@@ -77,7 +78,7 @@ type Row = { orderId: string; orderPublicId: string; code: string; userId: strin
 export async function renewalCandidates(db: Db, visible: Visible, lastTiffin: string): Promise<RenewalCandidate[]> {
   if (noVisibleOrgs(visible)) return [];
   const rows = await db.all<Row>(sql`
-    select o.id as orderId, o.id as orderPublicId, o.deployment_id as code, o.user_id as userId, u.name as customerName, ms.name as mealSize, p.plan_type as planType, fc.name as categoryName, fc.meal_style as mealStyle
+    select o.id as orderId, o.id as orderPublicId, o.deployment_id as code, o.user_id as userId, u.name as customerName, ms.name as mealSize, p.plan_type as planType, fc.name as categoryName, fc.meal_style as mealStyle, fc.unit_label as unitLabel
     from orders o join users u on u.id = o.user_id join plans p on p.id = o.plan_id left join food_categories fc on fc.key = p.food_category left join meal_sizes ms on ms.id = o.meal_size_id
     where o.status in ('active', 'paused') and o.trial_length is null and o.user_id is not null and u.status = 'active'
       and ${lastTiffinD1("o")} = ${lastTiffin} and not ${laterOrderD1("o")}
@@ -138,7 +139,7 @@ export async function sendRenewalReminderNow(db: Db, actor: { visible: Visible }
   const today = zonedDateIso(now, fx.timezone);
   const [c] = await db.all<Row & { status: string; lastTiffin: string | null; later: number }>(sql`
     select o.id as orderId, o.id as orderPublicId, o.deployment_id as code, o.user_id as userId, o.status as status, u.name as customerName, ms.name as mealSize,
-      p.plan_type as planType, fc.name as categoryName, fc.meal_style as mealStyle, ${lastTiffinD1("o")} as lastTiffin, ${laterOrderD1("o")} as later
+      p.plan_type as planType, fc.name as categoryName, fc.meal_style as mealStyle, fc.unit_label as unitLabel, ${lastTiffinD1("o")} as lastTiffin, ${laterOrderD1("o")} as later
     from orders o join users u on u.id = o.user_id join plans p on p.id = o.plan_id left join food_categories fc on fc.key = p.food_category left join meal_sizes ms on ms.id = o.meal_size_id
     where o.id = ${orderId} and ${orgSql(actor.visible)} limit 1`);
   if (!c?.userId) throw new NotFoundError("Order not found");

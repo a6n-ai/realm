@@ -25,6 +25,8 @@ export interface FieldDef {
   // multiselect: the click order is a priority; pills show their rank.
   ordered?: boolean;
   readOnlyOnEdit?: boolean;
+  /** When the row has a value in `field`, another page owns this setting: `label` shows in place of the value. */
+  managedBy?: { field: string; label: string };
   pills?: boolean;
   /** Not stored on the row: the food category of the plan(s) in this field. Table, filter and a read-only form line only; the server derives it. */
   derivedFrom?: string;
@@ -124,10 +126,17 @@ const mealStylesSchema = z.object({
   icon: z.preprocess((v) => (v === "" || v == null ? null : v), z.enum(CATEGORY_ICONS).nullable().optional()),
   deliveryDays: z.array(z.enum(WEEK_DAYS)).optional(),
   template: z.enum(["plans", "weekly"]).optional(),
-  // The three below belong to a weekly section (meal-style-sections.d1.ts), not to the meal_styles row.
+  // The five below belong to a weekly section (meal-style-sections.d1.ts), not to the meal_styles row.
   prices: z.record(z.string(), optNum(z.coerce.number().min(0).max(1000).transform((n) => n || null))).optional(),
   minUnitsPerWeek: optNum(z.coerce.number().int().min(1).max(99)),
   maxUnitsPerWeek: optNum(z.coerce.number().int().min(1).max(99)),
+  // unitCount adds a plain "s", so a word that takes another ending ("dish", "curry") would read wrong.
+  unitLabel: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim().toLowerCase() || null : v),
+    z.string().max(20, "Keep it under 20 letters").regex(/^[a-z]+( [a-z]+)*$/, "Use letters only")
+      .refine((w) => !/([sxz]|[cs]h|[^aeiou]y)$/.test(w), "Use the singular of a word that just takes an s, like bowl").nullable().optional(),
+  ),
+  maxWeeksPerDelivery: optNum(z.coerce.number().int().min(1).max(12)),
   sortOrder: reqNum(z.coerce.number().int().min(0).optional()),
   active,
 });
@@ -289,7 +298,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
     fields: [
       { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
       { key: "name", label: "Name", type: "text" },
-      { key: "template", label: "Template", type: "select", options: [...PLAN_TYPES], optionLabels: PLAN_TYPE_LABEL, readOnlyOnEdit: true, help: "Sets the week start day, site, theme and sender this category borrows." },
+      { key: "template", label: "Template", type: "select", options: [...PLAN_TYPES], optionLabels: PLAN_TYPE_LABEL, readOnlyOnEdit: true, managedBy: { field: "mealStyle", label: "Managed in Meal styles" }, help: "Sets the week start day, site, theme and sender this category borrows. Can't change once added." },
       { key: "minUnitsPerWeek", label: "Min a week", type: "number", optional: true, tableHidden: true, help: "Blank uses the template default (Health 2) or the app-wide minimum." },
       { key: "maxUnitsPerWeek", label: "Max a week", type: "number", optional: true, tableHidden: true, help: "Blank uses the template default (Health 14) or the app-wide maximum." },
       { key: "baseDeliveryCharge", label: "Base delivery charge", type: "number", unit: "$", optional: true, tableHidden: true, help: "0 is free. Blank uses the shared charge." },
@@ -356,6 +365,8 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "prices", label: "Price each", type: "planPrices", optionsSource: "diet-plans", unit: "$", tableHidden: true, showWhen: { field: "template", value: "weekly" }, help: "Leave one blank to not sell it there. The section shows on the website once its first menu is released." },
       { key: "minUnitsPerWeek", label: "Min a week", type: "number", optional: true, tableHidden: true, showWhen: { field: "template", value: "weekly" }, help: "Blank is 2." },
       { key: "maxUnitsPerWeek", label: "Max a week", type: "number", optional: true, tableHidden: true, showWhen: { field: "template", value: "weekly" }, help: "Blank is 14." },
+      { key: "unitLabel", label: "Unit name", type: "text", optional: true, tableHidden: true, showWhen: { field: "template", value: "weekly" }, help: "What one is called, like bowl. Blank uses the style's name." },
+      { key: "maxWeeksPerDelivery", label: "Max weeks per delivery", type: "number", optional: true, tableHidden: true, showWhen: { field: "template", value: "weekly" }, help: "How many weeks of meals one delivery can hold when customers move them. Blank is 2." },
       { key: "deliveryDays", label: "Delivery days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS, optional: true, help: "Template 2 needs one or two. In template 1, only for a style with its own days, like bowls on Sunday: each delivery brings the meals until the next one. Leave empty for the usual delivery options." },
       { key: "sortOrder", label: "Sort order", type: "number", help: "Lowest first." },
     ],

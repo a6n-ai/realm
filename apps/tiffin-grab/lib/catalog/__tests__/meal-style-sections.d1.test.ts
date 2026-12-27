@@ -86,6 +86,29 @@ describe("weekly sections", () => {
     expect((await ownPlans()).bowls_nonveg).toMatchObject({ id: ids.bowls_nonveg!.id, active: true });
   });
 
+  it("saves its unit name and weeks per delivery, and blank goes back to the defaults", async () => {
+    const slotUnit = async () => (await h.db.select().from(s.dishCategories).where(eq(s.dishCategories.key, "bowls")))[0]!.tuUnitLabel;
+    const form = async () => (await catalogResourcePageData(h.db, "all", "meal-styles", {}, { timezone: "UTC", currency: "CAD" }))!.rows[0];
+    await updateMealStyle(h.db, "all", styleId, section({ unitLabel: " Box Meal ", maxWeeksPerDelivery: "3" }));
+    expect(await form()).toMatchObject({ unitLabel: "box meal", maxWeeksPerDelivery: 3 });
+    expect(categoryRules(await snapshot(), "bowls").unit).toBe("box meal");
+    expect(await slotUnit()).toBe("box meal");
+    // A patch without them (an older open tab) leaves them alone.
+    await updateMealStyle(h.db, "all", styleId, section());
+    expect(await form()).toMatchObject({ unitLabel: "box meal", maxWeeksPerDelivery: 3 });
+    for (const bad of ["dish", "curry", "bowls", "b0wl"]) await expect(updateMealStyle(h.db, "all", styleId, section({ unitLabel: bad }))).rejects.toThrow();
+    await expect(updateMealStyle(h.db, "all", styleId, section({ maxWeeksPerDelivery: "0" }))).rejects.toThrow();
+    await updateMealStyle(h.db, "all", styleId, section({ unitLabel: "", maxWeeksPerDelivery: "" }));
+    expect(await form()).toMatchObject({ unitLabel: null, maxWeeksPerDelivery: null });
+    expect(categoryRules(await snapshot(), "bowls").unit).toBe("bowl");
+    expect(await slotUnit()).toBe("bowl");
+  });
+
+  it("tells the Food categories page which categories Meal styles owns", async () => {
+    const { rows } = (await catalogResourcePageData(h.db, "all", "food-categories", {}, { timezone: "UTC", currency: "CAD" }))!;
+    expect(rows.find((r) => r.key === "bowls")).toMatchObject({ mealStyle: "bowls" });
+  });
+
   it("retires and restores the whole section", async () => {
     await deleteMealStyle(h.db, "all", styleId);
     const off = await snapshot();

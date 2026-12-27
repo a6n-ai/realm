@@ -34,12 +34,21 @@ export function styleUnit(name: string): string {
   return /[a-z]s$/.test(n) && !/(ss|ies|[sxz]es|[cs]hes)$/.test(n) ? n.slice(0, -1) : "meal";
 }
 
+/** Most weeks of meals one delivery of a by-quantity plan may hold: the category's own, else the Health default. */
+export const weeksCap = (own: number | null | undefined): number => own ?? TEMPLATES.healthy.maxWeeksPerDelivery;
+
 /** What a food category means. A meal style's own category (a weekly section) keeps its template's site and brand but sells by the week. */
-export function templateOf(category: { template: PlanType; name?: string; mealStyle?: string | null }): Template {
+export function templateOf(category: {
+  template: PlanType; name?: string; mealStyle?: string | null; unitLabel?: string | null; maxWeeksPerDelivery?: number | null;
+}): Template {
   const base: Template = TEMPLATES[category.template];
   if (!category.mealStyle) return base;
-  const { ordering, defaultMinPerWeek, defaultMaxPerWeek, maxWeeksPerDelivery } = TEMPLATES.healthy;
-  return { ...base, listedOnMainSite: false, ordering, unit: styleUnit(category.name ?? ""), defaultMinPerWeek, defaultMaxPerWeek, maxWeeksPerDelivery };
+  const { ordering, defaultMinPerWeek, defaultMaxPerWeek } = TEMPLATES.healthy;
+  return {
+    ...base, listedOnMainSite: false, ordering, defaultMinPerWeek, defaultMaxPerWeek,
+    unit: category.unitLabel || styleUnit(category.name ?? ""),
+    maxWeeksPerDelivery: weeksCap(category.maxWeeksPerDelivery),
+  };
 }
 
 /** Each limit: the category's own, else the template default, else the app-wide one (days ordering). */

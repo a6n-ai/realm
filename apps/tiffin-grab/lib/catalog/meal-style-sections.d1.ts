@@ -10,7 +10,7 @@ import { foodCategoryRef } from "./food-category-ref.d1";
 import { templateOf } from "./templates";
 
 /** What the Meal styles form sends for a weekly section, kept on the section's own category and meal sizes. */
-export type SectionInput = { prices?: Record<string, number | null>; minUnitsPerWeek?: number | null; maxUnitsPerWeek?: number | null };
+export type SectionInput = { prices?: Record<string, number | null>; minUnitsPerWeek?: number | null; maxUnitsPerWeek?: number | null; unitLabel?: string | null; maxWeeksPerDelivery?: number | null };
 export type SectionStyle = { key: string; name: string; active: boolean; template: "plans" | "weekly"; deliveryDays: string[] | null; sortOrder: number; icon: string | null };
 
 const newCategoryId = makePublicId("fct");
@@ -67,6 +67,10 @@ export async function sectionWrites(db: Db, style: SectionStyle, input: SectionI
     maxUnitsPerWeek: input.maxUnitsPerWeek === undefined ? stored?.maxUnitsPerWeek ?? null : input.maxUnitsPerWeek,
   };
   assertWeeklyLimits({ template: "tiffin", mealStyle: style.key, ...limits });
+  const unitLabel = input.unitLabel === undefined ? stored?.unitLabel ?? null : input.unitLabel;
+  const maxWeeksPerDelivery = input.maxWeeksPerDelivery === undefined ? stored?.maxWeeksPerDelivery ?? null : input.maxWeeksPerDelivery;
+  const unitOf = (name: string, label: string | null | undefined) => templateOf({ template: "tiffin", name, mealStyle: style.key, unitLabel: label }).unit;
+  const unit = unitOf(style.name, unitLabel);
 
   const prices = input.prices ?? {};
   const unknown = Object.keys(prices).find((id) => !diets.some((d) => d.id === id));
@@ -77,7 +81,7 @@ export async function sectionWrites(db: Db, style: SectionStyle, input: SectionI
   const [ownPlans, ownSizes, [slot]] = await Promise.all([
     db.select().from(s.plans).where(inArray(s.plans.key, diets.map((d) => `${style.key}_${d.key}`))),
     db.select().from(s.mealSizes).where(inArray(s.mealSizes.key, diets.map((d) => `${style.key}_${d.key}`))),
-    db.select({ id: s.dishCategories.id }).from(s.dishCategories).where(eq(s.dishCategories.key, style.key)).limit(1),
+    db.select({ id: s.dishCategories.id, unit: s.dishCategories.tuUnitLabel }).from(s.dishCategories).where(eq(s.dishCategories.key, style.key)).limit(1),
   ]);
   const taken = [...ownPlans.filter((p) => p.foodCategory !== style.key), ...ownSizes.filter((m) => m.mealStyle !== style.key)][0];
   if (taken) throw new ValidationError(`"${taken.name}" already uses this section's key. Use another name.`);
@@ -86,15 +90,17 @@ export async function sectionWrites(db: Db, style: SectionStyle, input: SectionI
   const stamp = { updatedAt: o.now, updatedBy: o.actorId };
   const born = { ...stamp, createdAt: o.now, createdBy: o.actorId };
   const slotId = slot?.id ?? newSlotId();
+  // The kitchen's word follows a new unit name, unless staff gave the dish category their own.
+  const relabel = !!stored && (stored.unitLabel ?? null) !== unitLabel && slot?.unit === unitOf(stored.name, stored.unitLabel);
   const planIdOf = new Map(priced.map((p) => [p.diet.id, ownPlans.find((x) => x.key === p.key)?.id ?? newPlanId()]));
-  const category = { name: style.name, active: style.active, sortOrder: 100 + style.sortOrder, ...limits, ...stamp };
+  const category = { name: style.name, active: style.active, sortOrder: 100 + style.sortOrder, ...limits, unitLabel, maxWeeksPerDelivery, ...stamp };
 
   const stmts: Stmt[] = [
     db.insert(s.foodCategories).values({ ...born, ...category, id: newCategoryId(), key: style.key, template: "tiffin", mealStyle: style.key } as never)
       .onConflictDoUpdate({ target: s.foodCategories.key, set: category as never }),
     slot
-      ? db.update(s.dishCategories).set({ enabled: true, ...stamp } as never).where(eq(s.dishCategories.id, slot.id))
-      : db.insert(s.dishCategories).values({ ...born, id: slotId, key: style.key, label: style.name, icon: style.icon, enabled: true, selectable: true, weekend: true, sortOrder: 100 + style.sortOrder, tuUnitType: "count", tuUnitSize: "1.00", tuUnitLabel: templateOf({ template: "tiffin", name: style.name, mealStyle: style.key }).unit } as never),
+      ? db.update(s.dishCategories).set({ enabled: true, ...(relabel && { tuUnitLabel: unit }), ...stamp } as never).where(eq(s.dishCategories.id, slot.id))
+      : db.insert(s.dishCategories).values({ ...born, id: slotId, key: style.key, label: style.name, icon: style.icon, enabled: true, selectable: true, weekend: true, sortOrder: 100 + style.sortOrder, tuUnitType: "count", tuUnitSize: "1.00", tuUnitLabel: unit } as never),
     // The size cards this style had before it became a section.
     db.update(s.mealSizes).set({ active: false, ...stamp } as never).where(and(eq(s.mealSizes.mealStyle, style.key), notInArray(s.mealSizes.planId, sql`(select id from plans where food_category = ${style.key})`))),
     // A diet whose price was cleared is no longer sold.
@@ -127,16 +133,16 @@ export async function sectionWrites(db: Db, style: SectionStyle, input: SectionI
   return stmts;
 }
 
-/** The form's values for each weekly section: weekly limits and the price per diet. */
+/** The form's values for each weekly section: weekly limits, unit name, weeks a delivery may hold and the price per diet. */
 export async function sectionFormValues(db: Db, keys: string[]): Promise<Map<string, Required<SectionInput>>> {
   if (!keys.length) return new Map();
   const [categories, sizes] = await Promise.all([
-    db.select({ key: s.foodCategories.mealStyle, min: s.foodCategories.minUnitsPerWeek, max: s.foodCategories.maxUnitsPerWeek }).from(s.foodCategories).where(inArray(s.foodCategories.mealStyle, keys)),
+    db.select({ key: s.foodCategories.mealStyle, min: s.foodCategories.minUnitsPerWeek, max: s.foodCategories.maxUnitsPerWeek, unitLabel: s.foodCategories.unitLabel, maxWeeksPerDelivery: s.foodCategories.maxWeeksPerDelivery }).from(s.foodCategories).where(inArray(s.foodCategories.mealStyle, keys)),
     db.select({ category: s.plans.foodCategory, diet: s.plans.dietPlanId, price: s.mealSizes.basePrice, key: s.mealSizes.key, planKey: s.plans.key }).from(s.mealSizes)
       .innerJoin(s.plans, eq(s.plans.id, s.mealSizes.planId)).where(and(inArray(s.plans.foodCategory, keys), eq(s.plans.active, true))),
   ]);
   return new Map(categories.map((c) => [c.key!, {
-    minUnitsPerWeek: c.min, maxUnitsPerWeek: c.max,
+    minUnitsPerWeek: c.min, maxUnitsPerWeek: c.max, unitLabel: c.unitLabel, maxWeeksPerDelivery: c.maxWeeksPerDelivery,
     prices: Object.fromEntries(sizes.flatMap((x) => (x.category === c.key && x.diet && x.key === x.planKey ? [[x.diet, Number(x.price)]] : []))),
   }]));
 }
