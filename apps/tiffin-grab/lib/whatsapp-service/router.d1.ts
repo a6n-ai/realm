@@ -225,7 +225,7 @@ async function move(turn: Turn, { plan, label, userId }: About, step: "move" | "
   if (step === "move") return say.sourcesReply(moves.sources, extra, c);
   const { deliveryId, from, rest } = say.readMoveChoice(extra);
   const source = moves.sources.find((x) => x.deliveryId === deliveryId && x.date === from);
-  if (!source) return say.goneReply(null, c);
+  if (!source) return step === "confirm" ? say.planChangedReply(c) : say.goneReply(null, c);
   const targets = moves.targets(source);
   if (step === "from") return say.targetsReply(source, targets, rest[0], c);
   const [to, version, ...arrival] = rest;

@@ -510,5 +510,5 @@ export function goneReply(source: MoveSource | null, c: MoveContext): Reply {
   return buttons(moveBody(c, "Nothing was changed. That choice is no longer available."), again, button("menu", "Menu", c.now, c.orderId));
 }
 
-/** A tap on Move after its delivery changed. It may have been an earlier tap that changed it, so this speaks only for this one. */
+/** A tap on Move after its delivery changed or its tiffin left. It may have been an earlier tap that changed it, so this speaks only for this one. */
 export const planChangedReply = (c: MoveContext): Reply => buttons(moveBody(c, "Your plan has changed since I asked, so this tap changed nothing. Please choose again."), ...moveButtons(c));

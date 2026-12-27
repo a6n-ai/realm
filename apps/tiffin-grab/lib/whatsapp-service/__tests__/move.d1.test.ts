@@ -374,6 +374,15 @@ describe("moving", () => {
     expect(await going(m.id)).not.toHaveProperty("2030-01-09");
   });
 
+  it("changes nothing on an old Move button after the day's only tiffin moved", async () => {
+    const m = await customer();
+    const question = await ask(m, "Wed 9 Jan", "Thu 10 Jan");
+    await send(press(question, "Move"), { now: NOW + 1 });
+    const again = await expectUntouched(press(question, "Move"), { now: NOW + 2 });
+    expect(again.body).toBe(CHANGED);
+    expect(labels(again)).toEqual(["Move a tiffin", "Menu"]);
+  });
+
   it("counts a household's tiffins as the website does", async () => {
     const m = await customer([{ date: "2030-01-09", units: 2 }]);
     await h.db.update(s.orders).set({ persons: 2 });
@@ -412,7 +421,7 @@ describe("refusals and untrusted taps", () => {
   it("changes nothing when the tiffin's own cutoff passed after the question", async () => {
     const m = await customer();
     const question = await ask(m, "Mon 7 Jan", "Thu 10 Jan");
-    expect((await expectUntouched(press(question, "Move"), { now: NOW + 7 * HOUR })).body).toBe(GONE);
+    expect((await expectUntouched(press(question, "Move"), { now: NOW + 7 * HOUR })).body).toBe(CHANGED);
   });
 
   it("gives the server's refusal in our own words", async () => {
@@ -437,11 +446,11 @@ describe("refusals and untrusted taps", () => {
     const stranger = await seedPlan(h.db, WEEK, "Ravi");
     const own = (await rows(m.id))[2]!;
     const theirs = (await rows(stranger.order.id))[2]!;
-    for (const [action, extra] of [
-      ["from", ""], ["confirm", "junk"],
-      ["from", `${theirs.id}+2030-01-09`], ["to", `${own.id}+2030-01-08+2030-01-10`], ["confirm", `${theirs.id}+2030-01-09+2030-01-10`],
-      ["to", `${own.id}+2030-01-09`], ["to", `${own.id}+2030-01-09+2030-01-09`], ["confirm", `${own.id}+2030-01-09+2031-01-10`],
-    ] as const) expect((await expectUntouched(tapOf(action, m.id, extra))).body, `${action} ${extra}`).toBe(GONE);
+    for (const [action, extra, said] of [
+      ["from", "", GONE], ["confirm", "junk", CHANGED],
+      ["from", `${theirs.id}+2030-01-09`, GONE], ["to", `${own.id}+2030-01-08+2030-01-10`, GONE], ["confirm", `${theirs.id}+2030-01-09+2030-01-10`, CHANGED],
+      ["to", `${own.id}+2030-01-09`, GONE], ["to", `${own.id}+2030-01-09+2030-01-09`, GONE], ["confirm", `${own.id}+2030-01-09+2031-01-10`, GONE],
+    ] as const) expect((await expectUntouched(tapOf(action, m.id, extra))).body, `${action} ${extra}`).toBe(said);
     expect((await expectUntouched(tapOf("confirm", m.id, `${own.id}+2030-01-09+2030-01-10`))).body).toBe(CHANGED);
     expect((await expectUntouched(tapOf("confirm", stranger.order.id, `${theirs.id}+2030-01-09+2030-01-10`))).body).toContain("Hi");
     const question = await ask(m, "Wed 9 Jan", "Thu 10 Jan");
