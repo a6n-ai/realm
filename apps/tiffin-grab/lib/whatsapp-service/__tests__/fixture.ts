@@ -8,14 +8,14 @@ export const TODAY = "2030-01-06";
 
 let n = 0;
 
-type Day = { date: string; status?: "scheduled" | "paused" | "skipped" | "cancelled"; cutoffAt?: number; units?: number };
+type Day = { date: string; status?: "scheduled" | "paused" | "skipped" | "cancelled"; cutoffAt?: number; units?: number; covers?: string[] };
 
 export async function seedDays(db: Db, order: { id: string; organizationId: string | null }, days: Day[]) {
-  if (days.length === 0) return;
-  await db.insert(s.deliveries).values(days.map((d) => ({
+  // D1 takes 100 values per statement.
+  for (let i = 0; i < days.length; i += 8) await db.insert(s.deliveries).values(days.slice(i, i + 8).map((d) => ({
     orderId: order.id, organizationId: order.organizationId, deliveryDate: d.date, status: d.status ?? "scheduled",
     // The evening before.
-    cutoffAt: d.cutoffAt ?? Date.parse(d.date) - 6 * 3_600_000, tiffinUnits: d.units ?? 1, coversDates: [d.date],
+    cutoffAt: d.cutoffAt ?? Date.parse(d.date) - 6 * 3_600_000, tiffinUnits: d.units ?? d.covers?.length ?? 1, coversDates: d.covers ?? [d.date],
   })) as never);
 }
 

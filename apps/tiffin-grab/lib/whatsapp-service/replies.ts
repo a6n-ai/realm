@@ -1,7 +1,8 @@
 import { OTP_LENGTH, zonedDateIso } from "@foundry/commons";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { BRAND_NAME } from "@/lib/brand";
-import type { ChatPlan } from "./plan.d1";
+import type { PauseOutcome } from "@/lib/deliveries/customer-changes.d1";
+import type { ChatPlan, DayChoice } from "./plan.d1";
 
 /** The words that open the menu: the manage link fills them in, and the webhook listens for them. */
 export const MANAGE_TEXT = "Manage my tiffins";
@@ -56,10 +57,14 @@ export const websitePointer = (siteUrl: string): Reply => ({ kind: "text", body:
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+/** "Mon 28", and "Mon 28 Dec". */
+const weekday = (date: string) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]!;
+const shortDay = (date: string) => `${weekday(date)} ${Number(date.slice(8))}`;
+const plainDay = (date: string) => `${shortDay(date)} ${MONTHS[Number(date.slice(5, 7)) - 1]}`;
+
 /** "tomorrow, Mon 28 Dec". Both dates are calendar days in the app's timezone. */
 export function dayLabel(date: string, today: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  const day = `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  const day = plainDay(date);
   return date === today ? `today, ${day}` : date === addDaysIso(today, 1) ? `tomorrow, ${day}` : day;
 }
 
@@ -219,3 +224,163 @@ export function pickReply(plans: ChatPlan[], o: Where & { connected?: boolean; u
 
 export const noPlanReply = ({ now, siteUrl, connected }: Where & { connected?: boolean }): Reply =>
   buttons(`${connected ? "Connected.\n" : ""}You have no running or upcoming plan. See our plans: ${siteUrl}/pricing`, supportButton(now));
+
+/** Meta's limit for the title of a form option. */
+const TITLE_MAX = 30;
+
+/** One tick box: "Fri 11 Jan (with Sat 12)", shortened when a delivery carries many days. */
+export function choiceTitle(dates: string[]): string {
+  const [first, ...rest] = dates;
+  const day = plainDay(first!);
+  if (rest.length === 0) return day;
+  const titles = [rest.map(shortDay).join(", "), rest.map(weekday).join(", "), `${rest.length} more days`].map((others) => `${day} (with ${others})`);
+  return titles.find((t) => t.length <= TITLE_MAX) ?? day;
+}
+
+/** "Wed 30, Thu 31 Dec and Fri 1 Jan", naming at most `cap` days. One day alone can read "tomorrow, Mon 28 Dec". */
+function dayList(dates: string[], today: string, cap: number): string {
+  if (dates.length === 1) return dayLabel(dates[0]!, today);
+  const shown = dates.slice(0, cap);
+  const names = shown.map((d, i) => (shown[i + 1]?.slice(0, 7) === d.slice(0, 7) ? shortDay(d) : plainDay(d)));
+  const last = dates.length > cap ? `${dates.length - cap} more` : names.pop();
+  return `${names.join(", ")} and ${last}`;
+}
+
+/** Meta's limit for the body of a message with buttons. */
+const BODY_MAX = 1024;
+
+/** The change is already made when these are written, so a long list is shortened rather than failing the send. */
+function fitted(lines: (cap: number) => (string | null | false)[]): string {
+  for (let cap = 160; ; cap = Math.floor(cap / 2)) {
+    const body = lines(cap).filter(Boolean).join("\n");
+    if (body.length <= BODY_MAX || cap <= 2) return body;
+  }
+}
+
+const planLine = (name: string | null) => (name ? `Plan: ${name}` : null);
+const unchangedLine = (dates: string[], today: string, cap: number, done: string) =>
+  dates.length > 0 && `Not changed: ${dayList(dates, today, cap)} (too late, or already ${done} or moved).`;
+
+/** The form for `kind`, or why there is nothing to choose. `past`: some paused days are past their cutoff. */
+export function daysReply(
+  kind: "pause" | "resume",
+  choices: { days: DayChoice[]; more: boolean },
+  o: Where & { orderId: string; label: string | null; past?: boolean },
+): Reply {
+  const site = `${o.siteUrl}/me/deliveries`;
+  const past = o.past ? "Paused days past their cutoff can only be moved: tap Menu, then Move a tiffin." : null;
+  const body = (...lines: (string | null)[]) => [planLine(o.label), ...lines].filter(Boolean).join("\n");
+  if (choices.days.length === 0) {
+    const none = kind === "pause" ? "There are no upcoming days you can pause." : "There are no paused days you can resume.";
+    return buttons(
+      body(none, past, `See your deliveries on the website: ${site}`),
+      ...(past ? [button("move", "Move a tiffin", o.now, o.orderId)] : []),
+      button("menu", "Menu", o.now, o.orderId),
+    );
+  }
+  return {
+    kind: "days",
+    body: body(
+      kind === "pause" ? "Which days would you like to pause?" : "Which deliveries would you like to bring back?",
+      choices.more ? `The form shows the next ${choices.days.length}. For the others, or on WhatsApp Web, use the website: ${site}` : `On WhatsApp Web, use the website: ${site}`,
+      past,
+    ),
+    token: actionId(kind, o.orderId, o.now),
+    submit: kind === "pause" ? "Pause" : "Resume",
+    days: choices.days,
+  };
+}
+
+/** Why chat cannot change this plan, or null when it can. */
+export function noChangesReply(p: ChatPlan, o: Where & { label: string | null }): Reply | null {
+  const why = noChanges(p, o.siteUrl);
+  if (!why) return null;
+  const link = `${o.siteUrl}/me/deliveries`;
+  const lines = [planLine(o.label), why, why.includes(link) ? null : `See it on the website: ${link}`];
+  return buttons(lines.filter(Boolean).join("\n"), button("menu", "Menu", o.now, p.orderId), supportButton(o.now));
+}
+
+function undoButton(orderId: string, dates: string[], now: number): Button | null {
+  try {
+    return { id: actionId("undo", orderId, now, dates.join("+")), label: "Undo" };
+  } catch {
+    return null; // Too many dates for one button.
+  }
+}
+
+export function pauseReply(
+  o: PauseOutcome,
+  c: { orderId: string; planName: string | null; autoMove: boolean; capped: boolean; now: number; today: string },
+): Reply {
+  const whole = o.whole.length > 0;
+  const undo = whole ? undoButton(c.orderId, o.whole, c.now) : null;
+  const body = fitted((cap) => {
+    const days = (dates: string[]) => dayList(dates, c.today, cap);
+    return [
+      planLine(c.planName),
+      whole && `Paused: ${days(o.whole)}.`,
+      o.movedToEnd.length > 0 && `Paused and moved to the end of your plan: ${days(o.movedToEnd)}.`,
+      // Only the day is known here: on a day with two tiffins one of them may have moved.
+      o.stuck.length > 0 && `At least one tiffin still comes for ${days(o.stuck)}, because we couldn't move it. Any other tiffin for that day went to the end of your plan.`,
+      unchangedLine(o.tooLate, c.today, cap, "paused"),
+      whole && c.autoMove && "Tiffins that stay paused are added to the end of your plan.",
+      whole && c.capped && "If you resume, this pause still counts towards the number of pauses your plan allows.",
+      whole && !undo && "To bring them back, tap Menu, More, then Resume days.",
+    ];
+  });
+  return buttons(body, ...(undo ? [undo] : []), button("menu", "Menu", c.now, c.orderId));
+}
+
+export type ResumeOutcome = {
+  resumed: string[];
+  /** Deliveries a holiday closed again, with every eating day on them. `placed`: an extra day was added for them. */
+  reclosed: { dates: string[]; holidayName: string; placed: boolean }[];
+  unchanged: string[];
+};
+
+export function resumeReply(o: ResumeOutcome, c: { planName: string | null; now: number; today: string }): Reply {
+  const closed = (placed: boolean, cap: number) => {
+    const hit = o.reclosed.filter((r) => r.placed === placed);
+    if (hit.length === 0) return null;
+    const names = new Set(hit.map((r) => r.holidayName));
+    const why = names.size === 1 ? clean(hit[0]!.holidayName, 40) : "holidays";
+    const next = placed ? "We added this to the end of your plan instead." : "Our team will find another day for this.";
+    return `Closed for ${why}: ${dayList(hit.flatMap((r) => r.dates).sort(), c.today, cap)}. ${next}`;
+  };
+  const body = fitted((cap) => [
+    planLine(c.planName),
+    o.resumed.length > 0 && `Back on: ${dayList(o.resumed, c.today, cap)}.`,
+    closed(true, cap),
+    closed(false, cap),
+    unchangedLine(o.unchanged, c.today, cap, "resumed"),
+  ]);
+  return withMenuButton(body, c.now);
+}
+
+export type PauseLimits = { maxPauses: number | null; maxPauseDaysTotal: number | null; maxPauseStretchDays: number | null };
+
+const TOO_LATE = "It's too late to change those days, or they were already changed.";
+const count = (n: number | null, one: string) => `${n ?? 0} ${one}${n === 1 ? "" : "s"}`;
+
+/** Our own words for each refusal of the shared pause and resume code. Its messages are internal: one not listed here is never shown. */
+const REFUSALS: Record<string, (l: PauseLimits) => string> = {
+  "pause limit reached": (l) => `Your plan allows ${count(l.maxPauses, "pause")}, and none are left.`,
+  "pause range too long": (l) => `Your plan allows at most ${count(l.maxPauseStretchDays, "day")} in one pause. Choose fewer days.`,
+  "pause days limit exceeded": (l) => `Your plan allows ${count(l.maxPauseDaysTotal, "paused day")} in total, and this would go over it.`,
+  "Cutoff has passed for those days": () => TOO_LATE,
+  "There are no paused days to resume for those dates": () => TOO_LATE,
+  "You can edit your plan once we confirm your payment.": () => "You can edit your plan once we confirm your payment.",
+};
+
+/** `message`: what the shared code threw before writing anything. */
+export function refusedReply(message: string, limits: PauseLimits, c: { planName: string | null; now: number }): Reply {
+  const why = Object.hasOwn(REFUSALS, message) ? REFUSALS[message]!(limits) : "Please check your plan and try again.";
+  return withMenuButton([planLine(c.planName), `Nothing was changed. ${why}`].filter(Boolean).join("\n"), c.now);
+}
+
+export const tooLateReply = (c: { planName: string | null; now: number }): Reply =>
+  withMenuButton([planLine(c.planName), `Nothing was changed. ${TOO_LATE}`].filter(Boolean).join("\n"), c.now);
+
+export const unreadableDaysReply = (now: number): Reply => withMenuButton("Nothing was changed. I couldn't read the days you chose. Please choose them again.", now);
+
+export const oldFormReply = (now: number): Reply => withMenuButton("That form can't be used any more, so nothing was changed. Tap Menu to start again.", now);

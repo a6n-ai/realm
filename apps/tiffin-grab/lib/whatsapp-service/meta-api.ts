@@ -3,6 +3,8 @@ import type { Reply } from "./replies";
 
 const GRAPH = "https://graph.facebook.com/v27.0";
 const TIMEOUT_MS = 10_000;
+/** On the button that opens the form. The form's own button says `submit`. */
+const OPEN_FORM = "Choose days";
 /** The first screen of the day-picking form: the form's JSON must use this screen ID. */
 export const DAY_SCREEN = "DAYS";
 
@@ -61,7 +63,7 @@ function content(reply: Reply, formId: string): Record<string, unknown> {
           flow_message_version: "3",
           flow_id: formId,
           flow_token: reply.token,
-          flow_cta: submit,
+          flow_cta: OPEN_FORM,
           flow_action: "navigate",
           flow_action_payload: { screen: DAY_SCREEN, data: JSON.stringify({ days, submit }) },
         },

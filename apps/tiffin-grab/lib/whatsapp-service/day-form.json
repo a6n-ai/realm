@@ -1,0 +1,47 @@
+{
+  "version": "7.3",
+  "screens": [
+    {
+      "id": "DAYS",
+      "title": "Choose days",
+      "terminal": true,
+      "data": {
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" }
+            }
+          },
+          "__example__": [
+            { "id": "2030-01-10", "title": "Thu 10 Jan" },
+            { "id": "2030-01-11+2030-01-12", "title": "Fri 11 Jan (with Sat 12)" }
+          ]
+        },
+        "submit": { "type": "string", "__example__": "Pause" }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "CheckboxGroup",
+            "name": "days",
+            "label": "Days",
+            "required": true,
+            "data-source": "${data.days}"
+          },
+          {
+            "type": "Footer",
+            "label": "${data.submit}",
+            "on-click-action": {
+              "name": "complete",
+              "payload": { "days": "${form.days}" }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

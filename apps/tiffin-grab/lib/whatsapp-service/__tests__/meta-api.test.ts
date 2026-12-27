@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { checkConnection, DAY_SCREEN, sendReply, toMetaMessage } from "../meta-api";
+import dayForm from "../day-form.json";
 import type { Reply } from "../replies";
 
 const S = { phoneNumberId: "1065403", accessToken: "EAAG-access-token", formId: "778899", e164: "16472449813" };
@@ -22,7 +23,7 @@ describe("toMetaMessage", () => {
     expect(m).toMatchObject({ messaging_product: "whatsapp", recipient_type: "individual", to: TO, type: "interactive" });
     expect(m.interactive.type).toBe("flow");
     const p = m.interactive.action.parameters;
-    expect(p).toMatchObject({ flow_message_version: "3", flow_id: "778899", flow_token: "pause:abc", flow_cta: "Pause days", flow_action: "navigate" });
+    expect(p).toMatchObject({ flow_message_version: "3", flow_id: "778899", flow_token: "pause:abc", flow_cta: "Choose days", flow_action: "navigate" });
     expect(p.flow_action_payload.screen).toBe(DAY_SCREEN);
     expect(JSON.parse(p.flow_action_payload.data)).toEqual({ days: days(2), submit: "Pause days" });
   });
@@ -59,6 +60,27 @@ describe("toMetaMessage", () => {
     ["a text body", { kind: "text", body: long(4097) }],
   ])("throws on too many or too long: %s", (_name, reply) => {
     expect(() => toMetaMessage(TO, reply, S.formId)).toThrow();
+  });
+});
+
+describe("day-form.json", () => {
+  const screen = dayForm.screens[0]!;
+
+  it("opens on the screen the sender names and declares exactly the data it sends", () => {
+    const { screen: opened, data } = (toMetaMessage(TO, dayReply(), S.formId) as { interactive: { action: { parameters: { flow_action_payload: { screen: string; data: string } } } } }).interactive.action.parameters.flow_action_payload;
+    const sent = JSON.parse(data);
+    expect(dayForm.screens.map((s) => s.id)).toEqual([DAY_SCREEN]);
+    expect(opened).toBe(screen.id);
+    expect(Object.keys(screen.data).sort()).toEqual(Object.keys(sent).sort());
+    expect(Object.keys(screen.data.days.items.properties).sort()).toEqual(Object.keys(sent.days[0]).sort());
+    for (const field of Object.values(screen.data)) expect(field.__example__.length).toBeGreaterThan(0);
+  });
+
+  it("sends the ticked days back under the name the webhook reads", () => {
+    const [choices, footer] = screen.layout.children;
+    expect(screen.terminal).toBe(true);
+    expect(choices).toMatchObject({ type: "CheckboxGroup", name: "days", required: true, "data-source": "${data.days}" });
+    expect(footer).toMatchObject({ type: "Footer", label: "${data.submit}", "on-click-action": { name: "complete", payload: { days: "${form.days}" } } });
   });
 });
 

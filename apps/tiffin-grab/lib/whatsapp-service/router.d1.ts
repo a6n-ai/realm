@@ -1,13 +1,17 @@
 // Decides the answer to one message of an open menu. An action ID comes back from the client, so it proves nothing: the person
 // is whoever `m.waUserId` is linked to, and only a plan loaded for that customer is ever used.
 import { eq } from "drizzle-orm";
-import { OTP_LENGTH, zonedDateIso } from "@foundry/commons";
+import { NotFoundError, OTP_LENGTH, ValidationError, zonedDateIso } from "@foundry/commons";
+import { isRealDate } from "@foundry/commons/util/dates";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
+import { Calendar } from "@/lib/deliveries/calendar/calendar";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
+import { listPauseDays } from "@/lib/deliveries/calendar/pause-lapse";
+import { pauseDaysFor, resumeDaysFor, type Change } from "@/lib/deliveries/customer-changes.d1";
 import { asksForMenu, type Incoming } from "./incoming";
 import { askedForCode, askForEmail, findLink, pendingStep, requestCode, submitCode, unlink, type Link } from "./linking.d1";
-import { loadChatPlans } from "./plan.d1";
+import { loadChatPlans, MAX_CHOICES, pausableDays, pausedTrips, resumableTrips, type ChatPlan } from "./plan.d1";
 import type { Hooks } from "./process.d1";
 import * as say from "./replies";
 
@@ -18,7 +22,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE = new RegExp(`^\\d(\\s*\\d){${OTP_LENGTH - 1}}$`);
 
 type Tap = NonNullable<ReturnType<typeof say.readActionId>>;
-type Turn = { db: Db; m: Incoming; where: say.Where };
+type Turn = { db: Db; m: Incoming; where: say.Where; h: Hooks; calendar: CalendarDeps };
 
 /** The action of a tap or form, unless it is more than a day old. */
 function freshTap(m: Incoming, now: number): Tap | null {
@@ -33,13 +37,14 @@ export async function route(db: Db, m: Incoming, h: Hooks, d: RouterDeps): Promi
     h.endMenu();
     return say.handoverReply();
   }
-  const turn: Turn = { db, m, where: { now, timezone: d.timezone, siteUrl: d.siteUrl } };
+  const turn: Turn = { db, m, where: { now, timezone: d.timezone, siteUrl: d.siteUrl }, h, calendar: d.calendar };
   const link = await findLink(db, m.waUserId);
   return link ? linked(turn, link, tap) : connect(turn, tap);
 }
 
 /** The linking steps of someone who is not connected yet. */
-async function connect({ db, m, where }: Turn, tap: Tap | null): Promise<say.Reply> {
+async function connect(turn: Turn, tap: Tap | null): Promise<say.Reply> {
+  const { db, m, where } = turn;
   const { now } = where;
   const who = { waUserId: m.waUserId, phone: m.phone };
   if (tap?.action === "send_code" && m.phone) {
@@ -61,7 +66,7 @@ async function connect({ db, m, where }: Turn, tap: Tap | null): Promise<say.Rep
     const result = await submitCode(db, who, text, now);
     if (result !== "linked") return say.codeFailedReply(result, !!m.phone, now);
     const link = await findLink(db, m.waUserId);
-    if (link) return linked({ db, m, where }, link, null, true);
+    if (link) return linked(turn, link, null, true);
   }
   if (step === "code") return say.codePrompt(now);
   if (step === "email") return say.emailPrompt(where);
@@ -73,7 +78,8 @@ async function connect({ db, m, where }: Turn, tap: Tap | null): Promise<say.Rep
   return say.connectReply(where);
 }
 
-async function linked({ db, m, where }: Turn, link: Link, tap: Tap | null, connected = false): Promise<say.Reply> {
+async function linked(turn: Turn, link: Link, tap: Tap | null, connected = false): Promise<say.Reply> {
+  const { db, m, where } = turn;
   const said = m.kind === "text" ? m.text.trim().toLowerCase().replace(/[\s\p{P}]+$/u, "") : "";
   if (said === "disconnect" || tap?.action === "disconnect") {
     await unlink(db, { waUserId: m.waUserId });
@@ -83,6 +89,7 @@ async function linked({ db, m, where }: Turn, link: Link, tap: Tap | null, conne
   if (plans.length === 0) return say.noPlanReply({ ...where, connected });
 
   const tapped = plans.find((p) => p.orderId === tap?.orderId);
+  if (m.kind === "form" && !(tapped && (tap?.action === "pause" || tap?.action === "resume"))) return say.oldFormReply(where.now);
   // A tap naming a plan that is not this customer's counts for nothing.
   const action = tap?.orderId && !tapped ? undefined : tap?.action;
   const unknown = !connected && !action && !asksForMenu(m, where.now);
@@ -101,10 +108,19 @@ async function linked({ db, m, where }: Turn, link: Link, tap: Tap | null, conne
       return say.planReply(plan, where);
     case "menu":
       return tap?.extra === "web" ? say.websitePointer(where.siteUrl) : menu();
-    // Changes not made in chat yet: these lines are replaced as each one is built.
     case "pause":
     case "resume":
-    case "undo":
+    case "undo": {
+      if (!tapped) return menu();
+      const refusal = say.noChangesReply(plan, { ...where, label });
+      if (refusal) return refusal;
+      const about: About = { plan, label, userId: link.userId };
+      if (action !== "undo" && m.kind !== "form") return dayForm(turn, about, action);
+      const days = pickedDates(m.kind === "form" ? m.days : [tap!.extra]);
+      if (!days) return say.unreadableDaysReply(where.now);
+      return action === "pause" ? pause(turn, about, days) : resume(turn, about, days);
+    }
+    // Changes not made in chat yet: these lines are replaced as each one is built.
     case "move":
     case "from":
     case "to":
@@ -113,4 +129,78 @@ async function linked({ db, m, where }: Turn, link: Link, tap: Tap | null, conne
     default:
       return menu();
   }
+}
+
+type About = { plan: ChatPlan; label: string | null; userId: string };
+
+/** The dates of the ticked choices, or null unless every one is a real date. They come from the client: whether they are on the plan is checked next. */
+function pickedDates(choices: string[]): string[] | null {
+  if (choices.length < 1 || choices.length > MAX_CHOICES) return null;
+  const dates = choices.flatMap((c) => c.split("+"));
+  return dates.every(isRealDate) ? [...new Set(dates)].sort() : null;
+}
+
+async function dayForm({ db, where }: Turn, { plan, label }: About, kind: "pause" | "resume"): Promise<say.Reply> {
+  const o = { ...where, orderId: plan.orderId, label };
+  if (kind === "pause") return say.daysReply(kind, await pausableDays(db, plan.orderId, where.now), o);
+  const [choices, days] = await Promise.all([resumableTrips(db, plan.orderId, where.now), listPauseDays(db, plan.orderId, where.now)]);
+  return say.daysReply(kind, choices, { ...o, past: days.some((d) => d.lapsed) });
+}
+
+/**
+ * Makes the change. The shared code refuses with these two errors only before its first write, and with internal wording, so they are
+ * answered in ours. Anything else leaves the outcome unknown and must surface.
+ */
+async function apply<T>({ h, where }: Turn, label: string | null, limits: say.PauseLimits, change: () => Promise<T>, done: (result: T) => say.Reply): Promise<say.Reply> {
+  await h.applying();
+  let result: T;
+  try {
+    result = await change();
+  } catch (e) {
+    if (e instanceof ValidationError || e instanceof NotFoundError) return say.refusedReply(e.message, limits, { planName: label, now: where.now });
+    throw e;
+  }
+  return done(result);
+}
+
+const changeBy = ({ calendar, where }: Turn, userId: string): Change => ({ caller: { userId, staff: null }, deps: calendar, now: where.now });
+
+/** What the replies need to know about the plan. Read before the change, so nothing can fail after it. */
+async function pauseRules({ db, calendar, where }: Turn, orderId: string) {
+  const cal = await Calendar.load(db, orderId, where.now);
+  if (!cal) throw new Error("The plan is gone");
+  return { limits: await calendar.pauseLimits(cal.order), autoMove: cal.order.autoMovePaused };
+}
+
+async function pause(turn: Turn, { plan, label, userId }: About, days: string[]): Promise<say.Reply> {
+  const { db, where } = turn;
+  const { orderId } = plan;
+  const open = new Set((await listPauseDays(db, orderId, where.now)).filter((d) => !d.paused).map((d) => d.date));
+  const wanted = days.filter((d) => open.has(d));
+  if (wanted.length === 0) return say.tooLateReply({ planName: label, now: where.now });
+  // One date the plan no longer has would refuse the rest, so these are only reported.
+  const closed = days.filter((d) => !open.has(d));
+  const { limits, autoMove } = await pauseRules(turn, orderId);
+  return apply(turn, label, limits, () => pauseDaysFor(db, changeBy(turn, userId), orderId, wanted), (o) =>
+    say.pauseReply(
+      { ...o, tooLate: [...o.tooLate, ...closed].sort(), skipped: [...o.skipped, ...closed].sort() },
+      { orderId, planName: label, autoMove, capped: limits.maxPauses != null, now: where.now, today: zonedDateIso(where.now, where.timezone) },
+    ));
+}
+
+/** Resumes whole deliveries only: leaving a day of one paused would move it to the end of the plan. */
+async function resume(turn: Turn, { plan, label, userId }: About, days: string[]): Promise<say.Reply> {
+  const { db, where } = turn;
+  const { orderId } = plan;
+  const trips = (await pausedTrips(db, orderId, where.now)).trips.filter((t) => t.days.some((d) => days.includes(d)));
+  if (trips.length === 0) return say.tooLateReply({ planName: label, now: where.now });
+  const { limits } = await pauseRules(turn, orderId);
+  const wanted = trips.flatMap((t) => t.days);
+  return apply(turn, label, limits, () => resumeDaysFor(db, changeBy(turn, userId), orderId, wanted), ({ resumed, reclosed }) => {
+    // The result names a closed delivery by its own date: say every eating day on it.
+    const closed = reclosed.map((r) => ({ ...r, dates: trips.find((t) => t.date === r.date)?.days ?? [r.date] }));
+    const settled = new Set([...resumed, ...closed.flatMap((r) => r.dates)]);
+    const unchanged = [...new Set([...days, ...wanted])].filter((d) => !settled.has(d)).sort();
+    return say.resumeReply({ resumed, reclosed: closed, unchanged }, { planName: label, now: where.now, today: zonedDateIso(where.now, where.timezone) });
+  });
 }

@@ -342,14 +342,12 @@ describe("linked", () => {
     expect((await say("manage")).body).not.toContain("team");
   });
 
-  it("sends the website pointer for changes not in chat yet, and for forms", async () => {
+  it("sends the website pointer for changes not in chat yet", async () => {
     const m = await seedPlan(h.db, WEEK);
     await connect(m.userId);
-    for (const tap of ["pause", "resume", "undo", "move", "from", "to", "confirm"] as const) {
+    for (const tap of ["move", "from", "to", "confirm"] as const) {
       expect((await say({ tap, order: m.order.id })).body, tap).toContain(`${SITE}/me/deliveries`);
     }
-    const form: Incoming = { messageId: "wamid.form", waUserId: WA, phone: PHONE, at: NOW, kind: "form", token: actionId("pause", m.order.id, NOW), days: ["2030-01-08"] };
-    expect((await route(h.db, form, hooks(), deps())).body).toContain(`${SITE}/me/deliveries`);
   });
 
   it("disconnects on request", async () => {
