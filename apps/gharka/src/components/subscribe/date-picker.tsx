@@ -47,10 +47,13 @@ export function StartDate({ value, end, range = false, days, rules, earliest, fi
     onPick(from, to);
   };
   const monday = nextMondayStart(earliest, rules);
-  const blanks = (view.getUTCDay() + 6) % 7;
-  const length = addDays(addMonths(view, 1), -1).getUTCDate();
+  // Weeks that are wholly over are left out, so the first month is as short as it can be.
+  const thisWeek = addDays(earliest, -((earliest.getUTCDay() + 6) % 7));
+  const from = thisWeek > view ? thisWeek : view;
+  const blanks = (from.getUTCDay() + 6) % 7;
+  const length = Math.round((addMonths(view, 1).getTime() - from.getTime()) / 86_400_000);
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border p-3.5 sm:p-5">
+    <div className="flex flex-col gap-4 rounded-2xl border border-border p-3.5 max-sm:gap-3 sm:p-5">
       <div className="flex items-center gap-3">
         <End label="First delivery" date={start} />
         <p className="flex min-w-0 flex-1 items-center gap-2 type-caption font-semibold before:flex-1 before:border-t-2 before:border-dashed before:border-border after:flex-1 after:border-t-2 after:border-dashed after:border-border">
@@ -81,7 +84,7 @@ export function StartDate({ value, end, range = false, days, rules, earliest, fi
             <ChevronRight aria-hidden className="size-4" />
           </button>
         </div>
-        <div className="grid grid-cols-7 justify-items-center gap-y-2">
+        <div className="grid grid-cols-7 justify-items-center gap-y-2 max-sm:gap-y-1">
           {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
             <span key={d} aria-hidden className="type-caption text-muted-foreground">
               {d}
@@ -91,7 +94,7 @@ export function StartDate({ value, end, range = false, days, rules, earliest, fi
             <span key={`blank-${i}`} />
           ))}
           {Array.from({ length }, (_, i) => {
-            const d = addDays(view, i);
+            const d = addDays(from, i);
             const iso = toIso(d);
             const open = d >= earliest && isDeliveryDay(d, rules);
             const first = iso === value;

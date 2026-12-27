@@ -58,7 +58,7 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4 max-sm:gap-3">
       <Field label="Name" autoComplete="name" maxLength={80} value={v.name} readOnly={!profile.ownName} hint={profile.ownName ? undefined : LOCKED} onChange={set("name")} />
       {profile.phone ? (
         <Field label="Phone" name="phone" type="tel" value={v.phone} readOnly hint={LOCKED} />
@@ -68,7 +68,7 @@ export function DeliveryForm({ profile, onSaved, submitLabel = "Save and continu
       <AddressFields value={v} set={set} errors={errors} check={check} />
       <label className="flex flex-col gap-1.5 type-label font-medium">
         Allergies or foods you do not eat (optional)
-        <Textarea value={v.dietary} maxLength={1000} readOnly={Boolean(profile.dietary)} onChange={set("dietary")} rows={2} className="min-h-16 rounded-xl bg-card" />
+        <Textarea value={v.dietary} maxLength={1000} readOnly={Boolean(profile.dietary)} onChange={set("dietary")} rows={2} className="min-h-16 max-sm:min-h-11 rounded-xl bg-card" />
       </label>
       {error ? (
         <p role="alert" className="type-caption text-destructive">
@@ -97,8 +97,10 @@ export function AddressFields({
 }) {
   return (
     <>
-      <Field label="Building or villa" name="building" autoComplete="address-line1" value={v.building} onChange={set("building")} onBlur={() => check("building")} error={errors.building} />
-      <Field label="Street (optional)" autoComplete="address-line2" value={v.street} onChange={set("street")} />
+      <div className="grid grid-cols-[3fr_2fr] items-start gap-3 sm:grid-cols-1 sm:gap-4">
+        <Field label="Building or villa" name="building" autoComplete="address-line1" value={v.building} onChange={set("building")} onBlur={() => check("building")} error={errors.building} />
+        <Field label="Street (optional)" autoComplete="address-line2" value={v.street} onChange={set("street")} />
+      </div>
       <div className="grid grid-cols-2 items-start gap-3">
         <Field label="Area" name="area" autoComplete="address-level2" value={v.area} onChange={set("area")} onBlur={() => check("area")} error={errors.area} />
         <div className="flex flex-col gap-1.5">
@@ -114,7 +116,7 @@ export function AddressFields({
       </div>
       <label className="flex flex-col gap-1.5 type-label font-medium">
         Note for the driver (optional)
-        <Textarea value={v.instructions} maxLength={500} onChange={set("instructions")} rows={2} className="min-h-16 rounded-xl bg-card" />
+        <Textarea value={v.instructions} maxLength={500} onChange={set("instructions")} rows={2} className="min-h-16 max-sm:min-h-11 rounded-xl bg-card" />
       </label>
     </>
   );
