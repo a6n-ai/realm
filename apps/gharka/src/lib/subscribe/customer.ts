@@ -39,7 +39,9 @@ export type MyPlan = {
   couponDiscountAed: number;
   /** Coins this order will earn once its payment is confirmed; 0 once paid, when earning is off, or for a cancelled order. */
   earnCoins: number;
-  /** The /plan query that picks the same plan again. */
+  /** Its last delivery day has passed. */
+  over: boolean;
+  /** The /plan query that picks the same plan again, opened at the dates. */
   renew: string;
 };
 export type LinkUser = { id: string; email: string; name: string; emailVerified: boolean };
@@ -109,7 +111,7 @@ export async function profileOf(db: CrmDb, org: string, customerId: string): Pro
   return { name: c!.name, ownName: Boolean(c!.own), phone: c!.phone, dietary: c!.dietary, address };
 }
 
-/** Fills what the record lacks and makes this the default address. Never overwrites what staff typed. */
+/** Saves the phone, fills what else the record lacks and makes this the default address. Only the phone replaces what staff typed. */
 export async function saveDelivery(
   db: CrmDb,
   org: string,
@@ -127,7 +129,7 @@ export async function saveDelivery(
   try {
     await atomic(db, () => [
       // A name from the first sign-up may have been typed by someone else, so its owner can correct it.
-      sql`UPDATE customers SET name = CASE WHEN created_by = ${userId} THEN ${input.name ?? sql`name`} ELSE name END, phone = coalesce(nullif(phone, ''), ${phone}), dietary = coalesce(nullif(dietary, ''), ${input.dietary || null}),
+      sql`UPDATE customers SET name = CASE WHEN created_by = ${userId} THEN ${input.name ?? sql`name`} ELSE name END, phone = ${phone}, dietary = coalesce(nullif(dietary, ''), ${input.dietary || null}),
           updated_at = ${now}, updated_by = ${userId}
         WHERE id = ${customerId} AND organization_id = ${org}`,
       ...(same
@@ -152,16 +154,17 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
   const times = await db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order`);
   const periods = await createOrderPeriodsService(db, org).list();
   const waiting = new Map((await createCoinService(db, org, now).pending(customerId)).map((p) => [p.orderId, p.coins]));
-  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "couponDiscountAed" | "earnCoins" | "renew" | "meals"> & { total: number; coinDiscount: number; couponDiscount: number; planKey: string; tier: string; meals: string; weekdays: string | null }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days, o.delivery_weekdays AS weekdays,
+  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "couponDiscountAed" | "earnCoins" | "renew" | "meals" | "over"> & { finalDate: string | null; total: number; coinDiscount: number; couponDiscount: number; planKey: string; tier: string; meals: string; weekdays: string | null }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days, o.delivery_weekdays AS weekdays,
       o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.coupon_code AS couponCode, o.coupon_discount AS couponDiscount, o.vat_bps AS vatBps,
-      max(d.date) AS lastDate, min(CASE WHEN d.date >= ${today} THEN d.date END) AS nextDate, count(CASE WHEN d.date >= ${today} THEN 1 END) AS remaining
+      max(d.date) AS lastDate, min(CASE WHEN d.date >= ${today} THEN d.date END) AS nextDate, count(CASE WHEN d.date >= ${today} THEN 1 END) AS remaining,
+      (SELECT max(x.date) FROM deliveries x WHERE x.order_id = o.id) AS finalDate
     FROM orders o
     LEFT JOIN plans p ON p.key = o.plan_key AND p.organization_id = o.organization_id
     LEFT JOIN portion_sizes z ON z.organization_id = o.organization_id AND z.key = o.tier
     LEFT JOIN deliveries d ON d.order_id = o.id AND d.status = 'scheduled'
     WHERE o.customer_id = ${customerId} AND o.organization_id = ${org}
     GROUP BY o.id ORDER BY o.start_date DESC`);
-  return rows.map(({ total, coinDiscount, couponDiscount, planKey, tier, meals, days, weekdays, ...r }) => {
+  return rows.map(({ total, coinDiscount, couponDiscount, planKey, tier, meals, days, weekdays, finalDate, ...r }) => {
     const picked = meals.split(",");
     const again = weekdays ? pickForDays(periods, JSON.parse(weekdays) as string[], days) : null;
     return {
@@ -172,8 +175,10 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
       coinDiscountAed: coinDiscount / 100,
       couponDiscountAed: couponDiscount / 100,
       earnCoins: waiting.get(r.id) ?? 0,
+      // A paused day still to come can be resumed, so it keeps the plan open.
+      over: r.status === "completed" || (r.status === "active" && finalDate !== null && finalDate < today),
       // With no period that sells the same again, `days` makes the plan page say the choices changed.
-      renew: new URLSearchParams({ plan: planKey, portion: tier, meals, ...(again ? { period: again.period, set: again.set, n: String(again.count) } : { days: String(days) }) }).toString(),
+      renew: new URLSearchParams({ plan: planKey, portion: tier, meals, ...(again ? { period: again.period, set: again.set, n: String(again.count) } : { days: String(days) }), step: "3" }).toString(),
     };
   });
 }

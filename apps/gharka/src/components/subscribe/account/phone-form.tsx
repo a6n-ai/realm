@@ -4,12 +4,14 @@ import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { saveProfileFn } from "../../../lib/subscribe/account/account.fns";
 import { CARD } from "../../home/parts";
-import { Field, PhoneField } from "../field";
-import { ERRORS, LOCKED } from "./profile-form";
+import { PhoneField } from "../field";
+import { normalizePhone } from "../../../lib/customers/phone";
+import { ERRORS } from "./profile-form";
 
 export function PhoneForm({ phone }: { phone: string | null }) {
   const router = useRouter();
-  const [value, setValue] = useState("");
+  const saved = normalizePhone(phone ?? "") ?? "";
+  const [value, setValue] = useState(saved);
   const [note, setNote] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -29,28 +31,22 @@ export function PhoneForm({ phone }: { phone: string | null }) {
 
   return (
     <form onSubmit={submit} noValidate className={cn(CARD, "flex flex-col gap-4 p-5 sm:p-8")}>
-      {phone ? (
-        <Field label="Phone" type="tel" value={phone} readOnly hint={LOCKED} />
-      ) : (
-        <PhoneField
-          label="Phone"
-          value={value}
-          onChange={(next) => {
-            setNote(null);
-            setValue(next ?? "");
-          }}
-        />
-      )}
+      <PhoneField
+        label="Phone"
+        value={value}
+        onChange={(next) => {
+          setNote(null);
+          setValue(next ?? "");
+        }}
+      />
       {note ? (
         <p role={note.error ? "alert" : "status"} className={cn("type-caption", note.error ? "text-destructive" : "text-muted-foreground")}>
           {note.text}
         </p>
       ) : null}
-      {phone ? null : (
-        <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending || !value}>
-          {pending ? "Saving" : "Save"}
-        </Button>
-      )}
+      <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending || !value || value === saved}>
+        {pending ? "Saving" : "Save"}
+      </Button>
     </form>
   );
 }

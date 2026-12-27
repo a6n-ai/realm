@@ -32,6 +32,7 @@ import { COUPON_TRIES, refusalText } from "../coupons/pricing";
 import { withinLimit } from "../rate-limit";
 import { currentCustomer, linkedCustomer } from "./current";
 import { changeMyDay, changeMyDays, chooseMyDish, couponQuote, myDayMeals, linkedId, myDeliveries, myPlans, type MyPlan, overlaps, ownedOrder, placeOrder, type Profile, profileOf, saveDelivery } from "./customer";
+import { currentPlan } from "./plan-state";
 import { changeDaySchema, couponQuoteSchema, changeDaysSchema, chooseDishSchema, myDaySchema, deliverySchema, ordersDeliveriesSchema, overlapSchema, paidOrderSchema, payOrderSchema, placeOrderSchema } from "./schemas";
 
 /** `card` is Stripe's browser key while card payment is open, else null. */
@@ -87,7 +88,7 @@ export const meFn = createServerFn({ method: "POST" }).handler(() => open(async 
 export const homeFn = createServerFn({ method: "POST" }).handler(() =>
   open(async () => {
     const { me, db, org, customerId } = await loadMe();
-    const plan = me.state === "ok" ? (me.plans.find((p) => p.status === "active") ?? me.plans[0]) : undefined;
+    const plan = me.state === "ok" ? currentPlan(me.plans) : undefined;
     const detail = plan && db && org && customerId ? await myDeliveries(db, org, customerId, plan.id) : null;
     return { me, detail };
   }),

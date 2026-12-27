@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/button";
+import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { formatDay, fromIso } from "../../lib/plan-builder";
 import type { MyDeliveries, MyDelivery, MyPlan, Profile } from "../../lib/subscribe/customer";
 import { changeMyDayFn, myDayMealsFn } from "../../lib/subscribe/me.fns";
+import { endsSoon, planAfter } from "../../lib/subscribe/plan-state";
 import { DishThumb } from "../catalog/pictures";
 import { CARD, DietMark } from "../home/parts";
 import { mondayOf } from "./plan/dates";
@@ -28,7 +29,7 @@ const STATUS: Record<string, { label: string; dot: string }> = {
   active: { label: "Active", dot: "bg-brand" },
   pending: { label: "Waiting for approval", dot: "bg-terracotta" },
   cancelled: { label: "Cancelled", dot: "bg-destructive" },
-  completed: { label: "Completed", dot: "bg-muted-foreground" },
+  completed: { label: "Plan over", dot: "bg-muted-foreground" },
 };
 const statusOf = (s: string) => STATUS[s] ?? { label: s, dot: "bg-muted-foreground" };
 
@@ -42,10 +43,14 @@ const KIND: Record<Kind, { label: string; chip: string; dot: string }> = {
 };
 
 /** The customer's home: which plan, how much of it is left, and the week's deliveries. */
-export function PlanScreen({ card, profile, email, plans, plan, detail }: { card: string | null; profile: Profile; email: string; plans: MyPlan[]; plan: MyPlan; detail: MyDeliveries }) {
+export function PlanScreen({ card, profile, email, plans, plan, detail, publicUrl }: { card: string | null; profile: Profile; email: string; plans: MyPlan[]; plan: MyPlan; detail: MyDeliveries; publicUrl: string }) {
   const { name } = profile;
   const first = name.includes("@") ? "" : name.trim().split(/\s+/)[0];
-  const state = statusOf(plan.status);
+  const state = statusOf(plan.over ? "completed" : plan.status);
+  const running = plan.status === "active" && !plan.over;
+  /** Nothing on it can change any more. */
+  const closed = plan.over || plan.status === "cancelled";
+  const after = planAfter(plans, plan);
   const pausing = useSheet();
   const total = detail.deliveries.filter((d) => d.status !== "paused").length;
 
@@ -58,7 +63,7 @@ export function PlanScreen({ card, profile, email, plans, plan, detail }: { card
           {plans.map((p) => (
             <Link key={p.id} to="/app/deliveries/$orderId" params={{ orderId: p.id }} aria-current={p.id === plan.id ? "page" : undefined} className={cn(FOCUS, "flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 type-body-s font-semibold transition-colors aria-[current=page]:border-brand aria-[current=page]:bg-tint aria-[current=page]:text-brand")}>
               {p.planName}
-              {p.status === "active" ? null : <span className="type-caption font-semibold text-terracotta">{p.status === "pending" ? "Pending" : statusOf(p.status).label}</span>}
+              {p.over ? <span className="type-caption font-semibold text-muted-foreground">Over</span> : p.status === "active" ? null : <span className="type-caption font-semibold text-terracotta">{p.status === "pending" ? "Pending" : statusOf(p.status).label}</span>}
               {p.startDate ? <span className="type-caption font-normal text-muted-foreground">{formatDay(fromIso(p.startDate))}</span> : null}
             </Link>
           ))}
@@ -68,17 +73,18 @@ export function PlanScreen({ card, profile, email, plans, plan, detail }: { card
       <section className={cn(CARD, "flex flex-col gap-2.5 p-5")}>
         <h2 className="type-h3 font-semibold">{plan.planName}</h2>
         <p className="flex flex-wrap items-center gap-x-2 type-body-s">
-          <span className={cn("rounded-full px-2.5 py-0.5 type-caption font-semibold", plan.status === "active" ? "bg-tint text-brand" : "bg-muted text-muted-foreground")}>{state.label}</span>
-          {plan.status === "active" ? <span className="text-muted-foreground tabular-nums">{plan.remaining} of {total} days left</span> : null}
+          <span className={cn("rounded-full px-2.5 py-0.5 type-caption font-semibold", running ? "bg-tint text-brand" : "bg-muted text-muted-foreground")}>{state.label}</span>
+          {running ? <span className="text-muted-foreground tabular-nums">{plan.remaining} of {total} days left</span> : null}
         </p>
-        {plan.status === "active" && total ? (
+        {running && total ? (
           <div className="h-1.5 overflow-hidden rounded-full bg-tint" role="progressbar" aria-label="Days used" aria-valuemin={0} aria-valuemax={total} aria-valuenow={total - plan.remaining}>
             <div className="h-full rounded-full bg-brand" style={{ width: `${((total - plan.remaining) / total) * 100}%` }} />
           </div>
         ) : null}
         <p className="type-body-s text-muted-foreground">
-          {[plan.portion, `${plan.meals.length} ${plan.meals.length === 1 ? "meal" : "meals"} a day`, plan.lastDate ? `ends ${formatDay(fromIso(plan.lastDate))}` : null].filter(Boolean).join(" · ")}
+          {[plan.portion, `${plan.meals.length} ${plan.meals.length === 1 ? "meal" : "meals"} a day`, plan.lastDate ? `${plan.over ? "ended" : "ends"} ${formatDay(fromIso(plan.lastDate))}` : null].filter(Boolean).join(" · ")}
         </p>
+        {closed || endsSoon(plan, detail.today) ? <Renew plan={plan} after={after} closed={closed} publicUrl={publicUrl} /> : null}
         <details className="group">
           <summary className={cn(FOCUS, "flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 type-body-s font-semibold text-brand [&::-webkit-details-marker]:hidden")}>
             Plan details
@@ -112,7 +118,7 @@ export function PlanScreen({ card, profile, email, plans, plan, detail }: { card
       <PaymentCard key={`payment-${plan.id}`} orderId={plan.id} card={card} profile={profile} email={email} earnCoins={plan.earnCoins} />
 
       {detail.deliveries.length ? (
-        <Week key={`week-${plan.id}`} detail={detail} />
+        <Week key={`week-${plan.id}`} detail={detail} closed={closed} />
       ) : (
         <p className={cn(CARD, "px-5 py-6 type-body text-muted-foreground")}>
           {plan.status === "pending" ? "We have your order. Your delivery days appear here once we approve it." : "There are no delivery days on this plan."}
@@ -122,11 +128,43 @@ export function PlanScreen({ card, profile, email, plans, plan, detail }: { card
   );
 }
 
+/** What to do next with a plan that is over, was cancelled or is in its last week. */
+function Renew({ plan, after, closed, publicUrl }: { plan: MyPlan; after: MyPlan | undefined; closed: boolean; publicUrl: string }) {
+  if (after)
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 border-t border-border pt-3 type-body-s">
+        <span className="text-muted-foreground">Your next plan starts {formatDay(fromIso(after.startDate))}.</span>
+        <Link to="/app/deliveries/$orderId" params={{ orderId: after.id }} className={cn(FOCUS, "inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4")}>
+          See {after.planName}
+        </Link>
+      </p>
+    );
+  const again = closed ? "flex-1 sm:flex-none" : "w-full";
+  return (
+    <div className="flex flex-col gap-3 border-t border-border pt-4">
+      <div>
+        <h3 className="type-title font-semibold">{plan.over ? "Your plan is over" : closed ? "This plan was cancelled" : "Your plan ends soon"}</h3>
+        <p className="type-body-s text-muted-foreground">{closed ? "Order the same meals again, or choose something new." : "Renew now to keep your meals coming."}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <a href={new URL(`/plan?${plan.renew}`, publicUrl).href} className={cn(buttonVariants({ size: "lg" }), again, "h-12 rounded-full px-6")}>
+          {plan.status === "cancelled" ? "Order again" : "Renew plan"}
+        </a>
+        {closed ? (
+          <a href={new URL("/plan", publicUrl).href} className={cn(buttonVariants({ size: "lg", variant: "outline" }), again, "h-12 rounded-full px-6")}>
+            Choose another
+          </a>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 const ACTION = "h-12 rounded-full";
 const until = (at: number, timeZone: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone }).format(at);
 
 /** One week at a time: swipe or arrows to move, tap a day to see its food and actions. */
-function Week({ detail }: { detail: MyDeliveries }) {
+function Week({ detail, closed }: { detail: MyDeliveries; closed: boolean }) {
   const { today } = detail;
   const byDate = new Map(detail.deliveries.map((d) => [d.date, d]));
   const next = detail.deliveries.find((d) => d.date >= today && d.status === "scheduled")?.date;
@@ -173,6 +211,7 @@ function Week({ detail }: { detail: MyDeliveries }) {
 
       <DayPanel
         detail={detail}
+        closed={closed}
         date={selected}
         day={byDate.get(selected)}
         today={today}
@@ -217,7 +256,7 @@ function DayFood({ meals }: { meals: DayMeals }) {
   );
 }
 
-function DayPanel({ detail, date, day, today, isNext, moveTo, lastDate, timeZone, onGo }: { detail: MyDeliveries; date: string; day: MyDelivery | undefined; today: string; isNext: boolean; moveTo: string[]; lastDate: string; timeZone: string; onGo: (date: string) => void }) {
+function DayPanel({ detail, closed, date, day, today, isNext, moveTo, lastDate, timeZone, onGo }: { detail: MyDeliveries; closed: boolean; date: string; day: MyDelivery | undefined; today: string; isNext: boolean; moveTo: string[]; lastDate: string; timeZone: string; onGo: (date: string) => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"pause" | "resume" | "move" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -287,7 +326,7 @@ function DayPanel({ detail, date, day, today, isNext, moveTo, lastDate, timeZone
       {coming && meals === undefined ? <div aria-hidden className="h-24 animate-pulse rounded-2xl bg-muted motion-reduce:animate-none" /> : null}
       {coming && meals?.length ? <DayFood meals={meals} /> : null}
 
-      <div className="flex gap-2 max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(var(--tabbar-h,4rem)+1.5rem+env(safe-area-inset-bottom))] max-md:z-30 max-md:h-14 max-md:items-center max-md:transition-[bottom] max-md:duration-300 motion-reduce:transition-none">
+      {closed ? null : <div className="flex gap-2 max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(var(--tabbar-h,4rem)+1.5rem+env(safe-area-inset-bottom))] max-md:z-30 max-md:h-14 max-md:items-center max-md:transition-[bottom] max-md:duration-300 motion-reduce:transition-none">
         {canChange ? (
           <>
             {/* One button that flips: after Pause it reads Resume, in the same place. */}
@@ -305,7 +344,7 @@ function DayPanel({ detail, date, day, today, isNext, moveTo, lastDate, timeZone
           <UtensilsCrossed aria-hidden className="size-4" />
           Edit meal
         </Button>
-      </div>
+      </div>}
 
       {editing.turn ? (
         <MealSheet
