@@ -80,6 +80,27 @@ export const dishesDef = defineTable(
   ],
 );
 
+/** What kind of meal a size is (Tiffins, Bowls, Paranthas): the choice under Veg / Non-Veg on /subscribe. */
+export const mealStylesDef = defineTable(
+  "meal_styles",
+  {
+    ...c.updatable("mst"),
+    publicId: c.alias("public_id", "id"),
+    key: c.string("key", 255).notNull(),
+    name: c.text("name").notNull(),
+    description: c.text("description"),
+    icon: c.text("icon"),
+    // Its own delivery days (bowls: Sunday); null/empty = the shared delivery options. Saved as an option in delivery_frequencies.
+    deliveryDays: c.json<string[]>("delivery_days"),
+    sortOrder: c.int("sort_order").notNull().default(0),
+    active: c.bool("active").notNull().default(true),
+    organizationId: c.text("organization_id").references(() => organizationDef.columns.id),
+  },
+  (t) => [
+    unique("meal_styles_key_uq").on(t.key),
+  ],
+);
+
 export const mealSizesDef = defineTable(
   "meal_sizes",
   {
@@ -89,6 +110,8 @@ export const mealSizesDef = defineTable(
     name: c.text("name").notNull(),
     description: c.text("description"),
     planId: c.ref("plan_id").notNull().references(() => plansDef.columns.id),
+    // Soft ref to meal_styles.key, like plans.food_category; null = Tiffins (lib/catalog/meal-styles.ts).
+    mealStyle: c.text("meal_style"),
     tier: c.string("tier", 64).$type<(typeof mealTier.enumValues)[number]>().notNull(),
     components: c.json<string[]>("components").notNull().default([]),
     kcalMin: c.int("kcal_min").notNull(),
@@ -167,6 +190,8 @@ export const deliveryFrequenciesDef = defineTable(
     daysPerWeek: c.int("days_per_week").notNull(),
     weekdays: c.json<string[]>("weekdays"),
     foodCategory: c.text("food_category").notNull().default("tiffin"),
+    // meal_styles.key when the option belongs to one style and is kept by it; null = shared.
+    mealStyle: c.text("meal_style"),
     active: c.bool("active").notNull().default(true),
     organizationId: c.text("organization_id").references(() => organizationDef.columns.id),
   },

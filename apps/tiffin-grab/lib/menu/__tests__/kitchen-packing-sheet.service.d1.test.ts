@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { openD1 } from "@/db/d1/spike/harness";
 import { seedOrder } from "@/db/d1/spike/seed";
 import * as s from "@/db/d1/schema";
+import { dailyLabelSheet } from "../daily-labels.service.d1";
 import { getKitchenPackingSheet } from "../kitchen-packing-sheet.service.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
@@ -56,6 +57,50 @@ async function setupDayMenu() {
 }
 
 describe("kitchen-packing-sheet.service.d1", () => {
+  it("packs a bowl and a parantha from their own dish categories beside a thali of the same plan", async () => {
+    const w = await setupDayMenu();
+    // Both are unique, and the next test sets the day up again.
+    await h.db.update(s.users).set({ phone: null }).where(eq(s.users.phone, "4035550101"));
+    await h.db.update(s.dishes).set({ name: `Roti ${w.k}` }).where(eq(s.dishes.id, w.dRoti.id));
+    const { order } = await seedOrder(h.db, "active");
+    await h.db.update(s.mealSizes).set({ planId: w.order.planId, mealStyle: "bowls" }).where(eq(s.mealSizes.id, order.mealSizeId));
+    await h.db.update(s.orders).set({ organizationId: w.org.id, planId: w.order.planId, fullName: "Bowl Buyer", persons: 1, categoryCounts: { [`bowl_${w.k}`]: 1, [`par_${w.k}`]: 1 } } as never).where(eq(s.orders.id, order.id));
+    await h.db.insert(s.payments).values({ orderId: order.id, status: "paid", method: "stripe", amount: "200.00", organizationId: w.org.id } as never);
+    const cats = await h.db.insert(s.dishCategories).values([
+      // By count: a 16oz weight portion is packed as two 8oz containers.
+      { key: `bowl_${w.k}`, label: "Bowl", enabled: true, selectable: true, sortOrder: 2, tuUnitType: "count", tuUnitSize: "1.00", tuUnitLabel: "bowl" },
+      { key: `par_${w.k}`, label: "Parantha", enabled: true, selectable: false, sortOrder: 3, tuUnitType: "count", tuUnitSize: "2.00", tuUnitLabel: "parantha" },
+    ] as never).returning();
+    for (const [i, c] of cats.entries()) {
+      await h.db.insert(s.categoryPlans).values({ categoryId: c.id, planId: w.order.planId } as never);
+      await h.db.insert(s.mealSizeItems).values({ mealSizeId: order.mealSizeId, planId: w.order.planId, name: c.label, category: c.key, tuAmount: "1.00", sortOrder: i } as never);
+      const [dish] = await h.db.insert(s.dishes).values({ name: `${i ? "Aloo Parantha" : "Rajma Bowl"} ${w.k}`, planId: w.order.planId, category: c.key } as never).returning();
+      await h.db.insert(s.menuItems).values({ menuWeekId: w.week.id, dayOfWeek: "mon", categoryId: c.id, dishId: dish!.id, isDefault: true, position: 0 } as never);
+    }
+    await h.db.insert(s.deliveries).values([order.id, w.order.id].map((orderId) => ({ orderId, organizationId: w.org.id, deliveryDate: w.weekStart, status: "scheduled", cutoffAt: Date.UTC(2035, 0, 1), tiffinUnits: 1 })) as never);
+
+    const sheet = await getKitchenPackingSheet(h.db, w.weekStart, [w.org.id]);
+    const items = (name: string) => JSON.stringify(sheet.rows.find((r) => r.customerName === name)!.items);
+    expect(items("Bowl Buyer")).toMatch(/Rajma Bowl \S+ - 1 bowl".*"2 Aloo Parantha/);
+    expect(items("Bowl Buyer")).not.toMatch(/Paneer|roti/i);
+    expect(items("Asha Patel")).toMatch(/Paneer.*roti/i);
+    expect(items("Asha Patel")).not.toMatch(/Bowl|parantha/i);
+  });
+
+  it("a Sunday drop packs and labels the next week's dishes, even when the week it leaves in has no menu", async () => {
+    const w = await setupDayMenu();
+    await h.db.update(s.users).set({ phone: null }).where(eq(s.users.phone, "4035550101"));
+    await h.db.update(s.dishes).set({ name: `Roti ${w.k}` }).where(eq(s.dishes.id, w.dRoti.id));
+    await h.db.update(s.menuWeeks).set({ status: "draft" } as never).where(eq(s.menuWeeks.weekStart, addDays(w.weekStart, -7)));
+    const sunday = addDays(w.weekStart, -1);
+    await h.db.insert(s.deliveries).values({ orderId: w.order.id, organizationId: w.org.id, deliveryDate: sunday, coversDates: [w.weekStart, w.tue], status: "scheduled", cutoffAt: Date.UTC(2035, 0, 1), tiffinUnits: 2 } as never);
+
+    const packed = (await getKitchenPackingSheet(h.db, sunday, [w.org.id])).rows;
+    expect(packed.map((r) => [r.forDate, r.items[0]])).toEqual([[w.weekStart, `Paneer ${w.k} - 12oz`], [w.tue, `Bhindi ${w.k} - 12oz`]]);
+    const { labels } = await dailyLabelSheet(h.db, sunday, [w.org.id]);
+    expect(labels.map((l) => [l.forDate, l.lines[0]!.dish]).sort()).toEqual([[w.weekStart, `Paneer ${w.k}`], [w.tue, `Bhindi ${w.k}`]]);
+  });
+
   it("packs day deliveries with picks, carried days, extra tiffins, summary totals, and fails closed on visible", async () => {
     const w = await setupDayMenu();
     const [dlv] = await h.db.insert(s.deliveries).values({

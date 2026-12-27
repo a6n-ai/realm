@@ -9,6 +9,7 @@ import {
   durationPackageService,
   foodCategoryService,
   mealSizeService,
+  mealStyleService,
   planService,
 } from "@/lib/wire/catalog-admin.d1";
 // Lead sources are not a catalog resource; they are managed on /dashboard/settings/lead-sources.
@@ -17,6 +18,7 @@ export const SERVICES = {
   dishes: dishesService,
   "dish-categories": dishCategoryResource,
   plans: planService,
+  "meal-styles": mealStyleService,
   "meal-sizes": mealSizeService,
   "delivery-frequencies": deliveryFrequencyService,
   "duration-packages": durationPackageService,

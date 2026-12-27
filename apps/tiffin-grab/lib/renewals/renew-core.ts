@@ -27,7 +27,7 @@ export type RenewDeps<U> = {
   loadBuilderInputs: (orgId: string | null) => Promise<{ client: ClientCatalogSnapshot; today: Date; holidayDates: string[]; holidayNames: Record<string, string>; popular: any; trial: any }>;
 };
 
-export type RenewParams = QuoteParams & { full?: string };
+export type RenewParams = QuoteParams & { full?: string; style?: string };
 
 /** The signed-in customer's renewal page. `userId` must be the session's: checkout props are read for the session. */
 async function renewPageData<U>(d: RenewDeps<U>, userId: U, orgId: string | null, params: RenewParams) {
@@ -113,6 +113,7 @@ async function wizardProps<U>(d: RenewDeps<U>, userId: U, orgId: string | null, 
   return {
     catalog: client,
     initialPlanType: wizardPlanType(mode),
+    initialStyle: params.style ?? null,
     closeHref: "/me",
     exitHref: "/me",
     origin: full ? "subscribe" : "renew",

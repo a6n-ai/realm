@@ -45,6 +45,7 @@ export const planService = resource((v, x, f) => cat.createPlan(db, v, x, f), (v
 export const deliveryFrequencyService = resource((v, x, f) => cat.createDeliveryFrequency(db, v, x, f), (v, id, x, f) => cat.updateDeliveryFrequency(db, v, id, x, f), (v, id, f) => cat.deleteDeliveryFrequency(db, v, id, f));
 export const durationPackageService = resource((v, x, f) => cat.createDurationPackage(db, v, x, f), (v, id, x, f) => cat.updateDurationPackage(db, v, id, x, f), (v, id, f) => cat.deleteDurationPackage(db, v, id, f));
 export const foodCategoryService = resource((v, x, f) => cat.createFoodCategory(db, v, x, f), (v, id, x, f) => cat.updateFoodCategory(db, v, id, x, f), (v, id, f) => cat.deleteFoodCategory(db, v, id, f));
+export const mealStyleService = resource((v, x, f) => cat.createMealStyle(db, v, x, f), (v, id, x, f) => cat.updateMealStyle(db, v, id, x, f), (v, id, f) => cat.deleteMealStyle(db, v, id, f));
 export const mealSizeService = resource((v, x, f) => cat.createMealSize(db, v, x, f), (v, id, x, f) => cat.updateMealSize(db, v, id, x, f), (v, id, f) => cat.deleteMealSize(db, v, id, f));
 export const addonService = resource((v, x, f) => cat.createAddon(db, v, x, f), (v, id, x, f) => cat.updateAddon(db, v, id, x, f), (v, id, f) => cat.deleteAddon(db, v, id, f));
 export const costRateService = resource((v, x, f) => cat.createCostRate(db, v, x, f), (v, id, x, f) => cat.updateCostRate(db, v, id, x, f), (v, id, f) => cat.deleteCostRate(db, v, id, f));

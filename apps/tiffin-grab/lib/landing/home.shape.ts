@@ -94,7 +94,7 @@ export function shapeHome({ pub, catalog, timezone, currency, promos, referral, 
       fromRate,
       trial: trialOffer(catalog, trialSettings),
       sides: sides.map((a) => ({ key: a.key, name: a.name, note: a.portion ?? null })),
-      frequencies: catalog.frequencies.map((f) => ({ id: f.publicId, name: f.name, days: f.weekdays ?? WEEK_DAYS.slice(0, f.daysPerWeek) })),
+      frequencies: catalog.frequencies.filter((f) => !f.mealStyle).map((f) => ({ id: f.publicId, name: f.name, days: f.weekdays ?? WEEK_DAYS.slice(0, f.daysPerWeek) })),
       lengths,
     },
   };

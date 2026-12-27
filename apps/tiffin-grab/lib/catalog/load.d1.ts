@@ -9,6 +9,7 @@ import { buildDealTable } from "@/lib/pricing/deals";
 import { ofCategory } from "@/lib/pricing/discounts";
 import { mealSizeDiscountFor } from "@/lib/pricing/meal-size-discount";
 import { formatTuHuman } from "@/lib/menu/format-tu";
+import { mealStyleOf, withDefaultStyle } from "./meal-styles";
 import { TEMPLATES } from "./templates";
 import { WAIVER_KINDS, type CatalogAddon, type CatalogSnapshot, type WaiverKind } from "./types";
 
@@ -57,7 +58,7 @@ export async function loadCatalogSnapshotCachedD1(db: Db, settings: CatalogSetti
  * `settings` is passed in, since app settings are read elsewhere.
  */
 export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, orgId?: string | null, nowMs = Date.now()): Promise<CatalogSnapshot> {
-  const [allPlanRows, allMealRows, itemRows, allFreqRows, durRows, zoneRows, ownFoodCategories, categoryRows, memberships, addonRows, windowedDiscountRows, configRows, strategyRows, tagRows, groupRows, connectionRows, pricingRows] = await Promise.all([
+  const [allPlanRows, allMealRows, itemRows, allFreqRows, durRows, zoneRows, ownFoodCategories, categoryRows, memberships, addonRows, windowedDiscountRows, configRows, strategyRows, tagRows, groupRows, connectionRows, pricingRows, styleRows] = await Promise.all([
     db.select().from(s.plans).where(and(eq(s.plans.active, true), scopedTo(s.plans.organizationId, orgId))),
     db.select().from(s.mealSizes).where(and(eq(s.mealSizes.active, true), scopedTo(s.mealSizes.organizationId, orgId))),
     db.select().from(s.mealSizeItems).orderBy(s.mealSizeItems.sortOrder),
@@ -80,6 +81,7 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
     }).from(s.customMealPricing)
       .innerJoin(s.dishCategories, eq(s.dishCategories.id, s.customMealPricing.categoryId))
       .innerJoin(s.plans, eq(s.plans.id, s.customMealPricing.planId)),
+    db.select().from(s.mealStyles).where(scopedTo(s.mealStyles.organizationId, orgId)).orderBy(s.mealStyles.sortOrder, s.mealStyles.id),
   ]);
   const foodCategoryRows = [...ownFoodCategories.map((c) => ({ ...c, baseDeliveryCharge: c.baseDeliveryCharge == null ? null : Number(c.baseDeliveryCharge) })), ...BUILT_INS.filter((b) => !ownFoodCategories.some((r) => r.key === b.key))];
   const activeFoodCategories = foodCategoryRows.filter((c) => c.active);
@@ -107,7 +109,10 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
   });
   const planRows = allPlanRows.filter((p) => !offKeys.has(p.foodCategory));
   const livePlanIds = new Set(planRows.map((p) => p.id));
-  const mealRows = allMealRows.filter((m) => livePlanIds.has(m.planId));
+  // Like a food category, a style hides its sizes only when it is known and off.
+  const styles = withDefaultStyle(styleRows);
+  const offStyles = new Set(styles.filter((x) => !x.active).map((x) => x.key));
+  const mealRows = allMealRows.filter((m) => livePlanIds.has(m.planId) && !offStyles.has(mealStyleOf(m)));
 
   // Slots per food category: the enabled dish categories that belong to any of the category's plans (all plans, active or not, as the Postgres ref reads).
   const slotKeys: Record<string, string[]> = {};
@@ -151,6 +156,10 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
       throw err;
     }
   };
+  const stylesWithDays = new Set(styles.filter((x) => x.deliveryDays?.length).map((x) => x.key));
+  const quantityCategories = new Set(activeFoodCategories.filter((c) => TEMPLATES[c.template as keyof typeof TEMPLATES].ordering === "quantity").map((c) => c.key));
+  // A category that orders by quantity keeps its own options.
+  const ownDelivery = (m: (typeof mealRows)[number]) => stylesWithDays.has(mealStyleOf(m)) && !quantityCategories.has(planCategoryById.get(m.planId) ?? "");
   const snapshot = {
     validUntil,
     foodCategories: activeFoodCategories.map((c) => ({ key: c.key, name: c.name, template: c.template, ordering: TEMPLATES[c.template as keyof typeof TEMPLATES].ordering, minUnitsPerWeek: c.minUnitsPerWeek, maxUnitsPerWeek: c.maxUnitsPerWeek, baseDeliveryCharge: c.baseDeliveryCharge })),
@@ -159,7 +168,7 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
       const items = itemsByMealSize.get(m.id) ?? [];
       const priced = customPrice(m, items);
       return {
-        id: m.id, publicId: m.publicId, key: m.key, name: m.name, description: m.description, planId: m.planId, planKey: planKeyById.get(m.planId)!, tier: m.tier, components: m.components,
+        id: m.id, publicId: m.publicId, key: m.key, name: m.name, description: m.description, planId: m.planId, planKey: planKeyById.get(m.planId)!, mealStyle: mealStyleOf(m), ownDelivery: ownDelivery(m), tier: m.tier, components: m.components,
         items: items.map((i) => {
           const tuAmount = Number(i.tuAmount);
           const cat = tuByCategory.get(i.category) ?? null;
@@ -175,7 +184,8 @@ export async function loadCatalogSnapshotD1(db: Db, settings: CatalogSettings, o
         allowedDays: m.allowedDays?.length ? (m.allowedDays as DayOfWeek[]) : null,
       };
     }),
-    frequencies: freqRows.map((f) => ({ id: f.id, publicId: f.publicId, key: f.key, name: f.name, daysPerWeek: f.daysPerWeek, weekdays: f.weekdays, foodCategory: f.foodCategory })),
+    mealStyles: styles.filter((x) => x.active).map((x) => ({ key: x.key, name: x.name, description: x.description, icon: x.icon })),
+    frequencies: freqRows.map((f) => ({ id: f.id, publicId: f.publicId, key: f.key, name: f.name, daysPerWeek: f.daysPerWeek, weekdays: f.weekdays, foodCategory: f.foodCategory, mealStyle: f.mealStyle })),
     durations: durRows.map((d) => ({ id: d.id, publicId: d.publicId, weeks: d.weeks })),
     zones: zoneRows.map((z) => ({ id: z.id, publicId: z.publicId, name: z.name, radiusKm: z.radiusKm == null ? null : Number(z.radiusKm), postalPrefixes: z.postalPrefixes, slotWindow: z.slotWindow, active: z.active, lat: z.lat == null ? null : Number(z.lat), lng: z.lng == null ? null : Number(z.lng) })),
     categoryLabels,

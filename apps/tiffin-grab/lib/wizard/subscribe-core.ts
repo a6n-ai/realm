@@ -32,7 +32,7 @@ export type SubscribeDeps = {
   loadReferralOffer: () => Promise<ReferralOffer>;
 };
 
-export type SubscribeParams = QuoteParams & { error?: string; ref?: string; mode?: string };
+export type SubscribeParams = QuoteParams & { error?: string; ref?: string; mode?: string; style?: string };
 export type SubscribeRequest = { orgId: string | null; modeCookie: string | undefined; refCookie: string | undefined };
 
 /** A quote link into another mode than the cookie's goes to the same link naming that mode, so the mode cookie gets written. */
@@ -98,6 +98,7 @@ async function subscribePageData(d: SubscribeDeps, params: SubscribeParams, requ
     exitHref: "/",
     origin: "subscribe" as const,
     initial,
+    initialStyle: params.style ?? null,
     // A size page's Subscribe link (?p=&m=) has no schedule or length: not an estimate the price can "differ" from.
     quote: quoted ? { picks: initial, codes: quoteCodes(params), coins: quoteCoins(params), partial: !params.f && !params.w } : null,
     promoCodes: quoted ? [] : quoteCodes(params),

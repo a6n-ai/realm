@@ -6,6 +6,8 @@ import * as s from "@/db/d1/schema";
 import type { CatalogSnapshot } from "@/lib/catalog/types";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { balance, creditCoins } from "@/lib/wallet/wallet.d1";
+import { createMealSize, createMealStyle } from "@/lib/catalog/catalog.service.d1";
+import { loadCatalogSnapshotD1, type CatalogSettings } from "@/lib/catalog/load.d1";
 import { withLease } from "../order-lock.d1";
 import { createOrderD1, type CreateOrderDeps } from "../create-order.d1";
 
@@ -78,6 +80,32 @@ const order = (id: string) => h.db.select().from(s.orders).where(eq(s.orders.id,
 const count = async (q: string) => (await h.d1.prepare(q).first<{ n: number }>())!.n;
 
 describe("createOrderD1", () => {
+  it("a style with its own delivery days: the week's bowls ride one Sunday drop, and neither side can take the other's option", async () => {
+    const [cat] = await h.db.insert(s.dishCategories).values({ key: "bowl", label: "Bowl", enabled: true } as never).returning();
+    await h.db.insert(s.categoryPlans).values({ categoryId: cat!.id, planId: ids.plan } as never);
+    const size = (key: string, mealStyle?: string) =>
+      createMealSize(h.db, "all", { key, name: key, tier: "medium", planId: ids.plan, kcalMin: 1, kcalMax: 2, basePrice: "10", mealStyle, items: [{ category: "bowl", planId: ids.plan, tuAmount: "1", role: "main" }] });
+    await createMealStyle(h.db, "all", { key: "bowls", name: "Bowls", deliveryDays: ["sun"] });
+    const [bowl, thali] = [await size("rajma_bowl", "bowls"), await size("thali")];
+    const live = deps({ loadSnapshot: async () => loadCatalogSnapshotD1(h.db, { timezone: "UTC", cutoffHour: 17 } as CatalogSettings) });
+    const book = (mealSizeId: string, frequencyKey: string, startDate: string) => {
+      const p = place({ startDate, durationWeeks: 2 });
+      return createOrderD1(h.db, live, { ...p, selections: { ...p.selections, mealSizeId, frequencyKey, eatingDays: ["mon", "tue", "wed", "thu", "fri"] } });
+    };
+    await h.db.insert(s.durationPackages).values({ weeks: 2 } as never);
+
+    const sunday = "style_bowls_tiffin";
+    const { publicId } = await book(bowl.id, sunday, "2029-12-09");
+    const drops = await h.db.select().from(s.deliveries).where(eq(s.deliveries.orderId, publicId)).orderBy(s.deliveries.deliveryDate);
+    expect(drops.map((d) => [d.deliveryDate, d.tiffinUnits])).toEqual([["2029-12-09", 5], ["2029-12-16", 5]]);
+    expect(drops[0]!.coversDates).toEqual(["2029-12-10", "2029-12-11", "2029-12-12", "2029-12-13", "2029-12-14"]);
+
+    await expect(book(bowl.id, "5_day", START)).rejects.toThrow(/isn't available for this meal/);
+    await expect(book(thali.id, sunday, "2029-12-09")).rejects.toThrow(/isn't available for this meal/);
+    await expect(book(bowl.id, sunday, START)).rejects.toThrow();
+    await book(thali.id, "5_day", START);
+  });
+
   it("a no-rail checkout places an active, paid order: customer, address, payment, ledger credit, activity, deliveries, awards", async () => {
     seen.awards = 0;
     const r = await createOrderD1(h.db, deps(), place());

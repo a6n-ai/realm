@@ -88,6 +88,7 @@ export function promoSavings(all: CatalogSnapshot, coupon: CouponLike | null, cu
   const typical = sizes[Math.floor((sizes.length - 1) / 2)]!;
 
   const weakest = snapshot.frequencies
+    .filter((f) => !f.mealStyle)
     .map((f) => quote(snapshot, typical.publicId, f.key, weeks, coupon, currency))
     .filter((q): q is Quote => q != null)
     .sort((a, b) => a.saving - b.saving)[0];
@@ -98,6 +99,7 @@ export function promoSavings(all: CatalogSnapshot, coupon: CouponLike | null, cu
   // The receipt that stacks the most discounts wins (then the bigger saving): every offer shows up
   // on one real plan, and the bar, tag and list all quote that same plan.
   const best = snapshot.frequencies
+    .filter((f) => !f.mealStyle)
     .map((f) => quote(snapshot, sizes.at(-1)!.publicId, f.key, longest, coupon, currency, true))
     .filter((q): q is Quote => q != null)
     .sort((a, b) => b.lines.length - a.lines.length || b.saving - a.saving)[0];
