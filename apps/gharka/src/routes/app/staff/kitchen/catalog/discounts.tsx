@@ -2,7 +2,6 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { Button } from "@foundry/ui/admin/button";
@@ -46,8 +45,7 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/discounts")({
   pendingComponent: () => (
     <>
       <PageHeader title="Discounts" crumbs={CRUMBS} />
-      <DiscountsHead />
-      <ListToolbar placeholder="Search discounts" />
+      <ListToolbar placeholder="Search discounts" views={VIEWS} />
       <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
@@ -83,9 +81,7 @@ const toInput = (d: DiscountRow, active: boolean) => ({
 type Data = NonNullable<ReturnType<typeof Route.useLoaderData>>;
 type Editing = { kind: DiscountKind; discount?: DiscountRow; targetId?: string };
 
-function DiscountsHead() {
-  return <SearchTabs param="type" reset={["page", "q", "status"]} tabs={[{ value: "all", label: "All" }, ...DISCOUNT_KINDS.map((k) => ({ value: k, label: KINDS[k].label }))]} />;
-}
+const VIEWS = { param: "type", label: "Discount type", options: [{ value: "all", label: "All" }, ...DISCOUNT_KINDS.map((k) => ({ value: k, label: KINDS[k].label }))] };
 
 function DiscountsPage() {
   const data = Route.useLoaderData();
@@ -130,8 +126,7 @@ function DiscountsPage() {
         </HowItWorks>
         <CapCard cap={data.cap} canUpdate={data.canUpdate} />
         <div>
-          <DiscountsHead />
-          <ListToolbar placeholder="Search discounts" facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]} />
+          <ListToolbar placeholder="Search discounts" views={VIEWS} facets={[{ key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "retired", label: "Retired" }] }]} />
           <Panel>
             <ResourceTable
               label="Discounts"

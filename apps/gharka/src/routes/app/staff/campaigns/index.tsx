@@ -1,6 +1,5 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { PageLoading } from "@foundry/navigation/page-loading";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
@@ -15,7 +14,14 @@ import { errorText } from "../../../../lib/error-copy";
 
 type Search = { q?: string; page?: number; audience?: string; status?: string };
 const crumbs = [{ label: "Campaigns" }];
-const TABS = [{ value: "all", label: "All" }, ...CAMPAIGN_STATUSES.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))];
+const RARER = ["sending", "paused", "cancelled"];
+const STATUSES = CAMPAIGN_STATUSES.map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }));
+const VIEWS = {
+  param: "status",
+  label: "Campaign status",
+  options: [{ value: "all", label: "All" }, ...STATUSES.filter((s) => !RARER.includes(s.value))],
+  more: STATUSES.filter((s) => RARER.includes(s.value)),
+};
 
 export const Route = createFileRoute("/app/staff/campaigns/")({
   validateSearch: (s: Record<string, unknown>): Search => ({ ...listSearch(s, "audience"), status: CAMPAIGN_STATUSES.find((t) => t === s.status) }),
@@ -25,8 +31,7 @@ export const Route = createFileRoute("/app/staff/campaigns/")({
   pendingComponent: () => (
     <>
       <PageHeader title="Campaigns" crumbs={crumbs} />
-      <CampaignsTabs />
-      <ListToolbar placeholder="Search campaigns" />
+      <ListToolbar placeholder="Search campaigns" views={VIEWS} />
       <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
@@ -38,10 +43,6 @@ export const Route = createFileRoute("/app/staff/campaigns/")({
 });
 
 const AUDIENCE_FACET = { key: "audience", label: "Audience", options: [{ value: "hook", label: "Active customers" }, { value: "lists", label: "Mailing lists" }] };
-
-function CampaignsTabs() {
-  return <SearchTabs param="status" tabs={TABS} reset={["page"]} />;
-}
 
 function CampaignsPage() {
   const data = Route.useLoaderData();
@@ -62,8 +63,7 @@ function CampaignsPage() {
   return (
     <>
       <PageHeader title="Campaigns" crumbs={crumbs} actions={add} />
-      <CampaignsTabs />
-      <ListToolbar placeholder="Search campaigns" facets={[AUDIENCE_FACET]} />
+      <ListToolbar placeholder="Search campaigns" views={VIEWS} facets={[AUDIENCE_FACET]} />
       <CampaignList rows={data.rows} more={data.more} query={search} />
     </>
   );
