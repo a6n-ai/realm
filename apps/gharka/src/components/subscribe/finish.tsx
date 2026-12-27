@@ -23,7 +23,7 @@ export function useAccount(enabled: boolean) {
   return { me, shown, reload, setEditing };
 }
 
-export function Finish({ account, siteKey, homeUrl, mealSizeId, c, order, quote, coins, coupon, onPickDate }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; order: ComponentProps<typeof Review>["order"]; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void }) {
+export function Finish({ account, siteKey, homeUrl, mealSizeId, c, order, quote, coins, coupon, onPickDate, onBack, onFinished }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; order: ComponentProps<typeof Review>["order"]; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onBack: () => void; onFinished: (finished: boolean) => void }) {
   const { me, shown, reload, setEditing } = account;
   const staff = me?.state === "staff";
   // The app home sends staff on to their dashboard.
@@ -59,5 +59,5 @@ export function Finish({ account, siteKey, homeUrl, mealSizeId, c, order, quote,
       />
     );
   }
-  return <Review order={order} profile={me.profile} email={me.email} cod={me.cod} card={me.card} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} coupon={coupon} onPickDate={onPickDate} onEdit={() => setEditing(true)} />;
+  return <Review order={order} profile={me.profile} email={me.email} cod={me.cod} card={me.card} slots={me.slots} mealSizeId={mealSizeId} meals={c.meals!} pick={{ period: c.period!, set: c.set!, count: c.count!, end: c.end }} start={c.start!} homeUrl={homeUrl} quote={quote} coins={coins} coupon={coupon} onPickDate={onPickDate} onEdit={() => setEditing(true)} onBack={onBack} onFinished={onFinished} />;
 }

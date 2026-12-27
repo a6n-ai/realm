@@ -119,7 +119,7 @@ type PortionOption = { id: string; label: string; kcal: string; scale: number };
 /** Plates that grow with the portion: the chosen one settles, the others step back. */
 export function PortionPlates({ value, options, tile, onChange }: { value: string; options: PortionOption[]; tile?: string; onChange: (id: string) => void }) {
   return (
-    <div role="radiogroup" aria-label="Portion" className="flex flex-wrap justify-center gap-2 sm:gap-3">
+    <div role="radiogroup" aria-label="Portion" className={cn("flex flex-wrap justify-center gap-2 sm:gap-3", options.length <= 3 && "max-sm:flex-nowrap")}>
       {options.map((o) => {
         const on = o.id === value;
         const width = plateWidth(o.scale);
@@ -132,10 +132,11 @@ export function PortionPlates({ value, options, tile, onChange }: { value: strin
             data-portion
             onClick={() => onChange(o.id)}
             className={cn(
-              "flex min-h-11 min-w-24 flex-col items-center justify-end gap-1.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "flex min-h-11 flex-col items-center justify-end gap-1.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-24",
+              options.length <= 3 ? "max-sm:min-w-0 max-sm:flex-1 max-sm:justify-start" : "max-sm:min-w-24",
             )}
           >
-            <span className="grid h-28 place-items-end">
+            <span className="grid h-28 place-items-end max-sm:h-24 max-sm:justify-items-center">
               {tile ? (
                 <Photo src={tile} alt="" width={width} height={width} style={{ width }} className={cn("aspect-square transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
               ) : (

@@ -11,15 +11,17 @@ import { overlapFn, placeOrderFn } from "../../lib/subscribe/me.fns";
 import { arriveText, coinsText } from "../../lib/coins/offer-text";
 import { type CouponRefusal, refusalText } from "../../lib/coupons/pricing";
 import { formatAed } from "../../lib/plan-builder";
-import { vatText } from "../../lib/vat";
 import { spendLabel, type useUsableCoins } from "../coins/use-coins";
 import type { useCoupon } from "../coupons/use-coupon";
 import { IconTile } from "./icon-tile";
 import { CardPay, payFor, WalletPay } from "./card-pay";
-import { AnimatedTotal, type PricedQuote, type SummaryRow, totalText } from "./summary";
+import { addressText, OrderGlance } from "./order-glance";
+import { BOTTOM_BAR } from "./plan-bar";
+import { Receipt } from "./receipt";
+import { PriceBreakdown, type PricedQuote, priceLines, type SummaryRow, totalText } from "./summary";
 
 type PayBy = "card" | "cash";
-type Placed = { id: string; earnCoins: number; dueAed: number };
+type Placed = { id: string; earnCoins: number; dueAed: number; payBy: PayBy; quote: PricedQuote | null | undefined };
 const METHOD = { card: { id: "stripe", label: "Stripe" }, cash: { id: "cash", label: "Cash on delivery" } } as const;
 
 const REFUSED: Record<string, string> = {
@@ -29,17 +31,8 @@ const REFUSED: Record<string, string> = {
   coins_changed: "Your coin balance just changed. Check the total and try again.",
 };
 
-function Amount({ label, value, saving }: { label: string; value: string; saving?: boolean }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className={cn("type-label font-medium tabular-nums", saving && "text-brand")}>{value}</dd>
-    </div>
-  );
-}
-
 /** Step 6. Cash waits for staff to approve it; card, offered while the kitchen's Stripe is connected, starts once paid unless the kitchen approves those too. */
-export function Review({ order, profile, email, cod, card, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit }: { order: { name: string; line: string; rows: SummaryRow[] }; profile: Profile; email: string; cod: boolean; card: string | null; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void }) {
+export function Review({ order, profile, email, cod, card, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit, onBack, onFinished }: { order: { name: string; line: string; rows: SummaryRow[] }; profile: Profile; email: string; cod: boolean; card: string | null; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void; onBack: () => void; onFinished: (finished: boolean) => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
@@ -64,7 +57,7 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
     try {
       const res = await placeOrderFn({ data: { mealSizeId, ...pick, start, meals: meals.split(","), useCoins: coins.on, deliverySlot: slot ?? undefined, couponCode: coupon.applied?.code, payBy } });
       if (res.ok) {
-        saved.current = { id: res.id, earnCoins: res.earnCoins ?? 0, dueAed: "dueAed" in res ? res.dueAed : 0 };
+        saved.current = { id: res.id, earnCoins: res.earnCoins ?? 0, dueAed: "dueAed" in res ? res.dueAed : 0, payBy, quote };
         setPlaced(saved.current);
         return saved.current;
       }
@@ -106,6 +99,24 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
   const a = profile.address!;
   const amountAed = placed ? placed.dueAed : (quote?.totalAed ?? 0);
   const byCard = Boolean(card) && !paid && amountAed > 0 && (placed ? true : payBy === "card" && Boolean(mealSizeId));
+  const finished = placed !== null && !byCard;
+  useEffect(() => {
+    onFinished(finished);
+    if (finished) window.scrollTo({ top: 0 });
+    return () => onFinished(false);
+  }, [finished, onFinished]);
+  // Stripe can stack two wallets, so the page leaves as much room as the bar takes.
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current!;
+    const page = document.documentElement.style;
+    const watch = new ResizeObserver(() => page.setProperty("--pay-bar", `${el.offsetHeight}px`));
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      page.removeProperty("--pay-bar");
+    };
+  }, []);
   const needsSlot = !placed && slots.length > 0 && !slot;
   const charge = { stripeKey: card ?? "", dueAed: amountAed, pay: payCard, check: () => payFor(saved.current!.id).check(), onDone: setPaid };
 
@@ -117,49 +128,36 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
 
   // One tree before and after the order is saved: a payment under way must not lose its popup, its wallet button or its error.
   return (
-    <div className="flex flex-col gap-6">
-      {placed ? (
+    <div className="flex flex-col gap-6 max-sm:gap-4">
+      {placed && finished ? (
+        <PlacedView order={order} placed={placed} paid={paid} />
+      ) : placed ? (
         <div role="status" className="flex flex-col gap-4">
-          <p className="type-title font-semibold">{byCard ? "Your order is saved, but not paid yet" : "Order placed"}</p>
-          <p className="type-body text-muted-foreground">{byCard ? "Pay now to start your plan. You can also pay later from your plan page." : paid === "paid" ? "We have your payment. Your delivery days are on your plan page." : paid === "processing" ? "Your bank is still confirming the payment. Your plan page shows it once it is done." : payBy === "cash" ? "We will check it. When we approve it, we book your deliveries. Pay in cash when your food arrives." : "There is nothing to pay. We will check it, then book your deliveries."}</p>
+          <p className="type-title font-semibold">Your order is saved, but not paid yet</p>
+          <p className="type-body text-muted-foreground">Pay now to start your plan. You can also pay later from your plan page.</p>
           {placed.earnCoins > 0 ? <p className="type-body font-medium">{arriveText(placed.earnCoins)}</p> : null}
         </div>
       ) : (
         <>
           {/* The summary beside the steps is for wide screens only. */}
-          <section aria-labelledby="pay-order" className="flex flex-col gap-3 lg:hidden">
-            <h2 id="pay-order" className="type-title font-semibold">
-              Your order
-            </h2>
-            <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-              <p className="flex flex-col">
-                <span className="type-label font-semibold">{order.name}</span>
-                <span className="type-caption text-muted-foreground">{order.line}</span>
-              </p>
-              <dl className="flex flex-col gap-2 border-t border-border pt-3 type-body-s">
-                {order.rows.map(([label, value]) => (
-                  <Amount key={label} label={label} value={value} />
-                ))}
-              </dl>
-            </div>
-          </section>
-          <section aria-labelledby="pay-address" className="flex flex-col gap-2 max-lg:border-t max-lg:border-border max-lg:pt-6">
+          <OrderGlance order={order} profile={profile} quote={quote} onEdit={onEdit} />
+          <section aria-labelledby="pay-address" className="flex flex-col gap-2 max-lg:hidden">
             <h2 id="pay-address" className="type-title font-semibold">
               Deliver to
             </h2>
             <p className="type-label font-medium">{profile.name}</p>
-            <p className="type-body text-muted-foreground">{[a.building, a.street, a.area, a.emirate].filter(Boolean).join(", ")}</p>
+            <p className="type-body text-muted-foreground">{addressText(a)}</p>
             <p className="type-body text-muted-foreground">{profile.phone}</p>
             <Button variant="link" className="h-11 self-start px-0" onClick={onEdit}>
               Change address
             </Button>
           </section>
           {slots.length ? (
-            <fieldset className="flex flex-col gap-3 border-t border-border pt-6">
-              <legend className="type-title mb-3 font-semibold">Choose a delivery time</legend>
+            <fieldset className="flex flex-col gap-3 lg:border-t lg:border-border lg:pt-6">
+              <legend className="type-title mb-3 font-semibold max-lg:mb-2">Choose a delivery time</legend>
               <div className="flex flex-wrap gap-2">
                 {slots.map((s) => (
-                  <Button key={s} type="button" variant={slot === s ? "default" : "outline"} aria-pressed={slot === s} className="min-h-11 rounded-full px-5 tabular-nums" onClick={() => setSlot(s)}>
+                  <Button key={s} type="button" variant={slot === s ? "default" : "outline"} aria-pressed={slot === s} className="min-h-11 rounded-full px-5 tabular-nums max-sm:flex-1 max-sm:px-2" onClick={() => setSlot(s)}>
                     {s.replace("-", " – ")}
                   </Button>
                 ))}
@@ -175,7 +173,15 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
               .
             </p>
           ) : null}
-          <section aria-labelledby="pay-savings" className="flex flex-col gap-3 border-t border-border pt-6">
+          {payBy ? (
+            <section aria-labelledby="pay-with" className="flex flex-col gap-3 max-sm:gap-2 lg:border-t lg:border-border lg:pt-6">
+              <h2 id="pay-with" className="type-title font-semibold">
+                Pay with
+              </h2>
+              <PaymentMethodCards methods={methods.map((m) => METHOD[m])} value={METHOD[payBy].id} onChange={(id) => setPicked(id === "cash" ? "cash" : "card")} labelledBy="pay-with" />
+            </section>
+          ) : null}
+          <section aria-labelledby="pay-savings" className="flex flex-col gap-3 max-sm:gap-2 lg:border-t lg:border-border lg:pt-6">
             <h2 id="pay-savings" className="type-title font-semibold">
               Savings
             </h2>
@@ -201,7 +207,7 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
                   }}
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <label htmlFor="coupon-code" className="type-label font-medium">
+                    <label htmlFor="coupon-code" className="type-label font-medium max-lg:sr-only">
                       Have a code?
                     </label>
                     <Input
@@ -211,8 +217,8 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
                       autoCapitalize="characters"
                       autoComplete="off"
                       spellCheck={false}
-                      placeholder="Enter code"
-                      className="h-11 rounded-xl bg-card uppercase"
+                      placeholder="Coupon code"
+                      className="h-11 rounded-xl bg-card uppercase placeholder:normal-case"
                       aria-invalid={Boolean(coupon.error)}
                       aria-describedby={coupon.error ? "coupon-error" : undefined}
                       onChange={(e) => {
@@ -226,7 +232,7 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
                       </p>
                     ) : null}
                   </div>
-                  <Button type="submit" variant="outline" className="mt-6 min-h-11 rounded-full px-5" disabled={coupon.checking || !typed.trim()}>
+                  <Button type="submit" variant="outline" className="min-h-11 rounded-full px-5 lg:mt-6" disabled={coupon.checking || !typed.trim()}>
                     {coupon.checking ? "Checking" : "Apply code"}
                   </Button>
                 </form>
@@ -249,65 +255,81 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
               </div>
             ) : null}
           </section>
-          <section aria-label="Pay" className="flex flex-col gap-4 border-t border-border pt-6">
-            {payBy ? (
-              <div className="flex flex-col gap-3">
-                <h2 id="pay-with" className="type-title font-semibold">
-                  Pay with
-                </h2>
-                <PaymentMethodCards methods={methods.map((m) => METHOD[m])} value={METHOD[payBy].id} onChange={(id) => setPicked(id === "cash" ? "cash" : "card")} labelledBy="pay-with" />
-              </div>
-            ) : null}
-            {quote ? (
-              <dl className="flex flex-col gap-2 py-1 type-body-s">
-                {quote.discountAed > 0 || quote.couponAed || quote.coinsAed ? <Amount label="Price" value={formatAed(Math.round((quote.totalAed + quote.discountAed + (quote.couponAed ?? 0) + (quote.coinsAed ?? 0)) * 100) / 100)} /> : null}
-                {quote.discountAed > 0 ? <Amount label={quote.discountLabel ?? "Discount"} value={`-${formatAed(quote.discountAed)}`} saving /> : null}
-                {quote.couponAed ? <Amount label={`Coupon ${quote.couponCode}`} value={`-${formatAed(quote.couponAed)}`} saving /> : null}
-                {quote.coinsAed ? <Amount label="Coins" value={`-${formatAed(quote.coinsAed)}`} saving /> : null}
-                <div className="flex items-end justify-between gap-4 border-t border-border pt-3">
-                  <dt className="type-title font-semibold">Total</dt>
-                  <dd className="type-h3 font-bold">
-                    <AnimatedTotal quote={quote} />
-                  </dd>
-                </div>
-                {quote.vatBps ? <dd className="text-right type-caption text-muted-foreground">{vatText(quote.totalAed, quote.vatBps)}</dd> : null}
-                {quote.earnCoins > 0 ? (
-                  <dd className="flex items-center justify-end gap-2 type-caption text-muted-foreground">
-                    <Coins aria-hidden className="size-4 shrink-0" />
-                    <span>{`This order earns ${coinsText(quote.earnCoins)} (${formatAed(quote.earnAed)}) once it is paid`}</span>
-                  </dd>
-                ) : null}
-              </dl>
-            ) : (
-              <p className="type-body-s text-muted-foreground">{totalText(quote)}</p>
-            )}
+          <section aria-label="Total" className={cn("flex flex-col gap-4 lg:border-t lg:border-border lg:pt-6", payBy && "max-lg:hidden")}>
+            <div className="max-lg:hidden">{quote ? <PriceBreakdown quote={quote} /> : <p className="type-body-s text-muted-foreground">{totalText(quote)}</p>}</div>
             {payBy ? null : <p className="type-body-s text-muted-foreground">Online ordering is closed right now. Nothing has been charged and no order has been placed.</p>}
           </section>
         </>
       )}
-      <div className="flex flex-col gap-3">
-        {byCard ? <WalletPay {...charge} disabled={needsSlot} /> : null}
-        {byCard ? (
-          <Button size="lg" className="h-12 w-full rounded-full" onClick={openCard}>
-            {`Pay ${formatAed(amountAed)} by card`}
-          </Button>
-        ) : !placed && payBy ? (
-          <Button size="lg" className="h-12 w-full rounded-full" disabled={placing || !mealSizeId} onClick={() => void place()}>
-            {placing ? "Placing your order" : payBy === "cash" ? "Place order, pay cash on delivery" : "Pay by card"}
-          </Button>
-        ) : null}
+      <div ref={bar} className={cn(BOTTOM_BAR, "flex flex-col gap-3 max-lg:gap-2 max-lg:pt-3")}>
         {refused && !placed ? (
           <p role="alert" className="type-body-s text-destructive">
             {refused}
           </p>
         ) : null}
-        {placed ? (
-          <a href={homeUrl} className={cn(buttonVariants({ size: "lg", variant: byCard ? "outline" : "default" }), "h-12 w-full rounded-full")}>
-            Go to my plan
-          </a>
-        ) : null}
+        {byCard ? <WalletPay {...charge} disabled={needsSlot} /> : null}
+        <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-3">
+          {placed ? (
+            <a href={homeUrl} className={cn(buttonVariants({ size: "lg", variant: byCard ? "outline" : "default" }), "h-12 min-w-0 flex-1 rounded-full bg-clip-border lg:order-last lg:flex-none")}>
+              Go to my plan
+            </a>
+          ) : (
+            <Button variant="ghost" size="lg" className="h-12 rounded-full px-4 lg:hidden" onClick={onBack}>
+              Back
+            </Button>
+          )}
+          {byCard ? (
+            <Button size="lg" className="h-12 min-w-0 flex-1 rounded-full bg-clip-border lg:flex-none" onClick={openCard}>
+              {`Pay ${formatAed(amountAed)} by card`}
+            </Button>
+          ) : !placed && payBy ? (
+            // A card order waits for its price: nothing is saved before the customer has seen what it costs.
+            <Button size="lg" className="h-12 min-w-0 flex-1 rounded-full bg-clip-border lg:flex-none" disabled={placing || !mealSizeId || (payBy === "card" && !quote)} onClick={() => void place()}>
+              {placing ? "Placing your order" : payBy === "cash" ? "Place order, pay in cash" : "Pay by card"}
+            </Button>
+          ) : null}
+        </div>
       </div>
       {card ? <CardPay {...charge} open={cardOpen} onOpenChange={setCardOpen} profile={profile} email={email} /> : null}
+    </div>
+  );
+}
+
+/** The last page: what was ordered and paid, on a receipt. */
+function PlacedView({ order, placed, paid }: { order: { name: string; line: string; rows: SummaryRow[] }; placed: Placed; paid: "paid" | "processing" | null }) {
+  const { quote } = placed;
+  const cash = placed.payBy === "cash";
+  const totalAed = paid ? placed.dueAed : (quote?.totalAed ?? 0);
+  const [lead, rest] = paid === "processing" ? ["Payment", "processing."] : paid === "paid" ? ["You're", "all set."] : ["Order", "placed."];
+  const text =
+    paid === "paid"
+      ? "We have your payment. Your delivery days are on your plan page."
+      : paid === "processing"
+        ? "Your bank is still confirming the payment. Your plan page shows it once it is done."
+        : cash && totalAed > 0
+          ? "We will check it. When we approve it, we book your deliveries. Pay in cash when your food arrives."
+          : "There is nothing to pay. We will check it, then book your deliveries.";
+  const first = order.rows.find(([label]) => label === "First delivery");
+  const details: [string, string][] = [["Order", placed.id]];
+  if (totalAed > 0) details.unshift(["Pay with", cash ? "Cash on delivery" : "Stripe"]);
+  if (first) details.unshift([first[0], first[1]]);
+  return (
+    <div role="status" className="flex flex-col items-center gap-5 py-2 text-center">
+      <div className="flex flex-col items-center gap-2">
+        <p className="type-h2 font-bold">
+          {lead} <span className="text-brand">{rest}</span>
+        </p>
+        <p className="max-w-sm type-body-s text-pretty text-muted-foreground">{text}</p>
+      </div>
+      <Receipt
+        title={order.name}
+        subtitle={order.line}
+        // These lines add up to the quote's total only.
+        lines={quote && quote.totalAed === totalAed ? priceLines(quote) : []}
+        total={{ label: paid === "paid" ? "Total paid" : paid ? "Total" : "Total to pay", value: formatAed(totalAed) }}
+        details={details}
+      />
+      {placed.earnCoins > 0 ? <p className="type-body-s font-medium">{paid === "paid" ? `This order earns you ${coinsText(placed.earnCoins)}` : arriveText(placed.earnCoins)}</p> : null}
     </div>
   );
 }
