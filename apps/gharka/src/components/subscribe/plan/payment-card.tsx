@@ -10,7 +10,7 @@ import { myFinancesFn } from "../../../lib/subscribe/finances/finances.fns";
 import type { Profile } from "../../../lib/subscribe/customer";
 import type { Bill, Finances, Transaction } from "../../../lib/subscribe/finances/service";
 import { CARD } from "../../home/parts";
-import { CardPay } from "../card-pay";
+import { CardPay, payFor, WalletPay } from "../card-pay";
 import { FOCUS } from "./day-strip";
 
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" });
@@ -34,6 +34,10 @@ export function PaymentCard({ orderId, card, profile, email, earnCoins }: { orde
   const bill = money?.bills.find((b) => b.id === orderId);
   if (!bill || !showsPayment(bill, money!.transactions)) return null;
   const due = Math.max(bill.totalAed - bill.paidAed, 0);
+  const done = (outcome: "paid" | "processing") => {
+    setPaid(outcome);
+    void router.invalidate();
+  };
 
   return (
     <section aria-label="Payment" className={cn(CARD, "flex flex-col gap-3 p-5")}>
@@ -44,22 +48,11 @@ export function PaymentCard({ orderId, card, profile, email, earnCoins }: { orde
       <BillAmounts bill={bill} transactions={money!.transactions} />
       {card && due > 0 && bill.status !== "cancelled" && !paid ? (
         <>
+          <WalletPay stripeKey={card} dueAed={due} {...payFor(orderId)} onDone={done} />
           <Button size="lg" className="h-12 w-full rounded-full" onClick={() => setOpen(true)}>
             {`Pay ${formatAed(due)} by card`}
           </Button>
-          <CardPay
-            open={open}
-            onOpenChange={setOpen}
-            stripeKey={card}
-            orderId={orderId}
-            dueAed={due}
-            profile={profile}
-            email={email}
-            onDone={(outcome) => {
-              setPaid(outcome);
-              void router.invalidate();
-            }}
-          />
+          <CardPay open={open} onOpenChange={setOpen} stripeKey={card} dueAed={due} {...payFor(orderId)} profile={profile} email={email} onDone={done} />
         </>
       ) : null}
       {paid ? (
