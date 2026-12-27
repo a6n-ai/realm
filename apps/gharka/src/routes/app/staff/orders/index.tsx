@@ -3,7 +3,6 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { BoxIcon, PlusIcon } from "lucide-react";
@@ -45,16 +44,20 @@ export const Route = createFileRoute("/app/staff/orders/")({
 });
 
 // Also what shows while the list loads, so tabs, search and filter never leave the page.
+const RARER: OrderTab[] = ["ended", "cancelled"];
+
 function OrdersHead({ counts, plans }: { counts?: Record<OrderTab, number>; plans?: { key: string; name: string }[] }) {
   const facets: Facet[] | undefined = plans && [
     { key: "plan", label: "Plan", options: plans.map((p) => ({ value: p.key, label: p.name })) },
     { key: "payment", label: "Payment", options: PAYMENT_STATUSES.map((s) => ({ value: s, label: PAYMENT_LABEL[s] })) },
   ];
+  const view = (t: OrderTab) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] });
   return (
-    <>
-      <SearchTabs param="tab" reset={["page"]} tabs={ORDER_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] }))} />
-      <ListToolbar placeholder="Search customer, phone or order id" facets={facets} />
-    </>
+    <ListToolbar
+      placeholder="Search customer, phone or order id"
+      views={{ param: "tab", label: "Order status", options: ORDER_TABS.filter((t) => !RARER.includes(t)).map(view), more: RARER.map(view) }}
+      facets={facets}
+    />
   );
 }
 
