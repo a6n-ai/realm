@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
@@ -20,7 +20,7 @@ export function UsernameForm({ current }: { current: string }) {
     start(async () => {
       const res = await updateUsernameAction(value);
       setError(res.error ?? null);
-      if (res.error) return;
+      if (res.error) return showError(res.error);
       toast.success("Username saved.");
       router.refresh();
     });
@@ -41,6 +41,7 @@ export function UsernameForm({ current }: { current: string }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "username-error" : undefined}
           placeholder="e.g. priya.sharma"
         />
         <Button type="submit" disabled={pending || value.trim() === current}>
@@ -48,7 +49,7 @@ export function UsernameForm({ current }: { current: string }) {
         </Button>
       </div>
       {error ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p id="username-error" role="alert" className="text-destructive text-sm">
           {error}
         </p>
       ) : (

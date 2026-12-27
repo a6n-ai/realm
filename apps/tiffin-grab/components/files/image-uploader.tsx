@@ -8,6 +8,7 @@ import { FileUpload, FileUploadDropzone, FileUploadTrigger } from "@foundry/ui/f
 import { cn } from "@foundry/ui/cn";
 import { apiFetch } from "@foundry/ui/api-fetch";
 import { ImageCropperDialog } from "./image-cropper-dialog";
+import { showError } from "@foundry/ui/toast";
 
 const ACCEPT = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -35,22 +36,20 @@ export function ImageUploader({
   compact?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [cropName, setCropName] = useState("image");
   const pending = useRef<{ file: File; options: DiceOptions } | null>(null);
 
   async function upload(file: File, options: DiceOptions) {
-    setError(null);
     if (!ACCEPT.includes(file.type)) {
       const e = new Error("Only PNG, JPEG, WebP or GIF images are allowed");
-      setError(e.message);
+      showError(e.message);
       options.onError(file, e);
       return;
     }
     if (file.size > MAX_BYTES) {
       const e = new Error("Image must be 5 MB or smaller");
-      setError(e.message);
+      showError(e.message);
       options.onError(file, e);
       return;
     }
@@ -64,7 +63,7 @@ export function ImageUploader({
       options.onSuccess(file);
     } catch (e) {
       const err = e instanceof Error ? e : new Error("Upload failed");
-      setError(err.message);
+      showError(err.message);
       options.onError(file, err);
     } finally {
       setBusy(false);
@@ -79,7 +78,7 @@ export function ImageUploader({
     // Size is re-checked on upload.
     if (!ACCEPT.includes(file.type)) {
       const e = new Error("Only PNG, JPEG, WebP or GIF images are allowed");
-      setError(e.message);
+      showError(e.message);
       options.onError(file, e);
       return;
     }
@@ -153,7 +152,6 @@ export function ImageUploader({
           </FileUploadTrigger>
         </FileUploadDropzone>
       </FileUpload>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
       {cropSrc ? (
         <ImageCropperDialog open src={cropSrc} fileName={cropName} onCancel={onCropCancel} onApply={onCropApply} />
       ) : null}

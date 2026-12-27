@@ -1,11 +1,10 @@
 import { Button } from "@foundry/ui/admin/button";
 import { DestructiveActionModal } from "@foundry/ui/admin/destructive-action-modal";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { Field } from "../../../../components/customers/forms";
@@ -49,13 +48,11 @@ function ImportCard({ preview }: { preview: ImportPreview }) {
   const [file, setFile] = useState<File | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const blocked = preview.paidOrders ? REFUSALS.has_paid_orders : preview.openLinks ? REFUSALS.open_payment_link : null;
 
   async function reimport() {
     if (!file) return;
-    setError(null);
     setPending(true);
     try {
       const data = new FormData();
@@ -63,7 +60,7 @@ function ImportCard({ preview }: { preview: ImportPreview }) {
       data.set("replace", "true");
       data.set("confirm", "REIMPORT");
       const res = await importWorkbookFn({ data });
-      if (!res.ok) return setError("reason" in res ? res.reason : (REFUSALS[res.code] ?? errorText(new Error(res.code))));
+      if (!res.ok) return showError("reason" in res ? res.reason : (REFUSALS[res.code] ?? errorText(new Error(res.code))));
       const c = res.counts;
       setDone(`Imported ${c.dishes} dishes, ${c.ingredients} ingredients, ${c.recipeLines} recipe lines and ${c.mealSizes} meal sizes.`);
       setConfirming(false);
@@ -71,7 +68,7 @@ function ImportCard({ preview }: { preview: ImportPreview }) {
       toast.success("Workbook imported");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -81,7 +78,7 @@ function ImportCard({ preview }: { preview: ImportPreview }) {
     <SettingsCard
       title="Reimport workbook"
       description="Replaces the kitchen with the Indian Meal Plan Master System workbook."
-      footer={<FormError error={blocked} />}
+      footer={blocked}
       action={
         <Button type="button" variant="error" disabled={!file || Boolean(blocked)} onClick={() => setConfirming(true)}>
           Reimport
@@ -120,8 +117,7 @@ function ImportCard({ preview }: { preview: ImportPreview }) {
         open={confirming}
         onCancel={() => {
           setConfirming(false);
-          setError(null);
-        }}
+              }}
         onConfirm={reimport}
         title="Delete and reimport?"
         description={`Deletes orders (${preview.orders}) and menu weeks (${preview.menuWeeks}), and replaces the catalogue.`}
@@ -129,7 +125,6 @@ function ImportCard({ preview }: { preview: ImportPreview }) {
         verificationPhrase="REIMPORT"
         irreversibleDescription="This cannot be undone."
         loading={pending}
-        error={error}
       />
     </SettingsCard>
   );

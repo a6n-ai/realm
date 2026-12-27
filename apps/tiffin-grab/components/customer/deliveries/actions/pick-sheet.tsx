@@ -38,6 +38,8 @@ import { swapAmounts } from "@/lib/menu/swap-rules";
 import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import { PopularDishes, type RowChoice } from "./choice-row";
 import type { ActionSheetProps } from "./types";
+import { showError } from "@foundry/ui/toast";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 const PREFIX = "pick";
 
@@ -113,7 +115,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
   const [openCat, setOpenCat] = useState<string | null>(null);
   const toggle = (key: string) => setOpenCat((k) => (k === key ? null : key));
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [violatedRuleId, setViolatedRuleId] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -148,12 +149,12 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
     try {
       const r = await loadPickGrid(plan.orderId, dates, { omitSwapPublicIds: removes.map((r) => r.publicId) });
       if ("error" in r) {
-        setError(sanitizeClientError(r.error));
+        showError(sanitizeClientError(r.error));
         return;
       }
       setState({ grid: r.grid });
     } catch {
-      setError("Couldn't refresh the menu. Try again.");
+      showError("Couldn't refresh the menu. Try again.");
     }
   };
 
@@ -380,7 +381,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
     setPendingApplies((prev) => [...prev, { id: swapId, day: activeDay, fromCategory, toCategory, fromPicks, toPicks, fromRow, receiveTu }]);
     if (toDishId) setPendingToPick({ swapId, dishId: toDishId });
     setTouched(true);
-    setError(null);
   };
 
   const onSlotChange = (cell: GridCell, cellIndexInCategory: number, value: string) => {
@@ -393,7 +393,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       const key = cellKey(cell);
       setPicked((p) => ({ ...p, [key]: parsed.dishId }));
       setTouched(true);
-      setError(null);
       setViolatedRuleId(null);
       return;
     }
@@ -404,7 +403,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
 
   const queueRemoveSwap = async (publicId: string) => {
     if (!trip.deliveryId || busy != null) return;
-    setError(null);
     if (publicId.startsWith("pending:")) {
       const swapId = publicId.replace("pending:", "");
       setPendingApplies((prev) => prev.filter((p) => p.id !== swapId));
@@ -452,12 +450,11 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
     }
 
     if (!trip.deliveryId && hasSwapWork) {
-      setError("Couldn't save that exchange. Try again.");
+      showError("Couldn't save that exchange. Try again.");
       return;
     }
 
     setSaving(true);
-    setError(null);
     setViolatedRuleId(null);
     // Each call commits on its own; drop accepted ones so a retry never re-applies them. Newest first, because
     // an older swap can't go while a later one uses what it gave.
@@ -491,7 +488,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
       if (onChanged) onChanged("Meals saved");
       onDone("Meals saved");
     } catch (e) {
-      setError(sanitizeClientError(e, "Couldn't save that pick. Try again."));
+      showError(sanitizeClientError(e, "Couldn't save that pick. Try again."));
       // Part of the batch is committed: refresh so saved swaps don't show as pending.
       if (removes.length !== pendingRemoves.length || applies !== pendingApplies) {
         onChanged?.("Some changes saved");
@@ -521,7 +518,7 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
           </U.Reason>
         )}
         {state === null && <U.Loading />}
-        {state && "error" in state && <U.Notice tone="error">{state.error}</U.Notice>}
+        {state && "error" in state && <LoadFailed message={state.error} />}
         {state && "grid" in state && !grid && (
           <U.Notice>
             Menu isn&apos;t out yet. You&apos;ll get the default menu.
@@ -537,7 +534,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
                 onChange={(d) => {
                   setDay(d);
                   setOpenCat(null);
-                  setError(null);
                 }}
                 items={tabs.map((d) => ({ id: d, label: shortDay(d) }))}
               />
@@ -742,7 +738,6 @@ export function PickSheet({ trip, plan, open, day: startDay, onDone, onChanged, 
               )}
 
             </div>
-            {error && <U.Notice tone="error">{error}</U.Notice>}
             <MealRuleNotes rules={grid?.rules ?? []} violatedRuleId={violatedRuleId} />
           </PopularDishes.Provider>
         )}

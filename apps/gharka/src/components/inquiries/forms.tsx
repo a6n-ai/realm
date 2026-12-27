@@ -1,8 +1,7 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/admin/button";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../lib/error-copy";
@@ -27,24 +26,22 @@ type Plan = { key: string; name: string; sizes: { key: string; name: string }[] 
 
 function useSubmit(run: () => Promise<{ ok: boolean; code?: string; id?: string; reinquiry?: boolean }>, done: (res: { id?: string; reinquiry?: boolean }) => void) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await run();
-      if (!res.ok) return setError(errorText(new Error(res.code)));
+      if (!res.ok) return showError(errorText(new Error(res.code)));
       await router.invalidate();
       done(res);
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
   }
-  return { submit, error, pending };
+  return { submit, pending };
 }
 
 /** New lead, or edit one when `inquiry` is given. */
@@ -68,7 +65,7 @@ export function InquiryDialog({ inquiry, plans, sources, onClose, onSaved }: { i
     tierInterest: f.tierInterest || undefined,
     daysInterest: f.daysInterest ? Number(f.daysInterest) : undefined,
   };
-  const { submit, error, pending } = useSubmit(
+  const { submit, pending } = useSubmit(
     () => (inquiry ? updateInquiryFn({ data: { id: inquiry.id, ...payload } }) : createInquiryFn({ data: payload })),
     (res) => {
       toast.success(res.reinquiry ? "Already a lead: logged as a repeat inquiry" : inquiry ? "Lead updated" : "Lead added");
@@ -115,7 +112,6 @@ export function InquiryDialog({ inquiry, plans, sources, onClose, onSaved }: { i
         <Field id="inq-notes" label="Notes">
           <Textarea id="inq-notes" rows={2} value={f.notes} onChange={set("notes")} />
         </Field>
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
@@ -135,7 +131,7 @@ export function StageDialog({ inquiry, onClose }: { inquiry: InquiryDetail; onCl
   const [stage, setStage] = useState<Exclude<Stage, "converted">>(inquiry.stage === "converted" ? "follow_up" : inquiry.stage);
   const [reason, setReason] = useState<(typeof LOST_REASONS)[number] | "">("");
   const [followUp, setFollowUp] = useState("");
-  const { submit, error, pending } = useSubmit(
+  const { submit, pending } = useSubmit(
     () => setStageFn({ data: { id: inquiry.id, stage, lostReason: reason || undefined, followUpOn: followUp || undefined } }),
     () => {
       toast.success(`Moved to ${STAGE_LABEL[stage]}`);
@@ -157,7 +153,6 @@ export function StageDialog({ inquiry, onClose }: { inquiry: InquiryDetail; onCl
             <Input id="stg-follow" type="date" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
           </Field>
         )}
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

@@ -13,6 +13,7 @@ import { WEEK_ORDER, type DayHours, type SupportHours } from "@/lib/support/supp
 import { saveSupportHours } from "./actions";
 import { TimeInput } from "@/components/dashboard/date-fields";
 import { DAY_BY_JS_INDEX, DAY_NAME } from "@/lib/dates/weekdays";
+import { showError } from "@foundry/ui/toast";
 
 const NEW_DAY: DayHours = { open: "09:00", close: "18:00" };
 
@@ -21,20 +22,18 @@ export function SupportHoursDialog({ value }: { value: SupportHours }) {
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState(value.days);
   const [reply, setReply] = useState(value.replyWithinHours == null ? "" : String(value.replyWithinHours));
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const setDay = (i: number, d: DayHours | null) => setDays((prev) => prev.map((p, j) => (j === i ? d : p)));
 
   const save = () =>
     start(async () => {
-      setError(null);
       try {
         await unwrapAction(saveSupportHours({ days, replyWithinHours: reply.trim() === "" ? null : Number(reply) }));
         setOpen(false);
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Couldn't save support hours");
+        showError(e instanceof Error ? e.message : "Couldn't save support hours");
       }
     });
 
@@ -46,7 +45,6 @@ export function SupportHoursDialog({ value }: { value: SupportHours }) {
         if (o) {
           setDays(value.days);
           setReply(value.replyWithinHours == null ? "" : String(value.replyWithinHours));
-          setError(null);
         }
       }}
       trigger={<Button variant="outline"><ClockIcon /> Support hours</Button>}
@@ -60,7 +58,6 @@ export function SupportHoursDialog({ value }: { value: SupportHours }) {
       }
     >
       <div className="grid gap-4">
-        {error && <p className="text-destructive text-sm">{error}</p>}
         <div className="grid gap-2">
           {WEEK_ORDER.map((i) => {
             const d = days[i];

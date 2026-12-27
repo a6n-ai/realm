@@ -8,7 +8,7 @@ import type { AddressValues } from "@foundry/commons";
 import type { AddressInput, SavedAddress } from "@foundry/address";
 import { useAddressBook } from "@foundry/address/hooks";
 import { formatAddress } from "@foundry/address/ui";
-import { Button, Field, IconButton, IconTile, ListGroup, Notice, Pill, Sheet } from "@/components/kit";
+import { Button, Field, IconButton, IconTile, ListGroup, Pill, Sheet } from "@/components/kit";
 import { SettingsBlock } from "./settings-block";
 import { AddressFields } from "@/components/address/address-fields";
 import { nameTaken } from "@/components/address/address-name";
@@ -187,8 +187,6 @@ export function AddressBook({
       </ListGroup>
       </MotionConfig>
 
-      {book.error && !editing && !deleting && <Notice tone="error">{book.error}</Notice>}
-
       <Button pill onClick={() => setEditing({ publicId: null, label: "", values: {}, dropOff: NO_DROP_OFF })}>
         <PlusIcon className="size-4" /> Add address
       </Button>
@@ -222,7 +220,6 @@ export function AddressBook({
               onChange={(patch) => setEditing({ ...editing, values: { ...editing.values, ...patch } })}
             />
             <DropOffPicker catalog={dropOff} value={editing.dropOff} onChange={(picks) => setEditing({ ...editing, dropOff: picks })} />
-            {book.error && <Notice tone="error">{book.error}</Notice>}
           </div>
         )}
       </Sheet>
@@ -239,7 +236,6 @@ export function AddressBook({
       >
         <div className="space-y-3">
           <p className="text-sm">Upcoming deliveries here will move to {defaultLabel}.</p>
-          {book.error && <Notice tone="error">{book.error}</Notice>}
         </div>
       </Sheet>
     </SettingsBlock>

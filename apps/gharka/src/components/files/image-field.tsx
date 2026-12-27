@@ -1,6 +1,7 @@
 import { Button } from "@foundry/ui/admin/button";
 import { useRef, useState } from "react";
 import { MAX_IMAGE_BYTES, type Prefix } from "../../lib/files/store";
+import { showError } from "@foundry/ui/toast";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 
@@ -8,12 +9,10 @@ const ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 export function ImageField({ id, area, value, onChange }: { id: string; area: Prefix; value: string; onChange: (url: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function pick(file: File | undefined) {
     if (!file) return;
-    setError(null);
-    if (file.size > MAX_IMAGE_BYTES) return setError("Image must be 5 MB or smaller");
+    if (file.size > MAX_IMAGE_BYTES) return showError("Image must be 5 MB or smaller");
     setBusy(true);
     try {
       const body = new FormData();
@@ -21,10 +20,10 @@ export function ImageField({ id, area, value, onChange }: { id: string; area: Pr
       body.set("prefix", area);
       const res = await fetch("/api/files/upload", { method: "POST", body });
       const out = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
-      if (!res.ok || !out?.url) return setError(out?.error ?? "Upload failed. Try again.");
+      if (!res.ok || !out?.url) return showError(out?.error ?? "Upload failed. Try again.");
       onChange(out.url);
     } catch {
-      setError("Upload failed. Try again.");
+      showError("Upload failed. Try again.");
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -45,7 +44,6 @@ export function ImageField({ id, area, value, onChange }: { id: string; area: Pr
           </Button>
         ) : null}
       </div>
-      {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Trip } from "@/lib/deliveries/view";
 import type { GridCell } from "@/lib/menu/grid-types";
@@ -387,7 +388,7 @@ describe("PickSheet", () => {
     fireEvent.click(await screen.findByRole("radio", { name: /^Dal$/ }));
     expect(savePicks).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(/only 1 sabzi exclusive/i)).toBeInTheDocument();
+    await expectToast(/only 1 sabzi exclusive/i);
   });
 
   it("the category rows are the meal: no separate Your meal block above them", async () => {
@@ -486,12 +487,10 @@ describe("PickSheet", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => {
-      // React error #441 is the minified server-error message.
-      expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/invariant=441/)).not.toBeInTheDocument();
-      expect(screen.getByText("Couldn't save that pick. Try again.")).toBeInTheDocument();
-    });
+    await expectToast("Couldn't save that pick. Try again.");
+    // React error #441 is the minified server-error message.
+    expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/invariant=441/)).not.toBeInTheDocument();
   });
 
   it("does not save picks and discards draft choices when closed via close button", async () => {
@@ -542,10 +541,8 @@ describe("PickSheet", () => {
     await screen.findByRole("button", { name: "Save" });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => {
-      expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
-      expect(screen.getByText("Couldn't save that pick. Try again.")).toBeInTheDocument();
-    });
+    await expectToast("Couldn't save that pick. Try again.");
+    expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
   });
 
   describe("add-on rows", () => {
@@ -716,7 +713,7 @@ describe("PickSheet", () => {
       fireEvent.click(await screen.findByRole("radio", { name: /^Daal$/ }));
       await screen.findByRole("button", { name: "Save" });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
-      await screen.findByText(/Not enough Curry/);
+      await expectToast(/Not enough Curry/);
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(applySwap).toHaveBeenCalledTimes(2));
       expect(removeSwap).toHaveBeenCalledTimes(1);

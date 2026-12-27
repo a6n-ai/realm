@@ -13,7 +13,7 @@ vi.mock("@/components/app-currency", () => ({
   useFormatMoney: () => (n: number) => `$${n.toFixed(2)}`,
 }));
 vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
-vi.mock("@foundry/ui/toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
+vi.mock("@foundry/ui/toast", () => ({ showError: vi.fn(), showFieldErrors: vi.fn(), toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
 const mockRouter = { push: vi.fn(), replace: vi.fn() };
 vi.mock("@/lib/web/navigation", () => ({ useRouter: () => mockRouter }));
 

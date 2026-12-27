@@ -2,9 +2,9 @@
 
 import { CostingNote } from "./costing-note";
 import { round2 } from "@foundry/commons/util/money";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CalendarDaysIcon, ChevronDownIcon, CopyIcon, MinusIcon, PlusIcon, RefreshCwIcon, XIcon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { weekdayKey } from "@foundry/commons";
 import { appToday } from "@/lib/dates/start-date";
 import { Button } from "@foundry/ui/button";
@@ -40,6 +40,7 @@ import { addDaysIso, daysBetween, isoToUtcDate, utcIso } from "@foundry/commons/
 import { useAppCurrency, useFormatMoney } from "@/components/app-currency";
 import { isSubmitEnter } from "@/lib/enter-key";
 import { HoverHint } from "@/components/ds/hover-hint";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 export type Draft = ReturnType<typeof useOrderDraft>;
 
@@ -58,14 +59,15 @@ export function Section({ title, hint, children }: { title: string; hint?: strin
 }
 
 export function Field({ label, hint, error, children }: { label: React.ReactNode; hint?: React.ReactNode; error?: string | null; children: React.ReactNode }) {
+  const id = useId();
   return (
-    <div className="grid gap-1.5">
+    <div role="group" aria-describedby={error ? `${id}-error` : undefined} className="grid gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <Label>{label}</Label>
         {hint && <span className="text-muted-foreground text-xs">{hint}</span>}
       </div>
       {children}
-      {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="text-destructive text-xs">{error}</p>}
     </div>
   );
 }
@@ -519,14 +521,9 @@ export function DiscountsSection({ d, customerLabel }: { d: Draft; customerLabel
               </div>
               {coupons && couponCodes.filter((code) => !coupons.applied.some((c) => c.code.toUpperCase() === code)).map((code) => {
                 const why = coupons.codeErrors.find((e) => e.code === code)?.error ?? coupons.notApplied.find((n) => n.code.toUpperCase() === code)?.reason ?? "Not applied";
-                return (
-                  <p key={code} role="alert" className="text-destructive flex items-center gap-2 text-xs">
-                    <span><span className="tabular-nums">{code}</span>: {why}</span>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => d.removeCoupon(code)}>Remove</Button>
-                  </p>
-                );
+                return <RefusedCoupon key={code} code={code} why={why} onRemove={() => d.removeCoupon(code)} />;
               })}
-              {coupons?.error && <p role="alert" className="text-destructive text-xs">{coupons.error}</p>}
+              {coupons?.error && <LoadFailed message={coupons.error} />}
               {coupons && coupons.applied.length === 0 && !coupons.available.some((c) => !couponCodes.includes(c.code.toUpperCase())) && (
                 <p className="text-muted-foreground text-xs">No coupons for this customer.</p>
               )}
@@ -585,6 +582,17 @@ export function DiscountsSection({ d, customerLabel }: { d: Draft; customerLabel
   );
 }
 
+/** A coupon the server refused: a toast once, and a line with Remove while the code is still on the order. */
+export function RefusedCoupon({ code, why, onRemove }: { code: string; why: string; onRemove: () => void }) {
+  useEffect(() => showError(`${code}: ${why}`), [code, why]);
+  return (
+    <p className="text-muted-foreground flex items-center justify-between gap-2 text-sm">
+      <span><span className="tabular-nums">{code}</span>: {why}</span>
+      <Button type="button" variant="ghost" size="sm" onClick={onRemove}>Remove</Button>
+    </p>
+  );
+}
+
 export function PriceSection({ d, currency }: { d: Draft; currency: string }) {
   const { shownPreview, previewError, mealSizeId } = d;
   return (
@@ -594,7 +602,7 @@ export function PriceSection({ d, currency }: { d: Draft; currency: string }) {
           ) : (
             <p className="text-muted-foreground text-sm">Pick a diet and meal size to see the price.</p>
           )}
-          {!shownPreview && previewError && mealSizeId && <p role="alert" className="text-destructive text-xs">{previewError}</p>}
+          {!shownPreview && previewError && mealSizeId && <LoadFailed message={previewError} />}
         </Section>
   );
 }

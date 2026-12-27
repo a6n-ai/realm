@@ -16,6 +16,7 @@ import { referralCodeInput } from "@/lib/referrals/cookie";
 import { CodeOtp, EmailSuggestions, GoogleOneTap, GoogleSignInButton, ResendCode, oauthErrorMessage } from "@foundry/auth-ui";
 import { newOrderHref } from "@/lib/wizard/selections";
 import { publicAuthUrl } from "@/lib/runtime/env.public";
+import { showError } from "@foundry/ui/toast";
 
 // No guest path: only the signed-in owner can upload a payment screenshot on activate. A new email gets an account,
 // then the same sign-in code. A staff email cannot order.
@@ -57,7 +58,15 @@ export function IdentityGate({
   const [code, setCode] = useState("");
   const [isNew, setIsNew] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<{ field: "email" | "name" | "referral" | "code" | "form"; message: string } | null>(null);
+  const [error, setError] = useState<{ field: "email" | "name" | "referral" | "code"; message: string } | null>(null);
+  /** The toast says it; the field keeps its note. */
+  const fail = (field: "email" | "name" | "referral" | "code", message: string) => {
+    setError({ field, message });
+    showError(message);
+  };
+  useEffect(() => {
+    if (oauthError && oauthError !== "signup_disabled") showError(oauthErrorMessage(oauthError));
+  }, [oauthError]);
   const emailRef = useRef<HTMLInputElement>(null);
   const destination = () => next ?? newOrderHref(new URLSearchParams(window.location.search));
   const copy = phase === "email" && intro ? intro : COPY[phase];
@@ -82,28 +91,28 @@ export function IdentityGate({
       setPhase("otp");
       return true;
     } catch {
-      setError({ field: "form", message: "We couldn't send the code. Check the email and try again." });
+      showError("We couldn't send the code. Check the email and try again.");
       return false;
     }
   }
 
   async function submitEmail() {
     const parsed = emailSchema.safeParse(email.trim());
-    if (!parsed.success) return setError({ field: "email", message: "Enter a valid email, like you@gmail.com." });
+    if (!parsed.success) return fail("email", "Enter a valid email, like you@gmail.com.");
     const clean = parsed.data;
     setEmail(clean);
     // A typo is fixed before anything else happens.
     if (referralCode.trim()) {
       const ref = await rememberReferralCode(referralCode);
-      if (!ref.ok) return setError({ field: "referral", message: ref.error });
+      if (!ref.ok) return fail("referral", ref.error);
     }
     let status: Extract<Awaited<ReturnType<typeof checkExistingAccount>>, { status: unknown }>["status"];
     try {
       const res = await checkExistingAccount(clean, await getCaptchaToken());
-      if ("error" in res) return setError({ field: "email", message: res.error });
+      if ("error" in res) return fail("email", res.error);
       status = res.status;
     } catch (e) {
-      return setError({ field: "email", message: sanitizeClientError(e) });
+      return fail("email", sanitizeClientError(e));
     }
     if (status === "staff") return setPhase("staff");
     if (status === "matched") {
@@ -115,27 +124,27 @@ export function IdentityGate({
   }
 
   async function submitName() {
-    if (!fullName.trim()) return setError({ field: "name", message: "Enter your name as it should appear on deliveries." });
+    if (!fullName.trim()) return fail("name", "Enter your name as it should appear on deliveries.");
     // Fix a typo before the account exists.
     const ref = await rememberReferralCode(referralCode);
-    if (!ref.ok) return setError({ field: "referral", message: ref.error });
+    if (!ref.ok) return fail("referral", ref.error);
     let status: Extract<Awaited<ReturnType<typeof createCheckoutAccount>>, { status: unknown }>["status"];
     try {
       const res = await createCheckoutAccount(email, fullName, await getCaptchaToken());
-      if ("error" in res) return setError({ field: "name", message: res.error });
+      if ("error" in res) return fail("name", res.error);
       status = res.status;
     } catch (e) {
-      return setError({ field: "name", message: sanitizeClientError(e) });
+      return fail("name", sanitizeClientError(e));
     }
     if (status === "staff") return setPhase("staff");
-    if (status === "invalid") return setError({ field: "form", message: "Check your name and email, then try again." });
+    if (status === "invalid") return showError("Check your name and email, then try again.");
     await sendCode(email);
   }
 
   async function verify(otp: string) {
-    if (!OTP_CODE_REGEX.test(otp)) return setError({ field: "code", message: `Enter all ${OTP_LENGTH} digits.` });
+    if (!OTP_CODE_REGEX.test(otp)) return fail("code", `Enter all ${OTP_LENGTH} digits.`);
     const result = await signIn.emailOtp({ email, otp });
-    if (result?.error) return setError({ field: "code", message: "That code is wrong or expired. Try again or resend it." });
+    if (result?.error) return fail("code", "That code is wrong or expired. Try again or resend it.");
     // replace: /subscribe redirects a signed-in customer back to /me/renew, so history would loop Back.
     router.replace(destination(), { transitionTypes: ["nav-forward"] });
     router.refresh();
@@ -152,7 +161,7 @@ export function IdentityGate({
       else if (phase === "name") await submitName();
       else if (phase === "otp") await verify(otp);
     } catch {
-      setError({ field: "form", message: GENERIC_CLIENT_ERROR });
+      showError(GENERIC_CLIENT_ERROR);
     } finally {
       setPending(false);
     }
@@ -205,7 +214,7 @@ export function IdentityGate({
               }
               }
             />
-            {oauthError ? <Notice tone={oauthError === "signup_disabled" ? "info" : "error"}>{oauthErrorMessage(oauthError)}</Notice> : null}
+            {oauthError === "signup_disabled" ? <Notice tone="info">{oauthErrorMessage(oauthError)}</Notice> : null}
             <div className="c-caption flex items-center gap-3 text-muted-foreground" aria-hidden>
               <span className="h-px flex-1 bg-border" />
               or
@@ -291,9 +300,10 @@ export function IdentityGate({
                   onChange={(v: string) => setCode(v)}
                   onComplete={(v: string) => void onSubmit(undefined, v)}
                   aria-invalid={error?.field === "code"}
+                  aria-describedby={error?.field === "code" ? "gate-code-error" : undefined}
                 />
                 {error?.field === "code" ? (
-                  <p role="alert" className="text-footnote font-medium text-[#be123c] dark:text-[#fda4af]">{error.message}</p>
+                  <p id="gate-code-error" role="alert" className="text-footnote font-medium text-[#be123c] dark:text-[#fda4af]">{error.message}</p>
                 ) : (
                   <p className="c-caption">{`It works for ${OTP_TTL_MINUTES} minutes. Not in your inbox? Check your spam folder.`}</p>
                 )}
@@ -310,8 +320,6 @@ export function IdentityGate({
             </Reveal>
           ) : null}
         </AnimatePresence>
-
-        {error?.field === "form" ? <Notice tone="error">{error.message}</Notice> : null}
 
         {/* Both phases can create an account. */}
         {phase === "email" || phase === "name" ? (

@@ -28,7 +28,7 @@ vi.mock("../../members/actions", () => ({
   cancelInvitation: vi.fn(async () => ({ ok: true })),
   resendInvite: vi.fn(async () => ({ ok: true, email: "e@x.com" })),
 }));
-vi.mock("@foundry/ui/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@foundry/ui/toast", () => ({ showError: vi.fn(), showFieldErrors: vi.fn(), toast: { success: vi.fn(), error: vi.fn() } }));
 // The list itself reads "q" URL state via the app's navigation hooks; stub them for jsdom.
 vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ replace: () => {}, push: () => {} }),

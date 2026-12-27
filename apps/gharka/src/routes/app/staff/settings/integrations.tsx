@@ -1,12 +1,11 @@
 import { ValidationError } from "@foundry/commons/errors";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { Input } from "@foundry/ui/admin/input";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useId, useState } from "react";
 import { Field } from "../../../../components/customers/forms";
@@ -32,24 +31,22 @@ function IntegrationsPage() {
   const formId = useId();
   const [secretKey, setSecret] = useState("");
   const [publishableKey, setPublishable] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   if (!s) return <DeniedState />;
 
   async function connect(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await connectStripeFn({ data: { secretKey, publishableKey } });
-      if (!res.ok) return setError("message" in res && res.message ? res.message : errorText(new Error(res.code)));
+      if (!res.ok) return showError("message" in res && res.message ? res.message : errorText(new Error(res.code)));
       toast.success(res.livemode ? "Stripe connected (live)" : "Stripe connected (test mode)");
       setSecret("");
       setPublishable("");
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -117,7 +114,6 @@ function IntegrationsPage() {
               <Field id="stripe-publishable" label="Publishable key">
                 <Input id="stripe-publishable" placeholder="pk_live_…" value={publishableKey} onChange={(e) => setPublishable(e.target.value)} />
               </Field>
-              <FormError error={error} />
             </form>
           )}
           <p className="text-xs text-muted-foreground">

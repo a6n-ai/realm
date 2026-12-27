@@ -1,10 +1,9 @@
 import { ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { RowMenu } from "@foundry/ui/admin/row-menu";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useId, useState } from "react";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
@@ -46,23 +45,21 @@ function CreateOrganizationCard() {
   const formId = useId();
   const [v, setV] = useState({ name: "", slug: "", ownerEmail: "", ownerName: "" });
   const [touchedSlug, setTouchedSlug] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await createOrganizationFn({ data: v });
-      if (!res) return setError(errorText(new Error("forbidden")));
-      if (!res.ok) return setError(errorText(new Error(res.code)));
+      if (!res) return showError(errorText(new Error("forbidden")));
+      if (!res.ok) return showError(errorText(new Error(res.code)));
       toast.success(res.sent ? `${v.name} created; invite sent to ${v.ownerEmail}` : `${v.name} created; copy the invite link from its Members page`);
       setV({ name: "", slug: "", ownerEmail: "", ownerName: "" });
       setTouchedSlug(false);
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -85,7 +82,6 @@ function CreateOrganizationCard() {
         <Field id="org-owner-email" label="First owner's email" type="email" maxLength={254} value={v.ownerEmail} onChange={(e) => setV({ ...v, ownerEmail: e.target.value })} />
         <Field id="org-owner-name" label="First owner's name" maxLength={200} value={v.ownerName} onChange={(e) => setV({ ...v, ownerName: e.target.value })} />
         <div className="sm:col-span-2">
-          <FormError error={error} />
         </div>
       </form>
     </SettingsCard>
@@ -98,23 +94,21 @@ function EditDialog({ edit, onClose }: { edit: Edit; onClose: () => void }) {
   const router = useRouter();
   const [name, setName] = useState(edit.kind === "rename" ? edit.org.name : "");
   const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     try {
       const res =
         edit.kind === "rename"
           ? await renameOrganizationFn({ data: { id: edit.org.id, name } })
           : await addOwnerFn({ data: { id: edit.org.id, email, name } });
-      if (!res) return setError(errorText(new Error("forbidden")));
-      if (!res.ok) return setError(errorText(new Error(res.code)));
+      if (!res) return showError(errorText(new Error("forbidden")));
+      if (!res.ok) return showError(errorText(new Error(res.code)));
       toast.success(edit.kind === "rename" ? "Organisation renamed" : `${email} is an owner of ${edit.org.name}`);
       onClose();
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     }
   }
 
@@ -123,7 +117,6 @@ function EditDialog({ edit, onClose }: { edit: Edit; onClose: () => void }) {
       <form onSubmit={submit} className="grid gap-4">
         {edit.kind === "owner" ? <Field id="owner-email" label="Email" type="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} /> : null}
         <Field id="edit-name" label={edit.kind === "rename" ? "Name" : "Their name"} maxLength={edit.kind === "rename" ? 80 : 200} value={name} onChange={(e) => setName(e.target.value)} />
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

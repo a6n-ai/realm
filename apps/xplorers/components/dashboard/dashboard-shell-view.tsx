@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { CrmShell } from "@foundry/crm";
 import { TimezoneProvider } from "@foundry/design-system/timezone-provider";
-import { Toaster } from "@foundry/ui/toast";
 import { ModeToggle } from "@/components/mode-toggle";
 import type { dashboardShellData } from "@/lib/dashboard/shell.page-data";
 import { AppBottomNav } from "./app-bottom-nav";
@@ -29,7 +28,6 @@ export function DashboardShellView({ shell, children }: { shell: Awaited<ReturnT
         >
           {children}
         </CrmShell>
-        <Toaster position="top-right" />
       </TimezoneProvider>
     </div>
   );

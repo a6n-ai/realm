@@ -11,6 +11,7 @@ import appCss from "@/app/globals.css?url";
 import crmCss from "@/app/crm.css?url";
 import fontsCss from "../shims/fonts.css?url";
 import { tanstackNavigation } from "../navigation";
+import { Toaster } from "@foundry/ui/toast";
 
 const THEME_BOOT = `(function(){try{var k="${THEME_STORAGE_KEY}";if(!localStorage.getItem(k)){}}catch(e){}})();${themeInitScript}`;
 
@@ -49,7 +50,10 @@ function Document({ children }: { children: React.ReactNode }) {
       <body>
         <NavigationProvider adapter={tanstackNavigation}>
           <NavigationProgress useRouterState={useRouterState} />
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider>
+            {children}
+            <Toaster />
+          </ThemeProvider>
         </NavigationProvider>
         <Scripts />
       </body>

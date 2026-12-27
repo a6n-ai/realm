@@ -5,9 +5,11 @@ import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { setDiscountCapAction, type CapState } from "./actions";
+import { useActionError } from "@/components/use-action-error";
 
 export function DiscountCapForm({ value, canEdit }: { value: number; canEdit: boolean }) {
   const [state, formAction, pending] = useActionState<CapState, FormData>(setDiscountCapAction, {});
+  useActionError(state);
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-3">
       <div className="grid gap-1.5">
@@ -29,11 +31,6 @@ export function DiscountCapForm({ value, canEdit }: { value: number; canEdit: bo
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
-      ) : null}
-      {state.error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {state.error}
-        </p>
       ) : null}
       {state.ok ? <p className="text-muted-foreground text-sm">Saved.</p> : null}
     </form>

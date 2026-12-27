@@ -7,12 +7,13 @@ import { CARD } from "../../home/parts";
 import { PhoneField } from "../field";
 import { normalizePhone } from "../../../lib/customers/phone";
 import { ERRORS } from "./profile-form";
+import { showError } from "@foundry/ui/toast";
 
 export function PhoneForm({ phone }: { phone: string | null }) {
   const router = useRouter();
   const saved = normalizePhone(phone ?? "") ?? "";
   const [value, setValue] = useState(saved);
-  const [note, setNote] = useState<{ error: boolean; text: string } | null>(null);
+  const [done, setDone] = useState(false);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
@@ -20,10 +21,11 @@ export function PhoneForm({ phone }: { phone: string | null }) {
     setPending(true);
     try {
       const res = await saveProfileFn({ data: { phone: value } });
-      setNote(res.ok ? { error: false, text: "Saved." } : { error: true, text: ERRORS[res.code] });
-      if (res.ok) await router.invalidate();
+      if (!res.ok) return showError(ERRORS[res.code]);
+      setDone(true);
+      await router.invalidate();
     } catch {
-      setNote({ error: true, text: "Something went wrong. Try again." });
+      showError("Something went wrong. Try again.");
     } finally {
       setPending(false);
     }
@@ -35,13 +37,13 @@ export function PhoneForm({ phone }: { phone: string | null }) {
         label="Phone"
         value={value}
         onChange={(next) => {
-          setNote(null);
+          setDone(false);
           setValue(next ?? "");
         }}
       />
-      {note ? (
-        <p role={note.error ? "alert" : "status"} className={cn("type-caption", note.error ? "text-destructive" : "text-muted-foreground")}>
-          {note.text}
+      {done ? (
+        <p role="status" className="type-caption text-muted-foreground">
+          Saved.
         </p>
       ) : null}
       <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending || !value || value === saved}>

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RelayCampaignRow } from "@/lib/relay/client";
 
@@ -50,7 +51,7 @@ describe("RelayCampaignList", () => {
     load.mockRejectedValue(new Error("boom"));
     render(<RelayCampaignList brand="tiffin" initial={{ rows: [row("c1", "Spring")], nextCursor: "cur1" }} query={{}} />);
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Could not load more campaigns"));
+    await expectToast(/Could not load more campaigns/);
     expect(screen.getByRole("button", { name: "Load more" })).toBeEnabled();
   });
 });

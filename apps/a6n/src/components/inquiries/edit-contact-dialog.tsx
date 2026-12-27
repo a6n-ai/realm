@@ -1,5 +1,4 @@
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
@@ -11,6 +10,7 @@ import { useState, type FormEvent } from "react";
 import { errorText } from "../../lib/error-copy";
 import { updateContactFn } from "../../lib/inquiries/inquiries.fns";
 import { DEFAULT_COUNTRY, toInputValue } from "../../lib/phone";
+import { showError } from "@foundry/ui/toast";
 
 type Contact = { id: string; contactName: string | null; phone: string | null; email: string | null; requirements: string | null };
 
@@ -20,19 +20,17 @@ function Form({ contact, done }: { contact: Contact; done: () => void }) {
   const [phone, setPhone] = useState(() => toInputValue(contact.phone));
   const [email, setEmail] = useState(contact.email ?? "");
   const [requirements, setRequirements] = useState(contact.requirements ?? "");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!contactName.trim() && !phone.trim()) return setError("Keep a contact name or a phone number.");
-    setError(null);
+    if (!contactName.trim() && !phone.trim()) return showError("Keep a contact name or a phone number.");
     setPending(true);
     try {
       await confirmAction(() => updateContactFn({ data: { id: contact.id, contactName, phone, email, requirements } }), "Contact updated", () => router.invalidate(), errorText);
       done();
     } catch (err) {
-      setError(err instanceof Error ? err.message : errorText(err));
+      showError(err instanceof Error ? err.message : errorText(err));
     } finally {
       setPending(false);
     }
@@ -57,7 +55,6 @@ function Form({ contact, done }: { contact: Contact; done: () => void }) {
         <Label htmlFor="ec-req">Requirements</Label>
         <Textarea id="ec-req" rows={4} value={requirements} onChange={(e) => setRequirements(e.target.value)} />
       </div>
-      <FormError error={error} />
       <Button type="submit" disabled={pending}>
         Save contact
       </Button>

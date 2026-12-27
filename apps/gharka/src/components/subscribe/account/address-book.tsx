@@ -10,6 +10,7 @@ import { CARD } from "../../home/parts";
 import { type AddressValues, AddressFields } from "../delivery-form";
 import { Field } from "../field";
 import { useSheet, useSheetSide } from "../use-sheet";
+import { showError } from "@foundry/ui/toast";
 
 const ERRORS = {
   too_many: "You can save 10 addresses. Delete one first.",
@@ -25,18 +26,16 @@ export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
   const sheet = useSheet<SavedAddress | "new">();
   const editing = sheet.value;
   const [deleting, setDeleting] = useState<SavedAddress | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function run(write: () => Promise<{ ok: true } | { ok: false; code: keyof typeof ERRORS }>) {
-    setError(null);
     setPending(true);
     try {
       const res = await write();
-      if (!res.ok) setError(ERRORS[res.code]);
+      if (!res.ok) showError(ERRORS[res.code]);
       await router.invalidate();
     } catch {
-      setError(FAILED);
+      showError(FAILED);
     } finally {
       setPending(false);
     }
@@ -77,11 +76,6 @@ export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
           </li>
         ))}
       </ul>
-      {error ? (
-        <p role="alert" className="type-caption text-destructive">
-          {error}
-        </p>
-      ) : null}
       <Button size="lg" className="h-12 w-full rounded-full" onClick={() => sheet.show("new")}>
         Add address
       </Button>
@@ -142,7 +136,6 @@ function AddressForm({ address, onSaved }: { address: SavedAddress | null; onSav
     instructions: address?.instructions ?? "",
   });
   const [errors, setErrors] = useState<{ building?: string; area?: string }>({});
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const check = (key: "building" | "area") => {
@@ -153,15 +146,14 @@ function AddressForm({ address, onSaved }: { address: SavedAddress | null; onSav
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     if ((["building", "area"] as const).filter((k) => !check(k)).length) return;
     setPending(true);
     try {
       const res = await saveAddressFn({ data: { id: address?.id, address: { ...v, label: label.trim() || "Home" }, isDefault } });
       if (res.ok) return await onSaved();
-      setError(ERRORS[res.code]);
+      showError(ERRORS[res.code]);
     } catch {
-      setError(FAILED);
+      showError(FAILED);
     } finally {
       setPending(false);
     }
@@ -177,11 +169,6 @@ function AddressForm({ address, onSaved }: { address: SavedAddress | null; onSav
           Use as my default address
         </label>
       )}
-      {error ? (
-        <p role="alert" className="type-caption text-destructive">
-          {error}
-        </p>
-      ) : null}
       <Button type="submit" size="lg" className="h-12 w-full rounded-full" disabled={pending}>
         {pending ? "Saving" : "Save address"}
       </Button>

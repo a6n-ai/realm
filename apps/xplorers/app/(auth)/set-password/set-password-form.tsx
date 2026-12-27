@@ -15,6 +15,7 @@ import { useSession } from "@/lib/auth/client";
 import { landingPathFor } from "@/lib/auth/landing";
 import { setInitialPassword } from "./actions";
 import { AUTH_BUTTON, AUTH_INPUT, AuthLogo } from "@/components/auth/auth-kit";
+import { showFieldErrors, showError } from "@foundry/ui/toast";
 
 const schema = z
   .object({
@@ -33,7 +34,6 @@ export function SetPasswordForm() {
   const { data: session } = useSession();
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -41,10 +41,9 @@ export function SetPasswordForm() {
   });
 
   async function onSubmit(values: FormValues) {
-    setSubmitError(null);
     const r = await setInitialPassword(values.newPassword);
     if ("error" in r) {
-      setSubmitError(r.error);
+      showError(r.error);
       return;
     }
     const role = (session?.user as { role?: string } | undefined)?.role;
@@ -56,7 +55,7 @@ export function SetPasswordForm() {
     <AuthScreen>
       <AuthPanel art={<AuthLogo />} title="Set your password" tagline="Choose a password to finish setting up your account.">
           <Form {...form}>
-            <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-1 flex-col">
+            <form method="post" onSubmit={form.handleSubmit(onSubmit, showFieldErrors)} className="flex flex-1 flex-col">
               <div className="flex flex-1 flex-col gap-5">
                                 <FormField
                   control={form.control}
@@ -106,7 +105,6 @@ export function SetPasswordForm() {
                     </FormItem>
                   )}
                 />
-                {submitError ? <p className="text-destructive text-sm">{submitError}</p> : null}
                 <div className="pt-1">
 <Button type="submit" className={AUTH_BUTTON} disabled={form.formState.isSubmitting}>
                   Save password

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { PlusIcon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import type { PermissionMap, ResourceLabel } from "@foundry/crm";
 import { Button } from "@foundry/ui/button";
 import {
@@ -26,8 +26,8 @@ function NameField({ id, value, onChange, error }: { id: string; value: string; 
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>Role name</Label>
-      <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} autoComplete="off" />
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} autoComplete="off" />
+      {error && <p id={`${id}-error`} className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }
@@ -46,13 +46,12 @@ function NewRoleForm({
 }) {
   const [name, setName] = useState("");
   const [permission, setPermission] = useState<PermissionMap>({});
-  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const nameError = name.trim() === "" ? undefined : validateRoleName(name);
 
   function submit() {
     const invalid = validateRoleName(name);
-    if (invalid) return setError(invalid);
+    if (invalid) return showError(invalid);
     const trimmed = name.trim();
     start(async () => {
       let res: { error?: string };
@@ -63,8 +62,7 @@ function NewRoleForm({
         res = { error: err instanceof Error && err.message ? err.message : UNKNOWN };
       }
       if (res.error) {
-        setError(res.error);
-        toast.error(res.error);
+        showError(res.error);
         return;
       }
       toast.success("Role created.");
@@ -84,16 +82,10 @@ function NewRoleForm({
           value={name}
           onChange={(v) => {
             setName(v);
-            setError(undefined);
           }}
           error={nameError}
         />
         <PermissionGroupsEditor value={permission} onChange={setPermission} resources={resources} grantable={grantable} />
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onCancel} disabled={pending}>
@@ -149,13 +141,12 @@ function RenameRoleForm({
   onDone: (name: string) => void;
 }) {
   const [name, setName] = useState(current);
-  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const nameError = name.trim() === "" ? undefined : validateRoleName(name);
 
   function submit() {
     const invalid = validateRoleName(name);
-    if (invalid) return setError(invalid);
+    if (invalid) return showError(invalid);
     const trimmed = name.trim();
     start(async () => {
       let res: { error?: string };
@@ -167,8 +158,7 @@ function RenameRoleForm({
         res = { error: err instanceof Error && err.message ? err.message : UNKNOWN };
       }
       if (res.error) {
-        setError(res.error);
-        toast.error(res.error);
+        showError(res.error);
         return;
       }
       toast.success("Role updated.");
@@ -187,15 +177,9 @@ function RenameRoleForm({
         value={name}
         onChange={(v) => {
           setName(v);
-          setError(undefined);
         }}
         error={nameError}
       />
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
       <DialogFooter>
         <Button variant="outline" onClick={() => onDone(current)} disabled={pending}>
           Cancel

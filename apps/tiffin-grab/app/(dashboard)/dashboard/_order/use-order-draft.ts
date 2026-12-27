@@ -33,7 +33,7 @@ import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import { formatMoney } from "@foundry/commons";
 import { HEALTH_BRAND_NAME } from "@/lib/brand";
 import { useAppCurrency } from "@/components/app-currency";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { orderToday } from "@/lib/dates/order-today";
 
 export type EnabledSlot = { key: string; label: string };
@@ -104,7 +104,6 @@ export function useOrderDraft({
   estimateOnly = false, onEstimate,
 }: OrderDraftParams) {
   const currency = useAppCurrency();
-  const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<PricingResult | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [repInfo, setRepInfo] = useState<RepCouponInfo | null>(null);
@@ -572,25 +571,23 @@ export function useOrderDraft({
 
   const orderFields = ["planKey", "mealSizeId", "frequencyKey", "eatingDays", "persons", "mealSlots", "durationWeeks", "startDate", "unitsPerDelivery"] as const;
   async function continueToPayment() {
-    setError(null);
     if (!(await form.trigger(estimateOnly ? orderFields.filter((f) => f !== "startDate") : orderFields))) return;
-    if (isTrial && !trialOpen) return setError("Trials aren't available right now");
-    if (isTrial && !trialStartOk && !estimateOnly) return setError("Pick a start date on a trial day");
+    if (isTrial && !trialOpen) return showError("Trials aren't available right now");
+    if (isTrial && !trialStartOk && !estimateOnly) return showError("Pick a start date on a trial day");
     if (!isTrial) {
       const err = quantity ? splitProblem : eatingDaysError(deliveryDays, eatingDays, bounds);
-      if (err) return setError(err);
+      if (err) return showError(err);
     }
     onContinue?.();
   }
 
   const onSubmit = form.handleSubmit(async (v) => {
-    setError(null);
     if (isTrial && !trialOpen) {
-      setError("Trials aren't available right now");
+      showError("Trials aren't available right now");
       return;
     }
     if (isTrial && !trialStartOk) {
-      setError("Pick a start date on a trial day");
+      showError("Pick a start date on a trial day");
       return;
     }
     if (!isTrial) {
@@ -598,18 +595,18 @@ export function useOrderDraft({
         ? splitError(v.unitsPerDelivery ?? [], { deliveryDays: deliveryDays.length, ...rules.limits, trial: false })
         : eatingDaysError(deliveryDays, v.eatingDays, bounds);
       if (err) {
-        setError(err);
+        showError(err);
         return;
       }
     }
     if (realPayments && !paymentMethodId) {
-      setError("Choose a payment method");
+      showError("Choose a payment method");
       return;
     }
     const orderInput = buildInput(v);
     if (onReview) {
       if (!shownPreview) {
-        setError("Wait for the price preview, or fix the plan so it can be priced");
+        showError("Wait for the price preview, or fix the plan so it can be priced");
         return;
       }
       onReview({ order: orderInput, preview: shownPreview });
@@ -623,7 +620,7 @@ export function useOrderDraft({
       setSuccessOpen(true);
       // Do not call onCreated here — closing a parent sheet would unmount this dialog.
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to create order");
+      showError(e instanceof Error ? e.message : "Failed to create order");
     }
   }, (errors) => {
     // Some fields live on another step (email on Contact, plan on Order), where their own message
@@ -631,7 +628,7 @@ export function useOrderDraft({
     const [field, err] = Object.entries(errors)[0] ?? [];
     if (!field) return;
     const label = FIELD_LABELS[field] ?? field;
-    setError(`${label}: ${err?.message || "check this field"}${field === "email" && page ? " (go back to Contact to fix it)" : ""}`);
+    showError(`${label}: ${err?.message || "check this field"}${field === "email" && page ? " (go back to Contact to fix it)" : ""}`);
   });
 
   const missing = missingFields({ page, estimateOnly, mealSizeId, startDate, isTrial, trialStartOk, addressLine, city, postalCode, realPayments, paymentMethodId });
@@ -649,7 +646,6 @@ export function useOrderDraft({
     coinPreview,
     setCoinsWanted,
     submitting,
-    error,
     preview,
     previewError,
     repInfo,

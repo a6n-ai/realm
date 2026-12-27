@@ -179,8 +179,8 @@ export const ADMIN_SHEET_UI: SheetUi = {
     return (
       <div className="grid gap-1.5">
         <Label htmlFor={id}>{label}</Label>
-        <Input id={id} aria-invalid={!!error || undefined} onChange={onChange} {...rest} />
-        {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
+        <Input id={id} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-error` : undefined} onChange={onChange} {...rest} />
+        {error && <p id={`${id}-error`} role="alert" className="text-destructive text-xs">{error}</p>}
       </div>
     );
   },

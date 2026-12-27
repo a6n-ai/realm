@@ -25,39 +25,39 @@ import { unwrapAction } from "@/lib/actions/unwrap";
 import { kitAuthUi } from "./auth-ui-kit";
 import { SettingsBlock } from "./settings-block";
 import { Avatar } from "./avatar";
+import { showError } from "@foundry/ui/toast";
 
 type CropperType = (typeof import("react-easy-crop"))["default"];
 const Cropper = dynamic(() => import("react-easy-crop"), { ssr: false }) as ComponentType<
   React.JSX.LibraryManagedAttributes<CropperType, CropperProps>
 >;
 
-type Status = { kind: "ok" | "error"; text: string } | null;
-
 function useSave() {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [status, setStatus] = useState<Status>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const run = (fn: () => Promise<unknown>, ok: string, onOk?: () => void) =>
     start(async () => {
       try {
         await fn();
-        setStatus({ kind: "ok", text: ok });
+        setStatus(ok);
         onOk?.();
         router.refresh();
       } catch (e) {
-        setStatus({ kind: "error", text: e instanceof Error ? e.message : "Could not save. Try again." });
+        setStatus(null);
+        showError(e instanceof Error ? e.message : "Could not save. Try again.");
       }
     });
   return { pending, status, run, clear: () => setStatus(null) };
 }
 
-function SaveBar({ pending, dirty, status, label = "Save" }: { pending: boolean; dirty: boolean; status: Status; label?: string }) {
+function SaveBar({ pending, dirty, status, label = "Save" }: { pending: boolean; dirty: boolean; status: string | null; label?: string }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
       <Button type="submit" variant="primary" size="lg" pending={pending} disabledReason={dirty ? undefined : "Nothing to save yet."} className="w-full sm:w-auto sm:min-w-40">
         {pending ? "Saving" : label}
       </Button>
-      {status && <Notice tone={status.kind === "error" ? "error" : "info"}>{status.text}</Notice>}
+      {status && <Notice tone="info">{status}</Notice>}
     </div>
   );
 }
@@ -96,7 +96,6 @@ function AvatarEditor({ image, name }: { image: string | null; name: string | nu
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<Area | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const onComplete = useCallback((_: Area, px: Area) => setArea(px), []);
 
@@ -104,9 +103,8 @@ function AvatarEditor({ image, name }: { image: string | null; name: string | nu
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setError(null);
-    if (!ACCEPTED.includes(file.type)) return setError("Choose a PNG, JPEG, or WebP image.");
-    if (file.size > MAX_BYTES) return setError("Image must be 2 MB or smaller.");
+    if (!ACCEPTED.includes(file.type)) return showError("Choose a PNG, JPEG, or WebP image.");
+    if (file.size > MAX_BYTES) return showError("Image must be 2 MB or smaller.");
     const r = new FileReader();
     r.onload = () => {
       setCrop({ x: 0, y: 0 });
@@ -119,16 +117,15 @@ function AvatarEditor({ image, name }: { image: string | null; name: string | nu
 
   async function run(fn: () => Promise<{ ok: boolean; error?: string }>, done?: () => void) {
     setPending(true);
-    setError(null);
     try {
       const res = await fn();
-      if (!res.ok) setError(res.error ?? GENERIC_CLIENT_ERROR);
+      if (!res.ok) showError(res.error ?? GENERIC_CLIENT_ERROR);
       else {
         done?.();
         router.refresh();
       }
     } catch {
-      setError(GENERIC_CLIENT_ERROR);
+      showError(GENERIC_CLIENT_ERROR);
     } finally {
       setPending(false);
     }
@@ -157,7 +154,6 @@ function AvatarEditor({ image, name }: { image: string | null; name: string | nu
         )}
       </div>
       <input ref={input} type="file" accept={ACCEPTED.join(",")} className="hidden" onChange={pick} aria-label="Photo file" />
-      {error && !src && <Notice tone="error" className="basis-full">{error}</Notice>}
       <Sheet
         open={src !== null}
         onClose={() => setSrc(null)}
@@ -177,7 +173,6 @@ function AvatarEditor({ image, name }: { image: string | null; name: string | nu
               Zoom
               <input type="range" min={1} max={3} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="mt-2 w-full accent-primary" />
             </label>
-            {error && <Notice tone="error">{error}</Notice>}
           </div>
         )}
       </Sheet>
@@ -290,7 +285,7 @@ export function NotificationsForm({ notifyEmail }: { notifyEmail: boolean }) {
       <ListGroup>
         <ListRow icon={<BellIcon />} tint="red" label="Email" sublabel="Confirmations, receipts, important updates" value={<Toggle label="Email notifications" checked={state.notifyEmail} disabled={s.pending} onChange={(v) => set({ notifyEmail: v })} />} />
       </ListGroup>
-      {s.status && <Notice tone={s.status.kind === "error" ? "error" : "info"}>{s.status.text}</Notice>}
+      {s.status && <Notice tone="info">{s.status}</Notice>}
     </Block>
   );
 }

@@ -6,6 +6,7 @@ import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { createCouponAction, updateCouponAction, type CouponFormState } from "./actions";
+import { useActionError } from "@/components/use-action-error";
 
 export type CouponFormValues = {
   code: string;
@@ -51,15 +52,11 @@ export function CouponForm({
 }) {
   const action = publicId ? updateCouponAction.bind(null, publicId) : createCouponAction;
   const [state, formAction, pending] = useActionState<CouponFormState, FormData>(action, {});
+  useActionError(state);
   const [valueKind, setValueKind] = useState(initial.valueKind);
 
   return (
     <form action={formAction} className="grid max-w-2xl gap-5">
-      {state.error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {state.error}
-        </p>
-      ) : null}
       {initial.redemptionCount != null ? (
         <p className="text-muted-foreground text-sm">Used {initial.redemptionCount} times.</p>
       ) : null}

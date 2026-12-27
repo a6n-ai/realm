@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 const preview = vi.fn();
 const charge = vi.fn();
 vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@foundry/ui/toast", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
+vi.mock("@foundry/ui/toast", () => ({ showError: vi.fn(), showFieldErrors: vi.fn(), toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock("../actions", () => ({ cancelAddonLinkAction: vi.fn(), regenerateAddonLinkAction: vi.fn() }));
 vi.mock("../../../payments/actions", () => ({
   updatePaymentReferenceAction: vi.fn(),

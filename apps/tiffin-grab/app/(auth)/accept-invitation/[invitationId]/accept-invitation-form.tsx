@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "@/lib/web/navigation";
 import { Loader2 } from "lucide-react";
 import { CodeOtp, AuthPanel, AuthScreen } from "@foundry/auth-ui";
@@ -11,6 +11,7 @@ import { AuthLegal, AuthLogo, IOS_INPUT } from "@/components/auth/auth-kit";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { acceptInvitationAction } from "../actions";
+import { showError } from "@foundry/ui/toast";
 
 export function AcceptInvitationForm({
   invitationId,
@@ -25,16 +26,16 @@ export function AcceptInvitationForm({
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
-  const [error, setError] = useState<string | null>(initialError);
+
+  useEffect(() => showError(initialError), [initialError]);
 
   async function onSendCode() {
-    setError(null);
     setSending(true);
     try {
       await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
       setSent(true);
     } catch {
-      setError("Could not send the code. Try again.");
+      showError("Could not send the code. Try again.");
     } finally {
       setSending(false);
     }
@@ -42,19 +43,18 @@ export function AcceptInvitationForm({
 
   // The code field calls this with the finished code before `otp` holds its last digit.
   async function onVerify(code = otp) {
-    setError(null);
     setVerifying(true);
     try {
       const result = await acceptInvitationAction({ invitationId, email, otp: code });
       if (!result.ok) {
-        setError(result.error);
+        showError(result.error);
         return;
       }
       // Fresh session, no password yet — /set-password already gates on exactly
       // that (session present, passwordSet false) and finishes the flow.
       router.push("/set-password");
     } catch {
-      setError("That code doesn't match or has expired. Check the latest email, or send a new code.");
+      showError("That code doesn't match or has expired. Check the latest email, or send a new code.");
     } finally {
       setVerifying(false);
     }
@@ -88,7 +88,6 @@ export function AcceptInvitationForm({
               <CodeOtp value={otp} onChange={setOtp} onComplete={(v) => void onVerify(v)} aria-label="Verification code" />
             </div>
           ) : null}
-          {error ? <p className="text-destructive text-sm">{error}</p> : null}
           <div className="pt-1">
             {sent ? (
               <Button type="button" className={IOS_BUTTON} disabled={verifying || otp.length !== 6} onClick={() => void onVerify()}>

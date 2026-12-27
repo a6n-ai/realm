@@ -35,6 +35,6 @@ test("declined card shows an error and stays unpaid", async ({ page, unpaidStrip
   await page.goto(`/me/pay/${unpaidStripePayment}`);
   await fillCard(page, "4000000000000002");
   await page.getByRole("button", { name: /^Pay \$/ }).click();
-  await expect(page.getByRole("alert")).toContainText(/declined/i);
+  await expect(page.getByText(/declined/i).first()).toBeVisible();
   await expect(paid(page)).toHaveCount(0);
 });

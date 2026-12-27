@@ -18,6 +18,7 @@ import { trackMeta } from "@foundry/meta-pixel/client";
 import { contactFormSchema, type ContactFormValues } from "@/app/(marketing)/contact/schema";
 import { createWebsiteInquiry } from "@/lib/landing/contact-actions";
 import { getCaptchaToken } from "@/lib/auth/captcha-client";
+import { showError, showFieldErrors } from "@foundry/ui/toast";
 
 const PhoneInput = dynamic(
   () => import("@foundry/ui/phone-input").then((m) => m.PhoneInput),
@@ -41,10 +42,10 @@ export function ContactForm({ defaultCountry }: { defaultCountry: CountryCode })
         eventSourceUrl: typeof window !== "undefined" ? window.location.href : undefined,
         captchaToken: await getCaptchaToken(),
       });
-      if ("error" in res) return form.setError("root", { message: res.error });
+      if ("error" in res) return showError(res.error);
       setDone({ waitlisted: res.waitlisted });
     } catch (e) {
-      form.setError("root", { message: sanitizeClientError(e) });
+      showError(sanitizeClientError(e));
     }
   }
 
@@ -63,7 +64,7 @@ export function ContactForm({ defaultCountry }: { defaultCountry: CountryCode })
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid max-w-lg gap-3">
+      <form onSubmit={form.handleSubmit(onSubmit, showFieldErrors)} className="grid max-w-lg gap-3">
         <FormField
           control={form.control}
           name="fullName"
@@ -132,9 +133,6 @@ export function ContactForm({ defaultCountry }: { defaultCountry: CountryCode })
           className="hidden"
           {...form.register("company")}
         />
-        {form.formState.errors.root && (
-          <p className="text-destructive text-sm">{form.formState.errors.root.message}</p>
-        )}
         <Button type="submit" disabled={form.formState.isSubmitting} className="hover-lift group h-14 w-fit rounded-full px-8">
           Send message<Send className="icon-pop size-4" />
         </Button>

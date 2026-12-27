@@ -1,5 +1,4 @@
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
@@ -8,6 +7,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { errorText } from "../../lib/error-copy";
 import { addSubsourceFn, createSourceFn, renameSourceFn, renameSubsourceFn } from "../../lib/inquiries/sources.fns";
+import { showError } from "@foundry/ui/toast";
 
 export type SourceDialogMode =
   | { kind: "create" }
@@ -33,14 +33,12 @@ const COPY = {
 function Form({ mode, done }: { mode: SourceDialogMode; done: () => void }) {
   const router = useRouter();
   const [label, setLabel] = useState(mode.kind === "rename" || mode.kind === "renamesub" ? mode.label : "");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const key = keyFor(label);
-    if (!label.trim() || (mode.kind !== "rename" && mode.kind !== "renamesub" && !key)) return setError("Enter a name with letters or numbers.");
-    setError(null);
+    if (!label.trim() || (mode.kind !== "rename" && mode.kind !== "renamesub" && !key)) return showError("Enter a name with letters or numbers.");
     setPending(true);
     try {
       const action =
@@ -54,7 +52,7 @@ function Form({ mode, done }: { mode: SourceDialogMode; done: () => void }) {
       await confirmAction(action, COPY[mode.kind].success, () => router.invalidate(), errorText);
       done();
     } catch (err) {
-      setError(err instanceof Error ? err.message : errorText(err));
+      showError(err instanceof Error ? err.message : errorText(err));
     } finally {
       setPending(false);
     }
@@ -66,7 +64,6 @@ function Form({ mode, done }: { mode: SourceDialogMode; done: () => void }) {
         <Label htmlFor="src-label">Name</Label>
         <Input id="src-label" required value={label} onChange={(e) => setLabel(e.target.value)} />
       </div>
-      <FormError error={error} />
       <Button type="submit" disabled={pending}>
         {COPY[mode.kind].save}
       </Button>

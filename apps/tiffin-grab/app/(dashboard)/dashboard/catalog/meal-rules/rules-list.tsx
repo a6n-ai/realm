@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "@/lib/web/navigation";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { ListChecksIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { SectionCard, ResponsiveDialog } from "@/components/ds";
 import { Button } from "@foundry/ui/button";
@@ -47,22 +47,18 @@ export function RulesList({
   const [draft, setDraft] = React.useState<Draft>(emptyDraft());
   const [saving, setSaving] = React.useState(false);
   // Shown inside the dialog, next to the field the admin must fix.
-  const [formError, setFormError] = React.useState<string | null>(null);
 
   const openNew = () => {
     setDraft(emptyDraft());
-    setFormError(null);
     setOpen(true);
   };
   const openEdit = (r: ListRule) => {
     setDraft(r.draft);
-    setFormError(null);
     setOpen(true);
   };
 
   const save = async () => {
     setSaving(true);
-    setFormError(null);
     try {
       const res = await saveMealRule({
         publicId: draft.publicId,
@@ -85,14 +81,14 @@ export function RulesList({
       });
       // The action returns its error; a thrown one would reach us redacted.
       if ("error" in res) {
-        setFormError(res.error);
+        showError(res.error);
         return;
       }
       toast.success(draft.publicId ? "Rule updated" : "Rule created");
       setOpen(false);
       router.refresh();
     } catch (e) {
-      setFormError(e instanceof Error ? e.message : "Could not save the rule");
+      showError(e instanceof Error ? e.message : "Could not save the rule");
     } finally {
       setSaving(false);
     }
@@ -159,9 +155,6 @@ export function RulesList({
         contentClassName="sm:max-w-2xl"
         footer={
           <div className="flex w-full flex-col gap-3">
-            {formError ? (
-              <p role="alert" className="text-destructive text-sm text-pretty">{formError}</p>
-            ) : null}
             <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="button" onClick={save} disabled={saving}>

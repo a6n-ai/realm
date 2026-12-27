@@ -3,7 +3,6 @@ import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { PageLoading } from "@foundry/navigation/page-loading";
@@ -11,7 +10,7 @@ import { Pager } from "@foundry/ui/admin/pager";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { MegaphoneIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -175,15 +174,13 @@ function PromotionDialog({ promotion, data, onClose }: { promotion?: Row; data: 
   }));
   const [placements, setPlacements] = useState<PromoPlacement[]>(promotion?.placements ?? ["bar"]);
   const [active, setActive] = useState(promotion?.active ?? true);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const toggle = (p: PromoPlacement, on: boolean) => setPlacements((cur) => (on ? [...cur, p] : cur.filter((x) => x !== p)));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (placements.length === 0) return setError("Pick at least one place to show it.");
-    setError(null);
+    if (placements.length === 0) return showError("Pick at least one place to show it.");
     setPending(true);
     try {
       const res = await savePromotionFn({
@@ -203,12 +200,12 @@ function PromotionDialog({ promotion, data, onClose }: { promotion?: Row; data: 
           priority: Number.parseInt(form.priority, 10) || 0,
         },
       });
-      if (!res.ok) return setError("That promotion no longer exists.");
+      if (!res.ok) return showError("That promotion no longer exists.");
       toast.success(promotion ? "Promotion saved" : "Promotion added");
       await router.invalidate();
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -268,7 +265,6 @@ function PromotionDialog({ promotion, data, onClose }: { promotion?: Row; data: 
         <Label className="flex items-center gap-2 text-sm font-normal">
           <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} /> Switched on
         </Label>
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

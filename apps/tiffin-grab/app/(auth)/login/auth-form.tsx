@@ -25,6 +25,7 @@ import { verifyPinAction } from "./actions";
 import { LAST_USER_COOKIE } from "@foundry/auth/last-user";
 import { AuthLegal, AuthLogo, IOS_INPUT, tiffinAuthUi } from "@/components/auth/auth-kit";
 import { publicAuthUrl } from "@/lib/runtime/env.public";
+import { showFieldErrors, showError } from "@foundry/ui/toast";
 
 // Login is the shared gateway into both the customer and staff shells, so it
 // draws with the customer app's iOS-sized controls (components/auth/auth-kit).
@@ -78,6 +79,7 @@ export function AuthForm({
   // A Google address with no account: sign-up lives on /subscribe, so continue there.
   useEffect(() => {
     if (oauthError === "signup_disabled") router.replace("/subscribe?error=signup_disabled");
+    else if (oauthError) showError(oauthErrorMessage(oauthError));
   }, [oauthError, router]);
 
   async function landSignedIn() {
@@ -147,9 +149,6 @@ export function AuthForm({
                         })
                       }
                     />
-                    {oauthError ? (
-                      <p role="alert" className="text-footnote font-medium text-[#be123c] dark:text-[#fda4af]">{oauthErrorMessage(oauthError)}</p>
-                    ) : null}
                   </>
                 ) : undefined
               }
@@ -223,7 +222,6 @@ const passwordSchema = z.object({
 
 function PasswordPanel({ canUsePin, onUsePin, onUseEmailOtp }: { canUsePin: boolean; onUsePin: () => void; onUseEmailOtp: () => void }) {
   const params = useSearchParams();
-  const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const form = useForm<z.infer<typeof passwordSchema>>({
     resolver: zodResolver(passwordSchema),
@@ -231,17 +229,16 @@ function PasswordPanel({ canUsePin, onUsePin, onUseEmailOtp }: { canUsePin: bool
   });
 
   async function onSubmit(values: z.infer<typeof passwordSchema>) {
-    setError(null);
     try {
       const { identifier, password } = values;
       const result = await signIn.email({ email: identifier, password });
       if (result?.error) {
         const msg = result.error.message;
-        setError(msg && SAFE_POST_AUTH_ERRORS.has(msg) ? msg : authErrorMessage(result.error, "password"));
+        showError(msg && SAFE_POST_AUTH_ERRORS.has(msg) ? msg : authErrorMessage(result.error, "password"));
         return;
       }
     } catch {
-      setError(authErrorMessage(null, "password"));
+      showError(authErrorMessage(null, "password"));
       return;
     }
     // A full sign-in clears any prior lock so we don't bounce to a PIN prompt.
@@ -253,7 +250,7 @@ function PasswordPanel({ canUsePin, onUsePin, onUseEmailOtp }: { canUsePin: bool
     <Form {...form}>
       {/* method="post": a tap before hydration would otherwise GET /login with
           the email and password in the query string (history, logs, Referer). */}
-      <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-1 flex-col">
+      <form method="post" onSubmit={form.handleSubmit(onSubmit, showFieldErrors)} className="flex flex-1 flex-col">
         <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 flex flex-1 flex-col gap-5 duration-300 ease-out">
           <FormField
             control={form.control}
@@ -298,7 +295,6 @@ function PasswordPanel({ canUsePin, onUsePin, onUseEmailOtp }: { canUsePin: bool
               </FormItem>
             )}
           />
-          {error ? <p className="text-destructive animate-in fade-in text-sm duration-150">{error}</p> : null}
           <div className="flex flex-col gap-3 pt-1">
             <Button type="submit" className={IOS_BUTTON} disabled={form.formState.isSubmitting}>
               Sign in
@@ -325,12 +321,10 @@ function PasswordPanel({ canUsePin, onUsePin, onUseEmailOtp }: { canUsePin: bool
 
 function PinPanel({ onUsePassword }: { onUsePassword: () => void }) {
   const [pin, setPin] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function verify(value: string) {
     setPending(true);
-    setError(null);
     const res = await verifyPinAction(value);
     if (res.ok) {
       window.location.assign("/dashboard");
@@ -340,7 +334,7 @@ function PinPanel({ onUsePassword }: { onUsePassword: () => void }) {
       onUsePassword();
       return;
     }
-    setError("Incorrect PIN. Try again.");
+    showError("Incorrect PIN. Try again.");
     setPin("");
     setPending(false);
   }
@@ -356,7 +350,6 @@ function PinPanel({ onUsePassword }: { onUsePassword: () => void }) {
       </div>
       <form method="post" onSubmit={(e) => { e.preventDefault(); verify(pin); }} className="flex w-full flex-col items-center gap-3">
         <CodeOtp length={4} masked value={pin} onChange={setPin} onComplete={verify} autoFocus disabled={pending} aria-label="PIN" />
-        {error && <p className="text-destructive animate-in fade-in text-sm text-center duration-150">{error}</p>}
         <Button type="submit" disabled={pending || pin.length !== 4} className={IOS_BUTTON}>
           Unlock
         </Button>

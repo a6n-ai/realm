@@ -7,6 +7,7 @@ import { Button } from "@foundry/ui/button";
 import { PriceTableEditor } from "@/components/dashboard/price-table-editor";
 import type { PriceTable } from "@/lib/pricing/types";
 import { saveDefaultPrices } from "./actions";
+import { showError } from "@foundry/ui/toast";
 
 const lenOf = (key: string) => Number(key.slice(4));
 const label = (m: number) => `${m} min`;
@@ -14,7 +15,6 @@ const label = (m: number) => `${m} min`;
 export function PricingForm({ initial }: { initial: PriceTable }) {
   const router = useRouter();
   const [table, setTable] = useState<PriceTable>(initial);
-  const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
 
@@ -33,20 +33,18 @@ export function PricingForm({ initial }: { initial: PriceTable }) {
 
   const save = () =>
     start(async () => {
-      setError(null);
       setSaved(false);
       try {
         await saveDefaultPrices(table);
         setSaved(true);
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to save");
+        showError(e instanceof Error ? e.message : "Failed to save");
       }
     });
 
   return (
     <div className="grid max-w-xl gap-4">
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
       {lengths.length === 0 ? (
         <p className="text-muted-foreground text-sm">No lengths yet. Add one to start.</p>
       ) : (

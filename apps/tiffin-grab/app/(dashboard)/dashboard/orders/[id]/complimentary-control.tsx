@@ -11,6 +11,7 @@ import { ResponsiveDialog } from "@/components/ds";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { grantComplimentaryAction } from "./actions";
 import { DateInput } from "@/components/dashboard/date-fields";
+import { showError } from "@foundry/ui/toast";
 
 const dayName = (d: string) => d.charAt(0).toUpperCase() + d.slice(1);
 const NONE = "none";
@@ -50,18 +51,16 @@ export function ComplimentaryControl({
   const [note, setNote] = useState("");
   const [notify, setNotify] = useState(true);
   const [forId, setForId] = useState(preset ?? NONE);
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const save = () =>
     start(async () => {
-      setError(null);
       try {
         await unwrapAction(grantComplimentaryAction(orderId, { date, note, notify, forDeliveryPublicId: forId === NONE ? null : forId }));
         setOpen(false);
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Couldn't add the complimentary tiffin");
+        showError(e instanceof Error ? e.message : "Couldn't add the complimentary tiffin");
       }
     });
 
@@ -70,7 +69,7 @@ export function ComplimentaryControl({
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) { setDate(""); setNote(""); setNotify(true); setForId(preset ?? NONE); setError(null); }
+        if (o) { setDate(""); setNote(""); setNotify(true); setForId(preset ?? NONE); }
       }}
       trigger={<Button ref={triggerRef} size="sm" variant="outline">Give free tiffin</Button>}
       title="Give a complimentary tiffin"
@@ -118,7 +117,6 @@ export function ComplimentaryControl({
           <Switch id="comp-notify" checked={notify} onCheckedChange={setNotify} />
           <Label htmlFor="comp-notify">Email and notify the customer</Label>
         </div>
-        {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
       </div>
     </ResponsiveDialog>
   );

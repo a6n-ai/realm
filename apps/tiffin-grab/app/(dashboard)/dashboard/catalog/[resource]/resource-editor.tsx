@@ -63,6 +63,7 @@ import { CostRatePreview } from "./cost-rate-preview";
 import type { EditorExtras } from "@/lib/catalog/resource-hooks.d1";
 import { HoverHint } from "@/components/ds/hover-hint";
 import { TableRowsSkeleton } from "@/components/dashboard/table-rows-skeleton";
+import { showFieldErrors, showError } from "@foundry/ui/toast";
 
 
 type Row = Record<string, unknown> & { publicId: string };
@@ -326,7 +327,7 @@ function EditorDialog({
       router.refresh();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Save failed";
-      form.setError("root", { message: e instanceof ActionError && e.status === 409 ? `A ${def.singular} with this name already exists` : msg });
+      showError(e instanceof ActionError && e.status === 409 ? `A ${def.singular} with this name already exists` : msg);
     }
   }
 
@@ -352,7 +353,7 @@ function EditorDialog({
       }
     >
       <Form {...form}>
-        <form id="resource-editor-form" onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+        <form id="resource-editor-form" onSubmit={form.handleSubmit(onSubmit, showFieldErrors)} className="flex min-h-0 flex-1 flex-col">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {def.note ? <p className="text-muted-foreground text-sm sm:col-span-2">{def.note}</p> : null}
             {formFields.map((f, i) => {
@@ -395,11 +396,6 @@ function EditorDialog({
                 </Fragment>
               );
             })}
-            {form.formState.errors.root ? (
-              <p className="text-destructive text-sm sm:col-span-2" role="alert">
-                {form.formState.errors.root.message as string}
-              </p>
-            ) : null}
             {resource === "cost-rates" ? <CostRatePreview values={watched} preview={extras.costPreview} /> : def.internal ? null : <WebsitePreview resource={resource} values={watched} />}
           </div>
         </form>
@@ -485,7 +481,6 @@ export function ResourceEditor({
   const router = useRouter();
   const currency = useAppCurrency();
   const [editing, setEditing] = useState<{ id: string; row: Row | null } | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [discountDlg, setDiscountDlg] = useState<{ discount?: DiscountDto; target: string } | null>(null);
 
@@ -494,11 +489,10 @@ export function ResourceEditor({
   const rest = cols.slice(1);
 
   const act = (id: string, fn: () => Promise<unknown>) => {
-    setError(null);
     setBusyId(id);
     fn()
       .then(() => router.refresh())
-      .catch((e) => setError(e instanceof Error ? e.message : "Action failed"))
+      .catch((e) => showError(e instanceof Error ? e.message : "Action failed"))
       .finally(() => setBusyId(null));
   };
 
@@ -506,7 +500,6 @@ export function ResourceEditor({
 
   return (
     <div className="space-y-4">
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
 
       <DataTable
         serialOffset={pageOffset(page, size)}

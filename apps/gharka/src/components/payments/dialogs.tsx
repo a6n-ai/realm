@@ -1,4 +1,3 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { useState } from "react";
@@ -16,7 +15,7 @@ export function RecordPaymentDialog({ orderId, outstandingAed, onClose }: { orde
   const [amount, setAmount] = useState(String(outstandingAed));
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
-  const { submit, error, pending } = useSubmit(
+  const { submit, pending } = useSubmit(
     () => recordPaymentFn({ data: { orderId, method, amountAed: Number(amount), reference, note } }),
     "Payment recorded",
     onClose,
@@ -36,7 +35,6 @@ export function RecordPaymentDialog({ orderId, outstandingAed, onClose }: { orde
         <Field id="pay-note" label="Note">
           <Textarea id="pay-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
-        <FormError error={error} />
         <Actions onClose={onClose} pending={pending} label="Record payment" />
       </form>
     </ResponsiveDialog>
@@ -46,7 +44,7 @@ export function RecordPaymentDialog({ orderId, outstandingAed, onClose }: { orde
 export function RefundDialog({ paymentId, method, leftAed, onClose }: { paymentId: string; method: string; leftAed: number; onClose: () => void }) {
   const [amount, setAmount] = useState(String(leftAed));
   const [note, setNote] = useState("");
-  const { submit, error, pending } = useSubmit(() => refundPaymentFn({ data: { id: paymentId, amountAed: Number(amount), note } }), "Refund recorded", onClose);
+  const { submit, pending } = useSubmit(() => refundPaymentFn({ data: { id: paymentId, amountAed: Number(amount), note } }), "Refund recorded", onClose);
   return (
     <ResponsiveDialog
       open
@@ -61,7 +59,6 @@ export function RefundDialog({ paymentId, method, leftAed, onClose }: { paymentI
         <Field id="ref-note" label="Reason">
           <Textarea id="ref-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
-        <FormError error={error} />
         <Actions onClose={onClose} pending={pending} label="Refund" />
       </form>
     </ResponsiveDialog>
@@ -71,14 +68,13 @@ export function RefundDialog({ paymentId, method, leftAed, onClose }: { paymentI
 export function PayFromWalletDialog({ orderId, outstandingAed, walletAed, onClose }: { orderId: string; outstandingAed: number; walletAed: number; onClose: () => void }) {
   const most = Math.min(outstandingAed, walletAed);
   const [amount, setAmount] = useState(String(most));
-  const { submit, error, pending } = useSubmit(() => payFromWalletFn({ data: { orderId, amountAed: Number(amount) } }), "Paid from wallet", onClose);
+  const { submit, pending } = useSubmit(() => payFromWalletFn({ data: { orderId, amountAed: Number(amount) } }), "Paid from wallet", onClose);
   return (
     <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="Pay from wallet" description={`${formatAed(walletAed)} in the wallet; ${formatAed(outstandingAed)} owed.`}>
       <form onSubmit={submit} className="grid gap-4">
         <Field id="walpay-amount" label="Amount (AED)">
           <Input id="walpay-amount" type="number" inputMode="decimal" step="0.01" min="0.01" max={most} required value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>
-        <FormError error={error} />
         <Actions onClose={onClose} pending={pending} label="Pay from wallet" />
       </form>
     </ResponsiveDialog>

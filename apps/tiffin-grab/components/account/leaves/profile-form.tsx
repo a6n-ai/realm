@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { toast } from "@foundry/ui/toast";
+import { showError, showFieldErrors, toast } from "@foundry/ui/toast";
 import { useRouter } from "@/lib/web/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@foundry/ui/button";
@@ -39,13 +39,13 @@ export function ProfileForm({ name, username }: { name: string; username: string
       form.reset(values);
       router.refresh();
     } catch (e) {
-      form.setError("root", { message: e instanceof Error ? e.message : "Failed to update" });
+      showError(e instanceof Error ? e.message : "Failed to update");
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid max-w-md gap-3">
+      <form onSubmit={form.handleSubmit(onSubmit, showFieldErrors)} className="grid max-w-md gap-3">
         <FormField
           control={form.control}
           name="name"
@@ -74,9 +74,6 @@ export function ProfileForm({ name, username }: { name: string; username: string
             </FormItem>
           )}
         />
-        {form.formState.errors.root && (
-          <p className="text-destructive text-sm">{form.formState.errors.root.message}</p>
-        )}
         <Button
           type="submit"
           disabled={!isDirty || isSubmitting}

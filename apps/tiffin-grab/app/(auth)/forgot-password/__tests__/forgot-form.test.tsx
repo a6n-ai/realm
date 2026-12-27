@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { ForgotForm } from "../forgot-form";
 
@@ -53,7 +54,7 @@ describe("ForgotForm (OTP reset)", () => {
     render(<ForgotForm />);
     fireEvent.change(screen.getByPlaceholderText(/you@example.com/i), { target: { value: "user@x.com" } });
     fireEvent.click(screen.getByRole("button", { name: /send code/i }));
-    await waitFor(() => expect(screen.getByText(/too many attempts/i)).toBeDefined());
+    await expectToast(/too many attempts/i);
     expect(screen.getByRole("heading", { name: /reset your password/i })).toBeDefined();
   });
 });

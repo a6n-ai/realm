@@ -8,6 +8,7 @@ import type { ClaimPaymentContext } from "@/lib/payments/verification.d1";
 const mockClaimPaymentAction = vi.fn();
 const mockRefresh = vi.fn();
 const mockToast = vi.fn();
+const mockShowError = vi.fn();
 
 vi.mock("@/lib/web/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh }),
@@ -15,6 +16,7 @@ vi.mock("@/lib/web/navigation", () => ({
 
 vi.mock("@foundry/ui/toast", () => ({
   toast: (...args: unknown[]) => mockToast(...args),
+  showError: (message: unknown) => mockShowError(message),
 }));
 
 vi.mock("@/lib/payments/customer-actions", () => ({
@@ -99,7 +101,7 @@ describe("ClaimPayment rigorous event & upload testing", () => {
     fireEvent.change(fileInput, { target: { files: [badFile] } });
 
     await waitFor(() => {
-      expect(screen.getByText("Only PNG, JPEG, WebP or GIF images are allowed")).toBeInTheDocument();
+      expect(mockShowError).toHaveBeenLastCalledWith("Only PNG, JPEG, WebP or GIF images are allowed");
     });
   });
 
@@ -113,7 +115,7 @@ describe("ClaimPayment rigorous event & upload testing", () => {
     fireEvent.change(fileInput, { target: { files: [bigFile] } });
 
     await waitFor(() => {
-      expect(screen.getByText("Screenshot must be 5 MB or smaller")).toBeInTheDocument();
+      expect(mockShowError).toHaveBeenLastCalledWith("Screenshot must be 5 MB or smaller");
     });
   });
 
@@ -133,7 +135,7 @@ describe("ClaimPayment rigorous event & upload testing", () => {
     await waitFor(() => {
       expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
       expect(screen.queryByText(/invariant=441/)).not.toBeInTheDocument();
-      expect(screen.getByText("Something went wrong. Please try again.")).toBeInTheDocument();
+      expect(mockShowError).toHaveBeenLastCalledWith("Something went wrong. Please try again.");
     });
   });
 
@@ -152,7 +154,7 @@ describe("ClaimPayment rigorous event & upload testing", () => {
 
     await waitFor(() => {
       expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
-      expect(screen.getByText("Could not submit payment. Please try again.")).toBeInTheDocument();
+      expect(mockShowError).toHaveBeenLastCalledWith("Could not submit payment. Please try again.");
     });
   });
 
@@ -170,7 +172,7 @@ describe("ClaimPayment rigorous event & upload testing", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByText("Payment reference has already been used")).toBeInTheDocument();
+      expect(mockShowError).toHaveBeenLastCalledWith("Payment reference has already been used");
     });
   });
 });

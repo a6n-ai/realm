@@ -38,7 +38,7 @@ export function AddressSheet({ trip, plan, open, onDone, ui }: ActionSheetProps)
   };
   const [draft, setDraft] = useState<AddressValues>({});
   const [name, setName] = useState("");
-  const { pending, error, run } = useCommit(onDone);
+  const { pending, run } = useCommit(onDone);
   const day = humanDate(trip.date);
 
   const confirm = () => {
@@ -136,7 +136,6 @@ export function AddressSheet({ trip, plan, open, onDone, ui }: ActionSheetProps)
           </>
           )
         )}
-        {error && <Notice tone="error">{error}</Notice>}
       </div>
     </Shell>
   );

@@ -9,13 +9,12 @@ import { DayStrip, FOCUS } from "./day-strip";
 import { useSheetSide } from "../use-sheet";
 
 /** Pick where a day goes: the end of the plan, or a free day on the week strip. */
-export function MoveSheet({ date, today, targets, lastDate, busy, error, open, onClose, onMove }: {
+export function MoveSheet({ date, today, targets, lastDate, busy, open, onClose, onMove }: {
   date: string;
   today: string;
   targets: string[];
   lastDate: string;
   busy: boolean;
-  error: string | null;
   open: boolean;
   onClose: () => void;
   onMove: (to: string) => void;
@@ -69,9 +68,6 @@ export function MoveSheet({ date, today, targets, lastDate, busy, error, open, o
               "Pick a day. Greyed days already have a delivery or are closed."
             )}
           </p>
-          {error ? (
-            <p role="alert" className="type-body-s text-destructive">{error}</p>
-          ) : null}
           <Button type="button" className="h-12 rounded-full" disabled={!picked || busy} onClick={() => onMove(picked!)}>
             {busy ? "Moving" : picked ? `Move to ${day(picked)}` : "Move"}
           </Button>

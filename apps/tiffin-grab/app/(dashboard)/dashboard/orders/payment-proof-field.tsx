@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ImageIcon, XIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
+import { showError } from "@foundry/ui/toast";
 
 export type PaymentProofValue = { file: File | null; reference: string };
 
@@ -20,7 +21,6 @@ export function PaymentProofField({
   onChange: (next: PaymentProofValue) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string | null>(null);
   const preview = useMemo(() => (value.file ? URL.createObjectURL(value.file) : null), [value.file]);
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -28,9 +28,8 @@ export function PaymentProofField({
 
   function pick(file: File | undefined) {
     if (!file) return;
-    if (!ACCEPT.includes(file.type)) return setError("Use a PNG, JPEG, WebP or GIF image.");
-    if (file.size > MAX_BYTES) return setError("Screenshot must be 5 MB or smaller.");
-    setError(null);
+    if (!ACCEPT.includes(file.type)) return showError("Use a PNG, JPEG, WebP or GIF image.");
+    if (file.size > MAX_BYTES) return showError("Screenshot must be 5 MB or smaller.");
     onChange({ ...value, file });
   }
 
@@ -71,7 +70,6 @@ export function PaymentProofField({
           e.target.value = "";
         }}
       />
-      {error ? <p className="text-destructive text-xs" role="alert">{error}</p> : null}
 
       {value.file ? (
         <div className="grid gap-1.5">

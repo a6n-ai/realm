@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { useRouter } from "@/lib/web/navigation";
+import { showError, toast } from "@foundry/ui/toast";
 import { EMAIL_EVENT_TYPES, type EmailEventRouting, type EmailEventType, type EmailStream } from "@relay/email/events/types";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { SaveBar, SwitchList } from "@/components/ds/switch-list";
-import { LoadErrorAlert } from "./email-tracking-section";
 import { EVENT_NAME, FORCED_NOTE, STREAM_NAME, routingChanges } from "./event-names";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 const FORCED: readonly EmailEventType[] = ["bounce", "complaint"];
 type Save = (id: string, r: { webhook: EmailEventType[]; counts?: EmailEventType[] }) => Promise<ActionResult>;
@@ -35,11 +36,11 @@ export function SesRoutingSection({ streams, onSave }: { streams: StreamState[];
 }
 
 function StreamList({ state, onSave }: { state: StreamState; onSave: Save }) {
+  const router = useRouter();
   const { stream, volume } = state;
   const name = STREAM_NAME[stream.kind];
   const [saved, setSaved] = useState(state.routing);
   const [draft, setDraft] = useState(state.routing);
-  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const rows = EMAIL_EVENT_TYPES.filter((t) => stream.kind !== "untracked" || (t !== "open" && t !== "click"));
   const dirty = routingChanges(saved, draft, FORCED).length > 0;
@@ -48,7 +49,7 @@ function StreamList({ state, onSave }: { state: StreamState; onSave: Save }) {
     start(async () => {
       const res = await onSave(stream.id, draft.counts ? { webhook: draft.webhook, counts: draft.counts } : { webhook: draft.webhook });
       const message = "error" in res ? res.error : undefined;
-      setError(message);
+      showError(message);
       if (!message) {
         setSaved(draft);
         toast.success(`${name} saved`);
@@ -60,7 +61,7 @@ function StreamList({ state, onSave }: { state: StreamState; onSave: Save }) {
       {state.error ? (
         <>
           <h3 className="text-sm font-medium">{name}</h3>
-          <LoadErrorAlert message={state.error} />
+          <LoadFailed message={state.error} onRetry={() => router.refresh()} />
         </>
       ) : (
         <>
@@ -68,7 +69,6 @@ function StreamList({ state, onSave }: { state: StreamState; onSave: Save }) {
             status={dirty ? `${name} · unsaved changes` : name}
             dirty={dirty}
             pending={pending}
-            error={error}
             onReset={() => setDraft(saved)}
             onSave={save}
           />

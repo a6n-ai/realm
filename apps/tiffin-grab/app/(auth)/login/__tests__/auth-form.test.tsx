@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { AuthForm } from "../auth-form";
 import { authClient, signIn } from "@/lib/auth/client";
@@ -102,7 +103,7 @@ describe("AuthForm messages", () => {
       return el;
     });
     fireEvent.input(otp, { target: { value: "123456" } });
-    await waitFor(() => expect(screen.getByText(/that code has expired/i)).toBeDefined());
+    await expectToast(/that code has expired/i);
   });
 
   it("loads the next page in full after sign-in, so another person's cached pages never show", async () => {
@@ -125,7 +126,7 @@ describe("AuthForm messages", () => {
     fireEvent.change(document.querySelector('input[autocomplete="email"]')!, { target: { value: "a@b.com" } });
     fireEvent.change(document.querySelector('input[autocomplete="current-password"]')!, { target: { value: "x" } });
     fireEvent.click(screen.getByRole("button", { name: /^sign in$/i }));
-    await waitFor(() => expect(screen.getByText(/email and password don't match/i)).toBeDefined());
+    await expectToast(/email and password don't match/i);
   });
 });
 

@@ -13,23 +13,18 @@ export function SaveBar({
   status,
   dirty,
   pending,
-  error,
   onReset,
   onSave,
 }: {
   status: string;
   dirty: boolean;
   pending: boolean;
-  error?: string;
   onReset: () => void;
   onSave: () => void;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-col gap-0.5">
-        <p className="text-sm font-medium">{status}</p>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-      </div>
+      <p className="text-sm font-medium">{status}</p>
       <div className="flex items-center gap-2">
         {dirty && (
           <Button variant="ghost" disabled={pending} onClick={onReset}>

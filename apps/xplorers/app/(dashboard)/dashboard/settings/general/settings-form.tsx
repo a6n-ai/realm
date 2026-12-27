@@ -7,6 +7,7 @@ import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { CURRENCIES } from "@/lib/app-clock";
 import { saveAppClock } from "./actions";
+import { showError } from "@foundry/ui/toast";
 
 const ZONES = [
   "Asia/Singapore",
@@ -24,17 +25,15 @@ export function SettingsForm({ timezone, currency }: { timezone: string; currenc
   const router = useRouter();
   const [tz, setTz] = useState(timezone);
   const [ccy, setCcy] = useState(currency);
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const save = () =>
     start(async () => {
-      setError(null);
       try {
         await saveAppClock({ timezone: tz, currency: ccy });
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to save");
+        showError(e instanceof Error ? e.message : "Failed to save");
       }
     });
 
@@ -42,7 +41,6 @@ export function SettingsForm({ timezone, currency }: { timezone: string; currenc
 
   return (
     <div className="grid max-w-md gap-4">
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
       <div>
         <Label>App timezone</Label>
         <Select value={tz} onValueChange={setTz}>

@@ -12,7 +12,7 @@ vi.mock("@/components/app-currency", () => ({
 }));
 vi.mock("@foundry/design-system/timezone-provider", () => ({ useTimezone: () => "America/Toronto" }));
 
-vi.mock("@foundry/ui/toast", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@foundry/ui/toast", () => ({ showError: vi.fn(), toast: { error: vi.fn() } }));
 const mockRouter = { push: vi.fn(), replace: vi.fn() };
 vi.mock("@/lib/web/navigation", () => ({ useRouter: () => mockRouter }));
 vi.mock("@/lib/checkout/actions", () => ({ confirmSubscription: vi.fn() }));
@@ -38,7 +38,7 @@ describe("checkout with a cart the server can't price", () => {
     await enterAddress("M5H 1A1");
     fireEvent.click(screen.getByRole("button", { name: /continue to payment/i }));
 
-    expect(await screen.findByText("Invalid duration")).toBeTruthy();
+    expect(await screen.findByText("Invalid duration. Go back to fix it.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Back" }).find((b) => b.className.includes("!shrink-0"))!);
     expect(mockRouter.push).toHaveBeenCalledWith("/subscribe", expect.anything());

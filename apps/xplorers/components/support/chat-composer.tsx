@@ -19,7 +19,7 @@ export function ChatComposer({
   placeholder?: string;
   typingLabel: string;
 }) {
-  const { body, onBodyChange, files, removeFile, inputRef, addFiles, pending, error, peerTyping, submit } = composer;
+  const { body, onBodyChange, files, removeFile, inputRef, addFiles, pending, peerTyping, submit } = composer;
   const empty = !body.trim() && files.length === 0;
   return (
     <div className="space-y-2">
@@ -43,11 +43,6 @@ export function ChatComposer({
             </li>
           ))}
         </ul>
-      ) : null}
-      {error ? (
-        <p role="alert" className="text-destructive px-3 text-sm">
-          {error}
-        </p>
       ) : null}
       <form
         onSubmit={(e) => {

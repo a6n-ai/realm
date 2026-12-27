@@ -1,7 +1,7 @@
 "use client";
 
 import { useDebouncedAsync } from "@foundry/ui/use-debounced-async";
-import { toast } from "@foundry/ui/toast";
+import { showError, showFieldErrors, toast } from "@foundry/ui/toast";
 import { ChevronDownIcon, HelpCircleIcon, Loader2Icon } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Country as CountryCode } from "react-phone-number-input";
@@ -17,7 +17,6 @@ import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@foundry/ui/form";
 import { Input } from "@foundry/ui/input";
-import { cn } from "@foundry/ui/cn";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@foundry/ui/collapsible";
 import { Textarea } from "@foundry/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
@@ -190,13 +189,13 @@ export function AddInquirySheet({
         handleOpenChange(false);
       }
     } catch (e) {
-      form.setError("root", { message: e instanceof Error ? e.message : "Failed to create inquiry" });
+      showError(e instanceof Error ? e.message : "Failed to create inquiry");
     }
   }
 
   const submitting = form.formState.isSubmitting;
   const blocked = submitting || !ready || !!existingCustomer;
-  const save = (another: boolean) => () => void form.handleSubmit((v) => submit(v, another))();
+  const save = (another: boolean) => () => void form.handleSubmit((v) => submit(v, another), showFieldErrors)();
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -212,7 +211,7 @@ export function AddInquirySheet({
           <Form {...form}>
             <form
               id="new-inquiry-form"
-              onSubmit={form.handleSubmit((v) => submit(v, false))}
+              onSubmit={form.handleSubmit((v) => submit(v, false), showFieldErrors)}
               className="flex min-h-0 flex-1 flex-col"
             >
               <div className="flex flex-col gap-5 overflow-y-auto px-6 py-4">
@@ -470,11 +469,6 @@ export function AddInquirySheet({
                     />
                   </CollapsibleContent>
                 </Collapsible>
-                {form.formState.errors.root && (
-                  <p className="text-destructive text-sm" role="alert">
-                    {form.formState.errors.root.message}
-                  </p>
-                )}
               </div>
               <DialogFooter className="border-t px-6 py-4">
                 <Button type="button" variant="outline" disabled={submitting} onClick={() => handleOpenChange(false)}>

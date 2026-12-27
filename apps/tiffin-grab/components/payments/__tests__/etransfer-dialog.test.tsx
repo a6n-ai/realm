@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ claim: vi.fn() }));
@@ -60,11 +61,11 @@ describe("EtransferDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("blocks submit without a file when proof is required", () => {
+  it("blocks submit without a file when proof is required", async () => {
     setup({ requireProof: true });
     fireEvent.change(screen.getByPlaceholderText(/Interac/), { target: { value: "ref123" } });
     fireEvent.click(screen.getByRole("button", { name: "I've sent the payment" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("A payment screenshot is required");
+    await expectToast(/A payment screenshot is required/);
     expect(h.claim).not.toHaveBeenCalled();
   });
 });
