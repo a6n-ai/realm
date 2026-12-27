@@ -2,6 +2,7 @@ import { MEAL_ITEM_ROLES, MEAL_TIERS, PLAN_TYPES } from "@/db/schema/enums";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { z } from "zod";
 import { CATEGORY_ICONS, CATEGORY_ICON_LABELS } from "@/lib/catalog/category-icons";
+import { DEFAULT_MEAL_STYLE } from "@/lib/catalog/meal-styles";
 import { PLAN_TYPE_LABEL } from "@/lib/catalog/plan-type";
 import { DAY_NAME } from "@/lib/dates/weekdays";
 
@@ -12,7 +13,7 @@ export interface FieldDef {
   label: string;
   type: FieldType;
   options?: string[];
-  optionsSource?: "weekdays" | "categories" | "plans" | "discount-targets" | "food-categories";
+  optionsSource?: "weekdays" | "categories" | "plans" | "discount-targets" | "food-categories" | "meal-styles";
   optionLabels?: Record<string, string>;
   // Options depend on another field's value (EditorExtras.scopedOptions); empty until that field is set.
   scopedBy?: string;
@@ -113,6 +114,15 @@ const compositionItem = z.object({
   role: z.enum(MEAL_ITEM_ROLES).default("main"),
 });
 
+const mealStylesSchema = z.object({
+  key, name,
+  description: z.string().trim().optional().nullable(),
+  icon: z.preprocess((v) => (v === "" || v == null ? null : v), z.enum(CATEGORY_ICONS).nullable().optional()),
+  deliveryDays: z.array(z.enum(WEEK_DAYS)).optional(),
+  sortOrder: reqNum(z.coerce.number().int().min(0).optional()),
+  active,
+});
+
 const mealSizesSchema = z.object({
   key, name,
   description: z.string().trim().optional().nullable(),
@@ -120,6 +130,8 @@ const mealSizesSchema = z.object({
   // Plan dropdown value is the plan publicId/key; the service resolves it to
   // plans.id on write (mirrors menu.service). `components` is derived from `items` on save.
   planId: z.string().trim().min(1, "Plan is required"),
+  // Soft ref to meal_styles.key, checked on write; blank = Tiffins.
+  mealStyle: z.preprocess((v) => (v === "" || v == null ? null : v), z.string().trim().nullable().optional()),
   items: z.array(compositionItem).default([]),
   kcalMin: reqNum(z.coerce.number().int().nonnegative()),
   kcalMax: reqNum(z.coerce.number().int().nonnegative()),
@@ -323,6 +335,18 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "allowedStartDays", label: "Allowed start days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS, tableHidden: true },
     ],
   },
+  "meal-styles": {
+    key: "meal-styles", label: "Meal styles", singular: "meal style", keyed: true, schema: mealStylesSchema,
+    note: "Shown under Veg / Non-Veg on the subscribe page, once a style has an active meal size. Retiring a style takes all its sizes off sale. Tiffins is built in: add a style named Tiffins to rename or reorder it.",
+    fields: [
+      { key: "key", label: "Key", type: "text", readOnlyOnEdit: true },
+      { key: "name", label: "Name", type: "text" },
+      { key: "description", label: "Description", type: "text", optional: true },
+      { key: "icon", label: "Icon", type: "select", options: [...CATEGORY_ICONS], optionLabels: CATEGORY_ICON_LABELS, optional: true },
+      { key: "deliveryDays", label: "Delivery days", type: "multiselect", optionsSource: "weekdays", optionLabels: WEEKDAY_LABELS, optional: true, help: "Only for a style with its own days, like bowls on Sunday: each delivery brings the meals until the next one. Leave empty for the usual delivery options." },
+      { key: "sortOrder", label: "Sort order", type: "number", help: "Lowest first." },
+    ],
+  },
   "meal-sizes": {
     key: "meal-sizes", label: "Meal sizes", singular: "meal size", keyed: true, wideDialog: true, discountKind: "meal_size", schema: mealSizesSchema,
     fields: [
@@ -330,6 +354,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
       { key: "name", label: "Name", type: "text", section: "Basics" },
       { key: "planId", label: "Plan", type: "select", optionsSource: "plans", section: "Basics" },
       { key: "foodCategory", label: "Food category", type: "select", optionsSource: "food-categories", derivedFrom: "planId" , section: "Basics" },
+      { key: "mealStyle", label: "Meal style", type: "select", optionsSource: "meal-styles", nullValue: DEFAULT_MEAL_STYLE, section: "Basics", help: "Tiffins, bowls, paranthas. Managed in Meal styles." },
       { key: "tier", label: "Tier", type: "select", options: [...MEAL_TIERS], optionLabels: ENUM_LABELS, section: "Basics" },
       { key: "description", label: "Description", type: "text", optional: true, tableHidden: true, section: "Basics" },
       { key: "items", label: "Composition", type: "composition", optionsSource: "categories", tableHidden: true, section: "Composition" },

@@ -2,6 +2,7 @@ import { effectivePrice, type PricingSelections } from "@/lib/pricing";
 import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 import { listableMealSizes, mealSizeAddons, type CatalogAddon, type ClientCatalogSnapshot } from "@/lib/catalog/types";
 import { eatingDaysError, frequencyFits, MON_FRI, planDaysError, WEEK_DAYS, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
+import { styleOptionFits } from "@/lib/catalog/meal-styles";
 import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { dropOffCatalog, validDropOff } from "@/lib/catalog/drop-off";
 import { categoryRules } from "@/lib/catalog/category-rules";
@@ -20,10 +21,12 @@ export const FIXED_PERSONS = 1;
 
 export const DEFAULT_EATING_DAYS: DayOfWeek[] = [...MON_FRI];
 
+const pickedSize = (catalog: Partial<ClientCatalogSnapshot>, s: WizardSelections) => catalog.mealSizes?.find((m) => m.publicId === s.mealSizeId);
+
 /** Frequencies a customer may pick: active rows (already filtered upstream) that define delivery days. With a
  *  cart, only those that deliver on the picked size's allowed days (e.g. MWF, not Mon-Fri, for non-veg only). */
 export const selectableFrequencies = (catalog: ClientCatalogSnapshot, s?: WizardSelections) =>
-  catalog.frequencies.filter((f) => f.weekdays?.length && (!s || (frequencyFits(f.weekdays as DayOfWeek[], mealAllowedDays(catalog, s)) && deliveryOptionFits(f.foodCategory, selectionFoodCategory(catalog, s)))));
+  catalog.frequencies.filter((f) => f.weekdays?.length && (!s || (styleOptionFits(f, pickedSize(catalog, s)) && frequencyFits(f.weekdays as DayOfWeek[], mealAllowedDays(catalog, s)) && deliveryOptionFits(f.foodCategory, selectionFoodCategory(catalog, s)))));
 
 export const selectionFoodCategory = (catalog: Partial<ClientCatalogSnapshot>, s: WizardSelections) => catalog.plans?.find((p) => p.key === s.planKey)?.foodCategory;
 
@@ -74,7 +77,7 @@ export function nextBlockedReason(step: number, catalog: ClientCatalogSnapshot, 
 
 export function scheduleError(catalog: ClientCatalogSnapshot, s: WizardSelections): string | null {
   const row = selectableFrequencies(catalog).find((f) => f.key === s.frequencyKey);
-  if (!row) return "Choose a delivery frequency";
+  if (!row || !styleOptionFits(row, pickedSize(catalog, s))) return "Choose a delivery frequency";
   const rules = planRulesOf(catalog, s);
   if (rules.ordering === "quantity") {
     const weekdays = row.weekdays as DayOfWeek[];
@@ -127,7 +130,7 @@ export function reconcileSelections(catalog: Partial<ClientCatalogSnapshot>, s: 
   // purpose: a quick renew of an old Mon-Fri cart then fails scheduleError and opens the full builder, instead of
   // silently renewing with fewer tiffins.
   const allowed = mealAllowedDays(catalog, next);
-  if (catalog.frequencies && next.frequencyKey !== "" && !catalog.frequencies.some((f) => f.key === next.frequencyKey && f.weekdays?.length && frequencyFits(f.weekdays as DayOfWeek[], allowed) && deliveryOptionFits(f.foodCategory, selectionFoodCategory(catalog, next)))) {
+  if (catalog.frequencies && next.frequencyKey !== "" && !catalog.frequencies.some((f) => f.key === next.frequencyKey && f.weekdays?.length && styleOptionFits(f, pickedSize(catalog, next)) && frequencyFits(f.weekdays as DayOfWeek[], allowed) && deliveryOptionFits(f.foodCategory, selectionFoodCategory(catalog, next)))) {
     next.frequencyKey = "";
   }
   if (catalog.durations?.length && !catalog.durations.some((d) => d.weeks === next.durationWeeks)) {
@@ -232,10 +235,11 @@ export function quoteCoins(q: QuoteParams): number {
   return Number.isInteger(n) && n > 0 ? n : 0;
 }
 
-/** Signed-in "new order": the full stepper (`?full=1`), never Quick Renew, carrying any estimate-link picks. */
-export function newOrderHref(params: QuoteParams | URLSearchParams): string {
+/** Signed-in "new order": the full stepper (`?full=1`), never Quick Renew, carrying any estimate-link picks and the link's meal style. */
+export function newOrderHref(params: (QuoteParams & { style?: string }) | URLSearchParams): string {
   const q = quoteQuery(params);
-  return `/me/renew?full=1${q ? `&${q.slice(1)}` : ""}`;
+  const style = params instanceof URLSearchParams ? params.get("style") : params.style;
+  return `/me/renew?full=1${q ? `&${q.slice(1)}` : ""}${style ? `&style=${encodeURIComponent(style)}` : ""}`;
 }
 
 export function quoteQuery(params: QuoteParams | URLSearchParams): string {

@@ -4,6 +4,7 @@ import { asc, eq, inArray, sql, type Column as DrizzleColumn, type SQL } from "d
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
+import { DEFAULT_MEAL_STYLE } from "@/lib/catalog/meal-styles";
 import { enabledCategories, forPlan, plansByCategory, plansByCategoryKey } from "@/lib/menu/dish-categories.d1";
 
 type CategoryRow = Awaited<ReturnType<typeof enabledCategories>>[number];
@@ -46,7 +47,7 @@ export interface ResourceHooksD1 {
 
 const filterValues = (f: FilterCondition) => (Array.isArray(f.value) ? f.value : [f.value]) as string[];
 
-const planScopedFoodFilter: ResourceHooksD1["filter"] = (f, columns) => {
+const planScopedFoodFilter: NonNullable<ResourceHooksD1["filter"]> = (f, columns) => {
   if (f.field !== "foodCategory") return null;
   const vals = filterValues(f);
   if (!vals.length) return { sql: undefined };
@@ -148,7 +149,11 @@ export const RESOURCE_HOOKS_D1: Record<string, ResourceHooksD1> = {
   "meal-sizes": {
     table: s.mealSizes,
     scope: eq(s.mealSizes.custom, false),
-    filter: planScopedFoodFilter,
+    filter(f, columns) {
+      if (f.field !== "mealStyle") return planScopedFoodFilter(f, columns);
+      const vals = filterValues(f);
+      return { sql: vals.length ? inArray(sql`coalesce(${s.mealSizes.mealStyle}, ${DEFAULT_MEAL_STYLE})`, vals) : undefined };
+    },
     needsPlans: true,
     async extras(db, ctx) {
       const planIdsByCategoryKey = await plansByCategoryKey(db);
@@ -189,6 +194,7 @@ export const RESOURCE_HOOKS_D1: Record<string, ResourceHooksD1> = {
   },
   "delivery-frequencies": { table: s.deliveryFrequencies },
   "food-categories": { table: s.foodCategories },
+  "meal-styles": { table: s.mealStyles },
   "duration-packages": { table: s.durationPackages },
   discounts: {
     table: s.discounts,

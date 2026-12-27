@@ -59,11 +59,11 @@ async function templateFor(db: Db, key: string): Promise<PlanType> {
   return row?.template ?? (key === "healthy" ? "healthy" : "tiffin");
 }
 
-/** Rows whose own category has a released week for `dateIso`; a Health row never waits on the Indian week. */
-async function releasedRows<T extends { planType: PlanType; foodCategory: string }>(db: Db, rows: T[], dateIso: string) {
-  const template = new Map(rows.map((r) => [r.foodCategory, r.planType] as const));
-  const weeks = new Map(await Promise.all([...template].map(async ([c, t]) => [c, await getReleasedWeek(db, weekStartFor(dateIso, t), c)] as const)));
-  return rows.filter((r) => weeks.get(r.foodCategory));
+/** Rows whose own category has a released week for a day they are eaten on (a Sunday drop is eaten in the next week); a Health row never waits on the Indian week. */
+async function releasedRows<T extends Pick<DayDeliveryRow, "planType" | "foodCategory" | "delivery">>(db: Db, rows: T[]) {
+  const loadWeek = weekLoader(db);
+  const released = await Promise.all(rows.map(async (r) => (await Promise.all(coveredDates(r.delivery).map((d) => loadWeek(d, r.foodCategory, r.planType)))).some(Boolean)));
+  return rows.filter((_, i) => released[i]);
 }
 
 /** Overview card: labels counted the way `dailyLabelSheet` prints them, without resolving any dishes. */
@@ -79,7 +79,7 @@ export async function dayServiceSummary(
   const rows = await loadDayDeliveries(db, dateIso, visible, STATUS_DAY_STATUSES);
   const labelsByMealSize = new Map<string, number>();
   const labelsByCategory = new Map<string, Map<string, number>>();
-  const scheduled = await releasedRows(db, rows.filter((r) => r.delivery.status === "scheduled"), dateIso);
+  const scheduled = await releasedRows(db, rows.filter((r) => r.delivery.status === "scheduled"));
   if (scheduled.length) {
     const extrasById = await loadExtraDates(db, scheduled.map((r) => r.delivery.id));
     for (const { delivery, order, mealSizeName, foodCategory } of scheduled) {
@@ -110,7 +110,7 @@ export async function dailyLabelSheet(
   const week = await getReleasedWeek(db, weekStart, foodCategory);
   const own = (await loadDayDeliveries(db, dateIso, visible)).filter((r) => r.foodCategory === foodCategory);
   const mealRows = own.filter((r) => isQuantityOrder(r.order));
-  const rows = await releasedRows(db, own.filter((r) => !isQuantityOrder(r.order)), dateIso);
+  const rows = await releasedRows(db, own.filter((r) => !isQuantityOrder(r.order)));
 
   if (!rows.length && !mealRows.length) return { ...EMPTY(dateIso, weekStart), menuWeekPublicId: week?.publicId ?? null };
 

@@ -7,6 +7,7 @@ import {
   ListChecksIcon,
   type LucideIcon,
   PackageIcon,
+  SaladIcon,
   SoupIcon,
   TicketPercentIcon,
   UtensilsCrossedIcon,
@@ -29,6 +30,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     title: "Plans",
     rows: [
       { key: "plans", description: "The plans a customer picks from", icon: LayersIcon, tone: "blue" },
+      { key: "meal-styles", description: "Tiffins, bowls, paranthas: the choice under Veg / Non-Veg", icon: SaladIcon, tone: "orange" },
       { key: "meal-sizes", description: "What the customer starts with", icon: PackageIcon, tone: "indigo" },
       // Not ResourceDefs: bespoke list pages for directional pairs and meal constraints.
       { key: "swaps", label: "Swap Rules", description: "Which categories can exchange", icon: ArrowLeftRightIcon, tone: "teal" },

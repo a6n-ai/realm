@@ -2,6 +2,8 @@ import { useFormatMoney } from "@/components/app-currency";
 import { Fragment, useState } from "react";
 import { listableMealSizes, type ClientCatalogSnapshot, type ClientMealSizeView } from "@/lib/catalog/types";
 import { DEFAULT_EATING_DAYS, offeredAddons, type WizardSelections } from "@/lib/wizard/selections";
+import { mealStyleOf, mealStylesFor, styleOptionFits } from "@/lib/catalog/meal-styles";
+import { StepStyle } from "./step-style";
 import { AddonsPanel } from "../addons-panel";
 import { ChevronDown, Crown, Gift } from "lucide-react";
 import { IconTile, OptionCard, Pill } from "@/components/kit";
@@ -29,6 +31,7 @@ export function StepBundle({
   currentPlan = null,
   trial = null,
   popular = [],
+  initialStyle = null,
 }: {
   catalog: ClientCatalogSnapshot;
   selections: WizardSelections;
@@ -37,12 +40,31 @@ export function StepBundle({
   /** Null when trials are off. */
   trial?: { maxDays: number; weekdays: string[] } | null;
   popular?: string[];
+  /** ?style= on the link. */
+  initialStyle?: string | null;
 }) {
-  const [level, setLevel] = useState<"all" | ClientMealSizeView["tier"]>("all");
+  const [pickedLevel, setLevel] = useState<"all" | ClientMealSizeView["tier"]>("all");
   const [showAll, setShowAll] = useState(false);
-  const meals = listableMealSizes(catalog.mealSizes).filter((m) => m.planKey === selections.planKey);
+  const [chosenStyle, setChosenStyle] = useState(initialStyle);
+  const planMeals = listableMealSizes(catalog.mealSizes).filter((m) => m.planKey === selections.planKey);
+  // A size picked by a link, a saved cart or a deal brings its style along, and the style outlives a change of diet.
+  const pickedMeal = planMeals.find((m) => m.publicId === selections.mealSizeId);
+  if (pickedMeal && mealStyleOf(pickedMeal) !== chosenStyle) setChosenStyle(mealStyleOf(pickedMeal));
+  const styles = mealStylesFor(catalog, selections.planKey, trial != null);
+  const style = styles.find((s) => s.key === chosenStyle)?.key ?? styles[0]?.key;
+  // No styles: a catalog cached before they existed. Show every size.
+  const meals = style ? planMeals.filter((m) => mealStyleOf(m) === style) : planMeals;
+  const pickStyle = (key: string) => {
+    if (key === style) return;
+    setChosenStyle(key);
+    setLevel("all");
+    setShowAll(false);
+    set({ mealSizeId: "" });
+  };
   const ordered = meals.filter((m) => !m.trial);
   const levels = TIERS.filter((t) => ordered.some((m) => m.tier === t));
+  // The other diet or style may not have the picked level.
+  const level = pickedLevel !== "all" && levels.includes(pickedLevel) ? pickedLevel : "all";
   const inLevel = (m: ClientMealSizeView) => level === "all" || m.tier === level;
   const ranked = popular.map((id) => ordered.find((m) => m.publicId === id)).filter((m): m is ClientMealSizeView => !!m);
   // Topped up from catalog order when fewer sizes have orders.
@@ -51,7 +73,7 @@ export function StepBundle({
   const price = (m: ClientMealSizeView) => (m.discountType === "none" ? m.basePrice : effectivePrice(m.basePrice, m));
   const weeklyAll = meals.filter((m) => !m.trial && !top.includes(m)).sort((x, y) => price(y) - price(x));
   // Most calories, the dearer one on a tie.
-  const biggest = ordered.filter((m) => m.kcalMax > 0).reduce<ClientMealSizeView | null>((b, m) => (!b || m.kcalMax > b.kcalMax || (m.kcalMax === b.kcalMax && price(m) > price(b)) ? m : b), null)?.publicId;
+  const biggest = ordered.length < 2 ? undefined : ordered.filter((m) => m.kcalMax > 0).reduce<ClientMealSizeView | null>((b, m) => (!b || m.kcalMax > b.kcalMax || (m.kcalMax === b.kcalMax && price(m) > price(b)) ? m : b), null)?.publicId;
   // A filter, or a picked size further down, shows them all.
   const FOLD = 4;
   const picked = weeklyAll.findIndex((m) => m.publicId === selections.mealSizeId);
@@ -70,7 +92,7 @@ export function StepBundle({
       eatingDays,
       includeSaturday: eatingDays.includes("sat"),
       includeSunday: eatingDays.includes("sun"),
-      ...(freq && !(frequencyFits(freq.weekdays as DayOfWeek[] | null, m.allowedDays) && deliveryOptionFits(freq.foodCategory, catalog.plans.find((p) => p.key === m.planKey)?.foodCategory)) ? { frequencyKey: "" } : {}),
+      ...(freq && !(styleOptionFits(freq, m) && frequencyFits(freq.weekdays as DayOfWeek[] | null, m.allowedDays) && deliveryOptionFits(freq.foodCategory, catalog.plans.find((p) => p.key === m.planKey)?.foodCategory)) ? { frequencyKey: "" } : {}),
     });
   };
   const trials = trial ? meals.filter((m) => m.trial) : [];
@@ -85,7 +107,8 @@ export function StepBundle({
           Now on {currentPlan.mealSizeName}, {currentPlan.daysPerWeek} days a week.
         </CurrentPlanHint>
       ) : null}
-      {levels.length > 1 && (
+      {styles.length > 1 && style ? <StepStyle styles={styles} value={style} onChange={pickStyle} /> : null}
+      {levels.length > 1 && (styles.length < 2 || ordered.length > 3) && (
         <div role="group" aria-label="Filter by price" className="c-seg">
           {(["all", ...levels] as const).map((l) => {
             const on = level === l;

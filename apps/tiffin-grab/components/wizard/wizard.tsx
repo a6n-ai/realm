@@ -13,6 +13,7 @@ import { Invoice } from "./invoice";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { PlanSummary } from "./plan-summary";
 import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
+import { mealStylesFor } from "@/lib/catalog/meal-styles";
 import type { PricingResult } from "@/lib/pricing";
 import { useReprice } from "@/lib/wizard/use-reprice";
 import { useBounceAfterPaid } from "@/lib/wizard/paid-flag";
@@ -70,6 +71,7 @@ function PlanWizard({
   currentPlan = null,
   origin = "subscribe",
   initial = initialSelections,
+  initialStyle = null,
   minStartDate = null,
   lastTiffin = null,
   renewalWindows,
@@ -107,6 +109,8 @@ function PlanWizard({
   currentPlan?: CurrentPlanSummary | null;
   origin?: WizardOrigin;
   initial?: WizardSelections;
+  /** ?style=bowls: opens on that style, in the first diet that has it. */
+  initialStyle?: string | null;
   /** Because of overlap with a live plan. */
   minStartDate?: string | null;
   lastTiffin?: string | null;
@@ -140,7 +144,8 @@ function PlanWizard({
   const [selections, setSelections] = useState<WizardSelections>(() => {
     const s = reconcileSelections(catalog, initial);
     // Preselect the first plan so sizes and prices show at once.
-    const first = s.planKey == null ? catalog.plans[0] : undefined;
+    const styled = initialStyle ? catalog.plans.find((p) => mealStylesFor(catalog, p.key, trial != null).some((x) => x.key === initialStyle)) : undefined;
+    const first = s.planKey == null ? styled ?? catalog.plans[0] : undefined;
     return first ? reconcileSelections(catalog, { ...s, planKey: first.key, mealSlots: first.offeredSlots ?? [] }) : s;
   });
   const pickedCategory = catalog.plans.find((p) => p.key === selections.planKey)?.foodCategory;
@@ -242,9 +247,11 @@ function PlanWizard({
 
   const trialSelected = trial != null && selectionIsTrial(catalog, selections);
   const stepLabels = trialSelected ? (["Meals", "Start"] as const) : (["Meals", "Schedule", "Start"] as const);
+  // Any diet with a choice of styles, so the heading holds still when the diet changes.
+  const pickTitle = catalog.plans.some((p) => mealStylesFor(catalog, p.key, trial != null).length > 1) ? "Pick your meal." : "Pick your tiffin.";
   const questions = trialSelected
-    ? (["Pick your tiffin.", "When should the trial start?"] as const)
-    : (["Pick your tiffin.", "Set your schedule.", "When do you start?"] as const);
+    ? ([pickTitle, "When should the trial start?"] as const)
+    : ([pickTitle, "Set your schedule.", "When do you start?"] as const);
   const progressIndex = step === 0 ? 0 : trialSelected ? 1 : step === 2 ? 1 : 2;
 
   const goBack = () => {
@@ -350,7 +357,7 @@ function PlanWizard({
           {step === 0 && (
             <div className="flex flex-col gap-6">
               <StepBaseline compact catalog={catalog} selections={selections} set={set} currentPlan={currentPlan} />
-              {selections.planKey ? <StepBundle catalog={catalog} selections={selections} set={set} currentPlan={currentPlan} trial={trial} popular={popular[selections.planKey ?? ""] ?? []} /> : null}
+              {selections.planKey ? <StepBundle catalog={catalog} selections={selections} set={set} currentPlan={currentPlan} trial={trial} popular={popular[selections.planKey ?? ""] ?? []} initialStyle={initialStyle} /> : null}
             </div>
           )}
           {step === 2 && !trialSelected && <StepSchedule catalog={catalog} selections={selections} set={set} currentPlan={currentPlan} />}

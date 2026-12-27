@@ -9,6 +9,7 @@ import * as s from "@/db/d1/schema";
 import { loadDiscountDataD1 } from "@/lib/catalog/catalog-rules.page-data.d1";
 import { catalogFacets } from "@/lib/catalog/catalog-facets";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref.d1";
+import { withDefaultStyle } from "@/lib/catalog/meal-styles";
 import { RESOURCE_HOOKS_D1, type CatalogLoadCtx } from "@/lib/catalog/resource-hooks.d1";
 import { RESOURCES, STATUS_SORT_KEY, WEEKDAY_LABELS, sortableColumns, type ResourceDef } from "@/lib/catalog/resource-config";
 import { TEMPLATES, weeklyLimits } from "@/lib/catalog/templates";
@@ -52,9 +53,10 @@ export async function catalogResourcePageData(
   const needsCategories = def.fields.some((f) => f.optionsSource === "categories");
   const needsPlans = def.fields.some((f) => f.optionsSource === "plans") || hooks.needsPlans;
   const needsFoodCategories = def.fields.some((f) => f.optionsSource === "food-categories");
+  const needsMealStyles = def.fields.some((f) => f.optionsSource === "meal-styles");
   const needsTargets = def.fields.some((f) => f.optionsSource === "discount-targets");
 
-  const [categoryRows, allPlanRows, targetRows, foodCategoryRows] = await Promise.all([
+  const [categoryRows, allPlanRows, targetRows, foodCategoryRows, mealStyleRows] = await Promise.all([
     needsCategories ? enabledCategories(db) : Promise.resolve([]),
     needsPlans
       ? db
@@ -81,6 +83,13 @@ export async function catalogResourcePageData(
         ])
       : Promise.resolve(null),
     needsFoodCategories ? foodCategoryRef(db) : Promise.resolve([]),
+    needsMealStyles
+      ? db
+          .select({ key: s.mealStyles.key, name: s.mealStyles.name, active: s.mealStyles.active })
+          .from(s.mealStyles)
+          .where(visibleOrShared(s.mealStyles.organizationId, visible))
+          .orderBy(asc(s.mealStyles.sortOrder), asc(s.mealStyles.id))
+      : Promise.resolve([]),
   ]);
 
   const planRows = allPlanRows.filter((p) => p.active);
@@ -92,6 +101,8 @@ export async function catalogResourcePageData(
       dynamicOptions[f.key] = WEEK_DAYS.map((d) => ({ value: d, label: WEEKDAY_LABELS[d]! }));
     } else if (f.optionsSource === "food-categories") {
       dynamicOptions[f.key] = foodCategoryRows.map((c) => ({ value: c.key, label: c.active ? c.name : `${c.name} (off)` }));
+    } else if (f.optionsSource === "meal-styles") {
+      dynamicOptions[f.key] = withDefaultStyle(mealStyleRows).map((x) => ({ value: x.key, label: x.active ? x.name : `${x.name} (off)` }));
     } else if (f.optionsSource === "plans") {
       dynamicOptions[f.key] = planRows.map((p) => ({ value: p.publicId, label: p.name }));
     } else if (f.optionsSource === "discount-targets" && targetRows) {
@@ -203,7 +214,7 @@ export async function trialSettingsPageData(
     db
       .select({ key: s.deliveryFrequencies.key, name: s.deliveryFrequencies.name, weekdays: s.deliveryFrequencies.weekdays, foodCategory: s.deliveryFrequencies.foodCategory })
       .from(s.deliveryFrequencies)
-      .where(and(eq(s.deliveryFrequencies.active, true), scopedTo(s.deliveryFrequencies.organizationId, orgId)))
+      .where(and(eq(s.deliveryFrequencies.active, true), isNull(s.deliveryFrequencies.mealStyle), scopedTo(s.deliveryFrequencies.organizationId, orgId)))
       .orderBy(asc(s.deliveryFrequencies.id)),
   ]);
   const forms = await Promise.all(

@@ -2,7 +2,7 @@ import { parseIsoDateUtc, weekdayKey, zonedDateIso } from "@foundry/commons";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import type { PlanType } from "@/db/schema/enums";
 import { dateInWeek, weekStartFor } from "@/lib/menu/week";
-import { planWeek, type DayOfWeek } from "./delivery-days";
+import { planWeek, WEEK_DAYS, type DayOfWeek } from "./delivery-days";
 
 export type DeliveryDate = { dateIso: string; dayOfWeek: DayOfWeek; weekStartIso: string };
 
@@ -50,6 +50,9 @@ export function subscriptionTrips(input: {
   return { trips: dates.map((d) => ({ dateIso: d.dateIso, ...byDay.get(d.dayOfWeek)! })), shifted };
 }
 
+/** A once-a-week drop that carries days past Sunday (Sunday's brings Mon-Fri): its week reads from the drop, not from Monday. */
+export const carriesPastSunday = (t: { day: DayOfWeek; days: DayOfWeek[] }): boolean => t.days.some((d) => WEEK_DAYS.indexOf(d) < WEEK_DAYS.indexOf(t.day));
+
 /** Trips grouped into their menu weeks, in order. */
 export function tripsByWeek(trips: DatedTrip[], planType?: PlanType): { weekStart: string; trips: DatedTrip[] }[] {
   const weeks = new Map<string, DatedTrip[]>();
@@ -58,6 +61,11 @@ export function tripsByWeek(trips: DatedTrip[], planType?: PlanType): { weekStar
     weeks.set(key, [...(weeks.get(key) ?? []), t]);
   }
   return [...weeks].map(([weekStart, trips]) => ({ weekStart, trips }));
+}
+
+/** The weeks an order preview pages through: menu weeks, except a drop that carries past Sunday starts its own. */
+export function previewWeeks(trips: DatedTrip[], planType?: PlanType): { weekStart: string; trips: DatedTrip[] }[] {
+  return trips.some(carriesPastSunday) ? trips.map((t) => ({ weekStart: t.dateIso, trips: [t] })) : tripsByWeek(trips, planType);
 }
 
 // Start of the menu week containing `nowMs`, in app-settings `timezone`.

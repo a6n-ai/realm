@@ -12,6 +12,10 @@ export interface MealSizeView {
   // planKey crosses the wire so the client filters sizes by their owning plan.
   planId: bigint;
   planKey: string;
+  /** Key into `mealStyles`; absent = Tiffins (see mealStyleOf). */
+  mealStyle?: string | null;
+  /** Its style has delivery days of its own (see styleOptionFits). */
+  ownDelivery?: boolean;
   tier: "budget" | "medium" | "premium";
   components: string[];
   // planKey: the row's own diet (a non-veg size can carry a veg sabzi row); undefined if its plan is inactive.
@@ -113,6 +117,9 @@ export type CatalogFoodCategory = {
   baseDeliveryCharge: number | null;
 };
 
+/** Tiffins, Bowls, Paranthas: the choice under the diet. */
+export type CatalogMealStyle = { key: string; name: string; description: string | null; icon: string | null };
+
 export interface CatalogSnapshot {
   /** Epoch ms of the next discount start/end; the snapshot's prices are wrong after it. null = no boundary. */
   validUntil?: number | null;
@@ -120,7 +127,9 @@ export interface CatalogSnapshot {
   foodCategories?: CatalogFoodCategory[];
   plans: { id: bigint; publicId: string; key: string; name: string; description: string | null; planType: PlanType; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
   mealSizes: MealSizeView[];
-  frequencies: { id: bigint; publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string }[];
+  /** Active styles in staff order. Sizes of a style that is off are not in `mealSizes`. */
+  mealStyles?: CatalogMealStyle[];
+  frequencies: { id: bigint; publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string; mealStyle?: string | null }[];
   durations: { id: bigint; publicId: string; weeks: number }[];
   zones: { id: bigint; publicId: string; name: string; radiusKm: number | null; postalPrefixes: string[]; slotWindow: string | null; active: boolean; lat?: number | null; lng?: number | null }[];
   // category key -> display label; callers fall back to the raw key when absent.
@@ -183,7 +192,8 @@ export interface ClientCatalogSnapshot {
   foodCategories?: CatalogFoodCategory[];
   plans: { publicId: string; key: string; name: string; description: string | null; planType: PlanType; foodCategory: string; offeredSlots: string[]; allowedStartDays: string[] }[];
   mealSizes: ClientMealSizeView[];
-  frequencies: { publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string }[];
+  mealStyles?: CatalogMealStyle[];
+  frequencies: { publicId: string; key: string; name: string; daysPerWeek: number; weekdays: string[] | null; foodCategory: string; mealStyle?: string | null }[];
   durations: { publicId: string; weeks: number }[];
   zones: { publicId: string; name: string; radiusKm: number | null; postalPrefixes: string[]; slotWindow: string | null; active: boolean }[];
   categoryLabels?: Record<string, string>;
@@ -253,6 +263,7 @@ export function toClientCatalog(snapshot: CatalogSnapshot): ClientCatalogSnapsho
     foodCategories: snapshot.foodCategories,
     plans: snapshot.plans.map(dropId),
     mealSizes: snapshot.mealSizes.map(dropMealIds),
+    mealStyles: snapshot.mealStyles,
     frequencies: snapshot.frequencies.map(dropId),
     durations: snapshot.durations.map(dropId),
     zones: snapshot.zones.map(dropId),
