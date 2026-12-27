@@ -53,8 +53,9 @@ function canTouchOrg(visible: Visible, orgId: string | null): boolean {
   return visible === "all" || visible.includes(orgId);
 }
 
-function assertVisibleOrg(visible: Visible, orgId: string | null): void {
-  if (!canTouchOrg(visible, orgId)) throw new NotFoundError("Catalog item not found");
+/** New catalog rows are shared by every client, so an organizationId in the input must never decide who may add one. */
+function assertCanCreateShared(visible: Visible): void {
+  if (!canTouchOrg(visible, null)) throw new NotFoundError("Catalog item not found");
 }
 
 function toFixedOrSame(v: unknown, decimals = 2) {
@@ -155,7 +156,7 @@ async function guardedUpdate<T extends { id: string; organizationId: string | nu
 const newPlanId = makePublicId("pln");
 
 export async function createPlan(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {
-  assertVisibleOrg(visible, (values.organizationId as string | null | undefined) ?? null);
+  assertCanCreateShared(visible);
   const { planType: _ignored, ...rest } = RESOURCES.plans.schema.parse(values) as {
     foodCategory: string;
     planType?: unknown;
@@ -222,7 +223,7 @@ export async function deletePlan(db: Db, visible: Visible, id: string, fx: Catal
 const newFreqId = makePublicId("frq");
 
 export async function createDeliveryFrequency(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {
-  assertVisibleOrg(visible, (values.organizationId as string | null | undefined) ?? null);
+  assertCanCreateShared(visible);
   const parsed = RESOURCES["delivery-frequencies"].schema.parse(values) as { foodCategory: string } & Record<string, unknown>;
   await assertFoodCategory(db, parsed.foodCategory);
   const id = newFreqId();
@@ -275,7 +276,7 @@ export async function deleteDeliveryFrequency(db: Db, visible: Visible, id: stri
 const newDurationId = makePublicId("dur");
 
 export async function createDurationPackage(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {
-  assertVisibleOrg(visible, (values.organizationId as string | null | undefined) ?? null);
+  assertCanCreateShared(visible);
   const parsed = RESOURCES["duration-packages"].schema.parse(values);
   const id = newDurationId();
   const now = fx.now ?? Date.now();
@@ -323,7 +324,7 @@ export async function deleteDurationPackage(db: Db, visible: Visible, id: string
 const newFoodCategoryId = makePublicId("fct");
 
 export async function createFoodCategory(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {
-  assertVisibleOrg(visible, (values.organizationId as string | null | undefined) ?? null);
+  assertCanCreateShared(visible);
   const parsed = RESOURCES["food-categories"].schema.parse(values) as {
     template: PlanType;
     minUnitsPerWeek?: number | null;
@@ -416,7 +417,7 @@ async function styleOptionWrites(db: Db, style: StyleRow, fx: CatalogEffects): P
 }
 
 export async function createMealStyle(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {
-  assertVisibleOrg(visible, (values.organizationId as string | null | undefined) ?? null);
+  assertCanCreateShared(visible);
   const parsed = RESOURCES["meal-styles"].schema.parse(values) as { key: string; name: string; active?: boolean; deliveryDays?: string[] };
   const id = newMealStyleId();
   const now = fx.now ?? Date.now();
@@ -467,7 +468,7 @@ async function assertMealStyle(db: Db, key: unknown): Promise<void> {
 const newMealSizeId = makePublicId("msz");
 
 export async function createMealSize(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {
-  assertVisibleOrg(visible, (values.organizationId as string | null | undefined) ?? null);
+  assertCanCreateShared(visible);
   const { items = [], planId, basePrice, costPrice, ...rest } = RESOURCES["meal-sizes"].schema.parse(values) as {
     items?: CompositionItemInput[];
     planId: string;
@@ -594,7 +595,7 @@ async function resolveAddonPlans(db: Db, parsed: Record<string, unknown>) {
 }
 
 export async function createAddon(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {
-  assertVisibleOrg(visible, (values.organizationId as string | null | undefined) ?? null);
+  assertCanCreateShared(visible);
   const resolved = await resolveAddonPlans(db, RESOURCES.addons.schema.parse(values));
   const id = newAddonId();
   const now = fx.now ?? Date.now();
@@ -643,7 +644,7 @@ async function resolveCostRateFields(db: Db, parsed: Record<string, unknown>) {
 }
 
 export async function createCostRate(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {
-  assertVisibleOrg(visible, (values.organizationId as string | null | undefined) ?? null);
+  assertCanCreateShared(visible);
   const resolved = await resolveCostRateFields(db, RESOURCES["cost-rates"].schema.parse(values));
   const id = newCostRateId();
   const now = fx.now ?? Date.now();
@@ -779,7 +780,7 @@ export async function createDiscount(
   timezone: string,
   fx: CatalogEffects = {},
 ) {
-  assertVisibleOrg(visible, (values.organizationId as string | null | undefined) ?? null);
+  assertCanCreateShared(visible);
   const parsed = RESOURCES.discounts.schema.parse(values) as Record<string, unknown>;
   parsed.key = await uniqueDiscountKey(db, (parsed.key as string | undefined) || slug(String(parsed.name)) || "discount");
   const row = await discountToRow(db, parsed, null, timezone);
