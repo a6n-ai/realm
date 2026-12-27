@@ -1,7 +1,6 @@
-import { and, count, desc, isNotNull, isNull, notInArray, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, isNotNull, isNull, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import { epochBoundsWhere } from "@/lib/list/default-month.pure";
 import { pageOrderD1 } from "@/lib/list/page-order.d1";
 
 const CAMPAIGN_SORT = {
