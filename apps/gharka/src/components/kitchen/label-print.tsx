@@ -99,7 +99,7 @@ export function useLabelFields(t: Target): Field[] {
 }
 
 /** "Breakfast, Lunch, 2x Snack": repeats counted, first-seen order kept. */
-function counted(values: string[]) {
+export function counted(values: string[]) {
   const n = new Map<string, number>();
   for (const v of values) n.set(v, (n.get(v) ?? 0) + 1);
   return [...n].map(([v, c]) => (c > 1 ? `${c}x ${v}` : v)).join(", ");
@@ -362,10 +362,10 @@ function PrintJob({ job, packs, date, onDone }: { job: Job; packs: LabelPack[]; 
 export type ExportOption = { label: string; run: () => void };
 
 /** Each option says what it exports; the caller builds them from what is on screen. */
-export function ExportMenu({ options }: { options: ExportOption[] }) {
+export function ExportMenu({ options, disabled }: { options: ExportOption[]; disabled?: boolean }) {
   return (
     <MenuContainer position="bottom-end">
-      <MenuButton variant="outline" className="print:hidden" prefix={<DownloadIcon />} showChevron>
+      <MenuButton variant="outline" className="print:hidden" prefix={<DownloadIcon />} showChevron disabled={disabled}>
         Export
       </MenuButton>
       <Menu width={240}>

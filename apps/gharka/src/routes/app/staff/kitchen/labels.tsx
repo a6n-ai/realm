@@ -1,7 +1,6 @@
 import { Button } from "@foundry/ui/admin/button";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { PageLoading } from "@foundry/navigation/page-loading";
-import { MultiSelectContent, MultiSelectRoot, MultiSelectRow, MultiSelectTrigger } from "@foundry/ui/admin/multi-select";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
@@ -10,10 +9,11 @@ import { Select } from "@foundry/ui/admin/select";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Columns3Icon, SearchXIcon, TruckIcon } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 import { DateNav } from "../../../../components/kitchen/date-nav";
-import { downloadCsv, downloadXlsx, ExportMenu, PrintLabelsMenu, type Sheet } from "../../../../components/kitchen/label-print";
+import { counted, downloadCsv, downloadXlsx, ExportMenu, PrintLabelsMenu, type Sheet } from "../../../../components/kitchen/label-print";
 import { LINK } from "../../../../components/link-class";
+import { ColumnPicker, useColumns } from "../../../../components/page/column-picker";
 import { EmptyState } from "../../../../components/page/empty-state";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
@@ -66,13 +66,6 @@ function packsOf(rows: DayRow[]): Pack[] {
   return [...byOrder.values()];
 }
 
-/** "Breakfast, Lunch, 2x Snack": repeats counted, first-seen order kept. */
-function counted(values: string[]) {
-  const n = new Map<string, number>();
-  for (const v of values) n.set(v, (n.get(v) ?? 0) + 1);
-  return [...n].map(([v, c]) => (c > 1 ? `${c}x ${v}` : v)).join(", ");
-}
-
 // No slot, no name: those go last whatever the sort.
 const byText = (f: (p: Pack) => string | null | undefined) => (a: Pack, b: Pack) => (f(a) ?? "~").localeCompare(f(b) ?? "~");
 const SORTERS: Record<LabelSort, (a: Pack, b: Pack) => number> = {
@@ -119,24 +112,8 @@ const PACK_COLUMNS: PackColumn[] = [
 const DEFAULT_COLUMNS = ["customer", "address", "slot", "plan", "size", "types", "meals", "dietary", "count"];
 const COLUMNS_KEY = "gharka.packing.columns.v2";
 
-// The choice is per device: each packing station keeps the columns it prints.
-function useColumns() {
-  const [shown, setShown] = useState<string[]>(() => {
-    if (typeof window === "undefined") return DEFAULT_COLUMNS;
-    try {
-      const saved = JSON.parse(window.localStorage.getItem(COLUMNS_KEY) ?? "null");
-      return Array.isArray(saved) ? saved.filter((id) => PACK_COLUMNS.some((c) => c.id === id)) : DEFAULT_COLUMNS;
-    } catch {
-      return DEFAULT_COLUMNS;
-    }
-  });
-  const save = (next: string[]) => {
-    setShown(next);
-    window.localStorage.setItem(COLUMNS_KEY, JSON.stringify(next));
-  };
-  const toggle = (id: string) => save(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]);
-  return { shown, toggle, only: (id: string) => save([id]), all: () => save(PACK_COLUMNS.map((c) => c.id)) };
-}
+const COLUMN_IDS = PACK_COLUMNS.map((c) => c.id);
+const COLUMN_GROUPS = [{ columns: PACK_COLUMNS.map((c) => ({ id: c.id, name: c.header === "#" ? "Number" : c.header })) }];
 
 const rowsOf = (packs: Pack[], columns: PackColumn[]) => packs.map((p, i) => Object.fromEntries(columns.map((c) => [c.header, c.text(p, i + 1)])));
 const kitchenSheet = (list: DayList): Sheet => ({ name: "Kitchen counts", rows: list.rows.map((r) => ({ Meal: r.categoryLabel, Code: r.code, Dish: r.dishName, Size: sizeOf(r), Grams: r.grams })) });
@@ -148,7 +125,7 @@ function DayListPage() {
   const view: LabelView = search.view ?? "orders";
   const q = search.q ?? "";
   const sort: LabelSort = search.sort ?? "slot";
-  const cols = useColumns();
+  const cols = useColumns(COLUMNS_KEY, COLUMN_IDS, DEFAULT_COLUMNS);
   // Without kitchen:labels the server sends no names or addresses, so only kitchen counts make sense.
   const named = !!list?.rows.some((r) => r.customerName !== null);
   const all = useMemo(() => (list ? packsOf(list.rows) : []), [list]);
@@ -240,30 +217,12 @@ function DayListPage() {
                       </option>
                     ))}
                   </Select>
-                  <MultiSelectRoot>
-                    <MultiSelectTrigger>
-                      <Columns3Icon className="inline size-4" /> Columns {cols.shown.length}/{PACK_COLUMNS.length}
-                    </MultiSelectTrigger>
-                    <MultiSelectContent align="end">
-                      {PACK_COLUMNS.map((c) => (
-                        <MultiSelectRow
-                          key={c.id}
-                          name={c.header === "#" ? "Number" : c.header}
-                          checked={cols.shown.includes(c.id)}
-                          onChange={() => cols.toggle(c.id)}
-                          onSelectOnly={() => cols.only(c.id)}
-                          onSelectAll={cols.all}
-                          selectedCount={cols.shown.length}
-                          totalCount={PACK_COLUMNS.length}
-                        />
-                      ))}
-                    </MultiSelectContent>
-                  </MultiSelectRoot>
+                  <ColumnPicker groups={COLUMN_GROUPS} shown={cols.shown} onChange={cols.save} />
                 </Toolbar>
               </div>
               <Panel>
                 {!visible.length ? (
-                  <EmptyState icon={Columns3Icon} title="No columns shown" action={<Button variant="outline" onClick={cols.all}>Show all columns</Button>} />
+                  <EmptyState icon={Columns3Icon} title="No columns shown" action={<Button variant="outline" onClick={() => cols.save(COLUMN_IDS)}>Show all columns</Button>} />
                 ) : packs.length ? (
                   <ResourceTable
                     label="Ordered meal plans"
