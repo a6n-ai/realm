@@ -464,6 +464,16 @@ body:has(.admin-ui) {
 [data-slot="select-trigger"][data-size="default"] {
   height: 2.25rem;
 }
+/* Staff pages only. A Button that opens a menu or dialog loses its "button" slot, so it is matched by size instead.
+   On touch, controls with Foundry's own 44px size keep it. */
+.admin-ui :is([data-variant][data-size="default"], [data-slot="toggle"], [data-slot="input-group"]).h-8 {
+  height: 2.25rem;
+}
+@media (pointer: coarse) {
+  .admin-ui :is([data-variant][data-size], [data-slot]).h-8.pointer-coarse\:h-11 {
+    height: 2.75rem;
+  }
+}
 /* Row actions, the "..." menus too: the icon grows a little under the pointer and dips when pressed. */
 [data-slot="table-cell"]:last-child :is(button, a) svg {
   transition: scale 150ms cubic-bezier(0.22, 1, 0.36, 1);
