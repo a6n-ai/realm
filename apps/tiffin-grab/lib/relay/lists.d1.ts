@@ -65,7 +65,7 @@ const toRow = (l: ListSummary, d?: { consentAt: number; segmentDef: unknown }): 
 /** Every list but those a customer group rewrites: an edit to one of those would be lost at the next sync. */
 export async function listContactLists(db: Db, relay: RelayClient): Promise<ContactListRow[]> {
   const [lists, details, groupLists] = await Promise.all([
-    relay.listLists(),
+    relay.listSegments(),
     db.select({ listId: s.relayLists.listId, consentAt: s.relayLists.consentAt, segmentDef: s.relayLists.segmentDef }).from(s.relayLists),
     db.select({ listId: s.relayLists.listId }).from(s.relayLists).where(isNotNull(s.relayLists.groupId)),
   ]);
@@ -89,7 +89,7 @@ export async function getContactList(
 ): Promise<{ list: ContactListRow; members: ContactListMemberRow[]; nextCursor: string | null } | null> {
   try {
     const [list, details, members] = await Promise.all([
-      relay.getList(listId),
+      relay.getSegment(listId),
       detailsOf(db, listId),
       relay.listMembers(listId, page.after || undefined, page.q?.trim() || undefined),
     ]);
@@ -110,12 +110,12 @@ export async function getContactListMember(relay: RelayClient, listId: string, m
 type NewList = z.infer<typeof createContactListSchema>;
 
 async function makeList(db: Db, relay: RelayClient, input: NewList, segmentDef: Segment | null): Promise<string> {
-  const { id } = await relay.createList({ name: input.name, consentSource: input.consentSource, consentNote: input.consentNote || undefined });
+  const { id } = await relay.createSegment({ name: input.name, consentSource: input.consentSource, consentNote: input.consentNote || undefined });
   try {
     await db.insert(s.relayLists).values({ listId: id, consentAt: input.consentAt, segmentDef } as never);
   } catch (e) {
     // Without its consent date the list would count from today, which could mail people whose yes has run out.
-    await relay.deleteList(id).catch(() => undefined);
+    await relay.deleteSegment(id).catch(() => undefined);
     throw e;
   }
   return id;
@@ -168,7 +168,7 @@ export const addContactListMembers = (
   contacts: z.infer<typeof manualContactSchema>[],
 ): Promise<{ imported: number } | Failure> =>
   refusable(async () => {
-    const list = await relay.getList(listId);
+    const list = await relay.getSegment(listId);
     const consentAt = await consentAtOf(db, list);
     const rows = contacts.map((c) => toMember(c, consentAt));
     const bad = rows.indexOf(null);
@@ -190,7 +190,7 @@ export const importContactListMembers = (
     if (file.size > MAX_IMPORT_BYTES) return { error: "File is larger than 5MB", status: 413 };
     if (!mapping.name) return { error: "Map a name column", status: 400 };
     if (!mapping.email && !mapping.phone) return { error: "Map an email or phone column", status: 400 };
-    const list = await relay.getList(listId);
+    const list = await relay.getSegment(listId);
     const consentAt = await consentAtOf(db, list);
 
     const parsed = parseCsv(await file.text());
@@ -213,7 +213,7 @@ export const deleteContactList = (db: Db, relay: RelayClient, listId: string): P
   refusable(async () => {
     const details = await detailsOf(db, listId);
     if (details?.groupId) return { error: "This list belongs to a customer group and can't be deleted here", status: 409 };
-    await relay.deleteList(listId);
+    await relay.deleteSegment(listId);
     await db.delete(s.relayLists).where(eq(s.relayLists.listId, listId));
     return { ok: true as const };
   });

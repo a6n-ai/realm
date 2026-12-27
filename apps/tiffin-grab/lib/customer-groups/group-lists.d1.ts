@@ -39,8 +39,8 @@ async function ownList(db: Db, relay: RelayClient, owner: Owner, name: string, n
   const known = await rowFor(db, owner);
   if (known) {
     try {
-      const list = await relay.getList(known);
-      if (list.name !== name) await relay.updateList(known, { name });
+      const list = await relay.getSegment(known);
+      if (list.name !== name) await relay.updateSegment(known, { name });
       return known;
     } catch (e) {
       if (!isGone(e)) throw e;
@@ -53,14 +53,14 @@ async function ownList(db: Db, relay: RelayClient, owner: Owner, name: string, n
     (await db.insert(s.relayLists).values({ listId, consentAt: Date.now(), ...owner } as never).onConflictDoNothing().returning({ id: s.relayLists.id })).length > 0;
 
   // A list with this name that nothing here holds is the one copied over from our old tables.
-  const [lists, held] = await Promise.all([relay.listLists(), db.select({ listId: s.relayLists.listId }).from(s.relayLists)]);
+  const [lists, held] = await Promise.all([relay.listSegments(), db.select({ listId: s.relayLists.listId }).from(s.relayLists)]);
   const taken = new Set(held.map((h) => h.listId));
   const copied = lists.find((l) => l.name === name && !taken.has(l.id));
   if (copied && (await claim(copied.id))) return copied.id;
 
-  const created = await relay.createList({ name, consentSource: "purchase", consentNote: note });
+  const created = await relay.createSegment({ name, consentSource: "purchase", consentNote: note });
   if (await claim(created.id)) return created.id;
-  await relay.deleteList(created.id);
+  await relay.deleteSegment(created.id);
   const winner = await rowFor(db, owner);
   if (!winner) throw new Error("contact list could not be saved");
   return winner;
@@ -186,7 +186,7 @@ export async function emailAwardedMembers(db: Db, relay: RelayClient, actionId: 
   const params = action.params as { coins: number; memo?: string | null };
   const draft = await walletCreditedEmailDraft(db, params.coins, params.memo?.trim() || DEFAULT_GRANT_REASON);
   const { id } = await relay.createCampaign({ name: named(group.name, "coins email") });
-  await relay.updateCampaign(id, { audienceKind: "lists", listIds: [listId], ...draft, text: htmlToText(draft.html) });
+  await relay.updateCampaign(id, { audienceKind: "segments", segmentIds: [listId], ...draft, text: htmlToText(draft.html) });
   await recordEmailAction(db, group.id, { fromAction: actionId, listPublicId: listId }, id, actorId);
   return { campaignId: id };
 }

@@ -32,7 +32,7 @@ export async function campaignPage(
     deps.isOld(id),
     orNull(relay.getCampaign(id)),
     orNull(relay.campaignStats(id)),
-    relay.listLists().catch(() => undefined),
+    relay.listSegments().catch(() => undefined),
   ]);
   if (old) return { state: "old", mode };
   if (!campaign || !stats) return { state: "missing", mode };
