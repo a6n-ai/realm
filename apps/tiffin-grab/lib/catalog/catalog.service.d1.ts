@@ -8,7 +8,7 @@ import type { PlanType } from "@/db/schema/enums";
 import { RESOURCES, slug } from "@/lib/catalog/resource-config";
 import { dayList, WEEK_DAYS, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { DEFAULT_MEAL_STYLE } from "@/lib/catalog/meal-styles";
-import { TEMPLATES } from "@/lib/catalog/templates";
+import { templateOf } from "@/lib/catalog/templates";
 import { ConflictError } from "@/lib/errors";
 import {
   emptyActiveCompositionMessage,
@@ -23,6 +23,7 @@ import { parsePatch } from "@/lib/services/parse-patch";
 import { noVisibleOrgs, type Visible } from "@/lib/tenant/org-scope.d1";
 import { assertWeeklyLimits } from "./catalog.service.pure";
 import { assertFoodCategory, foodCategoryRef } from "./food-category-ref.d1";
+import { assertTemplateChange, noStyleOrders, sectionSwitch, sectionWrites, TEMPLATE_LOCKED, type SectionInput, type SectionStyle } from "./meal-style-sections.d1";
 
 export { assertWeeklyLimits };
 
@@ -371,6 +372,7 @@ export async function updateFoodCategory(db: Db, visible: Visible, id: string, p
   if (parsed.minUnitsPerWeek !== undefined || parsed.maxUnitsPerWeek !== undefined) {
     assertWeeklyLimits({
       template: existing.template,
+      mealStyle: existing.mealStyle,
       minUnitsPerWeek: parsed.minUnitsPerWeek === undefined ? existing.minUnitsPerWeek : parsed.minUnitsPerWeek,
       maxUnitsPerWeek: parsed.maxUnitsPerWeek === undefined ? existing.maxUnitsPerWeek : parsed.maxUnitsPerWeek,
     });
@@ -398,29 +400,38 @@ export async function deleteFoodCategory(db: Db, visible: Visible, id: string, f
 
 const newMealStyleId = makePublicId("mst");
 
-type StyleRow = { key: string; name: string; active: boolean; deliveryDays: string[] | null; organizationId: string | null };
+type StyleRow = SectionStyle & { organizationId: string | null };
 
-/** Keeps the style's own delivery option in step with its days: one per food category that orders by days, off when it has none. */
+/** Keeps the style's own delivery option in step with its days: one per food category that orders by days (a weekly section: its own category), off when it has none. */
 async function styleOptionWrites(db: Db, style: StyleRow, fx: CatalogEffects): Promise<Stmt[]> {
   const now = fx.now ?? Date.now();
   const by = fx.actorId ?? null;
   const weekdays = WEEK_DAYS.filter((d) => style.deliveryDays?.includes(d)) as DayOfWeek[];
-  if (!weekdays.length) return [db.update(s.deliveryFrequencies).set({ active: false, updatedAt: now, updatedBy: by } as never).where(eq(s.deliveryFrequencies.mealStyle, style.key))];
-  const categories = (await foodCategoryRef(db)).filter((c) => TEMPLATES[c.template].ordering === "days");
-  return categories.map((c) => {
+  const off = db.update(s.deliveryFrequencies).set({ active: false, updatedAt: now, updatedBy: by } as never).where(eq(s.deliveryFrequencies.mealStyle, style.key));
+  if (!weekdays.length) return [off];
+  const categories = style.template === "weekly" ? [{ key: style.key, name: style.name }] : (await foodCategoryRef(db)).filter((c) => templateOf(c).ordering === "days");
+  return [off, ...categories.map((c) => {
     const values = { name: `${style.name}: ${dayList(weekdays)}${categories.length > 1 ? ` (${c.name})` : ""}`, weekdays, daysPerWeek: weekdays.length, active: style.active, updatedAt: now, updatedBy: by };
     return db
       .insert(s.deliveryFrequencies)
       .values({ ...values, id: newFreqId(), key: `style_${style.key}_${c.key}`, foodCategory: c.key, mealStyle: style.key, organizationId: style.organizationId, createdAt: now, createdBy: by } as never)
       .onConflictDoUpdate({ target: s.deliveryFrequencies.key, set: values as never });
-  });
+  })];
 }
+
+/** A field left blank parses to undefined, which the database skips; dropped here so it cannot blank out a default or the stored value either. */
+const splitSection = (parsed: Record<string, unknown>) => {
+  const { prices, minUnitsPerWeek, maxUnitsPerWeek, ...rest } = parsed;
+  const style = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
+  return { style, section: { prices, minUnitsPerWeek, maxUnitsPerWeek } as SectionInput };
+};
 
 export async function createMealStyle(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {
   assertCanCreateShared(visible);
-  const parsed = RESOURCES["meal-styles"].schema.parse(values) as { key: string; name: string; active?: boolean; deliveryDays?: string[] };
+  const { style: parsed, section } = splitSection(RESOURCES["meal-styles"].schema.parse(values));
   const id = newMealStyleId();
   const now = fx.now ?? Date.now();
+  const row = { icon: null, sortOrder: 0, active: true, template: "plans", deliveryDays: null, ...parsed, organizationId: null } as unknown as StyleRow;
   await commit(
     db,
     [
@@ -432,7 +443,8 @@ export async function createMealStyle(db: Db, visible: Visible, values: Record<s
         createdBy: fx.actorId ?? null,
         updatedBy: fx.actorId ?? null,
       } as never),
-      ...(parsed.deliveryDays?.length ? await styleOptionWrites(db, { key: parsed.key, name: parsed.name, active: parsed.active ?? true, deliveryDays: parsed.deliveryDays, organizationId: null }, fx) : []),
+      ...(row.template === "weekly" ? await sectionWrites(db, row, section, { now, actorId: fx.actorId ?? null, renamed: false }) : []),
+      ...(row.deliveryDays?.length ? await styleOptionWrites(db, row, fx) : []),
     ],
     () => new ValidationError("Could not create meal style"),
   );
@@ -445,9 +457,17 @@ export async function updateMealStyle(db: Db, visible: Visible, id: string, patc
   const existing = await readVisibleRow<typeof s.mealStyles.$inferSelect>(db, s.mealStyles, visible, id);
   // Meal sizes point at the key.
   if (patch.key !== undefined && patch.key !== existing.key) throw new ValidationError("A meal style's key cannot change");
-  const parsed = parsePatch(RESOURCES["meal-styles"].schema, patch);
-  const options = await styleOptionWrites(db, { ...existing, ...parsed } as StyleRow, fx);
-  const updated = await guardedUpdate<typeof s.mealStyles.$inferSelect>(db, s.mealStyles, "meal_styles", visible, id, parsed, fx, options);
+  const { style: parsed, section } = splitSection(parsePatch(RESOURCES["meal-styles"].schema, patch));
+  const next = { ...existing, ...parsed } as StyleRow;
+  const switched = next.template !== existing.template;
+  if (switched) await assertTemplateChange(db, existing.key);
+  const stamp = { updatedAt: fx.now ?? Date.now(), updatedBy: fx.actorId ?? null };
+  const writes: Stmt[] = switched ? [noStyleOrders(existing.key)] : [];
+  // Retire and restore send no prices: the section only goes off or on.
+  if (next.template === "weekly" && (switched || section.prices !== undefined)) writes.push(...(await sectionWrites(db, next, section, { now: stamp.updatedAt, actorId: stamp.updatedBy, renamed: next.name !== existing.name })));
+  else writes.push(sectionSwitch(db, existing.key, next.template === "weekly" && next.active, stamp));
+  writes.push(...(await styleOptionWrites(db, next, fx)));
+  const updated = await guardedUpdate<typeof s.mealStyles.$inferSelect>(db, s.mealStyles, "meal_styles", visible, id, parsed, fx, writes, switched ? () => new ConflictError(TEMPLATE_LOCKED) : conflict);
   await fx.evictDerived?.();
   return updated;
 }
@@ -457,10 +477,15 @@ export async function deleteMealStyle(db: Db, visible: Visible, id: string, fx: 
   return 1;
 }
 
-async function assertMealStyle(db: Db, key: unknown): Promise<void> {
-  if (key == null || key === DEFAULT_MEAL_STYLE) return;
-  const [row] = await db.select({ id: s.mealStyles.id }).from(s.mealStyles).where(eq(s.mealStyles.key, String(key))).limit(1);
+/** The style a size is saved with. A size on a weekly section's plan always carries that section's style, and no other size may. */
+async function styleForSize(db: Db, planId: string, key: unknown): Promise<unknown> {
+  const [plan] = await db.select({ section: s.foodCategories.mealStyle }).from(s.plans).innerJoin(s.foodCategories, eq(s.foodCategories.key, s.plans.foodCategory)).where(eq(s.plans.id, planId)).limit(1);
+  if (plan?.section) return plan.section;
+  if (key == null || key === DEFAULT_MEAL_STYLE) return key;
+  const [row] = await db.select({ name: s.mealStyles.name, template: s.mealStyles.template }).from(s.mealStyles).where(eq(s.mealStyles.key, String(key))).limit(1);
   if (!row) throw new ValidationError(`Unknown meal style: ${key}`);
+  if (row.template === "weekly") throw new ValidationError(`${row.name} is sold by the week. Set its price in Meal styles, or pick one of its own plans here.`);
+  return key;
 }
 
 // ---- meal sizes ----
@@ -477,7 +502,7 @@ export async function createMealSize(db: Db, visible: Visible, values: Record<st
     active?: boolean;
   } & Record<string, unknown>;
   const resolvedPlanId = await resolvePlanIdD1(db, planId);
-  await assertMealStyle(db, rest.mealStyle);
+  rest.mealStyle = await styleForSize(db, resolvedPlanId, rest.mealStyle);
   const willBeActive = rest.active ?? true;
   if (items.length === 0 && willBeActive) throw new ValidationError(emptyActiveCompositionMessage());
   const maxTuErr = maxTuBelowBaseMessage(items);
@@ -527,7 +552,9 @@ export async function updateMealSize(db: Db, visible: Visible, id: string, patch
   const { organizationId: _client, ...restSafe } = rest;
   const parentPatch: Record<string, unknown> = { ...restSafe };
   if (planId !== undefined) parentPatch.planId = await resolvePlanIdD1(db, planId);
-  await assertMealStyle(db, parentPatch.mealStyle);
+  if (parentPatch.mealStyle !== undefined || parentPatch.planId !== undefined) {
+    parentPatch.mealStyle = await styleForSize(db, String(parentPatch.planId ?? existing.planId), parentPatch.mealStyle === undefined ? existing.mealStyle : parentPatch.mealStyle);
+  }
   if (basePrice !== undefined) parentPatch.basePrice = Number(basePrice).toFixed(2);
   if (costPrice !== undefined) parentPatch.costPrice = costPrice == null ? null : Number(costPrice).toFixed(2);
 
@@ -755,8 +782,8 @@ async function discountToRow(db: Db, parsed: Record<string, unknown>, stored: St
   if (minTiffins != null && kind !== undefined && kind !== "delivery" && kind !== "duration") throw new ValidationError("Only delivery and plan-length discounts use a minimum plan size");
   if (foodCategory !== undefined) {
     const category = await assertFoodCategory(db, foodCategory);
-    if (minEatingDays != null && TEMPLATES[category.template].ordering === "quantity") throw new ValidationError("Meal plans have no eating days");
-    if (minTiffins != null && TEMPLATES[category.template].ordering === "days") throw new ValidationError("Plan-size minimums are for meal categories");
+    if (minEatingDays != null && templateOf(category).ordering === "quantity") throw new ValidationError("Meal plans have no eating days");
+    if (minTiffins != null && templateOf(category).ordering === "days") throw new ValidationError("Plan-size minimums are for meal categories");
     if (targetId != null && (kind === "delivery" || kind === "meal_size")) await assertTargetInCategoryD1(db, kind, targetId, foodCategory);
   }
   if (kind?.startsWith("waiver_")) {

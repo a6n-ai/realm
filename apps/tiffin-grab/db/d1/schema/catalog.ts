@@ -23,6 +23,8 @@ export const foodCategoriesDef = defineTable(
     baseDeliveryCharge: c.decimal("base_delivery_charge", 2),
     cutoffWeekday: c.text("cutoff_weekday").$type<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun">(),
     cutoffHour: c.int("cutoff_hour"),
+    // meal_styles.key of the weekly section this category was made for; null = an ordinary category.
+    mealStyle: c.text("meal_style"),
     organizationId: c.text("organization_id").references(() => organizationDef.columns.id),
   },
   (t) => [
@@ -47,6 +49,8 @@ export const plansDef = defineTable(
     allowedStartDays: c.json<string[]>("allowed_start_days").notNull().default([...MON_FRI]),
     tagLabel: c.text("tag_label"),
     tagColor: c.text("tag_color"),
+    // A section's plan: the diet plan (Veg, Non-Veg) it is shown under. Soft ref to plans.id.
+    dietPlanId: c.text("diet_plan_id"),
     active: c.bool("active").notNull().default(true),
     organizationId: c.text("organization_id").references(() => organizationDef.columns.id),
   },
@@ -90,6 +94,8 @@ export const mealStylesDef = defineTable(
     name: c.text("name").notNull(),
     description: c.text("description"),
     icon: c.text("icon"),
+    // "plans" = size cards; "weekly" = so many a week, picked from the section's own menu (lib/catalog/meal-styles.ts).
+    template: c.text("template").$type<"plans" | "weekly">().notNull().default("plans"),
     // Its own delivery days (bowls: Sunday); null/empty = the shared delivery options. Saved as an option in delivery_frequencies.
     deliveryDays: c.json<string[]>("delivery_days"),
     sortOrder: c.int("sort_order").notNull().default(0),

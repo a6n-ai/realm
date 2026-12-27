@@ -4,7 +4,7 @@ import { parseIsoDateUtc, weekdayKey } from "@foundry/commons";
 import { addDaysIso, utcIso } from "@foundry/commons/util/dates";
 import type { DayOfWeek, PlanType } from "@/db/schema/enums";
 import type { CategoryRules } from "@/lib/catalog/category-rules";
-import type { ClientCatalogSnapshot } from "@/lib/catalog/types";
+import type { CatalogMealStyle, ClientCatalogSnapshot } from "@/lib/catalog/types";
 import type { CheckoutProps } from "@/lib/checkout/load-props.types";
 import { startWindow as windowFor } from "@/lib/dates/start-date";
 import { dishDeliveries, healthSteps, mealOptions, mealStepReason, prunePicks, quickMealPicks, setDishPick, sizeChoice, type HealthTrial, type ReleasedMealWeek } from "@/lib/health-form/meal-form";
@@ -33,6 +33,13 @@ export type HealthFormProps = {
   signIn?: { googleClientId: string | null; oauthError: string | null; referralCode: string };
   modes: { mode: PlanType; label: string }[];
   intro?: ReactNode;
+  /** Set when this form is a weekly section inside the TiffinGrab builder (Bowls): the diet and section rows, and the way back to size cards. */
+  section?: {
+    style: string;
+    diets: { key: string; name: string }[];
+    stylesFor: (dietPlanKey: string) => CatalogMealStyle[];
+    onLeave: (dietPlanKey: string, style: string) => void;
+  };
 };
 
 type Form = { s: WizardSelections; wanted: number; pickedFor: string[] };

@@ -9,12 +9,14 @@ import { selectablePlans } from "@/components/wizard/plan-filter";
 import { listableMealSizes } from "@/lib/catalog/types";
 import { sizeChoice } from "@/lib/health-form/meal-form";
 import { effectivePrice } from "@/lib/pricing";
+import { StepStyle } from "@/components/wizard/steps/step-style";
 import { Picked, plate, PRESS, SOFT } from "./picked";
 import { MealCount } from "./meal-count";
 import type { HealthFormProps, HealthFormState } from "./use-health-form";
 
 export function StepMeals({ f, p }: { f: HealthFormState; p: HealthFormProps }) {
-  const { catalog, rules, trial } = p;
+  const { catalog, rules, trial, section } = p;
+  const { unit } = rules;
   const { s } = f;
   const money = useFormatMoney();
   const plans = selectablePlans(catalog);
@@ -31,20 +33,36 @@ export function StepMeals({ f, p }: { f: HealthFormState; p: HealthFormProps }) 
       <span className="block text-headline leading-none font-extrabold tabular-nums">
         {money(f.result && m.publicId === s.mealSizeId ? f.result.perTiffinPrice : m.discountType === "none" ? m.basePrice : effectivePrice(m.basePrice, m))}
       </span>
-      <span className="mt-0.5 block text-caption-2 leading-tight">a meal</span>
+      <span className="mt-0.5 block text-caption-2 leading-tight">a {unit}</span>
     </>
   );
+  // The stock plates are chicken and fish; a section shows one of its own dishes from the menu, or none.
+  const photo = section ? p.weeks.flatMap((w) => w.dishes).find((d) => d.photo && d.planKey === s.planKey)?.photo ?? null : plate(0);
+  const pickPlan = (key: string) => f.set({ planKey: key, mealSizeId: "", mealSlots: plans.find((x) => x.key === key)?.offeredSlots ?? [] });
+  const diet = plans.find((x) => x.key === s.planKey)?.dietPlanKey ?? "";
+  const pickDiet = (key: string) => {
+    const mine = plans.find((x) => x.dietPlanKey === key);
+    if (mine) pickPlan(mine.key);
+    else section!.onLeave(key, "");
+  };
   return (
     <div className="flex flex-col gap-5">
-      {plans.length > 1 ? (
-        <ChoiceGroup label="Plan" value={s.planKey ?? ""} onChange={(key) => f.set({ planKey: key, mealSizeId: "", mealSlots: plans.find((x) => x.key === key)?.offeredSlots ?? [] })} className="c-seg w-full">
+      {section ? (
+        <>
+          <ChoiceGroup label="Diet" value={diet} onChange={pickDiet} className="c-seg w-full">
+            {section.diets.map((x) => <SegmentOption key={x.key} value={x.key}>{x.name.replace(/\s*plan$/i, "")}</SegmentOption>)}
+          </ChoiceGroup>
+          <StepStyle styles={section.stylesFor(diet)} value={section.style} onChange={(key) => { if (key !== section.style) section.onLeave(diet, key); }} />
+        </>
+      ) : plans.length > 1 ? (
+        <ChoiceGroup label="Plan" value={s.planKey ?? ""} onChange={pickPlan} className="c-seg w-full">
           {plans.map((x) => <SegmentOption key={x.key} value={x.key}>{x.name.replace(/\s*plan$/i, "")}</SegmentOption>)}
         </ChoiceGroup>
       ) : null}
 
       {only && shown ? (
-        <div role="group" aria-label="Meal size" className={cn(SOFT, "relative mb-3 grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3.5 rounded-3xl bg-(--hg-field) p-3.5 pb-6 dark:bg-(--primary-wash)")}>
-          <Image src={plate(0)} alt="" width={112} height={112} className="aspect-square rounded-full border-[6px] border-card object-cover" />
+        <div role="group" aria-label="Meal size" className={cn(SOFT, "relative mb-3 grid items-center gap-3.5 rounded-3xl bg-(--hg-field) p-3.5 pb-6 dark:bg-(--primary-wash)", photo ? "grid-cols-[7rem_minmax(0,1fr)]" : "min-h-24 pr-28 pl-5")}>
+          {photo ? <Image src={photo} alt="" width={112} height={112} className="aspect-square rounded-full border-[6px] border-card object-cover" /> : null}
           <span className="flex min-w-0 flex-col items-start gap-2">
             <span className="text-title-2 leading-none font-extrabold tracking-[-0.02em]">{shown.name}</span>
             {kcal(shown)}
@@ -59,7 +77,7 @@ export function StepMeals({ f, p }: { f: HealthFormState; p: HealthFormProps }) 
               value={m.publicId}
               className={cn(SOFT, PRESS, "group relative flex w-full cursor-pointer items-center gap-3 rounded-3xl p-3 text-left aria-checked:bg-(--hg-field) dark:aria-checked:bg-(--primary-wash)")}
             >
-              <Image src={plate(i)} alt="" width={64} height={64} className="aspect-square shrink-0 rounded-full border-4 border-card object-cover" />
+              {section ? null : <Image src={plate(i)} alt="" width={64} height={64} className="aspect-square shrink-0 rounded-full border-4 border-card object-cover" />}
               <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
                 <span className="text-headline leading-tight font-extrabold">{m.name}</span>
                 {kcal(m)}
@@ -75,14 +93,14 @@ export function StepMeals({ f, p }: { f: HealthFormState; p: HealthFormProps }) 
       {f.isTrial ? (
         trial ? (
           <section className="flex flex-col gap-2">
-            <MealCount label="Trial meals" noun="trial meals" value={s.trialDays ?? trial.minMeals} min={trial.minMeals} max={trial.maxMeals} onChange={f.setTrialMeals} />
+            <MealCount label={`Trial ${unit}s`} noun={`trial ${unit}s`} value={s.trialDays ?? trial.minMeals} min={trial.minMeals} max={trial.maxMeals} onChange={f.setTrialMeals} />
             <p className="px-1 text-footnote text-muted-foreground">One delivery on your start date</p>
           </section>
         ) : (
           <Notice>Trial meals are not open right now.</Notice>
         )
       ) : (
-        <MealCount label="Meals a week" noun="meals a week" value={f.mealsPerWeek} min={min} max={max} onChange={f.setMealsPerWeek} />
+        <MealCount label={`${unit[0]!.toUpperCase()}${unit.slice(1)}s a week`} noun={`${unit}s a week`} value={f.mealsPerWeek} min={min} max={max} onChange={f.setMealsPerWeek} />
       )}
 
       {/* A cart already on a closed trial keeps the choice, or it could never leave it. */}
@@ -101,7 +119,7 @@ export function StepMeals({ f, p }: { f: HealthFormState; p: HealthFormProps }) 
           </span>
           <span className="min-w-0">
             <span id="health-trial" className="block font-semibold">Try a trial first</span>
-            {trial ? <span id="health-trial-note" className="block text-footnote text-muted-foreground">{trial.minMeals} to {trial.maxMeals} meals in one delivery</span> : null}
+            {trial ? <span id="health-trial-note" className="block text-footnote text-muted-foreground">{trial.minMeals} to {trial.maxMeals} {unit}s in one delivery</span> : null}
           </span>
         </button>
       ) : null}

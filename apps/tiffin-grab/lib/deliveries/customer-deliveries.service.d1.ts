@@ -2,7 +2,7 @@ import { NotFoundError, weekdayKey } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 import type { FileDetail } from "@foundry/storage/model";
-import { and, asc, desc, eq, gte, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { Ordering, PlanType } from "@/db/schema/enums";
@@ -339,8 +339,9 @@ export async function myAgendaDots(db: Db, userId: string, from: string, until: 
 }
 
 // Scoped to orders.userId. Cancelled rows are filtered by delivery status: cancelling an order marks
-// every affected delivery cancelled.
-export async function myDeliveries(db: Db, userId: string, from: string, until: string, planType?: PlanType): Promise<CustomerDelivery[]> {
+// every affected delivery cancelled. `menu` names the menu the days are shown on: a weekly section (Bowls) has a menu of its own,
+// so its deliveries stay off every other one.
+export async function myDeliveries(db: Db, userId: string, from: string, until: string, planType?: PlanType, menu?: string): Promise<CustomerDelivery[]> {
   const rows = await db
     .select({
       d: s.deliveries,
@@ -358,6 +359,7 @@ export async function myDeliveries(db: Db, userId: string, from: string, until: 
       and(
         inArray(s.deliveries.orderId, ownOrderIds(db, userId)),
         planType ? eq(s.plans.planType, planType) : undefined,
+        menu ? or(eq(s.plans.foodCategory, menu), notInArray(s.plans.foodCategory, db.select({ key: s.foodCategories.key }).from(s.foodCategories).where(isNotNull(s.foodCategories.mealStyle)))) : undefined,
         inArray(s.deliveries.status, [...VISIBLE]),
         gte(s.deliveries.deliveryDate, from),
         lte(s.deliveries.deliveryDate, until),
@@ -478,7 +480,7 @@ export async function orderTiffinCounts(db: Db, orderPublicId: string): Promise<
     eatingWeekdays: order.eatingDays?.length ? (order.eatingDays as string[]) : null,
     servesWeekends: facts?.servesWeekends ?? false,
     mealDays: facts?.allowedDays ?? null,
-    quantity: isQuantityOrder(order) ? { weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery), maxWeeks: TEMPLATES[order.planType].maxWeeksPerDelivery } : null,
+    quantity: isQuantityOrder(order) ? { weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery), maxWeeks: TEMPLATES.healthy.maxWeeksPerDelivery } : null,
   };
 }
 

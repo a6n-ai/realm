@@ -9,7 +9,7 @@ export type DiscountKind = "delivery" | "duration" | "meal_size";
 export interface FoodCategoryOption {
   key: string;
   name: string;
-  unit: "tiffin" | "meal";
+  unit: string;
   ordering: Ordering;
   active: boolean;
 }

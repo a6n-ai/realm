@@ -4,6 +4,7 @@ import * as dc from "@/lib/menu/dish-categories.d1";
 import * as menu from "@/lib/menu/menu.d1";
 import * as sides from "@/lib/menu/menu-sides.service.d1";
 import { configCache } from "@/lib/cache";
+import { invalidateCatalogSnapshot } from "@/lib/catalog/load.d1";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { clearRemovedDishes } from "@/lib/deliveries/calendar/picks";
 import { recordAuditD1 } from "@/lib/identity/audit.d1";
@@ -33,7 +34,11 @@ export const menuService = {
   markReady: async (weekId: string) => menu.markReady(db, weekId, await writeFx()),
   backToDraft: async (weekId: string) => menu.backToDraft(db, weekId, await writeFx()),
   copyWeek: (input: { fromWeekId: string; toWeekId: string }) => menu.copyWeek(db, input),
-  release: async (weekId: string) => menu.release(db, weekId, await writeFx()),
+  release: async (weekId: string) => {
+    await menu.release(db, weekId, await writeFx());
+    // A section's first release is what puts it on sale.
+    await invalidateCatalogSnapshot();
+  },
   listWeekMenus: (foodCategory: string) => menu.listWeekMenus(db, foodCategory),
   weekWithItems: (weekId: string) => menu.weekWithItems(db, weekId),
   activeDishes: (foodCategory: string) => menu.activeDishes(db, foodCategory),

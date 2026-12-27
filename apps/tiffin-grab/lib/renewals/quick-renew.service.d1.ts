@@ -1,5 +1,5 @@
 import { enabledMethods } from "@foundry/payments";
-import { and, desc, eq, gt, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { PlanType } from "@/db/schema/enums";
@@ -169,7 +169,7 @@ export async function loadPriorSelections(
   return renewSelections(client, src, "") || mealPrefill(client, src) || initialSelections;
 }
 
-/** Customer path: source = latest-ending renewable, non-trial order of the page's template. */
+/** Customer path: source = latest-ending renewable, non-trial order of the page's template. Never a weekly section's (bowls): its count is picked again in the builder. */
 export async function loadQuickRenewForCustomer(
   db: Db,
   userId: string,
@@ -177,7 +177,7 @@ export async function loadQuickRenewForCustomer(
   template: PlanType,
   deps?: QuickRenewDeps,
 ): Promise<QuickRenewData | null> {
-  return build(db, userId, orgId, pickRenewSource(await sourceQuery(db).where(eq(s.orders.userId, userId)), template), deps);
+  return build(db, userId, orgId, pickRenewSource(await sourceQuery(db).where(and(eq(s.orders.userId, userId), or(eq(s.orders.ordering, "days"), ne(s.plans.planType, "tiffin")))), template), deps);
 }
 
 export type UnpaidRenewal = { publicId: string; deploymentId: string; payPublicId: string | null };

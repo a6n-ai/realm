@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import type { HealthForm } from "@/components/health-form/health-form";
 import type { Wizard } from "@/components/wizard/wizard";
 import { siteForPlanType, type Brand } from "@/lib/brand";
-import type { CatalogSnapshot, ClientCatalogSnapshot } from "@/lib/catalog/types";
+import { dietPlans, type CatalogSnapshot, type ClientCatalogSnapshot } from "@/lib/catalog/types";
 import type { AvailableCoupon } from "@/lib/coupons/coupons.service.d1";
 import type { HealthFormInputs } from "@/lib/health-form/inputs-core";
 import { formKind } from "@/lib/health-form/meal-form";
@@ -28,6 +28,7 @@ export type SubscribeDeps = {
   summaryOrNull: (site: Brand) => Promise<{ rating: number; total: number } | null>;
   openModes: (orgId: string | null) => Promise<PlanType[]>;
   loadHealthFormInputs: (orgId: string | null, mode: PlanType) => Promise<HealthFormInputs | null>;
+  loadSectionInputs: (orgId: string | null) => Promise<HealthFormInputs[]>;
   findReferrerByCode: (code: string) => Promise<{ firstName: string | null } | null>;
   loadReferralOffer: () => Promise<ReferralOffer>;
 };
@@ -54,7 +55,7 @@ async function subscribePageData(d: SubscribeDeps, params: SubscribeParams, requ
   // A mode with nothing to sell (Health before its plans have priced sizes) must say so: the wizard
   // only checks that the mode has a plan, not that the plan has a priced size.
   if (mode) {
-    const modePlans = new Set(client.plans.filter((p) => p.planType === mode).map((p) => p.key));
+    const modePlans = new Set(dietPlans(client.plans).filter((p) => p.planType === mode).map((p) => p.key));
     if (!client.mealSizes.some((m) => modePlans.has(m.planKey))) return { kind: "closed" as const, menuHref: `${healthOrigin()}/menu` };
   }
   // ?ref= first: on a share link's first hit the cookie is set on the response, so the request does not carry it yet.
@@ -110,7 +111,7 @@ async function subscribePageData(d: SubscribeDeps, params: SubscribeParams, requ
     signIn,
     modes: modeOptions(open),
   } satisfies ComponentProps<typeof Wizard>;
-  return { kind: "builder" as const, wizard, gift, coupons };
+  return { kind: "builder" as const, wizard, sections: await d.loadSectionInputs(request.orgId), gift, coupons };
 }
 
 /** The title and description follow the mode: the cookie wins, but a ?mode= on this very request is not written yet. */

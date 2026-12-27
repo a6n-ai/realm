@@ -16,7 +16,7 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: stri
 }
 
 /** Server quote only; nothing is added up here. */
-export function Receipt({ result, plan, className }: { result: PricingResult | null; plan: string; className?: string }) {
+export function Receipt({ result, plan, unit = "meal", className }: { unit?: string; result: PricingResult | null; plan: string; className?: string }) {
   const money = useFormatMoney();
   return (
     <section aria-label="Receipt" className={cn("hg-tear rounded-t-3xl bg-(--primary-wash) px-4 pt-3.5 pb-6 text-sm", className)}>
@@ -30,7 +30,7 @@ export function Receipt({ result, plan, className }: { result: PricingResult | n
             {(result.taxLines ?? []).map((t) => <Row key={t.name} label={`${t.name} (${t.ratePct}%)`} value={money(t.amount)} />)}
           </ul>
           <p className="mt-3 flex items-baseline justify-between gap-2 border-t-2 border-foreground pt-2.5">
-            <span className="font-semibold">{unitCount(result.tiffinCount, "meal")} in all</span>
+            <span className="font-semibold">{unitCount(result.tiffinCount, unit)} in all</span>
             <span className="text-title-2 font-extrabold tabular-nums">{money(result.total)}</span>
           </p>
         </>

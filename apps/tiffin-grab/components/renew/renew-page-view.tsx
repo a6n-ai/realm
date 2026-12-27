@@ -4,7 +4,7 @@ import { CheckoutUnavailable } from "@/components/checkout/checkout-unavailable"
 import { HealthForm } from "@/components/health-form/health-form";
 import { PageShell } from "@/components/ds";
 import { UnpaidRenewalNotice } from "@/components/renew/unpaid-renewal-notice";
-import { Wizard } from "@/components/wizard/wizard";
+import { PlanBuilder } from "@/components/wizard/plan-builder";
 import type { renewPageDataD1 } from "@/lib/renewals/renew.page-data.d1";
 
 export function RenewPageView({ data }: { data: Awaited<ReturnType<ReturnType<typeof renewPageDataD1>>> }) {
@@ -34,7 +34,7 @@ export function RenewPageView({ data }: { data: Awaited<ReturnType<ReturnType<ty
     <PageShell>
       <ModeSync mode={data.mode} />
       <div className="mx-auto w-full max-w-3xl">
-        <Wizard {...data.wizard} />
+        <PlanBuilder {...data.wizard} sections={data.sections} />
       </div>
     </PageShell>
   );

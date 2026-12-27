@@ -1,7 +1,7 @@
 import type { Db } from "@/db/d1/client";
 import { loadCheckoutProps } from "@/lib/wire/checkout.d1";
 import { myRenewalWindows, mySubscriptionsSummary } from "@/lib/deliveries/customer-deliveries.service.d1";
-import { loadHealthFormInputsD1 } from "@/lib/health-form/inputs.d1";
+import { loadHealthFormInputsD1, loadSectionInputsD1 } from "@/lib/health-form/inputs.d1";
 import { formKind } from "@/lib/health-form/meal-form";
 import { currentModeD1 } from "@/lib/mode/current-mode.d1";
 import { openModesD1 } from "@/lib/mode/open-modes.d1";
@@ -21,6 +21,7 @@ export const renewPageDataD1 = (db: Db) =>
     },
     findUnpaidRenewalForOwner: (userId) => findUnpaidRenewalForOwner(db, userId),
     loadHealthFormInputs: loadHealthFormInputsD1(db),
+    loadSectionInputs: loadSectionInputsD1(db),
     loadQuickRenewForCustomer: (userId, orgId, mode) => loadQuickRenewForCustomer(db, userId, orgId, mode, quickRenewDepsD1(db)),
     loadCheckoutProps,
     openModes: (orgId) => openModesD1(db, orgId),

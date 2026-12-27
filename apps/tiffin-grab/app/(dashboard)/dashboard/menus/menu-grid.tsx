@@ -75,8 +75,10 @@ export function cellWarning(slot: Slot, needed: number, count: number, verdict?:
  * shows its default dish plus how many more. Read-only; clicking a cell opens it in the panel.
  */
 export function MenuGrid({
-  slots, rows, dishes, categoryCounts, problems, selected, onSelect, sideRows = [], sideActions, days = WEEK_DAYS,
+  slots, rows, dishes, categoryCounts, problems, selected, onSelect, sideRows = [], sideActions, days = WEEK_DAYS, dayLabel,
 }: {
+  /** Heads the one column of a weekly section, whose deliveries land on other days than the one its dishes are filed under. */
+  dayLabel?: string;
   /** The columns: every weekday, or the one day a meal menu lists its dishes on. */
   days?: readonly DayOfWeek[];
   sideRows?: SideRow[];
@@ -98,7 +100,7 @@ export function MenuGrid({
       <div className="grid min-w-[38rem]" style={{ gridTemplateColumns: `minmax(7rem, 9rem) repeat(${days.length}, minmax(0, 1fr))` }}>
         <div className="text-muted-foreground border-e border-b p-2 text-xs font-medium">Category · Plan</div>
         {days.map((day) => (
-          <div key={day} className="border-b p-2 text-xs font-semibold">{DAY_NAME[day].slice(0, 3)}</div>
+          <div key={day} className="border-b p-2 text-xs font-semibold">{dayLabel ?? DAY_NAME[day].slice(0, 3)}</div>
         ))}
 
         {slots.map((slot) => {
@@ -120,7 +122,7 @@ export function MenuGrid({
                     key={day}
                     type="button"
                     aria-pressed={isSelected}
-                    aria-label={`${DAY_NAME[day]}, ${slot.categoryLabel} (${slot.planName}): ${cell.length ? `${cell.length} ${cell.length === 1 ? "dish" : "dishes"}` : "empty"}${warning ? `, ${warning}` : ""}`}
+                    aria-label={`${dayLabel ?? DAY_NAME[day]}, ${slot.categoryLabel} (${slot.planName}): ${cell.length ? `${cell.length} ${cell.length === 1 ? "dish" : "dishes"}` : "empty"}${warning ? `, ${warning}` : ""}`}
                     onClick={() => onSelect({ day, slotKey: slot.key })}
                     className={cn(
                       "flex min-h-14 flex-col items-start gap-1 border-b p-1.5 text-left text-xs transition-colors hover:bg-muted/50",
@@ -187,10 +189,11 @@ export function MenuGrid({
 
 /** One day × slot: its dishes in order, the default, and everything that edits them. */
 export function CellPanel({
-  day, slot, needed, rows, dishes, dishById, warning, editable,
+  day, dayLabel, slot, needed, rows, dishes, dishById, warning, editable,
   onAdd, onRemove, onMove, onToggleDefault, onCopyAcrossDays, onCreateDish,
 }: {
   day: DayOfWeek;
+  dayLabel?: string;
   slot: Slot;
   needed: number;
   rows: GridRow[];
@@ -213,9 +216,9 @@ export function CellPanel({
   );
 
   return (
-    <section aria-label={`${DAY_NAME[day]} ${slot.categoryLabel}`} data-testid="cell-panel" className="bg-card flex flex-col gap-4 rounded-xl border p-4">
+    <section aria-label={`${dayLabel ?? DAY_NAME[day]} ${slot.categoryLabel}`} data-testid="cell-panel" className="bg-card flex flex-col gap-4 rounded-xl border p-4">
       <div className="flex flex-col gap-1">
-        <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{DAY_NAME[day]}</p>
+        <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{dayLabel ?? DAY_NAME[day]}</p>
         <h3 className="text-lg font-semibold">{slot.categoryLabel}</h3>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">{slot.planName}</span>
@@ -263,7 +266,7 @@ export function CellPanel({
       {editable && (
         <div className="flex flex-wrap gap-2 border-t pt-3">
           <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger render={<Button type="button" variant="outline" size="sm" aria-label={`Add a dish to ${slot.categoryLabel} (${slot.planName}) on ${DAY_NAME[day]}`} />}>
+            <PopoverTrigger render={<Button type="button" variant="outline" size="sm" aria-label={`Add a dish to ${slot.categoryLabel} (${slot.planName}) ${dayLabel ? `for the ${dayLabel.toLowerCase()}` : `on ${DAY_NAME[day]}`}`} />}>
                 <Plus data-icon="inline-start" />Add dish
             </PopoverTrigger>
             {/* Typing filters; Enter takes the highlighted dish; Escape closes. */}

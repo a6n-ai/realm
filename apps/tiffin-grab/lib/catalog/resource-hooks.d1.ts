@@ -4,6 +4,7 @@ import { asc, eq, inArray, sql, type Column as DrizzleColumn, type SQL } from "d
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
+import { sectionFormValues } from "@/lib/catalog/meal-style-sections.d1";
 import { DEFAULT_MEAL_STYLE } from "@/lib/catalog/meal-styles";
 import { enabledCategories, forPlan, plansByCategory, plansByCategoryKey } from "@/lib/menu/dish-categories.d1";
 
@@ -194,7 +195,13 @@ export const RESOURCE_HOOKS_D1: Record<string, ResourceHooksD1> = {
   },
   "delivery-frequencies": { table: s.deliveryFrequencies },
   "food-categories": { table: s.foodCategories },
-  "meal-styles": { table: s.mealStyles },
+  "meal-styles": {
+    table: s.mealStyles,
+    async hydrate(db, rows) {
+      const values = await sectionFormValues(db, rows.map((r) => String(r.key)));
+      for (const dto of rows) Object.assign(dto, values.get(String(dto.key)));
+    },
+  },
   "duration-packages": { table: s.durationPackages },
   discounts: {
     table: s.discounts,
