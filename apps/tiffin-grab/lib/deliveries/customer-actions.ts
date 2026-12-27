@@ -161,7 +161,7 @@ export async function applyMyDeliverySwap(deliveryPublicId: string, fromCategory
 }
 
 const isPickList = (picks: unknown): picks is MealPickInput[] =>
-  Array.isArray(picks) && picks.length <= 100 && picks.every((p) => typeof p?.dishPublicId === "string" && typeof p.quantity === "number");
+  Array.isArray(picks) && picks.length <= 100 && picks.every((p) => typeof p?.dishId === "string" && typeof p.quantity === "number");
 
 // Staff before the cutoff act like the customer's own editor; changing counts after it is an order edit.
 export async function saveDeliveryMeals(deliveryPublicId: string, picks: MealPickInput[]): Promise<ActionResult> {
