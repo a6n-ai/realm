@@ -4,54 +4,6 @@ import * as s from "@/db/d1/schema";
 import { epochBoundsWhere } from "@/lib/list/default-month.pure";
 import { pageOrderD1 } from "@/lib/list/page-order.d1";
 
-// Group-backed lists are rewritten from the group on every sync, so edits here would be lost.
-export const notGroupBacked = (db: Db) =>
-  notInArray(
-    s.contactList.id,
-    db.select({ id: s.customerGroups.contactListPublicId }).from(s.customerGroups).where(isNotNull(s.customerGroups.contactListPublicId)),
-  );
-
-const CONTACT_LIST_SORT = {
-  name: s.contactList.name,
-  memberCount: s.contactList.memberCount,
-  createdAt: s.contactList.createdAt,
-} as const;
-export type ContactListSortColumn = keyof typeof CONTACT_LIST_SORT;
-export const CONTACT_LIST_SORT_COLUMNS = Object.keys(CONTACT_LIST_SORT) as ContactListSortColumn[];
-
-export async function contactListStats(db: Db, dates: { from?: string; to?: string }) {
-  const where = and(notGroupBacked(db), epochBoundsWhere(s.contactList.createdAt, dates));
-  const [[{ n: lists }], [{ total: contacts }]] = await Promise.all([
-    db.select({ n: count() }).from(s.contactList).where(where),
-    db.select({ total: sql<number>`cast(coalesce(sum(${s.contactList.memberCount}), 0) as int)` }).from(s.contactList).where(where),
-  ]);
-  return { lists, contacts };
-}
-
-export async function listContactLists(db: Db, opts: { filter: SQL | undefined; sort: { column: ContactListSortColumn; dir: "asc" | "desc" }; size: number; offset: number }) {
-  const where = and(notGroupBacked(db), opts.filter);
-  const [rows, [totalRow]] = await Promise.all([
-    db
-      .select({
-        publicId: s.contactList.id,
-        name: s.contactList.name,
-        consentSource: s.contactList.consentSource,
-        consentAt: s.contactList.consentAt,
-        consentNote: s.contactList.consentNote,
-        memberCount: s.contactList.memberCount,
-        segmentDef: s.contactList.segmentDef,
-        createdAt: s.contactList.createdAt,
-      })
-      .from(s.contactList)
-      .where(where)
-      .orderBy(...pageOrderD1(opts.sort.dir, CONTACT_LIST_SORT[opts.sort.column], s.contactList.id))
-      .limit(opts.size)
-      .offset(opts.offset),
-    db.select({ n: count() }).from(s.contactList).where(where),
-  ]);
-  return { rows, total: Number(totalRow?.n ?? 0) };
-}
-
 const CAMPAIGN_SORT = {
   name: s.campaign.name,
   status: s.campaign.status,

@@ -1,15 +1,13 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { columnResolver, conditionToSql } from "@foundry/database";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 import { pageOffset, parseFilterState } from "@foundry/design-system/filters/parse-filter-state";
-import { createLogger } from "@foundry/commons/logger";
 import { getSesSendQuota } from "@relay/email";
 import { buildUnsubscribeUrl, campaignFromLine, withPreviewFooter } from "@relay/engine";
 import type { AudienceValue } from "@relay/engine/ui/audience-builder";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import { findCustomerGroup } from "@/lib/customer-groups/customer-groups.service.d1";
-import { syncAllGroupContactLists } from "@/lib/customer-groups/group-lists.d1";
+import { staleGroupsForCampaign } from "@/lib/customer-groups/group-lists.d1";
 import { withListDatesD1 } from "@/lib/list/default-month.d1";
 import { campaignConfig } from "@/lib/notifications/campaign-config.d1";
 import { campaignSender } from "@/lib/notifications/campaign-sender";
@@ -18,7 +16,6 @@ import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { CAMPAIGNS_SPEC } from "./list-specs";
 import { CAMPAIGN_SORT_COLUMNS, listCampaigns, listContactListChoices, type CampaignSortColumn } from "./lists.d1";
 
-const log = createLogger("campaign-page");
 
 export async function campaignListPageData(db: Db, search: Record<string, string | undefined>, now = Date.now()) {
   const { timezone } = await getAppSettingsD1(db, now);
@@ -39,11 +36,6 @@ export async function campaignListPageData(db: Db, search: Record<string, string
     lists,
     timeZone: timezone,
   };
-}
-
-export async function campaignButtonsData(db: Db, groupId: string | undefined) {
-  const presetGroup = groupId ? await findCustomerGroup(db, groupId) : null;
-  return { presetGroup, groupMissing: Boolean(groupId) && !presetGroup };
 }
 
 /** SES account limits. Best-effort: a missing ses:GetAccount permission or unset region shows nothing. */
@@ -80,15 +72,7 @@ export async function campaignDetail(db: Db, row: NonNullable<Awaited<ReturnType
   const sendable = !isSystem && (row.status === "draft" || row.status === "scheduled");
   // Delivery sends each row once; failed rows wait here for an admin to retry.
   const failedCount = await db.$count(s.notificationOutbox, and(eq(s.notificationOutbox.campaignId, row.id), eq(s.notificationOutbox.status, "failed")));
-  let failedGroups: string[] = [];
-  try {
-    failedGroups = await syncAllGroupContactLists(db);
-  } catch (e) {
-    log.error({ err: e }, "customer group list catch-up failed");
-  }
-  const staleGroupNames = failedGroups.length
-    ? (await db.select({ name: s.customerGroups.name }).from(s.customerGroups).where(inArray(s.customerGroups.id, failedGroups))).map((g) => g.name)
-    : [];
+  const staleGroupNames = sendable ? await staleGroupsForCampaign(db, row.id) : [];
   const [content, lists, { timezone }, unsubscribes] = await Promise.all([
     db
       .select({

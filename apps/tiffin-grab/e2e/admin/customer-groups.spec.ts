@@ -21,14 +21,11 @@ let path = "";
 
 test.afterAll(async () => {
   await withDb(async (sql) => {
-    const groups = await sql`select id, contact_list_public_id as list from coin_grant_groups where name = ${name}`;
+    const groups = await sql`select id from coin_grant_groups where name = ${name}`;
     for (const g of groups) {
       await sql`delete from customer_group_actions where group_id = ${g.id}`;
       await sql`delete from coin_grant_group_members where group_id = ${g.id}`;
       await sql`delete from coin_grant_groups where id = ${g.id}`;
-      if (!g.list) continue;
-      await sql`delete from contact_list_member where list_id in (select id from contact_list where public_id = ${g.list})`;
-      await sql`delete from contact_list where public_id = ${g.list}`;
     }
   });
 });
