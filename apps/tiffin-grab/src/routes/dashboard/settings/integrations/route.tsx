@@ -10,7 +10,7 @@ export const Route = createFileRoute("/dashboard/settings/integrations")({
         <PageHeader
           icon={PuzzleIcon}
           title="Plugin marketplace"
-          subtitle="Add payments, marketing and delivery tools. Install a plugin, then open it to set it up."
+          subtitle="Add payments, marketing and delivery tools. Open a plugin to set it up."
         />
         <div className="min-w-0"><Outlet /></div>
       </div>

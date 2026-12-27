@@ -11,6 +11,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { DiscountPolicy } from "@/db/schema/types";
 import { paymentMethod } from "@/db/d1/schema/orders";
+import { STYLE_OPTION_MESSAGE, styleOptionFits } from "@/lib/catalog/meal-styles";
 import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { categoryRules } from "@/lib/catalog/category-rules";
 import { parseCanadianPostalCode } from "@/lib/catalog/postal";
@@ -160,6 +161,7 @@ export async function createOrderD1(
   const frequency = snapshot.frequencies.find((f) => f.key === selections.frequencyKey);
   if (!frequency) throw new ValidationError("Invalid delivery frequency");
   if (!deliveryOptionFits(frequency.foodCategory, plan.foodCategory)) throw new DeliveryOptionCategoryError();
+  if (!trial && !styleOptionFits(frequency, mealSize)) throw new ValidationError(STYLE_OPTION_MESSAGE);
   const frequencyDays = orderDeliveryDays({ frequencyKey: frequency.key, weekdays: frequency.weekdays as DayOfWeek[] | null, includeSaturday: false, includeSunday: false });
   if (!trial && !quantity && selections.eatingDays) {
     const err = eatingDaysError(frequencyDays, selections.eatingDays, rules.limits);

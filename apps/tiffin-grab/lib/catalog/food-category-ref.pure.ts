@@ -9,6 +9,10 @@ export type FoodCategoryRef = {
   maxUnitsPerWeek: number | null;
   /** null: the shared delivery charge applies. */
   baseDeliveryCharge: number | null;
+  /** The weekly section (meal_styles.key) it belongs to; absent on ordinary categories. */
+  mealStyle?: string | null;
+  unitLabel?: string | null;
+  maxWeeksPerDelivery?: number | null;
 };
 
 // The two built-ins read as active even before the backfill has inserted their rows, so a deploy never hides every plan.

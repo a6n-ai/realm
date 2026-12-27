@@ -1,5 +1,6 @@
-import { dependents, type PluginCategory, type PluginMeta, type PluginRegistry, type PluginStatus } from "@foundry/commons/plugin";
-import { PAYMENTS_PLUGIN } from "@foundry/payments/plugin";
+import { dependents, type PluginMeta, type PluginRegistry, type PluginStatus } from "@foundry/commons/plugin";
+import { findMethod, type PaymentConfig } from "@foundry/payments";
+import { CASH_PLUGIN, ETRANSFER_PLUGIN, STRIPE_PLUGIN } from "@foundry/payments/plugin";
 import { CLOVER_PLUGIN_META } from "@foundry/clover/plugin";
 import { GOOGLE_REVIEWS_PLUGIN_META } from "@foundry/google-reviews/plugin";
 import { OPTIMOROUTE_PLUGIN_META } from "./optimoroute/plugin";
@@ -10,22 +11,42 @@ import { GA_PLUGIN_META } from "@foundry/google-analytics/plugin";
 import { GOOGLE_PLUGIN_META } from "./google/plugin";
 import { MERCHANT_PLUGIN_META } from "./google/merchant/plugin";
 
-// Stripe is added from Settings → Payment (provider catalog), not here.
-export type AppPluginMeta = PluginMeta & { family?: "Google" };
+const payment = (meta: PluginMeta): PluginMeta => ({ ...meta, settingsHref: `/dashboard/settings/payments/${meta.id}` });
 
 /** Order here is the order cards render in. */
-export const PLUGIN_METAS: readonly AppPluginMeta[] = [
-  PAYMENTS_PLUGIN,
+export const PLUGIN_METAS: readonly PluginMeta[] = [
+  payment(CASH_PLUGIN),
+  payment(ETRANSFER_PLUGIN),
+  payment(STRIPE_PLUGIN),
   CLOVER_PLUGIN_META,
-  { ...GOOGLE_PLUGIN_META, family: "Google" },
-  { ...MERCHANT_PLUGIN_META, family: "Google" },
-  { ...GOOGLE_REVIEWS_PLUGIN_META, family: "Google" },
-  { ...GA_PLUGIN_META, family: "Google" },
+  GOOGLE_PLUGIN_META,
+  MERCHANT_PLUGIN_META,
+  GOOGLE_REVIEWS_PLUGIN_META,
+  GA_PLUGIN_META,
   OPTIMOROUTE_PLUGIN_META,
   CARAVAN_PLUGIN_META,
   META_PIXEL_PLUGIN_META,
   WHATSAPP_PLUGIN_META,
 ];
+
+/** The plugin whose own settings page this is. */
+export const pluginAt = (pathname: string) => PLUGIN_METAS.find((m) => m.settingsHref === pathname.replace(/\/$/, ""));
+
+/** Ways to pay are switched on and off on their own page: removing Stripe there asks first, because it deletes the keys and the webhook. */
+export const PAYMENT_PLUGIN_IDS: readonly string[] = [CASH_PLUGIN.id, ETRANSFER_PLUGIN.id, STRIPE_PLUGIN.id];
+
+/** What the payment cards say. `stripe` is the Stripe plugin's own status. */
+export function paymentStatuses(cfg: PaymentConfig, stripe: PluginStatus | undefined): Record<string, PluginStatus> {
+  const on = (id: string) => Boolean(findMethod(cfg, id)?.enabled);
+  const manual = (id: string): PluginStatus => (on(id) ? { installed: true, statusLabel: cfg.defaultMethodId === id ? "On · Default" : "On" } : { installed: false });
+  const connected = stripe?.installed && stripe.statusLabel?.startsWith("Connected");
+  return {
+    cash: manual("cash"),
+    etransfer: manual("etransfer"),
+    // Connected keys take no cards until the switch on the Stripe page is on.
+    stripe: connected ? { installed: true, statusLabel: on("stripe") ? stripe.statusLabel : "Connected · not on at checkout" } : { installed: false },
+  };
+}
 
 /** Installed plugins that would break without `id`, by the name the admin sees. */
 export function uninstallBlockers(registry: PluginRegistry, id: string, statuses: Record<string, PluginStatus>): string[] {
@@ -33,30 +54,6 @@ export function uninstallBlockers(registry: PluginRegistry, id: string, statuses
     .filter((d) => statuses[d]?.installed)
     .map((d) => PLUGIN_METAS.find((m) => m.id === d)?.label ?? d);
 }
-
-/** The installed plugins that have a settings page, with the Google family kept apart from the rest. */
-export function settingsPlugins(installedIds: readonly string[]): { google: AppPluginMeta[]; other: AppPluginMeta[] } {
-  const installed = PLUGIN_METAS.filter((m) => m.settingsHref && installedIds.includes(m.id));
-  return { google: installed.filter((m) => m.family === "Google"), other: installed.filter((m) => m.family !== "Google") };
-}
-
-/** Marketplace sections. While browsing, the Google plugins sit together whether installed or not. */
-export function shelvesFor(
-  matches: readonly AppPluginMeta[],
-  isInstalled: (m: AppPluginMeta) => boolean,
-  browsing: boolean,
-): { title: string | null; items: readonly AppPluginMeta[] }[] {
-  if (!browsing) return [{ title: null, items: matches }];
-  const rest = matches.filter((m) => !m.family);
-  return [
-    { title: "Google", items: matches.filter((m) => m.family === "Google") },
-    { title: "Installed", items: rest.filter(isInstalled) },
-    { title: "Available", items: rest.filter((m) => !isInstalled(m)) },
-  ].filter((s) => s.items.length);
-}
-
-export type { PluginCategory };
-export const PLUGIN_CATEGORIES: readonly PluginCategory[] = ["Payments", "Marketing", "Operations"];
 
 /** Categorical identity only (icon tiles), each with its dark pair. */
 export const TONES = {

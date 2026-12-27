@@ -1,6 +1,8 @@
 "use client";
 import { useState, useTransition } from "react";
 import { Switch } from "@foundry/ui/switch";
+import { showError } from "@foundry/ui/toast";
+import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { saveSendLoad } from "./actions";
 
@@ -25,8 +27,9 @@ export function SendLoadToggle({ initial }: { initial: boolean }) {
           start(async () => {
             try {
               await unwrapAction(saveSendLoad(next));
-            } catch {
+            } catch (e) {
               setOn(!next);
+              showError(sanitizeClientError(e));
             }
           });
         }}

@@ -9,6 +9,7 @@ import * as m from "motion/react-m";
 import { useAppCurrency, useFormatMoney } from "@/components/app-currency";
 import { HealthBrandLink } from "@/components/brand-logo";
 import { BottomBar, Button, buttonClass, Notice, Reason, Sheet, Skeleton } from "@/components/kit";
+import { cn } from "@/components/kit/cn";
 import { Checkout } from "@/components/checkout/checkout";
 import { ModeSwitch } from "@/components/customer/shell/mode-switch";
 import { DeliveryCheck } from "@/components/wizard/delivery-check";
@@ -32,6 +33,9 @@ import { StepMeals } from "./step-meals";
 import { useHealthForm, type HealthFormProps } from "./use-health-form";
 
 const HEADING: Record<HealthStep, { title: string; sub: string }> = { meals: { title: "Fill your fridge", sub: "how many meals a week?" }, schedule: { title: "Punch your plan", sub: "how long, and which days?" }, start: { title: "First drop", sub: "when should it arrive?" } };
+const SECTION_HEADING: Record<HealthStep, { title: string; sub: string }> = { meals: { title: "Pick your meal.", sub: "" }, schedule: { title: "Set your schedule.", sub: "" }, start: { title: "When do you start?", sub: "" } };
+/** The form's Health colours, swapped for TiffinGrab's inside a section. */
+const SECTION_COLOURS = "[--hg-field:var(--primary-wash)] [--hg-ink:var(--foreground)] [--hg-accent-fill:var(--card)]";
 const LABEL: Record<HealthStep, string> = { meals: "Meals", schedule: "Schedule", start: "Start" };
 
 /** A mode with no plan says so, never lists the other mode's. Checked before the hooks run. */
@@ -72,7 +76,14 @@ function HealthBuilder(p: HealthFormProps) {
   const slide = reduce ? 0 : 24;
   const spring = reduce ? { duration: 0.15 } : { type: "spring" as const, visualDuration: 0.25, bounce: 0 };
   const names = Object.fromEntries(p.weeks.flatMap((w) => w.dishes.map((d) => [d.publicId, d.name])));
-  const brand = <HealthBrandLink href={p.closeHref} />;
+  const { unit } = p.rules;
+  const inSection = p.section != null;
+  const heading = (inSection ? SECTION_HEADING : HEADING)[current];
+  const frame = inSection ? undefined : ORDER_FRAME;
+  const phoneOnly = inSection ? undefined : "md:hidden";
+  const flow = cn("order-flow pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-6", inSection && SECTION_COLOURS);
+  // Undefined: the TiffinGrab logo.
+  const brand = inSection ? undefined : <HealthBrandLink href={p.closeHref} />;
 
   const deploy = (sel: WizardSelections = f.s) => {
     wizardSession.saveHandoff({ selections: sel, origin: p.origin, planSteps: labels, codes: p.quote?.codes.length ? p.quote.codes : (p.promoCodes ?? []), coins: p.quote?.coins });
@@ -113,12 +124,12 @@ function HealthBuilder(p: HealthFormProps) {
   }
   if (cart && p.signIn) {
     return (
-      <div className="order-flow pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-6">
+      <div className={flow}>
         <SubscribeChrome closeHref={p.closeHref} onBack={() => setCart(null)} stepTag="Your details" brand={brand} />
-        <div className={ORDER_FRAME}>
+        <div className={frame}>
         <div className="min-w-0">
         <Progress steps={CHECKOUT_STEPS} current={1} planNames={labels} />
-        <div className="mb-6 md:hidden"><HealthSummary catalog={p.catalog} s={cart} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} /></div>
+        <div className={cn("mb-6", phoneOnly)}><HealthSummary catalog={p.catalog} s={cart} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} /></div>
         <IdentityGate
           googleClientId={p.signIn.googleClientId}
           oauthError={p.signIn.oauthError}
@@ -128,22 +139,22 @@ function HealthBuilder(p: HealthFormProps) {
           intro={{ title: "Save your plan.", body: "Enter your email and we'll send a 6-digit code. New here? That creates your account." }}
         />
         </div>
-        <aside aria-label="Plan summary" className={ORDER_ASIDE}>
+        {inSection ? null : <aside aria-label="Plan summary" className={ORDER_ASIDE}>
           <HealthSummary catalog={p.catalog} s={cart} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} />
-        </aside>
+        </aside>}
         </div>
       </div>
     );
   }
 
   const ahead = f.steps[f.step + 1];
-  const sub = current === "meals" && f.isTrial ? "how many trial meals?" : current === "start" && f.offered.length ? "and what goes in it" : current === "schedule" && f.options.length === 1 ? "how long should it run?" : HEADING[current].sub;
+  const sub = inSection ? heading.sub : current === "meals" && f.isTrial ? "how many trial meals?" : current === "start" && f.offered.length ? "and what goes in it" : current === "schedule" && f.options.length === 1 ? "how long should it run?" : heading.sub;
   // The price comes from the server quote only.
-  const planLine = f.isTrial ? `${unitCount(f.s.trialDays ?? 0, "meal")} in your trial` : `${unitCount(f.mealsPerWeek, "meal")} a week`;
-  const line = f.result ? `${unitCount(f.result.tiffinCount, "meal")} · ${money(f.result.total)}` : planLine;
+  const planLine = f.isTrial ? `${unitCount(f.s.trialDays ?? 0, unit)} in your trial` : `${unitCount(f.mealsPerWeek, unit)} a week`;
+  const line = f.result ? `${unitCount(f.result.tiffinCount, unit)} · ${money(f.result.total)}` : planLine;
 
   return (
-    <div className="order-flow pb-[calc(var(--bottom-bar-h,7rem)+1rem)] sm:pb-6">
+    <div className={flow}>
       <SubscribeChrome
         closeHref={p.closeHref}
         onBack={f.goBack}
@@ -152,7 +163,7 @@ function HealthBuilder(p: HealthFormProps) {
         trailing={p.modes.length > 1 ? <ModeSwitch mode={p.rules.template} options={p.modes} ask={f.touched} onPick={() => wizardSession.clearDraft()} hrefFor={(next) => `${window.location.pathname}?mode=${next}`} /> : undefined}
       />
 
-      <div className={ORDER_FRAME}>
+      <div className={frame}>
       <div className="min-w-0">
       <Progress steps={CHECKOUT_STEPS} current={0} planParts={labels.length} planAt={labels.indexOf(LABEL[current])} planNames={labels} />
       {f.step === 0 ? (
@@ -173,12 +184,12 @@ function HealthBuilder(p: HealthFormProps) {
           transition={spring}
           className="text-(--hg-ink) dark:text-foreground"
         >
-          <StepTitle title={HEADING[current].title} sub={sub} />
+          <StepTitle title={heading.title} sub={sub} />
           {current === "meals" && <StepMeals f={f} p={p} />}
           {current === "schedule" && <StepSchedule f={f} p={p} />}
           {current === "start" && (
             <StepStart f={f} p={p}>
-              {f.offered.length ? <StepDishes offered={f.offered} picks={f.s.dishPicks ?? []} onPick={f.setPick} onSkip={skipDishes} /> : null}
+              {f.offered.length ? <StepDishes offered={f.offered} picks={f.s.dishPicks ?? []} onPick={f.setPick} onSkip={skipDishes} unit={unit} /> : null}
             </StepStart>
           )}
         </m.div>
@@ -195,11 +206,11 @@ function HealthBuilder(p: HealthFormProps) {
             </span>
           </Notice>
         ) : f.priceState.loading ? (
-          <Skeleton className={running ? "h-36 w-full rounded-3xl md:hidden" : "h-6 w-40"} />
+          <Skeleton className={running ? cn("h-36 w-full rounded-3xl", phoneOnly) : "h-6 w-40"} />
         ) : running ? (
-          <Receipt result={f.result} plan={planLine} className="md:hidden" />
+          <Receipt result={f.result} plan={planLine} unit={unit} className={phoneOnly} />
         ) : f.result ? (
-          <button type="button" onClick={() => setInvoiceOpen(true)} className="w-fit text-footnote font-semibold text-primary underline-offset-4 hover:underline md:hidden">Price details</button>
+          <button type="button" onClick={() => setInvoiceOpen(true)} className={cn("w-fit text-footnote font-semibold text-primary underline-offset-4 hover:underline", phoneOnly)}>Price details</button>
         ) : null}
       </div>
 
@@ -220,9 +231,9 @@ function HealthBuilder(p: HealthFormProps) {
       </BottomBar>
       </div>
 
-      <aside aria-label="Plan summary" className={ORDER_ASIDE}>
+      {inSection ? null : <aside aria-label="Plan summary" className={ORDER_ASIDE}>
         <HealthSummary catalog={p.catalog} s={f.s} result={f.result} names={names} mealsPerWeek={f.mealsPerWeek} loading={f.priceState.loading} />
-      </aside>
+      </aside>}
       </div>
 
       <Sheet bottom open={invoiceOpen && f.result != null} onClose={() => setInvoiceOpen(false)} title="Price summary">

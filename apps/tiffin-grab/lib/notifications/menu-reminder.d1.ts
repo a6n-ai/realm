@@ -9,13 +9,12 @@ import { NotFoundError, ValidationError } from "@foundry/commons";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { render } from "react-email";
 import * as s from "@/db/d1/schema";
-import { foodCategoryRef, templateFor } from "@/lib/catalog/food-category-ref.d1";
+import { foodCategoryRef, rulesFor, templateFor } from "@/lib/catalog/food-category-ref.d1";
 import { MENU_REMINDER, MENU_REMINDER_MEALS } from "@/emails/transactional";
 import { ensureSystemCampaign } from "./engine/system-campaign.d1";
 import type { Db } from "@/db/d1/client";
 import type { PlanType } from "@/db/schema/enums";
 import { siteForPlanType } from "@/lib/brand";
-import { TEMPLATES } from "@/lib/catalog/templates";
 import { formatDateOnly } from "@/lib/format/datetime";
 import { commit } from "@/lib/menu/batch.d1";
 import { sentKeysWithPrefix } from "@/lib/notifications/dedupe-prefix.d1";
@@ -73,7 +72,7 @@ export async function runMenuReminder(
   const data = {
     weekLabel: formatDateOnly(input.weekStart, { mode: "long" }), url, brand: siteForPlanType(template),
     // The event stays one key; `meals` tells the renderer which copy.
-    ...(TEMPLATES[template].ordering === "quantity" && { meals: true }),
+    ...((await rulesFor(db, input.foodCategory)).ordering === "quantity" && { meals: true }),
   };
   const prefix = `${MENU_REMINDER_KEY}:${input.foodCategory}:${input.runKey}:`;
   const sent = await sentKeysWithPrefix(db, prefix);
@@ -155,7 +154,7 @@ export async function ensureMenuReminder(db: Db, foodCategory = "tiffin") {
     key: menuReminderCampaignKey(foodCategory),
     name: foodCategory === "tiffin" ? "Weekly menu reminder" : `Weekly ${name} menu reminder`,
     channels: ["email"],
-    content: [{ channel: "email", locale: "en", ...(await renderMenuReminder(TEMPLATES[template].ordering === "quantity")) }],
+    content: [{ channel: "email", locale: "en", ...(await renderMenuReminder((await rulesFor(db, foodCategory)).ordering === "quantity")) }],
   });
   // Seeded campaigns are already "sent", so a brand change is refused later. Only an unset brand is filled, so an admin's choice stands.
   if (brand !== "tiffingrab") {

@@ -5,6 +5,7 @@ import { bindDbForTests } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { Calendar } from "../calendar/calendar";
 import { d1CalendarDeps } from "../calendar/deps.d1";
+import { orderTiffinCounts } from "../customer-deliveries.service.d1";
 import { seedRows } from "./calendar-fixture";
 
 let h: Awaited<ReturnType<typeof openD1>>;
@@ -29,6 +30,17 @@ describe("d1CalendarDeps", () => {
     expect(await deps.moveEnv(o).then((m) => m.maxWeeksPerDelivery)).toBeNull();
     expect(await deps.moveEnv(o).then((m) => m.listedDishes("2030-01-07"))).toBeNull();
     expect(await deps.mealSize(o)).toEqual({ allowedDays: null, servesWeekends: false });
+  });
+
+  it("caps a by-quantity order at its category's own weeks per delivery, else 2", async () => {
+    const { order } = await seedRows(h.db, [{ date: "2030-01-07" }]);
+    await h.db.update(s.orders).set({ ordering: "quantity", unitsPerDelivery: [4] } as never).where(eq(s.orders.id, order.id));
+    await h.db.insert(s.foodCategories).values({ key: "wraps", name: "Wraps", template: "tiffin", mealStyle: "wraps" } as never);
+    await h.db.update(s.plans).set({ foodCategory: "wraps" }).where(eq(s.plans.id, order.planId));
+    const caps = async () => [(await d1CalendarDeps(h.db).moveEnv(await orderOf(order.id))).maxWeeksPerDelivery, (await orderTiffinCounts(h.db, order.id)).quantity?.maxWeeks];
+    expect(await caps()).toEqual([2, 2]);
+    await h.db.update(s.foodCategories).set({ maxWeeksPerDelivery: 4 }).where(eq(s.foodCategories.key, "wraps"));
+    expect(await caps()).toEqual([4, 4]);
   });
 
   it("sees the same customer's other live plan of the same category on its trip and eating days", async () => {

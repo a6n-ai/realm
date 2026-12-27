@@ -1,6 +1,7 @@
 "use client";
 import { AlertTriangleIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { PageShell, PageHeader, SectionCard } from "@/components/ds";
 
 export default function DashboardError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -8,12 +9,9 @@ export default function DashboardError({ error, reset }: { error: Error & { dige
     <PageShell>
       <PageHeader icon={AlertTriangleIcon} title="Something went wrong" />
       <SectionCard title="Error">
-        <p className="text-muted-foreground text-sm">This page failed to load. Try again, or head back to the dashboard.</p>
+        <LoadFailed message="This page failed to load. Try again, or head back to the dashboard." onRetry={reset} />
         {error.digest ? <p className="text-muted-foreground mt-1 text-xs">Ref: {error.digest}</p> : null}
-        <div className="mt-3 flex gap-2">
-          <Button onClick={reset}>Try again</Button>
-          <Button variant="outline" render={<a href="/dashboard" />}>Back to dashboard</Button>
-        </div>
+        <Button variant="outline" className="mt-3" render={<a href="/dashboard" />}>Back to dashboard</Button>
       </SectionCard>
     </PageShell>
   );

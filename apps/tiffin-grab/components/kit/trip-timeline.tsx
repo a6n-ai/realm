@@ -1,3 +1,4 @@
+import { carriesPastSunday } from "@/lib/deliveries/schedule/delivery-dates";
 import { WEEK_DAYS } from "@/lib/deliveries/schedule/delivery-days";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
@@ -42,7 +43,7 @@ export function TripTimeline({
   trips: Trip[];
   /** The row list stays for screen readers. */
   compact?: boolean;
-  /** First day of the week, a Monday (a Sunday for a Sunday option). */
+  /** First day of the week, a Monday (the drop day for a once-a-week option). */
   weekStart?: string;
   dayColor?: (day: DayOfWeek) => string | undefined;
   pick?: TimelinePick;
@@ -54,7 +55,8 @@ export function TripTimeline({
   trips.forEach((t, i) => t.days.forEach((d) => tripOf.set(d, i)));
   const tripAt = new Map(trips.map((t) => [t.day, t]));
   const colorOf = (i: number | undefined) => (i == null ? PRIMARY : trips[i]?.color ?? PRIMARY);
-  const cols = weekStart ? weekColumns(weekStart) : WEEK_DAYS;
+  const from = WEEK_DAYS.indexOf(trips.find(carriesPastSunday)?.day ?? "mon");
+  const cols = weekStart ? weekColumns(weekStart) : [...WEEK_DAYS.slice(from), ...WEEK_DAYS.slice(0, from)];
   const dateIso = (d: DayOfWeek) => addDaysIso(weekStart ?? "", cols.indexOf(d));
   const dateOf = (d: DayOfWeek) => (weekStart ? formatDateOnly(dateIso(d), { mode: "short" }) : null);
 

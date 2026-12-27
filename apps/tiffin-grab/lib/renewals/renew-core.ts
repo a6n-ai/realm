@@ -18,6 +18,7 @@ export type RenewDeps<U> = {
   renewForm: (userId: U) => Promise<{ mode: PlanType; kind: "health" | "wizard" }>;
   findUnpaidRenewalForOwner: (userId: U) => Promise<{ payPublicId: string | null } | null>;
   loadHealthFormInputs: (orgId: string | null, mode: PlanType) => Promise<HealthFormInputs | null>;
+  loadSectionInputs: (orgId: string | null) => Promise<HealthFormInputs[]>;
   loadQuickRenewForCustomer: (userId: U, orgId: string | null, mode: PlanType) => Promise<QuickRenewData | null>;
   loadCheckoutProps: (orgId: string | null) => Promise<CheckoutProps | null>;
   openModes: (orgId: string | null) => Promise<PlanType[]>;
@@ -27,7 +28,7 @@ export type RenewDeps<U> = {
   loadBuilderInputs: (orgId: string | null) => Promise<{ client: ClientCatalogSnapshot; today: Date; holidayDates: string[]; holidayNames: Record<string, string>; popular: any; trial: any }>;
 };
 
-export type RenewParams = QuoteParams & { full?: string };
+export type RenewParams = QuoteParams & { full?: string; style?: string };
 
 /** The signed-in customer's renewal page. `userId` must be the session's: checkout props are read for the session. */
 async function renewPageData<U>(d: RenewDeps<U>, userId: U, orgId: string | null, params: RenewParams) {
@@ -38,13 +39,15 @@ async function renewPageData<U>(d: RenewDeps<U>, userId: U, orgId: string | null
   if (unpaid) return { kind: "unpaid" as const, payPublicId: unpaid.payPublicId };
   const health = kind === "health" ? await d.loadHealthFormInputs(orgId, mode) : null;
   if (health) return { kind: "health" as const, mode, text: subscribeMeta(mode), form: await healthProps(d, userId, orgId, params, full, mode, health) };
-  const quick = quoteParams || full ? null : await d.loadQuickRenewForCustomer(userId, orgId, mode);
+  // A link to one section (?style=bowls) opens that section, not the one-tap renewal of another plan.
+  const quick = quoteParams || full || params.style ? null : await d.loadQuickRenewForCustomer(userId, orgId, mode);
   if (quick && renewPageMode({ quoteParams, full, data: quick }) === "quick") {
     const [checkout, open] = await Promise.all([d.loadCheckoutProps(orgId), d.openModes(orgId)]);
     if (!checkout) return { kind: "unavailable" as const };
     return { kind: "quick" as const, mode, quick, checkout, modes: modeOptions(open) };
   }
-  return { kind: "wizard" as const, mode, wizard: await wizardProps(d, userId, orgId, params, full, mode) };
+  const [wizard, sections] = await Promise.all([wizardProps(d, userId, orgId, params, full, mode), d.loadSectionInputs(orgId)]);
+  return { kind: "wizard" as const, mode, wizard, sections };
 }
 
 async function healthProps<U>(d: RenewDeps<U>, userId: U, orgId: string | null, params: RenewParams, full: boolean, mode: PlanType, health: HealthFormInputs) {
@@ -113,6 +116,7 @@ async function wizardProps<U>(d: RenewDeps<U>, userId: U, orgId: string | null, 
   return {
     catalog: client,
     initialPlanType: wizardPlanType(mode),
+    initialStyle: params.style ?? null,
     closeHref: "/me",
     exitHref: "/me",
     origin: full ? "subscribe" : "renew",

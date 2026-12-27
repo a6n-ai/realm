@@ -133,7 +133,7 @@ export function StepSchedule({
                 <span className="flex w-full items-start justify-between gap-2">
                   <span className="leading-none">
                     <span className="text-title-1 font-bold tracking-[-0.03em]">{f.weekdays?.length}</span>
-                    <span className="text-muted-foreground ml-1.5 text-subhead font-medium">deliveries a week</span>
+                    <span className="text-muted-foreground ml-1.5 text-subhead font-medium">{f.weekdays?.length === 1 ? "delivery" : "deliveries"} a week</span>
                   </span>
                   <span className="sr-only">{f.name}</span>
                   {save > 0 && <Pill tone="ok" size="sm" aria-label={`Save ${save}%`}>{save === bestSave ? `Best value · Save ${save}%` : `Save ${save}%`}</Pill>}

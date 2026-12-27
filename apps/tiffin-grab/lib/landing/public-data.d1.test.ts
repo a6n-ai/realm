@@ -15,19 +15,19 @@ afterAll(async () => { await h.close(); });
 describe("public site data on D1", () => {
   it("shows an org's own FAQs instead of the brand's, and drops a retired one", async () => {
     const { org } = await seedRows(h.db, [{ date: "2030-10-01" }]);
-    await saveFaqD1(h.db, null, { question: "Brand Q", answer: "Brand A" }, null);
+    await saveFaqD1(h.db, "all", null, { question: "Brand Q", answer: "Brand A" }, null);
     expect((await listPublicFaqsD1(h.db, org.id, "tiffingrab")).map((f) => f.question)).toEqual(["Brand Q"]);
 
-    const own = await saveFaqD1(h.db, null, { question: "Own Q", answer: "Own A", organizationId: org.id }, null);
+    const own = await saveFaqD1(h.db, "all", null, { question: "Own Q", answer: "Own A", organizationId: org.id }, null);
     await publicPagesCache.evictAll();
     expect((await listPublicFaqsD1(h.db, org.id, "tiffingrab")).map((f) => f.question)).toEqual(["Own Q"]);
     expect((await listPublicFaqsD1(h.db, null, "tiffingrab")).map((f) => f.question)).toEqual(["Brand Q"]);
     expect((await listPublicFaqsD1(h.db, null, "healthgrab"))).toEqual([]);
 
-    await retireFaqD1(h.db, own.publicId, null);
+    await retireFaqD1(h.db, "all", own.publicId, null);
     expect((await listPublicFaqsD1(h.db, org.id, "tiffingrab")).map((f) => f.question)).toEqual(["Brand Q"]);
     expect((await listAllFaqsD1(h.db, [org.id], "tiffingrab")).map((f) => f.question).sort()).toEqual(["Brand Q", "Own Q"]);
-    await expect(saveFaqD1(h.db, "faq_missing", { answer: "x" }, null)).rejects.toThrow(/not found/i);
+    await expect(saveFaqD1(h.db, "all", "faq_missing", { answer: "x" }, null)).rejects.toThrow(/not found/i);
   });
 
   it("builds the FAQ from live facts when none are saved, and reads the other loaders without a catalog", async () => {

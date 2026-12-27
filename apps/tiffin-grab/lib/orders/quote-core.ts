@@ -1,4 +1,5 @@
 import { ValidationError } from "@foundry/commons";
+import { STYLE_OPTION_MESSAGE, styleOptionFits } from "@/lib/catalog/meal-styles";
 import { deliveryOptionFits } from "@/lib/catalog/plan-type";
 import { DeliveryOptionCategoryError } from "@/lib/errors";
 import { planDaysError, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
@@ -23,6 +24,7 @@ export async function priceCartWith(quoteTrial: QuoteTrialFn, snapshot: CatalogS
     const freq = snapshot.frequencies.find((f) => f.key === freqKey);
     const foodCategory = snapshot.plans.find((p) => p.key === mealSize.planKey)?.foodCategory ?? "tiffin";
     if (freq && !deliveryOptionFits(freq.foodCategory, foodCategory)) throw new DeliveryOptionCategoryError();
+    if (freq && !trial && !styleOptionFits(freq, mealSize)) throw new ValidationError(STYLE_OPTION_MESSAGE);
     // A meal plan rides its option's days; the pricing catalog checks them against the meal size.
     const daysErr = categoryRules(snapshot, foodCategory).ordering === "quantity" ? null : planDaysError({
       eatingDays: (trial ? trial.eatingDays : selections.eatingDays ?? []) as DayOfWeek[],

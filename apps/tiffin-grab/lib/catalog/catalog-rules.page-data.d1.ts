@@ -8,7 +8,7 @@ import type { SwapPairRow } from "@/app/(dashboard)/dashboard/catalog/swaps/swap
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { foodCategoryRef } from "@/lib/catalog/food-category-ref.d1";
-import { TEMPLATES } from "@/lib/catalog/templates";
+import { templateOf } from "@/lib/catalog/templates";
 import { enabledCategories, listSwapPairs, plansByCategoryKey } from "@/lib/menu/dish-categories.d1";
 import { generateDescription, type RuleLabels } from "@/lib/menu/meal-rule-text";
 import type { MealRuleAction, MealRuleField, MealRuleOperator } from "@/lib/menu/meal-rule-types";
@@ -88,8 +88,8 @@ export async function loadDiscountDataD1(db: Db, visible: Visible, timezone: str
   const categories: FoodCategoryOption[] = categoryRows.map((c) => ({
     key: c.key,
     name: c.name,
-    unit: TEMPLATES[c.template].unit,
-    ordering: TEMPLATES[c.template].ordering,
+    unit: templateOf(c).unit,
+    ordering: templateOf(c).ordering,
     active: c.active,
   }));
   return {

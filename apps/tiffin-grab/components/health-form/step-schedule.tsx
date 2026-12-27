@@ -74,7 +74,7 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
                 ))}
               </ChoiceGroup>
               ) : null}
-              <p className={cn("text-center text-headline font-semibold tabular-nums", durations.length > 1 && "mt-3")}>{weeksLabel}, {unitCount(f.result?.tiffinCount ?? f.mealsPerWeek * s.durationWeeks, "meal")} in all</p>
+              <p className={cn("text-center text-headline font-semibold tabular-nums", durations.length > 1 && "mt-3")}>{weeksLabel}, {unitCount(f.result?.tiffinCount ?? f.mealsPerWeek * s.durationWeeks, p.rules.unit)} in all</p>
             </div>
           </div>
         </section>
@@ -105,7 +105,7 @@ export function StepSchedule({ f, p }: { f: HealthFormState; p: HealthFormProps 
             return (
               <div key={day} className="flex items-center justify-between gap-3">
                 <span className="text-sm">{DAY_NAME[day]}</span>
-                <Stepper label={`${DAY_NAME[day]} meals`} value={split[i] ?? 0} min={1} max={Math.max(1, total - 1)} onChange={(n) => (n > (split[i] ?? 0) ? f.moveMealBetween(other, i) : f.moveMealBetween(i, other))} />
+                <Stepper label={`${DAY_NAME[day]} ${p.rules.unit}s`} value={split[i] ?? 0} min={1} max={Math.max(1, total - 1)} onChange={(n) => (n > (split[i] ?? 0) ? f.moveMealBetween(other, i) : f.moveMealBetween(i, other))} />
               </div>
             );
           })}
@@ -183,7 +183,7 @@ export function StepStart({ f, p, children }: { f: HealthFormState; p: HealthFor
       {f.offered.length && f.offered.length === f.planned.length ? null : (
         <section className={cn(SOFT, "flex flex-col gap-2 rounded-3xl p-4")}>
           <Heading>Your deliveries</Heading>
-          <DeliveryList planned={f.planned} />
+          <DeliveryList planned={f.planned} unit={p.rules.unit} />
         </section>
       )}
     </div>

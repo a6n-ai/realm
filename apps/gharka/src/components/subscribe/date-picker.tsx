@@ -47,11 +47,10 @@ export function StartDate({ value, end, range = false, days, rules, earliest, fi
     onPick(from, to);
   };
   const monday = nextMondayStart(earliest, rules);
-  // Weeks that are wholly over are left out, so the first month is as short as it can be.
-  const thisWeek = addDays(earliest, -((earliest.getUTCDay() + 6) % 7));
-  const from = thisWeek > view ? thisWeek : view;
-  const blanks = (from.getUTCDay() + 6) % 7;
-  const length = Math.round((addMonths(view, 1).getTime() - from.getTime()) / 86_400_000);
+  // Whole weeks, Monday to Sunday: the first and last are filled up with the neighbouring months' days.
+  const lead = (view.getUTCDay() + 6) % 7;
+  const from = addDays(view, -lead);
+  const cells = Math.ceil((lead + addDays(addMonths(view, 1), -1).getUTCDate()) / 7) * 7;
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border p-3.5 max-sm:gap-3 sm:p-5">
       <div className="flex items-center gap-3">
@@ -90,11 +89,9 @@ export function StartDate({ value, end, range = false, days, rules, earliest, fi
               {d}
             </span>
           ))}
-          {Array.from({ length: blanks }, (_, i) => (
-            <span key={`blank-${i}`} />
-          ))}
-          {Array.from({ length }, (_, i) => {
+          {Array.from({ length: cells }, (_, i) => {
             const d = addDays(from, i);
+            const outside = d.getUTCMonth() !== view.getUTCMonth();
             const iso = toIso(d);
             const open = d >= earliest && isDeliveryDay(d, rules);
             const first = iso === value;
@@ -111,6 +108,7 @@ export function StartDate({ value, end, range = false, days, rules, earliest, fi
                   "flex size-9 items-center justify-center rounded-full type-label tabular-nums transition-colors sm:size-10",
                   RING,
                   eats ? "bg-brand font-semibold text-brand-foreground" : "enabled:border enabled:border-border enabled:hover:bg-muted disabled:text-muted-foreground disabled:opacity-40",
+                  outside && !eats && "text-muted-foreground",
                   first && "font-bold ring-2 ring-brand ring-offset-2 ring-offset-card",
                 )}
               >

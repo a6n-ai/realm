@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlarmClockIcon, BookOpenIcon, CalendarOffIcon, ChefHatIcon, GlobeIcon, LifeBuoyIcon, MegaphoneIcon, PuzzleIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
+import { AlarmClockIcon, BookOpenIcon, CalendarOffIcon, ChefHatIcon, LifeBuoyIcon, MegaphoneIcon, PuzzleIcon, SettingsIcon, UploadIcon, UserIcon, UsersIcon, WebhookIcon } from "lucide-react";
 import { SettingsDirectory as Directory, type DirectoryGroup } from "@foundry/ui/admin/settings-directory";
 
 export const Route = createFileRoute("/app/staff/settings/")({ component: SettingsDirectory });
@@ -11,16 +11,16 @@ function SettingsDirectory() {
     {
       title: "Business",
       items: [
-        { label: "General", description: "Timezone and currency", to: "/app/staff/settings/general", icon: GlobeIcon, tone: "blue", hidden: !can("settings:read") },
+        { label: "General", description: "Timezone and currency", to: "/app/staff/settings/general", icon: SettingsIcon, tone: "gray", hidden: !can("settings:read") },
         { label: "Cutoff", description: "When orders lock, and temporary changes to it", to: "/app/staff/settings/cutoff", icon: AlarmClockIcon, tone: "orange", hidden: !can("settings:read") },
-        { label: "Holidays", description: "Days the kitchen is closed", to: "/app/staff/settings/holidays", icon: CalendarOffIcon, tone: "red", hidden: !can("settings:read") },
+        { label: "Holidays", description: "Kitchen closures and where those deliveries go", to: "/app/staff/settings/holidays", icon: CalendarOffIcon, tone: "red", hidden: !can("settings:read") },
         { label: "Kitchen", description: "Daily fixed costs and the menu cycle", to: "/app/staff/settings/kitchen", icon: ChefHatIcon, tone: "green", hidden: !can("kitchen:read") },
         { label: "Owner assignment", description: "Who owns new inquiries and orders", to: "/app/staff/settings/owner-assignment", icon: UsersIcon, tone: "blue", hidden: !can("settings:read") },
       ],
     },
     {
       title: "Integrations",
-      items: [{ label: "Integrations", description: "Connect payments", to: "/app/staff/settings/integrations", icon: PuzzleIcon, tone: "indigo", hidden: !can("payment:settings") }],
+      items: [{ label: "Plugin marketplace", description: "Browse, install and remove plugins", to: "/app/staff/settings/integrations", icon: PuzzleIcon, tone: "indigo", hidden: !can("payment:settings") }],
     },
     {
       title: "Setup",

@@ -2,12 +2,12 @@ import { NotFoundError, weekdayKey } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
 import { isoToUtcDate } from "@foundry/commons/util/dates";
 import type { FileDetail } from "@foundry/storage/model";
-import { and, asc, desc, eq, gte, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { Ordering, PlanType } from "@/db/schema/enums";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
-import { TEMPLATES } from "@/lib/catalog/templates";
+import { TEMPLATES, weeksCap } from "@/lib/catalog/templates";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { cutoffPassedSql } from "@/lib/dates/cutoff-sql.d1";
 import { appTodayIso } from "@/lib/dates/today";
@@ -339,8 +339,9 @@ export async function myAgendaDots(db: Db, userId: string, from: string, until: 
 }
 
 // Scoped to orders.userId. Cancelled rows are filtered by delivery status: cancelling an order marks
-// every affected delivery cancelled.
-export async function myDeliveries(db: Db, userId: string, from: string, until: string, planType?: PlanType): Promise<CustomerDelivery[]> {
+// every affected delivery cancelled. `menu` names the menu the days are shown on: a weekly section (Bowls) has a menu of its own,
+// so its deliveries stay off every other one.
+export async function myDeliveries(db: Db, userId: string, from: string, until: string, planType?: PlanType, menu?: string): Promise<CustomerDelivery[]> {
   const rows = await db
     .select({
       d: s.deliveries,
@@ -358,6 +359,7 @@ export async function myDeliveries(db: Db, userId: string, from: string, until: 
       and(
         inArray(s.deliveries.orderId, ownOrderIds(db, userId)),
         planType ? eq(s.plans.planType, planType) : undefined,
+        menu ? or(eq(s.plans.foodCategory, menu), notInArray(s.plans.foodCategory, db.select({ key: s.foodCategories.key }).from(s.foodCategories).where(isNotNull(s.foodCategories.mealStyle)))) : undefined,
         inArray(s.deliveries.status, [...VISIBLE]),
         gte(s.deliveries.deliveryDate, from),
         lte(s.deliveries.deliveryDate, until),
@@ -430,10 +432,12 @@ export async function orderTiffinCounts(db: Db, orderPublicId: string): Promise<
       planType: s.plans.planType,
       frequencyKey: s.deliveryFrequencies.key,
       weekdays: s.deliveryFrequencies.weekdays,
+      maxWeeksPerDelivery: s.foodCategories.maxWeeksPerDelivery,
     })
     .from(s.orders)
     .innerJoin(s.plans, eq(s.orders.planId, s.plans.id))
     .innerJoin(s.deliveryFrequencies, eq(s.orders.frequencyId, s.deliveryFrequencies.id))
+    .leftJoin(s.foodCategories, eq(s.foodCategories.key, s.plans.foodCategory))
     .where(eq(s.orders.id, orderPublicId))
     .limit(1);
   if (!order) throw new NotFoundError("Subscription not found");
@@ -478,7 +482,7 @@ export async function orderTiffinCounts(db: Db, orderPublicId: string): Promise<
     eatingWeekdays: order.eatingDays?.length ? (order.eatingDays as string[]) : null,
     servesWeekends: facts?.servesWeekends ?? false,
     mealDays: facts?.allowedDays ?? null,
-    quantity: isQuantityOrder(order) ? { weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery), maxWeeks: TEMPLATES[order.planType].maxWeeksPerDelivery } : null,
+    quantity: isQuantityOrder(order) ? { weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery), maxWeeks: weeksCap(order.maxWeeksPerDelivery) } : null,
   };
 }
 

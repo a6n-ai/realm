@@ -50,7 +50,7 @@
       "migrations_dir": "drizzle",
     },
   ],
-  "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
+  "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }, { "binding": "CARAVAN", "service": "caravan", "entrypoint": "CaravanRpc" }],
   "secrets_store_secrets": [
     { "binding": "BETTER_AUTH_SECRET", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_BETTER_AUTH_SECRET" },
     { "binding": "RELAY_API_KEY", "store_id": "d374ac890df14bff9410ff67ae23f88b", "secret_name": "GHARKA_RELAY_API_KEY" },
@@ -65,7 +65,7 @@
       "d1_databases": [
         { "binding": "DB", "database_name": "gharka", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle" },
       ],
-      "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
+      "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }, { "binding": "CARAVAN", "service": "caravan", "entrypoint": "CaravanRpc" }],
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "gharka-files" }],
       "kv_namespaces": [{ "binding": "CACHE", "id": "d766217857af4521b55a0c753a81fc0f" }],
       "routes": [],

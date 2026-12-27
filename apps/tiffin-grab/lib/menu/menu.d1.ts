@@ -5,6 +5,7 @@ import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { PlanType } from "@/db/schema/enums";
+import { rulesFor } from "@/lib/catalog/food-category-ref.d1";
 import { TEMPLATES } from "@/lib/catalog/templates";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { appTodayIso } from "@/lib/dates/today";
@@ -92,7 +93,7 @@ async function assertFoodCategory(db: Db, key: string): Promise<PlanType> {
 
 /** The one day a meal menu lists its dishes on; null for a day menu. */
 async function mealMenuDay(db: Db, foodCategory: string): Promise<DayOfWeek | null> {
-  const template = TEMPLATES[await templateFor(db, foodCategory)];
+  const template = await rulesFor(db, foodCategory);
   return template.ordering === "quantity" ? template.weekStartDay : null;
 }
 
@@ -667,7 +668,8 @@ export async function getPublishedWeek(db: Db, foodCategory: string, weekStart: 
   const categories = await enabledCategories(db);
   const template = await templateFor(db, foodCategory);
   const cfg = (await env.mealTypes())[template];
-  const perMeal = TEMPLATES[template].ordering === "quantity";
+  const { ordering } = await rulesFor(db, foodCategory);
+  const perMeal = ordering === "quantity";
   const items: PosterItem[] = rows.map((r) => ({
     dayOfWeek: r.dayOfWeek as DayOfWeek, slot: r.slot, dishName: r.dishName, position: r.position, image: r.image ?? null, dishPublicId: r.dishPublicId,
     planName: r.planName, planLabel: r.planLabel, planColor: r.planColor,
@@ -675,5 +677,5 @@ export async function getPublishedWeek(db: Db, foodCategory: string, weekStart: 
     nutrition: perMeal ? null : nutritionOf(r as never),
     facts: perMeal ? env.dishFactLines(r.description, r) : [],
   }));
-  return { theme: { accent: cfg.accent, titlePrefix: cfg.titlePrefix }, weekStart: resolvedWeekStart, ordering: TEMPLATES[template].ordering, slots: categories, items };
+  return { theme: { accent: cfg.accent, titlePrefix: cfg.titlePrefix }, weekStart: resolvedWeekStart, ordering, slots: categories, items };
 }

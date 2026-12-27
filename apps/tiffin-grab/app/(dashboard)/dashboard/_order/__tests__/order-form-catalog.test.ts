@@ -46,7 +46,7 @@ describe("orderFormCatalog Indian entries", () => {
       maxDiscountPct: 25,
     } as unknown as Catalog;
     const out = orderFormCatalog(c);
-    expect(out.frequencies[0]).toStrictEqual({ key: "weekdays", name: "Weekdays", foodCategory: "tiffin", weekdays: ["mon", "tue"], savePct: 3, tiered: false });
+    expect(out.frequencies[0]).toStrictEqual({ key: "weekdays", name: "Weekdays", foodCategory: "tiffin", mealStyle: undefined, weekdays: ["mon", "tue"], savePct: 3, tiered: false });
     expect(out.durations[0]).toStrictEqual({ weeks: 4, savePct: 5, savePctByCategory: { tiffin: 5 } });
   });
 });

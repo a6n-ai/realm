@@ -22,7 +22,7 @@ async function stripeCall<T>(fn: () => Promise<T>): Promise<T | { ok: false; cod
     return await fn();
   } catch (err) {
     if (err instanceof ValidationError) return { ok: false, code: "stripe", message: err.message };
-    if (err instanceof StripeNotConfiguredError) return { ok: false, code: "stripe", message: "Connect Stripe in Settings → Integrations first." };
+    if (err instanceof StripeNotConfiguredError) return { ok: false, code: "stripe", message: "Connect Stripe in Settings → Plugin marketplace first." };
     const e = err as { type?: string; message?: string };
     if (e?.type?.startsWith("Stripe")) return { ok: false, code: "stripe", message: e.message ?? "Stripe refused the request." };
     throw err;

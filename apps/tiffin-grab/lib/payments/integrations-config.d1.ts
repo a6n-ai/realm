@@ -13,13 +13,6 @@ export async function getIntegrationsConfig(db: Db): Promise<IntegrationsConfig>
   return parseIntegrationsConfig(row?.cfg ?? undefined);
 }
 
-export async function installedPlugins(db: Db): Promise<string[]> {
-  const integrations = await getIntegrationsConfig(db);
-  return Object.entries(integrations)
-    .filter(([, v]) => (v as { installed?: boolean } | null)?.installed)
-    .map(([k]) => k);
-}
-
 export async function isInstalled(db: Db, key: string): Promise<boolean> {
   const entry = (await getIntegrationsConfig(db))[key] as { installed?: boolean } | null | undefined;
   return entry?.installed === true;

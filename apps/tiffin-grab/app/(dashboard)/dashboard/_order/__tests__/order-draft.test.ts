@@ -191,6 +191,9 @@ describe("meal orders", () => {
     const indian = { quantity: false, trial: false, trialWeekdays: [], deliveryWeekdays: [] } as const;
     expect(startDayOk("sat", indian)).toBe(false);
     expect(startDayOk("mon", indian)).toBe(true);
+    const bowls = { ...indian, deliveryWeekdays: ["sun"] } as const;
+    expect([startDayOk("mon", bowls), startDayOk("sun", bowls)]).toEqual([false, true]);
+    expect(startDayOk("tue", { ...indian, deliveryWeekdays: ["mon", "wed", "fri"] })).toBe(false);
     expect(startDayOk("tue", { ...indian, trial: true, trialWeekdays: ["tue"] })).toBe(true);
     expect(startDayOk("wed", { ...indian, trial: true, trialWeekdays: ["tue"] })).toBe(false);
   });
@@ -198,6 +201,7 @@ describe("meal orders", () => {
   it("renewalStartDay lands on a delivery day for meals and a weekday otherwise", () => {
     expect(renewalStartDay("2026-12-07", { quantity: true, deliveryWeekdays: ["sun"] })).toBe("2026-12-13");
     expect(renewalStartDay("2026-12-12", { quantity: false, deliveryWeekdays: [] })).toBe(firstWeekdayOnOrAfter("2026-12-12"));
+    expect(renewalStartDay("2026-12-12", { quantity: false, deliveryWeekdays: ["sun"] })).toBe("2026-12-13");
   });
 
   it("estimateLink appends the split", () => {

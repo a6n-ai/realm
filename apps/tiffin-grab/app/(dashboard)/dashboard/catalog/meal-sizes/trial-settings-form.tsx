@@ -18,7 +18,7 @@ const HINT =
 const MEAL_HINT = "A meal trial is one delivery on a day of this option. The customer picks how many meals, between min and max, and chooses the dishes.";
 
 type Frequency = { key: string; name: string; weekdays: string[] };
-type Category = { key: string; name: string; active: boolean; unit: "tiffin" | "meal"; ordering: "days" | "quantity"; weeklyMax: number };
+type Category = { key: string; name: string; active: boolean; unit: string; ordering: "days" | "quantity"; weeklyMax: number };
 
 const dayName = (d: string) => d.charAt(0).toUpperCase() + d.slice(1);
 

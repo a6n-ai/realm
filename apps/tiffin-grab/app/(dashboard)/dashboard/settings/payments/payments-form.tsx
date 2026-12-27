@@ -30,32 +30,6 @@ export function PaymentsForm({
   const patch = (id: string, p: Partial<PaymentMethodConfig>) =>
     setMethods((ms) => ms.map((m) => (m.id === id ? { ...m, ...p } : m)));
 
-  const removeMethod = (id: string) => {
-    const next = methods.filter((m) => m.id !== id);
-    setMethods(next);
-    start(async () => {
-      try {
-        const res = await savePaymentConfig({
-          methods: next,
-          defaultMethodId:
-            initial.defaultMethodId === id ? undefined : initial.defaultMethodId,
-        });
-        if ("error" in res) {
-          showError(res.error);
-          setMethods(methods);
-          return;
-        }
-        router.push(
-          next[0] ? `/dashboard/settings/payments/${next[0].id}` : "/dashboard/settings/payments",
-        );
-        router.refresh();
-      } catch (e) {
-        showError(e instanceof Error ? e.message : "Remove failed");
-        setMethods(methods);
-      }
-    });
-  };
-
   const save = () =>
     start(async () => {
       try {
@@ -77,8 +51,8 @@ export function PaymentsForm({
     return (
       <p className="text-muted-foreground text-sm">
         This payment method is not installed.{" "}
-        <Link href="/dashboard/settings/payments" className="underline">
-          Add a provider
+        <Link href="/dashboard/settings/integrations" className="underline">
+          Open the plugin marketplace
         </Link>
       </p>
     );
@@ -86,11 +60,7 @@ export function PaymentsForm({
 
   return (
     <div className="space-y-5">
-      <MethodCard
-        method={method}
-        onPatch={(p) => patch(method.id, p)}
-        onRemove={() => removeMethod(method.id)}
-      />
+      <MethodCard method={method} onPatch={(p) => patch(method.id, p)} />
 
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <Button onClick={save} disabled={pending} className="h-10 gap-2">
@@ -106,33 +76,19 @@ export function PaymentsForm({
 function MethodCard({
   method,
   onPatch,
-  onRemove,
 }: {
   method: PaymentMethodConfig;
   onPatch: (p: Partial<PaymentMethodConfig>) => void;
-  onRemove: () => void;
 }) {
   const setTaxes = (taxes: TaxLine[]) => onPatch({ taxes });
   const needsPayee = method.id === "etransfer";
 
   return (
     <div className="space-y-4 rounded-xl border bg-muted/30 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Switch checked={method.enabled} onCheckedChange={(v) => onPatch({ enabled: v })} />
-          <span className="font-semibold">{method.label}</span>
-          <span className="text-muted-foreground text-xs uppercase tracking-wider">{method.id}</span>
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="text-destructive hover:text-destructive"
-          onClick={onRemove}
-          aria-label={`Remove ${method.label}`}
-        >
-          <Trash2Icon className="size-4" />
-        </Button>
+      <div className="flex items-center gap-3">
+        <Switch checked={method.enabled} onCheckedChange={(v) => onPatch({ enabled: v })} aria-label={`Accept ${method.label}`} />
+        <span className="font-semibold">{method.label}</span>
+        <span className="text-muted-foreground text-xs uppercase tracking-wider">{method.id}</span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

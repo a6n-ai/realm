@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { TEMPLATES, weeklyLimits } from "../templates";
+import { TEMPLATES, templateOf, weeklyLimits } from "../templates";
 import { siteForPlanType } from "@/lib/brand";
 import { planTypeForHost } from "@/lib/routing/apex";
 
@@ -18,6 +18,17 @@ describe("weeklyLimits", () => {
   it("prefers each limit the category sets", () => {
     expect(weeklyLimits({ minUnitsPerWeek: 4, maxUnitsPerWeek: 10 }, TEMPLATES.healthy, app)).toEqual({ min: 4, max: 10 });
     expect(weeklyLimits({ minUnitsPerWeek: 5, maxUnitsPerWeek: null }, TEMPLATES.tiffin, app)).toEqual({ min: 5, max: 7 });
+  });
+});
+
+describe("a meal style's own settings", () => {
+  const bowls = { template: "tiffin" as const, name: "Power Bowls", mealStyle: "bowls" };
+  it("win over the defaults, and blank keeps them", () => {
+    expect(templateOf(bowls)).toMatchObject({ unit: "power bowl", maxWeeksPerDelivery: 2 });
+    expect(templateOf({ ...bowls, unitLabel: "bowl", maxWeeksPerDelivery: 4 })).toMatchObject({ unit: "bowl", maxWeeksPerDelivery: 4 });
+  });
+  it("mean nothing on an ordinary category", () => {
+    expect(templateOf({ template: "tiffin", unitLabel: "bowl", maxWeeksPerDelivery: 4 })).toEqual(TEMPLATES.tiffin);
   });
 });
 
