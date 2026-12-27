@@ -4,7 +4,6 @@ import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -49,12 +48,7 @@ export const Route = createFileRoute("/app/staff/tickets/")({
 
 // Also what shows while the list loads, so tabs, search and filter never leave the page.
 function TicketsHead({ counts, facets }: { counts?: Record<TicketTab, number>; facets?: Facet[] }) {
-  return (
-    <>
-      <SearchTabs param="tab" reset={["page"]} tabs={TICKET_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] }))} />
-      <ListToolbar placeholder="Search subject or customer" facets={facets} />
-    </>
-  );
+  return <ListToolbar placeholder="Search subject or customer" views={{ param: "tab", label: "Ticket status", options: TICKET_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] })) }} facets={facets} />;
 }
 
 function TicketsPage() {

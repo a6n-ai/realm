@@ -3,7 +3,6 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -44,12 +43,7 @@ export const Route = createFileRoute("/app/staff/inquiries/")({
 
 // Also what shows while the list loads, so tabs, search and filter never leave the page.
 function InquiriesHead({ counts, sources }: { counts?: Record<InquiryTab, number>; sources?: readonly LeadSource[] }) {
-  return (
-    <>
-      <SearchTabs param="tab" reset={["page"]} tabs={INQUIRY_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] }))} />
-      <ListToolbar placeholder="Search name, phone or email" facets={sources && [{ key: "source", label: "Source", options: sources.map((s) => ({ value: s.key, label: s.name })) }]} />
-    </>
-  );
+  return <ListToolbar placeholder="Search name, phone or email" views={{ param: "tab", label: "Lead status", options: INQUIRY_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] })) }} facets={sources && [{ key: "source", label: "Source", options: sources.map((s) => ({ value: s.key, label: s.name })) }]} />;
 }
 
 function InquiriesPage() {
