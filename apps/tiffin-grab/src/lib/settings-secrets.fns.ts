@@ -1,7 +1,6 @@
 import { CloverApiClient, getCloverConnection, loadCloverAppCredentialsFromEnv, setCloverConnection, toPublicCloverConnection } from "@foundry/clover";
 import { resolveStatuses } from "@foundry/crm/server";
 import { findMethod } from "@foundry/payments";
-import { PAYMENT_PROVIDERS } from "@foundry/payments/providers";
 import { listTaxCodes, parseStripeConfig } from "@foundry/payments/stripe";
 import { createServerFn } from "@tanstack/react-start";
 import { notFound, redirect } from "@/lib/web/navigation";
@@ -10,9 +9,10 @@ import type { StripeView } from "@/app/(dashboard)/dashboard/settings/payments/s
 import { parseSite } from "@/lib/brand";
 import { db } from "@/db/d1/client";
 import { googleConnectionD1 } from "@/lib/google/config.d1";
-import { getIntegrationsConfig, installedPlugins, integrationsConfigStore } from "@/lib/wire/config-modules.d1";
+import { getIntegrationsConfig, integrationsConfigStore } from "@/lib/wire/config-modules.d1";
 import { ensurePaymentCatalog, getPaymentConfig } from "@/lib/wire/config-modules.d1";
 import { stripeRuntime } from "@/lib/wire/payments-pages.d1";
+import { paymentStatuses } from "@/lib/plugins";
 import { PLUGINS } from "@/lib/plugins.server";
 import { forSite } from "@/lib/services/meta-pixel/config.d1";
 import { getProvinceTaxesD1 } from "@/lib/settings/config.d1";
@@ -23,15 +23,9 @@ const site = (raw: unknown) => parseSite(typeof raw === "string" ? raw : undefin
 
 export const loadMarketplace = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
-  const statuses = await resolveStatuses(PLUGINS);
+  const [plugins, payments] = await Promise.all([resolveStatuses(PLUGINS), getPaymentConfig()]);
+  const statuses = { ...plugins, ...paymentStatuses(payments, plugins.stripe) };
   return Object.fromEntries(Object.entries(statuses).map(([id, s]) => [id, { installed: s.installed, statusLabel: s.statusLabel }]));
-});
-
-export const loadPaymentsHub = createServerFn({ method: "GET" }).handler(async () => {
-  await guard({ settings: ["read"] }); // the settings layout's check
-  await guard({ finance: ["manage"] });
-  const [cfg, provinceTaxes, plugins] = await Promise.all([ensurePaymentCatalog(), getProvinceTaxesD1(db), installedPlugins()]);
-  return { methods: cfg.methods.map((m) => ({ id: m.id, label: m.label, enabled: m.enabled })), defaultMethodId: cfg.defaultMethodId, customizedProvinces: Object.keys(provinceTaxes).length, plugins };
 });
 
 export const loadPaymentMethod = createServerFn({ method: "GET" })
@@ -41,21 +35,10 @@ export const loadPaymentMethod = createServerFn({ method: "GET" })
     await guard({ finance: ["manage"] });
     if (methodId !== "cash" && methodId !== "etransfer") notFound();
     const cfg = await ensurePaymentCatalog();
-    if (cfg.methods.length === 0) redirect("/dashboard/settings/payments");
+    if (cfg.methods.length === 0) redirect("/dashboard/settings/integrations");
     if (!cfg.methods.some((m) => m.id === methodId)) notFound();
     return { cfg, methodId };
   });
-
-export const loadProviderCatalog = createServerFn({ method: "GET" }).handler(async () => {
-  await guard({ settings: ["read"] }); // the settings layout's check
-  await guard({ finance: ["manage"] });
-  const [cfg, statuses] = await Promise.all([getPaymentConfig(), resolveStatuses(PLUGINS)]);
-  const methodIds = cfg.methods.map((m) => m.id);
-  return {
-    installedIds: PAYMENT_PROVIDERS.filter((p) => (p.requiresPlugin ? statuses[p.requiresPlugin]?.installed : methodIds.includes(p.id))).map((p) => p.id),
-    blockedPluginIds: Object.entries(statuses).filter(([, s]) => !s.installed).map(([id]) => id),
-  };
-});
 
 export const loadCheckoutRules = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] }); // the settings layout's check
@@ -67,9 +50,7 @@ export const loadStripeSettings = createServerFn({ method: "GET" }).handler(asyn
   await guard({ settings: ["read"] }); // the settings layout's check
   await guard({ finance: ["manage"] });
   const blob = await getIntegrationsConfig();
-  const raw = blob["stripe"] as { installed?: boolean } | undefined;
-  if (!raw?.installed) notFound();
-  const cfg = parseStripeConfig(raw);
+  const cfg = parseStripeConfig(blob["stripe"]);
   const [rt, payCfg] = await Promise.all([stripeRuntime(), getPaymentConfig()]);
   let taxCodes: StripeView["taxCodes"] = [];
   if (rt) {

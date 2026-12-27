@@ -14,6 +14,7 @@ export const ROUTE_EXCLUSIONS: Record<string, string> = {
   "/dashboard/account": "redirect-only index; the tab it redirects to is covered",
   "/dashboard/discounts": "redirect-only index; the tab it redirects to is covered",
   "/dashboard/wallet": "redirect-only index; the tab it redirects to is covered",
+  "/dashboard/settings/payments": "redirect-only; the plugin marketplace it leads to is covered",
   "/dashboard/go/[id]": "redirect-only helper route; the redirect target is covered",
   "/dashboard/customer-groups/[id]": NO_SEED,
   "/dashboard/notifications/campaigns/[id]": NO_SEED,

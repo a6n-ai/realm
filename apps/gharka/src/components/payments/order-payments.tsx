@@ -65,7 +65,7 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
           </Button>
         </div>
       ) : null}
-      {canCreate && owed && !stripe ? <p className="text-xs text-muted-foreground">Connect Stripe in Settings → Integrations to send card payment links.</p> : null}
+      {canCreate && owed && !stripe ? <p className="text-xs text-muted-foreground">Connect Stripe in Settings → Plugin marketplace to send card payment links.</p> : null}
       {money.payments.length === 0 ? (
         <p className="text-sm text-muted-foreground">No payments yet.</p>
       ) : (

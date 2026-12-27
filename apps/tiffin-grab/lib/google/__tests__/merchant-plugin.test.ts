@@ -26,8 +26,8 @@ describe("merchantImageUrl", () => {
 });
 
 describe("Merchant Center plugin", () => {
-  it("is registered in the Google family under its config key", () => {
-    expect(PLUGIN_METAS.find((m) => m.id === "googleMerchant")).toMatchObject({ family: "Google", settingsHref: "/dashboard/settings/google-merchant" });
+  it("is registered under its config key", () => {
+    expect(PLUGIN_METAS.find((m) => m.id === "googleMerchant")).toMatchObject({ settingsHref: "/dashboard/settings/google-merchant" });
   });
 
   it("keeps ReUI out of its settings page", () => {

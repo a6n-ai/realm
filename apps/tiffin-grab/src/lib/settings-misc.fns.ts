@@ -1,5 +1,4 @@
 import { NotFoundError, zonedDateIso } from "@foundry/commons";
-import { resolveStatuses } from "@foundry/crm/server";
 import { getGoogleReviewsConfig } from "@foundry/google-reviews";
 import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@/lib/web/navigation";
@@ -12,7 +11,6 @@ import { promoCardHtml } from "@/lib/landing/promo-card-html";
 import { couponHeadline } from "@/lib/landing/promos.pure";
 import { cachedReviewsSummary, couponsService, integrationsConfigStore, promotionsService, reviewsAccess, type Promotion } from "@/lib/wire/settings-misc.d1";
 import { siteConfigStore } from "@/lib/payments/site-config-store";
-import { PLUGINS } from "@/lib/plugins.server";
 import { promotionStatus } from "@/lib/promotions/live";
 import { forSite } from "@/lib/services/google-analytics/config.d1";
 import { getAppSettings } from "@/lib/wire/settings.d1";
@@ -22,8 +20,6 @@ const site = (raw: unknown) => parseSite(typeof raw === "string" ? raw : undefin
 
 export const loadSettingsDirectory = createServerFn({ method: "GET" }).handler(async () => {
   await guard({ settings: ["read"] });
-  const statuses = await resolveStatuses(PLUGINS);
-  return Object.entries(statuses).filter(([, s]) => s.installed).map(([id]) => id);
 });
 
 export const loadPublicWebsite = createServerFn({ method: "GET" })
