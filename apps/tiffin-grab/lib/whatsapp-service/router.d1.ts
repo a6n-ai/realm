@@ -7,6 +7,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { Calendar } from "@/lib/deliveries/calendar/calendar";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
+import { pauseUsage } from "@/lib/deliveries/calendar/pause";
 import { listPauseDays } from "@/lib/deliveries/calendar/pause-lapse";
 import { pauseDaysFor, resumeDaysFor, type Change } from "@/lib/deliveries/customer-changes.d1";
 import { asksForMenu, type Incoming } from "./incoming";
@@ -140,9 +141,15 @@ function pickedDates(choices: string[]): string[] | null {
   return dates.every(isRealDate) ? [...new Set(dates)].sort() : null;
 }
 
-async function dayForm({ db, where }: Turn, { plan, label }: About, kind: "pause" | "resume"): Promise<say.Reply> {
+async function dayForm(turn: Turn, { plan, label }: About, kind: "pause" | "resume"): Promise<say.Reply> {
+  const { db, where } = turn;
   const o = { ...where, orderId: plan.orderId, label };
-  if (kind === "pause") return say.daysReply(kind, await pausableDays(db, plan.orderId, where.now), o);
+  if (kind === "pause") {
+    const { limits, used } = await pauseRules(turn, plan.orderId);
+    const why = say.limitReached(limits, used);
+    if (why) return say.limitReply(why, { planName: label, now: where.now });
+    return say.daysReply(kind, await pausableDays(db, plan.orderId, where.now), o);
+  }
   const [choices, days] = await Promise.all([resumableTrips(db, plan.orderId, where.now), listPauseDays(db, plan.orderId, where.now)]);
   return say.daysReply(kind, choices, { ...o, past: days.some((d) => d.lapsed) });
 }
@@ -169,7 +176,7 @@ const changeBy = ({ calendar, where }: Turn, userId: string): Change => ({ calle
 async function pauseRules({ db, calendar, where }: Turn, orderId: string) {
   const cal = await Calendar.load(db, orderId, where.now);
   if (!cal) throw new Error("The plan is gone");
-  return { limits: await calendar.pauseLimits(cal.order), autoMove: cal.order.autoMovePaused };
+  return { limits: await calendar.pauseLimits(cal.order), used: pauseUsage(cal), autoMove: cal.order.autoMovePaused };
 }
 
 async function pause(turn: Turn, { plan, label, userId }: About, days: string[]): Promise<say.Reply> {
@@ -184,7 +191,7 @@ async function pause(turn: Turn, { plan, label, userId }: About, days: string[])
   return apply(turn, label, limits, () => pauseDaysFor(db, changeBy(turn, userId), orderId, wanted), (o) =>
     say.pauseReply(
       { ...o, tooLate: [...o.tooLate, ...closed].sort(), skipped: [...o.skipped, ...closed].sort() },
-      { orderId, planName: label, autoMove, capped: limits.maxPauses != null, now: where.now, today: zonedDateIso(where.now, where.timezone) },
+      { orderId, planName: label, autoMove, capped: limits.maxPauses != null, now: where.now, today: zonedDateIso(where.now, where.timezone), siteUrl: where.siteUrl },
     ));
 }
 

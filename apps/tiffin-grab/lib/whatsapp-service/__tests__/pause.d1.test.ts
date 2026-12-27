@@ -55,6 +55,7 @@ const everything = async () => JSON.stringify([await h.db.select().from(s.delive
 const dates = (count: number, from = "2030-01-08") => Array.from({ length: count }, (_, i) => new Date(Date.parse(from) + i * DAY).toISOString().slice(0, 10));
 
 const WEEK = [{ date: "2030-01-07" }, { date: "2030-01-08" }, { date: "2030-01-09" }];
+const STUCK = `We couldn't move every tiffin for Sat 12 Jan, so at least one still comes. Check it on the website: ${LINK}`;
 const WEEKEND = { date: "2030-01-11", covers: ["2030-01-11", "2030-01-12"] };
 async function customer(days: Parameters<typeof seedPlan>[1] = WEEK) {
   const m = await seedPlan(h.db, days);
@@ -142,6 +143,23 @@ describe("the forms", () => {
     expect(resume.body).not.toContain("moved");
   });
 
+  it.each([
+    [{ defaultMaxPauses: 1 }, "Your plan allows 1 pause, and none are left."],
+    [{ defaultMaxPauseDaysTotal: 1 }, "Your plan allows 1 paused day in total, and none are left."],
+    [{ defaultMaxPauses: 0 }, "Your plan doesn't allow pauses."],
+    [{ defaultMaxPauseDaysTotal: 0 }, "Your plan doesn't allow pauses."],
+    [{ defaultMaxPauseStretchDays: 0 }, "Your plan doesn't allow pauses."],
+  ])("sends no pause form when none are left, and still offers Resume: %j", async (limit, said) => {
+    const m = await customer();
+    await send(formOf("pause", m.id, ["2030-01-08"]));
+    await h.db.update(s.app).set(limit);
+    const r = await expectUntouched(tapOf("pause", m.id));
+    expect(r.body).toBe(said);
+    expect(labels(r)).toEqual(["Menu"]);
+    expect((await send(tapOf("resume", m.id))).kind).toBe("days");
+    expect((await send(formOf("resume", m.id, ["2030-01-08"]))).body).toBe("Back on: Tue 8 Jan.");
+  });
+
   it("points paused days past their cutoff to Move", async () => {
     const m = await customer([{ date: "2030-01-07" }, { date: "2030-01-09" }]);
     await send(formOf("pause", m.id, ["2030-01-07", "2030-01-09"]));
@@ -210,9 +228,25 @@ describe("pausing", () => {
   it("says when a tiffin could not leave its delivery", async () => {
     const m = await customer([WEEKEND]);
     const r = await send(formOf("pause", m.id, ["2030-01-12"]), { calendar: calendar({ days: [] }) });
-    expect(r.body).toContain("still comes for Sat 12 Jan");
-    expect(r.body).not.toContain("moved to the end of your plan:");
+    expect(r.body).toBe(STUCK);
     expect(labels(r)).toEqual(["Menu"]);
+  });
+
+  it.each([["both", 0], ["one", 1]])("on a day with two tiffins, says only what is true when %s cannot move", async (_, movable) => {
+    const m = await customer([WEEKEND]);
+    const [trip] = await h.db.select().from(s.deliveries);
+    await h.db.insert(s.deliveryExtraTiffins).values({ deliveryId: trip!.id, eatDate: "2030-01-12", organizationId: m.order.organizationId } as never);
+    await h.db.update(s.deliveries).set({ tiffinUnits: 3 }).where(eq(s.deliveries.id, trip!.id));
+    let moves = 0;
+    const cal = calendar();
+    const moveEnv: typeof cal.moveEnv = async (order) => {
+      if (++moves > movable) throw new Error("cannot move");
+      return cal.moveEnv(order);
+    };
+    const r = await send(formOf("pause", m.id, ["2030-01-12"]), { calendar: { ...cal, moveEnv } });
+    expect(moves).toBe(2);
+    expect(await h.db.select().from(s.deliveryMoves)).toHaveLength(movable);
+    expect(r.body).toBe(STUCK);
   });
 
   it("changes nothing when the form comes back after the cutoff", async () => {
@@ -231,7 +265,9 @@ describe("pausing", () => {
   });
 
   it.each([
-    [{ defaultMaxPauses: 0 }, "0 pauses"],
+    [{ defaultMaxPauses: 0 }, "Your plan doesn't allow pauses."],
+    [{ defaultMaxPauseStretchDays: 0 }, "Your plan doesn't allow pauses."],
+    [{ defaultMaxPauseDaysTotal: 0 }, "Your plan doesn't allow pauses."],
     [{ defaultMaxPauseStretchDays: 1 }, "1 day in one pause"],
     [{ defaultMaxPauseDaysTotal: 1 }, "1 paused day in total"],
   ])("refuses the whole selection over a limit: %j", async (limit, shown) => {
@@ -261,6 +297,16 @@ describe("pausing", () => {
 });
 
 describe("untrusted forms", () => {
+  it("acts on the plan the form names, not the remembered one", async () => {
+    const m = await customer();
+    const other = await secondPlan(h.db, m.order, [{ date: "2030-01-08" }, { date: "2030-01-21" }]);
+    await h.db.update(s.whatsappLinks).set({ orderId: other.id });
+    const r = await send(formOf("pause", m.id, ["2030-01-08"]));
+    expect(r.body).toBe("Plan: Size (Plan), last delivery Wed 9 Jan\nPaused: Tue 8 Jan.");
+    expect(await statuses(m.id)).toMatchObject({ "2030-01-08": "paused" });
+    expect(await statuses(other.id)).toEqual({ "2030-01-08": "scheduled", "2030-01-21": "scheduled" });
+  });
+
   it("changes nothing for another customer's plan, an old form or another action", async () => {
     const stranger = await seedPlan(h.db, WEEK, "Ravi");
     const m = await customer();

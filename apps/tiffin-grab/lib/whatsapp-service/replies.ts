@@ -310,7 +310,7 @@ function undoButton(orderId: string, dates: string[], now: number): Button | nul
 
 export function pauseReply(
   o: PauseOutcome,
-  c: { orderId: string; planName: string | null; autoMove: boolean; capped: boolean; now: number; today: string },
+  c: { orderId: string; planName: string | null; autoMove: boolean; capped: boolean; now: number; today: string; siteUrl: string },
 ): Reply {
   const whole = o.whole.length > 0;
   const undo = whole ? undoButton(c.orderId, o.whole, c.now) : null;
@@ -320,8 +320,8 @@ export function pauseReply(
       planLine(c.planName),
       whole && `Paused: ${days(o.whole)}.`,
       o.movedToEnd.length > 0 && `Paused and moved to the end of your plan: ${days(o.movedToEnd)}.`,
-      // Only the day is known here: on a day with two tiffins one of them may have moved.
-      o.stuck.length > 0 && `At least one tiffin still comes for ${days(o.stuck)}, because we couldn't move it. Any other tiffin for that day went to the end of your plan.`,
+      // Only the day is known: with two tiffins on it, one may have moved or none.
+      o.stuck.length > 0 && `We couldn't move every tiffin for ${days(o.stuck)}, so at least one still comes${o.stuck.length > 1 ? " on each day. Check them" : ". Check it"} on the website: ${c.siteUrl}/me/deliveries`,
       unchangedLine(o.tooLate, c.today, cap, "paused"),
       whole && c.autoMove && "Tiffins that stay paused are added to the end of your plan.",
       whole && c.capped && "If you resume, this pause still counts towards the number of pauses your plan allows.",
@@ -362,11 +362,25 @@ export type PauseLimits = { maxPauses: number | null; maxPauseDaysTotal: number 
 const TOO_LATE = "It's too late to change those days, or they were already changed.";
 const count = (n: number | null, one: string) => `${n ?? 0} ${one}${n === 1 ? "" : "s"}`;
 
+const NO_PAUSES = "Your plan doesn't allow pauses.";
+const allowance = (l: PauseLimits, kind: "pauses" | "days") =>
+  `Your plan allows ${kind === "pauses" ? count(l.maxPauses, "pause") : `${count(l.maxPauseDaysTotal, "paused day")} in total`}`;
+
+/** Why nothing more can be paused, by the website's rule (pause-sheet.tsx), or null while something can. */
+export function limitReached(l: PauseLimits, used: { count: number; daysUsed: number }): string | null {
+  if (Object.values(l).includes(0)) return NO_PAUSES;
+  if (l.maxPauses != null && used.count >= l.maxPauses) return `${allowance(l, "pauses")}, and none are left.`;
+  if (l.maxPauseDaysTotal != null && used.daysUsed >= l.maxPauseDaysTotal) return `${allowance(l, "days")}, and none are left.`;
+  return null;
+}
+
+export const limitReply = (why: string, c: { planName: string | null; now: number }): Reply => withMenuButton([planLine(c.planName), why].filter(Boolean).join("\n"), c.now);
+
 /** Our own words for each refusal of the shared pause and resume code. Its messages are internal: one not listed here is never shown. */
 const REFUSALS: Record<string, (l: PauseLimits) => string> = {
-  "pause limit reached": (l) => `Your plan allows ${count(l.maxPauses, "pause")}, and none are left.`,
-  "pause range too long": (l) => `Your plan allows at most ${count(l.maxPauseStretchDays, "day")} in one pause. Choose fewer days.`,
-  "pause days limit exceeded": (l) => `Your plan allows ${count(l.maxPauseDaysTotal, "paused day")} in total, and this would go over it.`,
+  "pause limit reached": (l) => (l.maxPauses === 0 ? NO_PAUSES : `${allowance(l, "pauses")}, and none are left.`),
+  "pause range too long": (l) => (l.maxPauseStretchDays === 0 ? NO_PAUSES : `Your plan allows at most ${count(l.maxPauseStretchDays, "day")} in one pause. Choose fewer days.`),
+  "pause days limit exceeded": (l) => (l.maxPauseDaysTotal === 0 ? NO_PAUSES : `${allowance(l, "days")}, and this would go over it.`),
   "Cutoff has passed for those days": () => TOO_LATE,
   "There are no paused days to resume for those dates": () => TOO_LATE,
   "You can edit your plan once we confirm your payment.": () => "You can edit your plan once we confirm your payment.",

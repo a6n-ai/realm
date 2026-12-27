@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { zonedDateIso } from "@foundry/commons";
 import { toMetaMessage } from "../meta-api";
-import { actionId, choiceTitle, dayLabel, pauseReply, readActionId, refusedReply, resumeReply, type Reply } from "../replies";
+import { actionId, choiceTitle, dayLabel, limitReached, pauseReply, readActionId, refusedReply, resumeReply, type Reply } from "../replies";
 
 const NOW = Date.UTC(2026, 11, 28, 12);
 const ORDER = "ord_01kd9x3v7h8m2n4p6q8r0s2t4v";
@@ -53,7 +53,7 @@ const outcome = (o: Partial<Parameters<typeof pauseReply>[0]>) => {
   const all = { whole: [], movedToEnd: [], tooLate: [], stuck: [], ...o };
   return { ...all, paused: [...all.whole, ...all.movedToEnd], skipped: [...all.tooLate, ...all.stuck] };
 };
-const context = { orderId: ORDER, planName: null as string | null, autoMove: false, capped: false, now: NOW, today: TODAY };
+const context = { orderId: ORDER, planName: null as string | null, autoMove: false, capped: false, now: NOW, today: TODAY, siteUrl: "https://example.test" };
 const labels = (r: Reply) => (r.kind === "buttons" ? r.buttons.map((b) => b.label) : []);
 const run = (from: string, n: number, step = 1) => Array.from({ length: n }, (_, i) => new Date(Date.parse(from) + i * step * 86_400_000).toISOString().slice(0, 10));
 const LONG_PLAN = `${"x".repeat(60)} (${"y".repeat(40)}), last delivery tomorrow, Wed 30 Sep`;
@@ -81,8 +81,13 @@ describe("pauseReply", () => {
     expect(r.body).toContain("Paused: Tue 8 Jan.");
     expect(r.body).toContain("moved to the end of your plan: Sat 12 Jan.");
     expect(r.body).toContain("Not changed: tomorrow, Mon 7 Jan (too late");
-    expect(r.body).toContain("At least one tiffin still comes for Sun 13 Jan");
+    expect(r.body).toContain("We couldn't move every tiffin for Sun 13 Jan, so at least one still comes. Check it on the website: https://example.test/me/deliveries");
     expect(r.kind === "buttons" && readActionId(r.buttons[0]!.id)?.extra).toBe("2030-01-08");
+  });
+
+  it("claims no move for days that are stuck", () => {
+    const { body } = pauseReply(outcome({ stuck: ["2030-01-12", "2030-01-13"] }), context);
+    expect(body).toBe("We couldn't move every tiffin for Sat 12 and Sun 13 Jan, so at least one still comes on each day. Check them on the website: https://example.test/me/deliveries");
   });
 
   it("has no Undo, and no word about resuming, when no whole delivery stopped", () => {
@@ -109,7 +114,7 @@ describe("pauseReply", () => {
     const d = run("2030-09-01", 20, 17);
     for (const n of [0, 5, 20]) {
       const o = outcome({ whole: d.slice(0, n), movedToEnd: d.slice(n, n + 5), tooLate: d.slice(n + 5, n + 10), stuck: d.slice(n + 10) });
-      expect(() => toMetaMessage("1", pauseReply(o, { ...context, planName: LONG_PLAN, autoMove: true, capped: true }), "1")).not.toThrow();
+      expect(() => toMetaMessage("1", pauseReply(o, { ...context, planName: LONG_PLAN, autoMove: true, capped: true, siteUrl: `https://${"s".repeat(60)}.test` }), "1")).not.toThrow();
     }
   });
 });
@@ -121,6 +126,21 @@ describe("resumeReply", () => {
     const r = resumeReply({ resumed: d, reclosed: closed, unchanged: d }, { planName: LONG_PLAN, now: NOW, today: TODAY });
     expect(() => toMetaMessage("1", r, "1")).not.toThrow();
     expect(r.body).toMatch(/Back on: .* more/);
+  });
+});
+
+describe("limitReached", () => {
+  const none = { maxPauses: null, maxPauseStretchDays: null, maxPauseDaysTotal: null };
+  it.each([
+    [{}, { count: 9, daysUsed: 90 }, null],
+    [{ maxPauses: 2, maxPauseDaysTotal: 10, maxPauseStretchDays: 5 }, { count: 1, daysUsed: 9 }, null],
+    [{ maxPauses: 2 }, { count: 2, daysUsed: 2 }, "Your plan allows 2 pauses, and none are left."],
+    [{ maxPauseDaysTotal: 10 }, { count: 1, daysUsed: 11 }, "Your plan allows 10 paused days in total, and none are left."],
+    [{ maxPauses: 0 }, { count: 0, daysUsed: 0 }, "Your plan doesn't allow pauses."],
+    [{ maxPauseDaysTotal: 0 }, { count: 0, daysUsed: 0 }, "Your plan doesn't allow pauses."],
+    [{ maxPauseStretchDays: 0 }, { count: 0, daysUsed: 0 }, "Your plan doesn't allow pauses."],
+  ])("%j with %j used", (limits, used, said) => {
+    expect(limitReached({ ...none, ...limits }, used)).toBe(said);
   });
 });
 
@@ -137,6 +157,11 @@ describe("refusedReply", () => {
     const { body } = refusedReply(internal, limits, { planName: null, now: NOW });
     expect(body).toContain(shown);
     expect(body).toContain("Nothing was changed");
+  });
+
+  it.each(["pause limit reached", "pause range too long", "pause days limit exceeded"])("says a limit of 0 allows no pauses: %s", (internal) => {
+    const none = { maxPauses: 0, maxPauseStretchDays: 0, maxPauseDaysTotal: 0 };
+    expect(refusedReply(internal, none, { planName: null, now: NOW }).body).toBe("Nothing was changed. Your plan doesn't allow pauses.");
   });
 
   it("never shows a message it does not know", () => {
