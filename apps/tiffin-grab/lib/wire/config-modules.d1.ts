@@ -9,7 +9,6 @@ import { bindDb } from "./bind-db";
 
 export type { IntegrationsConfig, IntegrationsConfigStore } from "@/lib/payments/integrations-config.d1";
 export const getIntegrationsConfig = bindDb(ic.getIntegrationsConfig);
-export const installedPlugins = bindDb(ic.installedPlugins);
 export const isInstalled = bindDb(ic.isInstalled);
 export const whenInstalled = bindDb(ic.whenInstalled);
 export const getIntegrationsConfigFresh = bindDb(ic.getIntegrationsConfigFresh);

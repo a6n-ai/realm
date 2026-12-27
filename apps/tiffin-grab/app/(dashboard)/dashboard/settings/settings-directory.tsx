@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   CalculatorIcon,
   CalendarOffIcon,
@@ -10,6 +10,7 @@ import {
   MailCheckIcon,
   MegaphoneIcon,
   PuzzleIcon,
+  ReceiptIcon,
   ScrollTextIcon,
   SearchXIcon,
   SettingsIcon,
@@ -17,18 +18,19 @@ import {
   UtensilsCrossedIcon,
   Webhook,
 } from "lucide-react";
-import type { PluginIcon, PluginLogo } from "@foundry/commons/plugin";
+import type { PluginIcon } from "@foundry/commons/plugin";
 import { EmptyState, SearchInput } from "@/components/ds";
 import { Button } from "@foundry/ui/button";
-import { settingsPlugins, type AppPluginMeta, type Tone } from "@/lib/plugins";
+import { PLUGIN_METAS, type Tone } from "@/lib/plugins";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { IconTile } from "./_components/icon-tile";
 import { SettingsColumns, SettingsGroup, SettingsGroupSkeleton, SettingsRow } from "./_components/grouped-list";
 
-type Item = { label: string; description: string; icon: PluginIcon; tone: Tone; logo?: PluginLogo; href: string };
+/** `keywords`: other words the search finds the row by. */
+type Item = { label: string; description: string; keywords?: string; icon: PluginIcon; tone: Tone; href: string };
 type Group = { title: string; items: Item[] };
 
-const STATIC_GROUPS: Group[] = [
+const GROUPS: Group[] = [
   {
     title: "Business",
     items: [
@@ -36,8 +38,23 @@ const STATIC_GROUPS: Group[] = [
       { label: "Cutoff", description: "When orders lock, and temporary changes to it", icon: AlarmClockIcon, tone: "orange", href: "/dashboard/settings/cutoff" },
       { label: "Meal types", description: "Plan types, dish categories, menu setup", icon: UtensilsCrossedIcon, tone: "orange", href: "/dashboard/settings/meal-types" },
       { label: "Costing", description: "Driver and overhead costs, recommended margins for staff", icon: CalculatorIcon, tone: "green", href: "/dashboard/settings/costing" },
+      { label: "Taxes", description: "Sales tax by delivery province", icon: ReceiptIcon, tone: "sky", href: "/dashboard/settings/payments/checkout-rules" },
       { label: "Holidays", description: "Kitchen closures and where those deliveries go", icon: CalendarOffIcon, tone: "red", href: "/dashboard/settings/holidays" },
       { label: "Owner assignment", description: "Who owns new inquiries, orders and tickets", icon: UsersIcon, tone: "blue", href: "/dashboard/settings/owner-assignment" },
+    ],
+  },
+  {
+    // Every plugin, Google and Meta included, is opened from the marketplace. A plugin gets no row of its own here.
+    title: "Integrations",
+    items: [
+      {
+        label: "Plugin marketplace",
+        description: "Browse, install and remove plugins",
+        keywords: PLUGIN_METAS.map((m) => m.label).join(" "),
+        icon: PuzzleIcon,
+        tone: "indigo",
+        href: "/dashboard/settings/integrations",
+      },
     ],
   },
   {
@@ -58,37 +75,15 @@ const STATIC_GROUPS: Group[] = [
   },
 ];
 
-export function SettingsDirectory({ installedPluginIds }: { installedPluginIds: string[] }) {
+export function SettingsDirectory() {
   const [query, setQuery] = useState("");
-
-  const groups = useMemo<Group[]>(() => {
-    const item = (m: AppPluginMeta): Item => ({
-      label: m.label,
-      description: m.description,
-      icon: m.icon,
-      tone: m.tone ?? "gray",
-      logo: m.logo,
-      href: m.settingsHref!,
-    });
-    const { google, other } = settingsPlugins(installedPluginIds);
-    const integrations: Group = {
-      title: "Integrations",
-      items: [
-        { label: "Plugin marketplace", description: "Browse, install and remove plugins", icon: PuzzleIcon, tone: "indigo", href: "/dashboard/settings/integrations" },
-        ...other.map(item),
-      ],
-    };
-    // The Google plugins read as one family here, as they do in the marketplace. Integrations sits beside Business on
-    // wide screens: the two most visited groups lead.
-    return [STATIC_GROUPS[0], integrations, ...(google.length ? [{ title: "Google", items: google.map(item) }] : []), STATIC_GROUPS[1], STATIC_GROUPS[2]];
-  }, [installedPluginIds]);
 
   const q = query.trim().toLowerCase();
   const visible = q
-    ? groups
-        .map((g) => ({ ...g, items: g.items.filter((i) => `${i.label} ${i.description}`.toLowerCase().includes(q)) }))
+    ? GROUPS
+        .map((g) => ({ ...g, items: g.items.filter((i) => `${i.label} ${i.description} ${i.keywords ?? ""}`.toLowerCase().includes(q)) }))
         .filter((g) => g.items.length)
-    : groups;
+    : GROUPS;
 
   return (
     <div className="flex flex-col gap-6">
@@ -114,7 +109,7 @@ export function SettingsDirectory({ installedPluginIds }: { installedPluginIds: 
                 <SettingsRow
                   key={i.href}
                   href={i.href}
-                  tile={<IconTile icon={i.icon} tone={i.tone} logo={i.logo} />}
+                  tile={<IconTile icon={i.icon} tone={i.tone} />}
                   label={i.label}
                   description={i.description}
                 />
@@ -128,13 +123,12 @@ export function SettingsDirectory({ installedPluginIds }: { installedPluginIds: 
 }
 
 export function SettingsDirectorySkeleton() {
-  const groups = [STATIC_GROUPS[0].items.length, 2, STATIC_GROUPS[1].items.length, STATIC_GROUPS[2].items.length];
   return (
     <div className="flex flex-col gap-6" aria-busy="true">
       <Skeleton className="h-9 max-w-sm" />
       <SettingsColumns>
-        {groups.map((rows, g) => (
-          <SettingsGroupSkeleton key={g} rows={rows} />
+        {GROUPS.map((g) => (
+          <SettingsGroupSkeleton key={g.title} rows={g.items.length} />
         ))}
       </SettingsColumns>
     </div>

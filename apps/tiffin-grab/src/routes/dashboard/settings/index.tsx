@@ -12,7 +12,7 @@ export const Route = createFileRoute("/dashboard/settings/")({
     return (
       <>
         <PageHeader icon={SettingsIcon} title="Settings" subtitle="Configure how the platform runs." />
-        <SettingsDirectory installedPluginIds={Route.useLoaderData()} />
+        <SettingsDirectory />
       </>
     );
   },

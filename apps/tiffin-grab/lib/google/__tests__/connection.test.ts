@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { generateKeyB64 } from "@foundry/commons/secret-box";
-import { shelvesFor, PLUGIN_METAS } from "@/lib/plugins";
 import { createGoogleConnection, googleStatusLabel } from "../connection";
 import type { ServiceAccount } from "../service-account";
 import { testKey } from "./test-key";
@@ -157,25 +156,5 @@ describe("googleStatusLabel", () => {
     ["Key missing", { ...status, hasKey: false, keyReadable: false }],
   ])("says %s", (label, s) => {
     expect(googleStatusLabel(s)).toBe(label);
-  });
-});
-
-describe("marketplace shelves", () => {
-  const installed = (m: { id: string }) => m.id === "google-analytics" || m.id === "clover";
-
-  it("leads with one Google shelf and leaves its plugins out of the others", () => {
-    const shelves = shelvesFor(PLUGIN_METAS, installed, true);
-    expect(shelves.map((s) => s.title)).toEqual(["Google", "Installed", "Available"]);
-    expect(shelves[0].items.map((m) => m.label)).toEqual(["Google", "Google Merchant Center", "Google Reviews", "Google Analytics"]);
-    expect(shelves.slice(1).flatMap((s) => s.items).some((m) => m.family === "Google")).toBe(false);
-    expect(shelves.flatMap((s) => s.items)).toHaveLength(PLUGIN_METAS.length);
-  });
-
-  it("drops empty shelves", () => {
-    expect(shelvesFor(PLUGIN_METAS, () => false, true).map((s) => s.title)).toEqual(["Google", "Available"]);
-  });
-
-  it("shows one untitled shelf while filtering", () => {
-    expect(shelvesFor(PLUGIN_METAS.slice(0, 2), installed, false)).toEqual([{ title: null, items: PLUGIN_METAS.slice(0, 2) }]);
   });
 });

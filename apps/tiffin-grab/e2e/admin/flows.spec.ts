@@ -82,7 +82,7 @@ test.describe("admin interactive flows (desktop)", () => {
       ["Owner assignment", "owner-assignment"],
       ["Meal types", "meal-types"],
       ["Plugin marketplace", "integrations"],
-      ["Payments", "payments"],
+      ["Taxes", "payments/checkout-rules"],
     ];
     for (const [label, slug] of cards) {
       await page.goto("/dashboard/settings");
