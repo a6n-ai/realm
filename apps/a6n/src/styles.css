@@ -239,6 +239,16 @@ body:has(.admin-ui) {
 :is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], [data-slot="sidebar-menu-button"]).h-8 {
   height: 2.25rem;
 }
+/* A Button that opens a menu or dialog loses its "button" slot, so it is matched by size instead.
+   On touch, controls with Foundry's own 44px size keep it. */
+.admin-ui :is([data-variant][data-size="default"], [data-slot="toggle"], [data-slot="input-group"]).h-8 {
+  height: 2.25rem;
+}
+@media (pointer: coarse) {
+  .admin-ui :is([data-variant][data-size], [data-slot]).h-8.pointer-coarse\:h-11 {
+    height: 2.75rem;
+  }
+}
 [data-slot="sidebar-menu-button"] {
   border-radius: var(--ui-radius-control);
 }
