@@ -65,6 +65,16 @@ import { Route as AppStaffUnfinishedRouteImport } from './routes/app/staff/unfin
 import { Route as AppStaffWalletRouteImport } from './routes/app/staff/wallet'
 import { Route as AppSupportIndexRouteImport } from './routes/app/support.index'
 import { Route as AppSupportTicketIdRouteImport } from './routes/app/support.$ticketId'
+import { Route as AppStaffAnalyticsIndexRouteImport } from './routes/app/staff/analytics/index'
+import { Route as AppStaffAnalyticsComplaintsRouteImport } from './routes/app/staff/analytics/complaints'
+import { Route as AppStaffAnalyticsCustomersRouteImport } from './routes/app/staff/analytics/customers'
+import { Route as AppStaffAnalyticsEmployeesRouteImport } from './routes/app/staff/analytics/employees'
+import { Route as AppStaffAnalyticsLeadsRouteImport } from './routes/app/staff/analytics/leads'
+import { Route as AppStaffAnalyticsOperationsRouteImport } from './routes/app/staff/analytics/operations'
+import { Route as AppStaffAnalyticsOverviewRouteImport } from './routes/app/staff/analytics/overview'
+import { Route as AppStaffAnalyticsProductsRouteImport } from './routes/app/staff/analytics/products'
+import { Route as AppStaffAnalyticsProfitabilityRouteImport } from './routes/app/staff/analytics/profitability'
+import { Route as AppStaffAnalyticsRevenueRouteImport } from './routes/app/staff/analytics/revenue'
 import { Route as AppStaffCampaignsIndexRouteImport } from './routes/app/staff/campaigns/index'
 import { Route as AppStaffCampaignsIdRouteImport } from './routes/app/staff/campaigns/$id'
 import { Route as AppStaffCampaignsNewRouteImport } from './routes/app/staff/campaigns/new'
@@ -408,6 +418,64 @@ const AppSupportTicketIdRoute = AppSupportTicketIdRouteImport.update({
   path: '/app/support/$ticketId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppStaffAnalyticsIndexRoute = AppStaffAnalyticsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppStaffAnalyticsRoute,
+} as any)
+const AppStaffAnalyticsComplaintsRoute =
+  AppStaffAnalyticsComplaintsRouteImport.update({
+    id: '/complaints',
+    path: '/complaints',
+    getParentRoute: () => AppStaffAnalyticsRoute,
+  } as any)
+const AppStaffAnalyticsCustomersRoute =
+  AppStaffAnalyticsCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => AppStaffAnalyticsRoute,
+  } as any)
+const AppStaffAnalyticsEmployeesRoute =
+  AppStaffAnalyticsEmployeesRouteImport.update({
+    id: '/employees',
+    path: '/employees',
+    getParentRoute: () => AppStaffAnalyticsRoute,
+  } as any)
+const AppStaffAnalyticsLeadsRoute = AppStaffAnalyticsLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => AppStaffAnalyticsRoute,
+} as any)
+const AppStaffAnalyticsOperationsRoute =
+  AppStaffAnalyticsOperationsRouteImport.update({
+    id: '/operations',
+    path: '/operations',
+    getParentRoute: () => AppStaffAnalyticsRoute,
+  } as any)
+const AppStaffAnalyticsOverviewRoute =
+  AppStaffAnalyticsOverviewRouteImport.update({
+    id: '/overview',
+    path: '/overview',
+    getParentRoute: () => AppStaffAnalyticsRoute,
+  } as any)
+const AppStaffAnalyticsProductsRoute =
+  AppStaffAnalyticsProductsRouteImport.update({
+    id: '/products',
+    path: '/products',
+    getParentRoute: () => AppStaffAnalyticsRoute,
+  } as any)
+const AppStaffAnalyticsProfitabilityRoute =
+  AppStaffAnalyticsProfitabilityRouteImport.update({
+    id: '/profitability',
+    path: '/profitability',
+    getParentRoute: () => AppStaffAnalyticsRoute,
+  } as any)
+const AppStaffAnalyticsRevenueRoute =
+  AppStaffAnalyticsRevenueRouteImport.update({
+    id: '/revenue',
+    path: '/revenue',
+    getParentRoute: () => AppStaffAnalyticsRoute,
+  } as any)
 const AppStaffCampaignsIndexRoute = AppStaffCampaignsIndexRouteImport.update({
   id: '/campaigns/',
   path: '/campaigns/',
@@ -791,7 +859,7 @@ export interface FileRoutesByFullPath {
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
-  '/app/staff/analytics': typeof AppStaffAnalyticsRoute
+  '/app/staff/analytics': typeof AppStaffAnalyticsRouteWithChildren
   '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
   '/app/staff/dispatch': typeof AppStaffDispatchRouteWithChildren
@@ -809,6 +877,15 @@ export interface FileRoutesByFullPath {
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/support/': typeof AppSupportIndexRoute
+  '/app/staff/analytics/complaints': typeof AppStaffAnalyticsComplaintsRoute
+  '/app/staff/analytics/customers': typeof AppStaffAnalyticsCustomersRoute
+  '/app/staff/analytics/employees': typeof AppStaffAnalyticsEmployeesRoute
+  '/app/staff/analytics/leads': typeof AppStaffAnalyticsLeadsRoute
+  '/app/staff/analytics/operations': typeof AppStaffAnalyticsOperationsRoute
+  '/app/staff/analytics/overview': typeof AppStaffAnalyticsOverviewRoute
+  '/app/staff/analytics/products': typeof AppStaffAnalyticsProductsRoute
+  '/app/staff/analytics/profitability': typeof AppStaffAnalyticsProfitabilityRoute
+  '/app/staff/analytics/revenue': typeof AppStaffAnalyticsRevenueRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
   '/app/staff/campaigns/new': typeof AppStaffCampaignsNewRoute
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
@@ -842,6 +919,7 @@ export interface FileRoutesByFullPath {
   '/app/staff/settings/support-hours': typeof AppStaffSettingsSupportHoursRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
   '/app/staff/tickets/$id': typeof AppStaffTicketsIdRoute
+  '/app/staff/analytics/': typeof AppStaffAnalyticsIndexRoute
   '/app/staff/campaigns/': typeof AppStaffCampaignsIndexRoute
   '/app/staff/customers/': typeof AppStaffCustomersIndexRoute
   '/app/staff/dispatch/': typeof AppStaffDispatchIndexRoute
@@ -908,7 +986,6 @@ export interface FileRoutesByTo {
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
-  '/app/staff/analytics': typeof AppStaffAnalyticsRoute
   '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
   '/app/staff/overview': typeof AppStaffOverviewRoute
@@ -922,6 +999,15 @@ export interface FileRoutesByTo {
   '/api/realtime': typeof ApiRealtimeIndexRoute
   '/app/staff': typeof AppStaffIndexRoute
   '/app/support': typeof AppSupportIndexRoute
+  '/app/staff/analytics/complaints': typeof AppStaffAnalyticsComplaintsRoute
+  '/app/staff/analytics/customers': typeof AppStaffAnalyticsCustomersRoute
+  '/app/staff/analytics/employees': typeof AppStaffAnalyticsEmployeesRoute
+  '/app/staff/analytics/leads': typeof AppStaffAnalyticsLeadsRoute
+  '/app/staff/analytics/operations': typeof AppStaffAnalyticsOperationsRoute
+  '/app/staff/analytics/overview': typeof AppStaffAnalyticsOverviewRoute
+  '/app/staff/analytics/products': typeof AppStaffAnalyticsProductsRoute
+  '/app/staff/analytics/profitability': typeof AppStaffAnalyticsProfitabilityRoute
+  '/app/staff/analytics/revenue': typeof AppStaffAnalyticsRevenueRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
   '/app/staff/campaigns/new': typeof AppStaffCampaignsNewRoute
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
@@ -955,6 +1041,7 @@ export interface FileRoutesByTo {
   '/app/staff/settings/support-hours': typeof AppStaffSettingsSupportHoursRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
   '/app/staff/tickets/$id': typeof AppStaffTicketsIdRoute
+  '/app/staff/analytics': typeof AppStaffAnalyticsIndexRoute
   '/app/staff/campaigns': typeof AppStaffCampaignsIndexRoute
   '/app/staff/customers': typeof AppStaffCustomersIndexRoute
   '/app/staff/dispatch': typeof AppStaffDispatchIndexRoute
@@ -1025,7 +1112,7 @@ export interface FileRoutesById {
   '/api/stripe/$org': typeof ApiStripeOrgRoute
   '/app/deliveries/$orderId': typeof AppDeliveriesOrderIdRoute
   '/app/staff/account': typeof AppStaffAccountRoute
-  '/app/staff/analytics': typeof AppStaffAnalyticsRoute
+  '/app/staff/analytics': typeof AppStaffAnalyticsRouteWithChildren
   '/app/staff/coins': typeof AppStaffCoinsRoute
   '/app/staff/customer-groups': typeof AppStaffCustomerGroupsRoute
   '/app/staff/dispatch': typeof AppStaffDispatchRouteWithChildren
@@ -1043,6 +1130,15 @@ export interface FileRoutesById {
   '/api/realtime/': typeof ApiRealtimeIndexRoute
   '/app/staff/': typeof AppStaffIndexRoute
   '/app/support/': typeof AppSupportIndexRoute
+  '/app/staff/analytics/complaints': typeof AppStaffAnalyticsComplaintsRoute
+  '/app/staff/analytics/customers': typeof AppStaffAnalyticsCustomersRoute
+  '/app/staff/analytics/employees': typeof AppStaffAnalyticsEmployeesRoute
+  '/app/staff/analytics/leads': typeof AppStaffAnalyticsLeadsRoute
+  '/app/staff/analytics/operations': typeof AppStaffAnalyticsOperationsRoute
+  '/app/staff/analytics/overview': typeof AppStaffAnalyticsOverviewRoute
+  '/app/staff/analytics/products': typeof AppStaffAnalyticsProductsRoute
+  '/app/staff/analytics/profitability': typeof AppStaffAnalyticsProfitabilityRoute
+  '/app/staff/analytics/revenue': typeof AppStaffAnalyticsRevenueRoute
   '/app/staff/campaigns/$id': typeof AppStaffCampaignsIdRoute
   '/app/staff/campaigns/new': typeof AppStaffCampaignsNewRoute
   '/app/staff/customers/$id': typeof AppStaffCustomersIdRoute
@@ -1076,6 +1172,7 @@ export interface FileRoutesById {
   '/app/staff/settings/support-hours': typeof AppStaffSettingsSupportHoursRoute
   '/app/staff/settings/teams': typeof AppStaffSettingsTeamsRoute
   '/app/staff/tickets/$id': typeof AppStaffTicketsIdRoute
+  '/app/staff/analytics/': typeof AppStaffAnalyticsIndexRoute
   '/app/staff/campaigns/': typeof AppStaffCampaignsIndexRoute
   '/app/staff/customers/': typeof AppStaffCustomersIndexRoute
   '/app/staff/dispatch/': typeof AppStaffDispatchIndexRoute
@@ -1164,6 +1261,15 @@ export interface FileRouteTypes {
     | '/api/realtime/'
     | '/app/staff/'
     | '/app/support/'
+    | '/app/staff/analytics/complaints'
+    | '/app/staff/analytics/customers'
+    | '/app/staff/analytics/employees'
+    | '/app/staff/analytics/leads'
+    | '/app/staff/analytics/operations'
+    | '/app/staff/analytics/overview'
+    | '/app/staff/analytics/products'
+    | '/app/staff/analytics/profitability'
+    | '/app/staff/analytics/revenue'
     | '/app/staff/campaigns/$id'
     | '/app/staff/campaigns/new'
     | '/app/staff/customers/$id'
@@ -1197,6 +1303,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/support-hours'
     | '/app/staff/settings/teams'
     | '/app/staff/tickets/$id'
+    | '/app/staff/analytics/'
     | '/app/staff/campaigns/'
     | '/app/staff/customers/'
     | '/app/staff/dispatch/'
@@ -1263,7 +1370,6 @@ export interface FileRouteTypes {
     | '/api/stripe/$org'
     | '/app/deliveries/$orderId'
     | '/app/staff/account'
-    | '/app/staff/analytics'
     | '/app/staff/coins'
     | '/app/staff/customer-groups'
     | '/app/staff/overview'
@@ -1277,6 +1383,15 @@ export interface FileRouteTypes {
     | '/api/realtime'
     | '/app/staff'
     | '/app/support'
+    | '/app/staff/analytics/complaints'
+    | '/app/staff/analytics/customers'
+    | '/app/staff/analytics/employees'
+    | '/app/staff/analytics/leads'
+    | '/app/staff/analytics/operations'
+    | '/app/staff/analytics/overview'
+    | '/app/staff/analytics/products'
+    | '/app/staff/analytics/profitability'
+    | '/app/staff/analytics/revenue'
     | '/app/staff/campaigns/$id'
     | '/app/staff/campaigns/new'
     | '/app/staff/customers/$id'
@@ -1310,6 +1425,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/support-hours'
     | '/app/staff/settings/teams'
     | '/app/staff/tickets/$id'
+    | '/app/staff/analytics'
     | '/app/staff/campaigns'
     | '/app/staff/customers'
     | '/app/staff/dispatch'
@@ -1397,6 +1513,15 @@ export interface FileRouteTypes {
     | '/api/realtime/'
     | '/app/staff/'
     | '/app/support/'
+    | '/app/staff/analytics/complaints'
+    | '/app/staff/analytics/customers'
+    | '/app/staff/analytics/employees'
+    | '/app/staff/analytics/leads'
+    | '/app/staff/analytics/operations'
+    | '/app/staff/analytics/overview'
+    | '/app/staff/analytics/products'
+    | '/app/staff/analytics/profitability'
+    | '/app/staff/analytics/revenue'
     | '/app/staff/campaigns/$id'
     | '/app/staff/campaigns/new'
     | '/app/staff/customers/$id'
@@ -1430,6 +1555,7 @@ export interface FileRouteTypes {
     | '/app/staff/settings/support-hours'
     | '/app/staff/settings/teams'
     | '/app/staff/tickets/$id'
+    | '/app/staff/analytics/'
     | '/app/staff/campaigns/'
     | '/app/staff/customers/'
     | '/app/staff/dispatch/'
@@ -1887,6 +2013,76 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/support/$ticketId'
       preLoaderRoute: typeof AppSupportTicketIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/app/staff/analytics/': {
+      id: '/app/staff/analytics/'
+      path: '/'
+      fullPath: '/app/staff/analytics/'
+      preLoaderRoute: typeof AppStaffAnalyticsIndexRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
+    }
+    '/app/staff/analytics/complaints': {
+      id: '/app/staff/analytics/complaints'
+      path: '/complaints'
+      fullPath: '/app/staff/analytics/complaints'
+      preLoaderRoute: typeof AppStaffAnalyticsComplaintsRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
+    }
+    '/app/staff/analytics/customers': {
+      id: '/app/staff/analytics/customers'
+      path: '/customers'
+      fullPath: '/app/staff/analytics/customers'
+      preLoaderRoute: typeof AppStaffAnalyticsCustomersRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
+    }
+    '/app/staff/analytics/employees': {
+      id: '/app/staff/analytics/employees'
+      path: '/employees'
+      fullPath: '/app/staff/analytics/employees'
+      preLoaderRoute: typeof AppStaffAnalyticsEmployeesRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
+    }
+    '/app/staff/analytics/leads': {
+      id: '/app/staff/analytics/leads'
+      path: '/leads'
+      fullPath: '/app/staff/analytics/leads'
+      preLoaderRoute: typeof AppStaffAnalyticsLeadsRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
+    }
+    '/app/staff/analytics/operations': {
+      id: '/app/staff/analytics/operations'
+      path: '/operations'
+      fullPath: '/app/staff/analytics/operations'
+      preLoaderRoute: typeof AppStaffAnalyticsOperationsRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
+    }
+    '/app/staff/analytics/overview': {
+      id: '/app/staff/analytics/overview'
+      path: '/overview'
+      fullPath: '/app/staff/analytics/overview'
+      preLoaderRoute: typeof AppStaffAnalyticsOverviewRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
+    }
+    '/app/staff/analytics/products': {
+      id: '/app/staff/analytics/products'
+      path: '/products'
+      fullPath: '/app/staff/analytics/products'
+      preLoaderRoute: typeof AppStaffAnalyticsProductsRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
+    }
+    '/app/staff/analytics/profitability': {
+      id: '/app/staff/analytics/profitability'
+      path: '/profitability'
+      fullPath: '/app/staff/analytics/profitability'
+      preLoaderRoute: typeof AppStaffAnalyticsProfitabilityRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
+    }
+    '/app/staff/analytics/revenue': {
+      id: '/app/staff/analytics/revenue'
+      path: '/revenue'
+      fullPath: '/app/staff/analytics/revenue'
+      preLoaderRoute: typeof AppStaffAnalyticsRevenueRouteImport
+      parentRoute: typeof AppStaffAnalyticsRoute
     }
     '/app/staff/campaigns/': {
       id: '/app/staff/campaigns/'
@@ -2380,6 +2576,35 @@ const AppStaffOrganizationRouteRouteWithChildren =
     AppStaffOrganizationRouteRouteChildren,
   )
 
+interface AppStaffAnalyticsRouteChildren {
+  AppStaffAnalyticsComplaintsRoute: typeof AppStaffAnalyticsComplaintsRoute
+  AppStaffAnalyticsCustomersRoute: typeof AppStaffAnalyticsCustomersRoute
+  AppStaffAnalyticsEmployeesRoute: typeof AppStaffAnalyticsEmployeesRoute
+  AppStaffAnalyticsLeadsRoute: typeof AppStaffAnalyticsLeadsRoute
+  AppStaffAnalyticsOperationsRoute: typeof AppStaffAnalyticsOperationsRoute
+  AppStaffAnalyticsOverviewRoute: typeof AppStaffAnalyticsOverviewRoute
+  AppStaffAnalyticsProductsRoute: typeof AppStaffAnalyticsProductsRoute
+  AppStaffAnalyticsProfitabilityRoute: typeof AppStaffAnalyticsProfitabilityRoute
+  AppStaffAnalyticsRevenueRoute: typeof AppStaffAnalyticsRevenueRoute
+  AppStaffAnalyticsIndexRoute: typeof AppStaffAnalyticsIndexRoute
+}
+
+const AppStaffAnalyticsRouteChildren: AppStaffAnalyticsRouteChildren = {
+  AppStaffAnalyticsComplaintsRoute: AppStaffAnalyticsComplaintsRoute,
+  AppStaffAnalyticsCustomersRoute: AppStaffAnalyticsCustomersRoute,
+  AppStaffAnalyticsEmployeesRoute: AppStaffAnalyticsEmployeesRoute,
+  AppStaffAnalyticsLeadsRoute: AppStaffAnalyticsLeadsRoute,
+  AppStaffAnalyticsOperationsRoute: AppStaffAnalyticsOperationsRoute,
+  AppStaffAnalyticsOverviewRoute: AppStaffAnalyticsOverviewRoute,
+  AppStaffAnalyticsProductsRoute: AppStaffAnalyticsProductsRoute,
+  AppStaffAnalyticsProfitabilityRoute: AppStaffAnalyticsProfitabilityRoute,
+  AppStaffAnalyticsRevenueRoute: AppStaffAnalyticsRevenueRoute,
+  AppStaffAnalyticsIndexRoute: AppStaffAnalyticsIndexRoute,
+}
+
+const AppStaffAnalyticsRouteWithChildren =
+  AppStaffAnalyticsRoute._addFileChildren(AppStaffAnalyticsRouteChildren)
+
 interface AppStaffDispatchRouteChildren {
   AppStaffDispatchDriversRoute: typeof AppStaffDispatchDriversRoute
   AppStaffDispatchMapRoute: typeof AppStaffDispatchMapRoute
@@ -2519,7 +2744,7 @@ const AppStaffSettingsRouteWithChildren =
 interface AppStaffRouteChildren {
   AppStaffOrganizationRouteRoute: typeof AppStaffOrganizationRouteRouteWithChildren
   AppStaffAccountRoute: typeof AppStaffAccountRoute
-  AppStaffAnalyticsRoute: typeof AppStaffAnalyticsRoute
+  AppStaffAnalyticsRoute: typeof AppStaffAnalyticsRouteWithChildren
   AppStaffCoinsRoute: typeof AppStaffCoinsRoute
   AppStaffCustomerGroupsRoute: typeof AppStaffCustomerGroupsRoute
   AppStaffDispatchRoute: typeof AppStaffDispatchRouteWithChildren
@@ -2549,7 +2774,7 @@ interface AppStaffRouteChildren {
 const AppStaffRouteChildren: AppStaffRouteChildren = {
   AppStaffOrganizationRouteRoute: AppStaffOrganizationRouteRouteWithChildren,
   AppStaffAccountRoute: AppStaffAccountRoute,
-  AppStaffAnalyticsRoute: AppStaffAnalyticsRoute,
+  AppStaffAnalyticsRoute: AppStaffAnalyticsRouteWithChildren,
   AppStaffCoinsRoute: AppStaffCoinsRoute,
   AppStaffCustomerGroupsRoute: AppStaffCustomerGroupsRoute,
   AppStaffDispatchRoute: AppStaffDispatchRouteWithChildren,

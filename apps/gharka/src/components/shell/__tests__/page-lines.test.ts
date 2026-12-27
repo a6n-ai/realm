@@ -15,5 +15,7 @@ test("every staff page in the sidebar has a line under its title", () => {
 
 test("every other staff page has one too, and no line is left for a page that is gone", () => {
   expect(pages.filter((p) => !PAGE_LINES[p])).toEqual([]);
-  expect(Object.keys(PAGE_LINES).filter((p) => !pages.includes(p))).toEqual([]);
+  // A sidebar entry keeps its line even when it only redirects to its first tab.
+  const nav = NAV.flatMap((g) => g.items.map((i) => i.to));
+  expect(Object.keys(PAGE_LINES).filter((p) => !pages.includes(p) && !nav.includes(p))).toEqual([]);
 });

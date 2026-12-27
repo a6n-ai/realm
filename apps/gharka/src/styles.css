@@ -652,3 +652,11 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
 .guide-svg .dot { fill: var(--brand); } .guide-svg .num { font: 600 12px var(--font-mono); fill: var(--brand-foreground); text-anchor: middle; }
 /* The loading bar at the top of every page. */
 .navigation-progress { --navigation-progress: var(--brand); }
+
+/* Status colours the analytics charts read. */
+:root,
+.admin-ui {
+  --chart-good: var(--ok);
+  --chart-warn: var(--warn, #b87800);
+  --chart-bad: var(--bad);
+}
