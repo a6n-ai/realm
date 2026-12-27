@@ -25,6 +25,9 @@ export const foodCategoriesDef = defineTable(
     cutoffHour: c.int("cutoff_hour"),
     // meal_styles.key of the weekly section this category was made for; null = an ordinary category.
     mealStyle: c.text("meal_style"),
+    // Set in Meal styles; null = the defaults in templateOf (lib/catalog/templates.ts).
+    unitLabel: c.text("unit_label"),
+    maxWeeksPerDelivery: c.int("max_weeks_per_delivery"),
     organizationId: c.text("organization_id").references(() => organizationDef.columns.id),
   },
   (t) => [

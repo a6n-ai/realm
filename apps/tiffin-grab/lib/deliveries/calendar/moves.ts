@@ -7,7 +7,7 @@ import type { Calendar, DeliveryRow } from "./calendar";
 
 /** What the moves need that is not the order's own calendar: read-only facts, resolved before or during the work. */
 export type MoveEnv = {
-  /** TEMPLATES[plan.planType].maxWeeksPerDelivery, null when the plan has no cap. */
+  /** The food category's cap (weeksCap), null when the plan has no cap. */
   maxWeeksPerDelivery: number | null;
   /** App setting: most tiffins one delivery carries per person. */
   maxTiffinsPerTrip: number;

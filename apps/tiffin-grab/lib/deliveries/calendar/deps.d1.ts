@@ -2,7 +2,7 @@ import { ValidationError } from "@foundry/commons";
 import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
-import { TEMPLATES } from "@/lib/catalog/templates";
+import { weeksCap } from "@/lib/catalog/templates";
 import { isQuantityOrder } from "@/lib/orders/ordering";
 import { weekStartFor } from "@/lib/menu/week";
 import { coveredDates } from "@/lib/deliveries/schedule/coverage";
@@ -19,6 +19,12 @@ async function planOf(db: Db, order: OrderRow) {
   const [plan] = await db.select({ foodCategory: s.plans.foodCategory, planType: s.plans.planType }).from(s.plans).where(eq(s.plans.id, order.planId)).limit(1);
   if (!plan) throw new ValidationError("Plan not found");
   return plan;
+}
+
+async function weeksCapOf(db: Db, order: OrderRow): Promise<number> {
+  const [cat] = await db.select({ own: s.foodCategories.maxWeeksPerDelivery }).from(s.foodCategories)
+    .innerJoin(s.plans, eq(s.plans.foodCategory, s.foodCategories.key)).where(eq(s.plans.id, order.planId)).limit(1);
+  return weeksCap(cat?.own);
 }
 
 async function freqOf(db: Db, order: OrderRow) {
@@ -109,7 +115,7 @@ export function d1CalendarDeps(db: Db): CalendarDeps {
     moveEnv: async (order) => {
       const [limits] = await db.select({ maxTiffinsPerTrip: s.app.maxTiffinsPerTrip, moveWindowDays: s.app.moveWindowDays }).from(s.app).limit(1);
       return {
-        maxWeeksPerDelivery: isQuantityOrder(order) ? TEMPLATES.healthy.maxWeeksPerDelivery : null,
+        maxWeeksPerDelivery: isQuantityOrder(order) ? await weeksCapOf(db, order) : null,
         maxTiffinsPerTrip: limits?.maxTiffinsPerTrip ?? APP_DEFAULTS.maxTiffinsPerTrip,
         moveWindowDays: limits?.moveWindowDays ?? APP_DEFAULTS.moveWindowDays,
         listedDishes: (date) => listedDishes(db, order, date),

@@ -120,6 +120,8 @@ export type CatalogFoodCategory = {
   baseDeliveryCharge: number | null;
   /** The weekly section (`mealStyles` key) this category sells. */
   mealStyle?: string | null;
+  /** What staff call one of the section's meals; absent = from its name. */
+  unitLabel?: string | null;
 };
 
 /** Tiffins, Bowls, Paranthas: the choice under the diet. */

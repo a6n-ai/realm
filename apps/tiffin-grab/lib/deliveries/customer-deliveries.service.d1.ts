@@ -7,7 +7,7 @@ import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { Ordering, PlanType } from "@/db/schema/enums";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
-import { TEMPLATES } from "@/lib/catalog/templates";
+import { TEMPLATES, weeksCap } from "@/lib/catalog/templates";
 import { isCutoffPassed } from "@/lib/dates/cutoff";
 import { cutoffPassedSql } from "@/lib/dates/cutoff-sql.d1";
 import { appTodayIso } from "@/lib/dates/today";
@@ -432,10 +432,12 @@ export async function orderTiffinCounts(db: Db, orderPublicId: string): Promise<
       planType: s.plans.planType,
       frequencyKey: s.deliveryFrequencies.key,
       weekdays: s.deliveryFrequencies.weekdays,
+      maxWeeksPerDelivery: s.foodCategories.maxWeeksPerDelivery,
     })
     .from(s.orders)
     .innerJoin(s.plans, eq(s.orders.planId, s.plans.id))
     .innerJoin(s.deliveryFrequencies, eq(s.orders.frequencyId, s.deliveryFrequencies.id))
+    .leftJoin(s.foodCategories, eq(s.foodCategories.key, s.plans.foodCategory))
     .where(eq(s.orders.id, orderPublicId))
     .limit(1);
   if (!order) throw new NotFoundError("Subscription not found");
@@ -480,7 +482,7 @@ export async function orderTiffinCounts(db: Db, orderPublicId: string): Promise<
     eatingWeekdays: order.eatingDays?.length ? (order.eatingDays as string[]) : null,
     servesWeekends: facts?.servesWeekends ?? false,
     mealDays: facts?.allowedDays ?? null,
-    quantity: isQuantityOrder(order) ? { weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery), maxWeeks: TEMPLATES.healthy.maxWeeksPerDelivery } : null,
+    quantity: isQuantityOrder(order) ? { weeklyUnits: weeklyUnitsOf(order.unitsPerDelivery), maxWeeks: weeksCap(order.maxWeeksPerDelivery) } : null,
   };
 }
 

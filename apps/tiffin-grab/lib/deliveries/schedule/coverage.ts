@@ -61,7 +61,7 @@ export function mergeBlockReason(target: Map<string, number>, incoming: Map<stri
 
 /** Meal deliveries combine by units, not eating days; the limit is whole weeks of the order's meals. */
 export function combinedCapError(totalUnits: number, weeklyUnits: number, maxWeeks: number): string | null {
-  return totalUnits > weeklyUnits * maxWeeks ? `A delivery can hold at most ${maxWeeks} weeks of meals` : null;
+  return totalUnits > weeklyUnits * maxWeeks ? `A delivery can hold at most ${maxWeeks} ${maxWeeks === 1 ? "week" : "weeks"} of meals` : null;
 }
 
 /** A swap with NULL for_date belongs to the trip's own date. */

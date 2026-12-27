@@ -421,9 +421,9 @@ async function styleOptionWrites(db: Db, style: StyleRow, fx: CatalogEffects): P
 
 /** A field left blank parses to undefined, which the database skips; dropped here so it cannot blank out a default or the stored value either. */
 const splitSection = (parsed: Record<string, unknown>) => {
-  const { prices, minUnitsPerWeek, maxUnitsPerWeek, ...rest } = parsed;
+  const { prices, minUnitsPerWeek, maxUnitsPerWeek, unitLabel, maxWeeksPerDelivery, ...rest } = parsed;
   const style = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
-  return { style, section: { prices, minUnitsPerWeek, maxUnitsPerWeek } as SectionInput };
+  return { style, section: { prices, minUnitsPerWeek, maxUnitsPerWeek, unitLabel, maxWeeksPerDelivery } as SectionInput };
 };
 
 export async function createMealStyle(db: Db, visible: Visible, values: Record<string, unknown>, fx: CatalogEffects = {}) {

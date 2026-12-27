@@ -97,6 +97,8 @@ function labelFor(f: FieldDef, value: string, options: Options): string {
   return options[f.key]?.find((o) => o.value === value)?.label ?? f.optionLabels?.[value] ?? value;
 }
 
+const managedLabel = (f: FieldDef, row: Row | null) => (f.managedBy && row?.[f.managedBy.field] ? f.managedBy.label : undefined);
+
 function formatNumber(f: FieldDef, n: number, money: (n: number) => string): string {
   if (f.unit === "$") return money(n);
   if (f.unit === "%") return `${n}%`;
@@ -105,12 +107,13 @@ function formatNumber(f: FieldDef, n: number, money: (n: number) => string): str
 }
 
 function FieldControl({
-  f, form, options, isNew, extras, parent, dependents,
+  f, form, options, row, extras, parent, dependents,
 }: {
   f: FieldDef;
   form: ReturnType<typeof useForm<Record<string, unknown>>>;
   options: Options;
-  isNew: boolean;
+  /** The stored row; null while adding. */
+  row: Row | null;
   extras: EditorExtras;
   /** The field this one's options are scoped by (FieldDef.scopedBy). */
   parent?: FieldDef;
@@ -155,7 +158,8 @@ function FieldControl({
     : f.optionsSource
       ? (options[f.key] ?? []).filter((o) => !o.group || o.group === kindNow)
       : (f.options ?? []).map((o) => ({ value: o, label: f.optionLabels?.[o] ?? o }));
-  const keyFrozen = f.readOnlyOnEdit && !isNew;
+  const keyFrozen = !!f.readOnlyOnEdit && row !== null;
+  const managed = managedLabel(f, row);
   const unit = f.unit;
 
   return (
@@ -179,14 +183,14 @@ function FieldControl({
                 // picked under the old plan may not exist under the new one.
                 for (const dep of dependents) form.setValue(dep as never, "" as never);
               }}
-              disabled={parentValue === ""}
+              disabled={keyFrozen || parentValue === ""}
             >
               <FormControl>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder={parentValue === "" ? `Pick a ${parent!.label.toLowerCase()} first` : `Select ${f.label.toLowerCase()}`} />
                 </SelectTrigger>
               </FormControl>
-              <SelectContent>{opts.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+              <SelectContent>{(managed ? [{ value: String(field.value), label: managed }] : opts).map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
             </Select>
           ) : f.type === "multiselect" ? (
             <div className="flex flex-wrap gap-2">
@@ -400,7 +404,7 @@ function EditorDialog({
                       f={f}
                       form={form}
                       options={options}
-                      isNew={isNew}
+                      row={editing.row}
                       extras={extras}
                       parent={f.scopedBy ? fieldByKey.get(f.scopedBy) : undefined}
                       dependents={def.fields.filter((g) => g.scopedBy === f.key).map((g) => g.key)}
@@ -427,7 +431,7 @@ function EditorDialog({
   );
 }
 
-function Cell({ f, value: raw, options }: { f: FieldDef; value: unknown; options: Options }) {
+function Cell({ f, value: raw, managed, options }: { f: FieldDef; value: unknown; managed?: string; options: Options }) {
   const value = raw ?? f.nullValue;
   const money = useFormatMoney();
   const isEmptyCategoryCounts = f.type === "categoryCounts" && value != null && typeof value === "object" && Object.keys(value).length === 0;
@@ -445,7 +449,7 @@ function Cell({ f, value: raw, options }: { f: FieldDef; value: unknown; options
     return <HoverHint text={text}><span className="text-muted-foreground block max-w-[14rem] truncate">{text}</span></HoverHint>;
   }
   if (f.type === "select") {
-    return <Badge variant="secondary" className="font-normal">{labelFor(f, String(value), options)}</Badge>;
+    return <Badge variant="secondary" className="font-normal">{managed ?? labelFor(f, String(value), options)}</Badge>;
   }
   if (f.type === "color") {
     const hex = String(value);
@@ -573,7 +577,7 @@ export function ResourceEditor({
               </TableCell>
               {rest.map((f) => (
                 <TableCell key={f.key} numeric={isNumberType(f)} className={isNumberType(f) ? "text-right tabular-nums" : undefined}>
-                  <Cell f={f} value={row[f.key]} options={dynamicOptions} />
+                  <Cell f={f} value={row[f.key]} managed={managedLabel(f, row)} options={dynamicOptions} />
                 </TableCell>
               ))}
               <TableCell>

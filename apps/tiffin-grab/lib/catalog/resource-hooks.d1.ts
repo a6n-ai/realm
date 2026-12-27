@@ -194,7 +194,12 @@ export const RESOURCE_HOOKS_D1: Record<string, ResourceHooksD1> = {
     },
   },
   "delivery-frequencies": { table: s.deliveryFrequencies },
-  "food-categories": { table: s.foodCategories },
+  "food-categories": {
+    table: s.foodCategories,
+    async hydrate(_db, rows, raw) {
+      rows.forEach((dto, i) => { dto.mealStyle = raw[i]!.mealStyle ?? null; });
+    },
+  },
   "meal-styles": {
     table: s.mealStyles,
     async hydrate(db, rows) {
