@@ -34,6 +34,18 @@ export type ServiceState =
   | { state: "unset" }
   | ({ state: "off" | "on"; phoneNumberId: string; formId: string; e164: string } & ServiceSecrets);
 
+export type ServiceField = "e164" | "phoneNumberId" | "formId" | keyof ServiceSecrets;
+
+/** `errorCode` reaches the browser with the message, so the form can show it by its field. */
+class FieldError extends ValidationError {
+  constructor(
+    readonly errorCode: ServiceField,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 const SECRET_KEYS = ["accessToken", "appSecret", "verifyToken"] as const;
 const sealers = {
   accessToken: sealedSecret("whatsappService.accessToken", integrationsMasterKey),
@@ -124,16 +136,17 @@ function seal(key: keyof ServiceSecrets, plain: string) {
 /**
  * A field left out is kept. A blank secret is kept too: the form never gets the saved one back to resend.
  * A real change to anything the connection check reads turns the switch off until it is checked again.
+ * Returns the names of the fields that really changed, and whether that turned the switch off.
  */
 export async function saveService(
   db: Db,
-  patch: { e164?: string; phoneNumberId?: string; formId?: string } & Partial<ServiceSecrets>,
-): Promise<void> {
+  patch: Partial<Record<ServiceField, string>>,
+): Promise<{ changed: ServiceField[]; turnedOff: boolean }> {
   const { cfg, secrets } = await load(db);
   const next: Partial<z.infer<typeof schema>> = {};
   if (patch.e164 !== undefined) {
     const e164 = normalizeE164(patch.e164);
-    if (patch.e164.trim() && !E164_RE.test(e164)) throw new ValidationError("Enter the number with its country code, for example +1 647 244 9813");
+    if (patch.e164.trim() && !E164_RE.test(e164)) throw new FieldError("e164", "Enter the number with its country code, for example +1 647 244 9813");
     if (e164 !== cfg.e164) next.e164 = e164;
   }
   for (const key of ["phoneNumberId", "formId"] as const) {
@@ -144,13 +157,15 @@ export async function saveService(
     const plain = patch[key]?.trim();
     if (!plain) continue;
     // A pasted line break or zero-width space would fail every request. The message must not repeat the value.
-    if (/[\s\p{C}]/u.test(plain)) throw new ValidationError("The token or secret has spaces or hidden characters in it. Copy it again.");
+    if (/[\s\p{C}]/u.test(plain)) throw new FieldError(key, "The token or secret has spaces or hidden characters in it. Copy it again.");
     if (plain !== secrets[key]) next[key] = seal(key, plain);
   }
-  if (Object.keys(next).length === 0) return;
+  const changed = Object.keys(next) as ServiceField[];
+  if (changed.length === 0) return { changed, turnedOff: false };
   // The app secret and verify token stay out: the check cannot test them.
   if ([next.e164, next.phoneNumberId, next.formId, next.accessToken].some((v) => v !== undefined)) next.on = false;
   await write(db, next);
+  return { changed, turnedOff: cfg.on && next.on === false };
 }
 
 export async function setServiceOn(db: Db, on: boolean, check: () => Promise<{ ok: true } | { ok: false; reason: string }>): Promise<void> {
