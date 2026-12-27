@@ -1,4 +1,5 @@
 import { itemTimeIds } from "../catalog/item-time";
+import { cutoffMsFor } from "@foundry/commons";
 import { atomic, newId } from "@foundry/database";
 import { type SQL, sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
@@ -23,7 +24,7 @@ import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import { pageAt } from "../paging";
 import { owedOf } from "../payments/service";
 import { awaitsPayment } from "./pay-by";
-import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
+import { type CreateOrderInput, type OrderListInput, type OrderTab, PAYMENT_ACTIVITY } from "./schemas";
 
 export const ORDER_PAGE = 25;
 const weekdaysOf = (v: unknown) => (typeof v === "string" ? (JSON.parse(v) as string[]) : null);
@@ -62,10 +63,13 @@ export type OrderRow = {
 export type SellableMealSize = { id: string; planKey: string; planName: string; tier: string; sizeName: string; scale: number; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; rule: PickRule; prices: Record<string, number> };
 export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
 export type ActivityData = Record<string, string | number | null>;
-export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
+export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; actorKind: ActorKind; data: ActivityData | null };
+export type ActorKind = "staff" | "customer" | "system";
+export type ActivityQuery = { cursor?: string; type?: string; by?: ActorKind; from?: string; to?: string };
+export const ACTIVITY_PAGE = 50;
 /** `earnCoins`: coins this order earns when its payment is confirmed; 0 once paid, cancelled, or while earning is off. */
-export type OrderDetail = OrderRow & { earnCoins: number; deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
-export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "awaits_payment" | "coins_changed" | "pause_limit" | CouponRefusal; minAed?: number };
+export type OrderDetail = OrderRow & { earnCoins: number; deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; customerEmail: string | null; ownerId: string | null; updatedAt: number; addressId: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[]; activityNext: string | null };
+export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "awaits_payment" | "coins_changed" | "pause_limit" | "overlap" | CouponRefusal; minAed?: number };
 
 type Raw = Record<string, string | number | null>;
 
@@ -87,7 +91,10 @@ function tabWhere(tab: OrderTab, today: string): SQL {
   }
 }
 
-const changedRows = (r: unknown) => (r as { meta?: { changes?: number } })?.meta?.changes === 1;
+/** A saved address as it is written onto an order. */
+const addressTextOf = (a: Raw) => [[a.building, a.street, a.area, a.emirate].filter(Boolean).join(", "), a.instructions].filter(Boolean).join(" · ");
+
+const changedRows =(r: unknown) => (r as { meta?: { changes?: number } })?.meta?.changes === 1;
 
 export function createOrderService(db: CrmDb, org: string, now: () => number = Date.now) {
   const rulesNow = () => createSettingsService(db, org, now).rules();
@@ -191,7 +198,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
   const timeLabels = async () => new Map((await mealTimes.list()).map((t) => [t.key, t.label]));
 
-  const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, coalesce(p.name, o.plan_key) AS plan_name, coalesce(z.name, '') AS size_name,
+  const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email, coalesce(p.name, o.plan_key) AS plan_name, coalesce(z.name, '') AS size_name,
       s.first_date, s.last_date, s.next_date, coalesce(s.remaining, 0) AS remaining
     FROM orders o JOIN customers c ON c.id = o.customer_id
     LEFT JOIN users w ON w.id = o.owner_id
@@ -257,14 +264,39 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return { pending: r?.pending ?? 0, active: r?.active ?? 0, upcoming: r?.upcoming ?? 0, ended: r?.ended ?? 0, cancelled: r?.cancelled ?? 0, all: r?.all ?? 0 };
     },
 
-    async get(id: string): Promise<OrderDetail | null> {
+    /** Newest first. The cursor is the last row's time and rowid, so rows written in one instant are neither skipped nor repeated. */
+    async activityPage(orderId: string, q: ActivityQuery, seePayments = false): Promise<{ rows: ActivityRow[]; next: string | null }> {
+      const { timeZone } = await rulesNow();
+      // `cutoffMsFor` gives an hour on the day before, so midnight starting a date is asked for by the next one.
+      const midnight = (iso: string) => cutoffMsFor(toIso(addDays(fromIso(iso), 1)), 0, timeZone);
+      const member = sql`EXISTS (SELECT 1 FROM members m WHERE m.user_id = a.created_by AND m.organization_id = ${org})`;
+      const kind = sql`CASE WHEN a.created_by IS NULL THEN 'system' WHEN ${member} THEN 'staff' ELSE 'customer' END`;
+      const [at, row] = q.cursor?.split(":").map(Number) ?? [];
+      const found = await db.all<Raw>(sql`SELECT a.rowid AS n, a.id, a.type, a.created_at, a.data, u.name AS actor_name, ${kind} AS actor_kind
+        FROM order_activity a LEFT JOIN users u ON u.id = a.created_by
+        WHERE a.order_id = ${orderId} AND a.organization_id = ${org}
+          ${q.type ? sql`AND a.type = ${q.type}` : sql``}
+          ${seePayments ? sql`` : sql`AND a.type NOT IN ${PAYMENT_ACTIVITY}`}
+          ${q.by ? sql`AND ${kind} = ${q.by}` : sql``}
+          ${q.from ? sql`AND a.created_at >= ${midnight(q.from)}` : sql``}
+          ${q.to ? sql`AND a.created_at < ${midnight(toIso(addDays(fromIso(q.to), 1)))}` : sql``}
+          ${at !== undefined && row !== undefined ? sql`AND (a.created_at < ${at} OR (a.created_at = ${at} AND a.rowid < ${row}))` : sql``}
+        ORDER BY a.created_at DESC, a.rowid DESC LIMIT ${ACTIVITY_PAGE + 1}`);
+      const page = found.slice(0, ACTIVITY_PAGE);
+      const last = page.at(-1);
+      return {
+        rows: page.map((a) => ({ id: a.id as string, type: a.type as string, createdAt: a.created_at as number, actorName: a.actor_name as string | null, actorKind: a.actor_kind as ActorKind, data: a.data ? (JSON.parse(a.data as string) as ActivityData) : null })),
+        next: found.length > ACTIVITY_PAGE && last ? `${last.created_at}:${last.n}` : null,
+      };
+    },
+
+    async get(id: string, seePayments = false): Promise<OrderDetail | null> {
       const [r] = await db.all<Raw>(sql`${select(await today())} WHERE o.id = ${id} AND o.organization_id = ${org}`);
       if (!r) return null;
       const [labels, deliveries, activity] = await Promise.all([
         timeLabels(),
         db.all<Raw>(sql`SELECT id, date, status, cutoff_at, makeup_for, holiday_id FROM deliveries WHERE order_id = ${id} AND organization_id = ${org} ORDER BY date`),
-        db.all<Raw>(sql`SELECT a.id, a.type, a.created_at, a.data, u.name AS actor_name FROM order_activity a LEFT JOIN users u ON u.id = a.created_by
-          WHERE a.order_id = ${id} AND a.organization_id = ${org} ORDER BY a.created_at DESC, a.rowid DESC LIMIT 50`),
+        this.activityPage(id, {}, seePayments),
       ]);
       const row = toRow(r, labels);
       const waiting = row.status !== "cancelled" && (row.paymentStatus === "unpaid" || row.paymentStatus === "partial");
@@ -279,8 +311,13 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         deliverySlot: r.delivery_slot as string | null,
         notes: r.notes as string | null,
         customerPhone: r.customer_phone as string | null,
+        customerEmail: r.customer_email as string | null,
+        ownerId: r.owner_id as string | null,
+        addressId: r.address_id as string | null,
+        updatedAt: r.updated_at as number,
         deliveries: deliveries.map((d) => ({ id: d.id as string, date: d.date as string, status: d.status as string, cutoffAt: d.cutoff_at as number, makeupFor: d.makeup_for as string | null, holidayId: d.holiday_id as string | null })),
-        activity: activity.map((a) => ({ id: a.id as string, type: a.type as string, createdAt: a.created_at as number, actorName: a.actor_name as string | null, data: a.data ? (JSON.parse(a.data as string) as ActivityData) : null })),
+        activity: activity.rows,
+        activityNext: activity.next,
       };
     },
 
@@ -345,9 +382,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const [address] = await db.all<Raw>(sql`SELECT id, building, street, area, emirate, instructions FROM customer_addresses
         WHERE customer_id = ${input.customerId} AND organization_id = ${org} ${input.addressId ? sql`AND id = ${input.addressId}` : sql`AND is_default = 1`}`);
       if (input.addressId && !address) return { ok: false, code: "invalid" };
-      const addressText = address
-        ? [[address.building, address.street, address.area, address.emirate].filter(Boolean).join(", "), address.instructions].filter(Boolean).join(" · ")
-        : null;
+      const addressText = address ? addressTextOf(address) : null;
 
       let leadOwner: string | null = null;
       if (input.inquiryId) {
@@ -434,6 +469,50 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return made ? { ok: true, id } : failed();
     },
 
+    async setNotes(orderId: string, notes: string | null, actor: Actor): Promise<OrderResult> {
+      const [o] = await db.all<{ notes: string | null }>(sql`SELECT notes FROM orders WHERE id = ${orderId} AND organization_id = ${org}`);
+      if (!o) return { ok: false, code: "not_found" };
+      if (o.notes === notes) return { ok: true, id: orderId };
+      await atomic(db, () => [
+        sql`UPDATE orders SET notes = ${notes}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`,
+        activity(orderId, actor, "notes_changed", {}),
+      ]);
+      return { ok: true, id: orderId };
+    },
+
+    /** Points a live order at one of its customer's saved addresses. The link and the text change together, so kitchen and dispatch agree. */
+    async setAddress(orderId: string, addressId: string, actor: Actor): Promise<OrderResult> {
+      const [o] = await db.all<{ customer_id: string; address_id: string | null; address_text: string | null }>(
+        sql`SELECT customer_id, address_id, address_text FROM orders WHERE id = ${orderId} AND organization_id = ${org} AND status IN ('pending', 'active')`,
+      );
+      if (!o) return { ok: false, code: "not_found" };
+      const [address] = await db.all<Raw>(sql`SELECT building, street, area, emirate, instructions FROM customer_addresses
+        WHERE id = ${addressId} AND customer_id = ${o.customer_id} AND organization_id = ${org}`);
+      if (!address) return { ok: false, code: "invalid" };
+      const text = addressTextOf(address);
+      if (o.address_id === addressId && o.address_text === text) return { ok: true, id: orderId };
+      await atomic(db, () => [
+        sql`UPDATE orders SET address_id = ${addressId}, address_text = ${text}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`,
+        activity(orderId, actor, "address_changed", { from: o.address_text, to: text }),
+      ]);
+      return { ok: true, id: orderId };
+    },
+
+    async setOwner(orderId: string, userId: string | null, actor: Actor): Promise<OrderResult> {
+      const [o] = await db.all<{ owner_id: string | null; name: string | null }>(
+        sql`SELECT o.owner_id, u.name FROM orders o LEFT JOIN users u ON u.id = o.owner_id WHERE o.id = ${orderId} AND o.organization_id = ${org}`,
+      );
+      if (!o) return { ok: false, code: "not_found" };
+      const next = userId ? (await createOwnerService(db, org, now).staff()).find((s) => s.id === userId) : null;
+      if (next === undefined) return { ok: false, code: "invalid" };
+      if (o.owner_id === userId) return { ok: true, id: orderId };
+      await atomic(db, () => [
+        sql`UPDATE orders SET owner_id = ${userId}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`,
+        activity(orderId, actor, "owner_changed", { from: o.name, to: next?.name ?? null }),
+      ]);
+      return { ok: true, id: orderId };
+    },
+
     /** Changes the delivery time slot of a live order; null clears it. */
     async setSlot(orderId: string, slot: string | null, actor: Actor): Promise<OrderResult> {
       if (slot && !(await createSettingsService(db, org, now).deliverySlots()).includes(slot)) return { ok: false, code: "invalid" };
@@ -476,6 +555,44 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           WHERE id = ${orderId} AND organization_id = ${org} AND ${ready}`,
       ]);
       return changedRows(results.at(-1)) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
+    },
+
+    /**
+     * Moves the start of a plan none of whose days has reached its cut-off. A running order's days are laid out again from
+     * the new date, so pauses and moves are gone; a waiting order has no days yet and only takes the date.
+     */
+    async setStartDate(orderId: string, start: string, actor: Actor): Promise<OrderResult> {
+      const [o] = await db.all<Raw>(sql`SELECT status, days, start_date, delivery_weekdays FROM orders WHERE id = ${orderId} AND organization_id = ${org} AND status IN ('pending', 'active')`);
+      if (!o) return { ok: false, code: "not_found" };
+      const at = now();
+      const passed = sql`EXISTS (SELECT 1 FROM deliveries WHERE order_id = ${orderId} AND cutoff_at <= ${at})`;
+      const [gone] = await db.all<{ n: number }>(sql`SELECT ${passed} AS n`);
+      if (gone?.n) return { ok: false, code: "too_late" };
+      const rules = orderRules(await rulesNow(), weekdaysOf(o.delivery_weekdays));
+      if (!isDeliveryDay(fromIso(start), rules)) return { ok: false, code: "invalid" };
+      if (fromIso(start) < startWindow(new Date(at), rules).earliest) return { ok: false, code: "start_too_soon" };
+      if (o.start_date === start) return { ok: true, id: orderId };
+
+      const running = o.status === "active";
+      const dates = running ? deliveryDates(start, o.days as number, rules) : [];
+      if (running) {
+        const taken = await takenDays(orderId, start);
+        if (dates.some((d) => taken.has(d))) return { ok: false, code: "overlap" };
+      }
+      // The first write repeats what was read; the rest happen only if it took, which its stamp shows.
+      const unchanged = (await judgedPauses(orderId)).unchanged;
+      const mine = sql`EXISTS (SELECT 1 FROM orders WHERE id = ${orderId} AND start_date = ${start} AND updated_at = ${at} AND updated_by = ${actor.userId})`;
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE orders SET start_date = ${start}, updated_at = ${at}, updated_by = ${actor.userId}
+          WHERE id = ${orderId} AND organization_id = ${org} AND status = ${o.status} AND start_date = ${o.start_date} AND NOT ${passed} AND ${unchanged}`,
+        ...(running ? [sql`DELETE FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND ${mine}`] : []),
+        ...dates.map(
+          (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
+            SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${d}, 'scheduled', ${cutoffAt(d, rules)} WHERE ${mine}`,
+        ),
+        sql`${activity(orderId, actor, "start_changed", { from: o.start_date as string, to: start })} WHERE ${mine}`,
+      ]);
+      return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
     },
 
     /**
@@ -536,6 +653,38 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       if (changedRows(upd)) return { ok: true, id: orderId };
       // Another request paused a day in between: judge again against what it left.
       return limited && retry ? this.pauseDay(orderId, date, actor, { limited, retry: false, to }) : { ok: false, code: "not_found" };
+    },
+
+    /** A move by either door: a paused day gets a new add-back date, any other is paused onto the date. */
+    async moveDay(orderId: string, date: string, to: string, actor: Actor, { limited = false } = {}): Promise<OrderResult> {
+      const [day] = await db.all<{ status: string }>(sql`SELECT status FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND date = ${date}`);
+      if (day?.status === "paused") return this.moveMakeup(orderId, date, to, actor);
+      return this.pauseDay(orderId, date, actor, { limited, to });
+    },
+
+    /** Many days at once, one at a time through the same checks; stops at the first one refused. */
+    async changeDays(orderId: string, input: { pause: string[]; resume: string[] }, actor: Actor, { limited = false } = {}) {
+      // Latest first to resume and earliest first to pause, so each change is judged on a settled run of days.
+      const todo = [...[...input.resume].sort().reverse().map((date) => ({ date, resume: true })), ...[...input.pause].sort().map((date) => ({ date, resume: false }))];
+      let done = 0;
+      for (const { date, resume } of todo) {
+        const res: OrderResult = resume ? await this.resumeDay(orderId, date, actor, { limited }) : await this.pauseDay(orderId, date, actor, { limited });
+        if (!res.ok) return { ok: false as const, code: res.code, done };
+        done++;
+      }
+      return { ok: true as const, done };
+    },
+
+    /** Offered dates for every day that can still move, keyed by the day. A paused day's own add-back day does not count against it. */
+    async moveOptions(orderId: string): Promise<Record<string, string[]>> {
+      const rows = await db.all<{ id: string; date: string; status: string; cutoffAt: number }>(sql`SELECT d.id, d.date, d.status, d.cutoff_at AS cutoffAt FROM deliveries d JOIN orders o ON o.id = d.order_id
+        WHERE d.order_id = ${orderId} AND d.organization_id = ${org} AND o.status = 'active' AND d.holiday_id IS NULL AND d.status IN ('scheduled', 'paused')`);
+      const open = rows.filter((r) => now() < r.cutoffAt);
+      if (!open.length) return {};
+      const plain = await this.moveTargets(orderId);
+      return Object.fromEntries(
+        await Promise.all(open.map(async (r) => [r.date, (r.status === "paused" ? await this.moveTargets(orderId, r.id) : plain).filter((d) => d > r.date)] as const)),
+      );
     },
 
     /**

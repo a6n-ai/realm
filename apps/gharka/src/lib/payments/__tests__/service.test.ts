@@ -178,3 +178,15 @@ test("a page past the end of the list shows the last page", async () => {
   await svc().record({ orderId: "ord_a", method: "cash", amountAed: 40 }, owner);
   expect(await svc().list({ tab: "all", page: 9 })).toMatchObject({ page: 1, pages: 1, rows: [{ amountAed: 40 }] });
 });
+
+test("staff correct a payment reference, but not a Stripe one", async () => {
+  const cash = (await svc().record({ orderId: "ord_a", method: "bank_transfer", amountAed: 40, reference: "TRX-1" }, owner)) as { id: string };
+  expect(await svc().setReference(cash.id, "TRX-2", owner)).toEqual({ ok: true });
+  expect((await svc().forOrder("ord_a"))?.payments[0]?.reference).toBe("TRX-2");
+  const log = await env.DB.prepare("select data from order_activity where type = 'reference_changed'").first<{ data: string }>();
+  expect(JSON.parse(log!.data)).toEqual({ reference: "TRX-2" });
+
+  const link = (await svc().stripeLink("ord_a", owner, checkout)) as { id: string };
+  expect(await svc().setReference(link.id, "x", owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await createPaymentService(getDb(env), "org_other", () => NOW).setReference(cash.id, "x", owner)).toEqual({ ok: false, code: "not_found" });
+});

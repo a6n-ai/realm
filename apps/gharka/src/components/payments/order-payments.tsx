@@ -10,6 +10,7 @@ import { formatAed } from "../../lib/plan-builder";
 import { copyLink, failText, usePaymentActions } from "./actions";
 import { PayFromWalletDialog, RecordPaymentDialog } from "./dialogs";
 import { dateTime, methodLabel, PaymentBadge } from "./format";
+import { EditReference } from "./reference";
 
 /** The order page's Payment card: what is owed, each payment, and the actions staff may take. */
 export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefund }: { orderId: string; live: boolean; money: OrderMoney; stripe: boolean; canCreate: boolean; canRefund: boolean }) {
@@ -84,6 +85,7 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
                   {p.reference ? ` · ${p.reference}` : ""}
                   {p.refundedAed > 0 ? ` · ${formatAed(p.refundedAed)} refunded` : ""}
                 </span>
+                {canCreate && p.method !== "stripe" ? <EditReference paymentId={p.id} reference={p.reference} /> : null}
                 {actions.buttons(p)}
               </li>
             );

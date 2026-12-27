@@ -92,7 +92,7 @@ export const PERMISSION_GROUPS: { resource: string; label: string; actions: { pe
   { resource: "order", label: "Orders", actions: [
     { permission: "order:read", label: "See orders and their deliveries" },
     { permission: "order:create", label: "Create orders" },
-    { permission: "order:update", label: "Pause and resume delivery days" },
+    { permission: "order:update", label: "Change delivery days and order details" },
     { permission: "order:cancel", label: "Cancel orders" },
   ] },
   { resource: "customer", label: "Customers", actions: [

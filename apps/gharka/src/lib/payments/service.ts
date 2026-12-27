@@ -186,6 +186,23 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
       return (await exists(sql`SELECT 1 FROM payments WHERE id = ${id}`)) ? { ok: true, id } : { ok: false, code: "overpay" };
     },
 
+    /** Corrects the note of where money came from. Stripe's own references are not staff's to change. */
+    async setReference(paymentId: string, reference: string | null, actor: Actor): Promise<{ ok: true } | { ok: false; code: "not_found" | "invalid" }> {
+      const [p] = await db.all<{ order_id: string; method: string; reference: string | null }>(
+        sql`SELECT order_id, method, reference FROM payments WHERE id = ${paymentId} AND organization_id = ${org}`,
+      );
+      if (!p) return { ok: false, code: "not_found" };
+      if (p.method === "stripe") return { ok: false, code: "invalid" };
+      if (p.reference === reference) return { ok: true };
+      const at = now();
+      await atomic(db, () => [
+        sql`UPDATE payments SET reference = ${reference}, updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${paymentId} AND organization_id = ${org}`,
+        sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
+          SELECT ${newId("oac")}, ${at}, ${actor.userId}, ${org}, ${p.order_id}, 'reference_changed', ${JSON.stringify({ reference })}`,
+      ]);
+      return { ok: true };
+    },
+
     /** A Stripe Checkout link for what is still owed. An open link is reused rather than doubled. */
     async stripeLink(orderId: string, actor: Actor, checkout: CheckoutMaker): Promise<PaymentResult> {
       const o = await order(orderId);

@@ -8,8 +8,10 @@ import { validate } from "../schemas";
 import { createOrderPeriodsService } from "../delivery-options/service";
 import { createSettingsService } from "../settings/service";
 import { publicQuote } from "../subscribe/public";
-import { quoteSchema } from "../subscribe/schemas";
-import { createOrderSchema, dayActionSchema, orderIdSchema, orderListSchema, orderSlotSchema } from "./schemas";
+import { createMenuService } from "../menu/service";
+import { changeDaysSchema, chooseDishSchema, myDaySchema, quoteSchema } from "../subscribe/schemas";
+import { createOrderSchema, dayActionSchema, moveDaySchema, orderIdSchema, orderListSchema, orderSlotSchema, orderStartSchema, orderNotesSchema, orderAddressSchema, orderOwnerSchema, activitySchema } from "./schemas";
+import { createOwnerService } from "../owners/service";
 import { createOrderService } from "./service";
 
 const svc = (organizationId: string) => createOrderService(depsFor(env).db, organizationId);
@@ -29,14 +31,30 @@ export const ordersFn = createServerFn({ method: "GET" })
 export const orderFn = createServerFn({ method: "GET" })
   .validator(validate(orderIdSchema))
   .handler(({ data }) =>
-    read("order:read", async (actor) => ({
-      order: await svc(actor.organizationId).get(data.id),
-      now: Date.now(),
-      today: await todayFor(actor.organizationId),
-      canUpdate: actor.permissions.includes("order:update"),
-      canCancel: actor.permissions.includes("order:cancel"),
-      slots: await createSettingsService(depsFor(env).db, actor.organizationId).deliverySlots(),
-    })),
+    read("order:read", async (actor) => {
+      const db = depsFor(env).db;
+      const canUpdate = actor.permissions.includes("order:update");
+      const order = await svc(actor.organizationId).get(data.id, actor.permissions.includes("payment:read"));
+      // What the edit controls pick from goes only to someone who may edit.
+      const addresses =
+        canUpdate && order
+          ? await db.all<{ id: string; label: string; area: string }>(sql`SELECT id, label, area FROM customer_addresses
+              WHERE customer_id = ${order.customerId} AND organization_id = ${actor.organizationId} ORDER BY is_default DESC, created_at`)
+          : [];
+      return {
+        order,
+        now: Date.now(),
+        timeZone: (await rulesFor(actor.organizationId)).timeZone,
+        today: await todayFor(actor.organizationId),
+        canUpdate,
+        canCancel: actor.permissions.includes("order:cancel"),
+        canAddAddress: canUpdate && actor.permissions.includes("customer:update"),
+        slots: await createSettingsService(db, actor.organizationId).deliverySlots(),
+        moveTo: canUpdate ? await svc(actor.organizationId).moveOptions(data.id) : {},
+        addresses: addresses.map((a) => ({ id: a.id, label: `${a.label} · ${a.area}` })),
+        staff: canUpdate ? await createOwnerService(db, actor.organizationId).staff() : [],
+      };
+    }),
   );
 
 /** What the New order form picks from: customers, their addresses, meal sizes with prices, and the earliest start. */
@@ -89,6 +107,43 @@ export const pauseDayFn = createServerFn({ method: "POST" })
 export const resumeDayFn = createServerFn({ method: "POST" })
   .validator(validate(dayActionSchema))
   .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).resumeDay(data.orderId, data.date, actor)));
+
+export const moveDayFn = createServerFn({ method: "POST" })
+  .validator(validate(moveDaySchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).moveDay(data.orderId, data.date, data.to, actor)));
+
+export const changeDaysFn = createServerFn({ method: "POST" })
+  .validator(validate(changeDaysSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).changeDays(data.orderId, data, actor)));
+
+/** One day's dishes and what else each meal could be; null when that week's menu is not released. */
+export const orderDayFn = createServerFn({ method: "GET" })
+  .validator(validate(myDaySchema))
+  .handler(({ data }) => read("order:read", (actor) => createMenuService(depsFor(env).db, actor.organizationId).orderDay(data.orderId, data.date)));
+
+export const chooseDishFn = createServerFn({ method: "POST" })
+  .validator(validate(chooseDishSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => createMenuService(depsFor(env).db, actor.organizationId).choose(data.orderId, data.date, data.category, data.dishId, actor)));
+
+export const setStartDateFn = createServerFn({ method: "POST" })
+  .validator(validate(orderStartSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).setStartDate(data.id, data.start, actor)));
+
+export const setNotesFn = createServerFn({ method: "POST" })
+  .validator(validate(orderNotesSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).setNotes(data.id, data.notes, actor)));
+
+export const setAddressFn = createServerFn({ method: "POST" })
+  .validator(validate(orderAddressSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).setAddress(data.id, data.addressId, actor)));
+
+export const setOwnerFn = createServerFn({ method: "POST" })
+  .validator(validate(orderOwnerSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).setOwner(data.id, data.userId, actor)));
+
+export const activityFn = createServerFn({ method: "GET" })
+  .validator(validate(activitySchema))
+  .handler(({ data }) => read("order:read", (actor) => svc(actor.organizationId).activityPage(data.id, data, actor.permissions.includes("payment:read"))));
 
 export const cancelOrderFn = createServerFn({ method: "POST" })
   .validator(validate(orderIdSchema))

@@ -50,3 +50,18 @@ export type OrderListInput = z.infer<typeof orderListSchema>;
 
 export const orderIdSchema = z.object({ id: z.string().min(1) });
 export const dayActionSchema = z.object({ orderId: z.string().min(1), date: isoDate });
+export const moveDaySchema = dayActionSchema.extend({ to: isoDate });
+export const orderStartSchema = z.object({ id: z.string().min(1).max(64), start: isoDate });
+export const orderNotesSchema = z.object({ id: z.string().min(1).max(64), notes: z.string().trim().max(2000).transform((v) => v || null) });
+export const orderAddressSchema = z.object({ id: z.string().min(1).max(64), addressId: z.string().min(1).max(64) });
+export const orderOwnerSchema = z.object({ id: z.string().min(1).max(64), userId: z.string().max(64).nullable() });
+export const activitySchema = z.object({
+  id: z.string().min(1).max(64),
+  cursor: z.string().regex(/^\d+:\d+$/).optional(),
+  type: z.string().max(32).optional(),
+  by: z.enum(["staff", "customer", "system"]).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+});
+/** Entries that say what was paid; only for someone who may see payments. */
+export const PAYMENT_ACTIVITY = ["payment", "payment_link", "payment_cancelled", "refund", "stripe_refund", "dispute", "reference_changed"];

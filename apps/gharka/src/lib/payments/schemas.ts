@@ -32,6 +32,7 @@ export const paymentListSchema = z.object({
 });
 export type PaymentListInput = z.infer<typeof paymentListSchema>;
 
+export const referenceSchema = z.object({ id: z.string().min(1).max(64), reference: z.string().trim().max(128).transform((v) => v || null) });
 export const codSchema = z.object({ enabled: z.boolean() });
 export const cardApprovalSchema = z.object({ enabled: z.boolean() });
 

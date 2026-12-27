@@ -243,6 +243,20 @@ test("a choice is refused on a paused day and after the cut-off", async () => {
   expect(await count("meal_selections")).toBe(0);
 });
 
+test("a dish choice is logged on the order, and a refused one is not", async () => {
+  await releasedForAsha();
+  const meal = (await svc().orderDay("ord_a", TUESDAY))!.find((m) => m.options.length > 1)!;
+  const dish = meal.options[1]!;
+  expect(await svc().choose("ord_a", TUESDAY, meal.key, dish.dishId, owner)).toEqual({ ok: true });
+  const log = await first<{ data: string; created_by: string }>(`select data, created_by from order_activity where order_id = 'ord_a' and type = 'meal'`);
+  expect(JSON.parse(log!.data)).toEqual({ date: TUESDAY, meal: meal.category, dish: dish.name });
+  expect(log!.created_by).toBe("usr_o");
+
+  await run("update deliveries set cutoff_at = ? where order_id = 'ord_a'", NOW - 1);
+  expect(await svc().choose("ord_a", TUESDAY, meal.key, dish.dishId, owner)).toEqual({ ok: false, code: "too_late" });
+  expect(await count("order_activity", "type = 'meal'")).toBe(1);
+});
+
 test("a week defaults to this Monday in the kitchen's time zone, and starts empty", async () => {
   const week = await svc().week();
   expect(week).toMatchObject({ weekStart: MONDAY, today: MONDAY, status: null, missing: [] });
