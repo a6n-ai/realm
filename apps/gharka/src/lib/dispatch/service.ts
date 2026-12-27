@@ -76,11 +76,11 @@ export function createDispatchService(db: CrmDb, org: string, now: () => number 
   };
 }
 
-// Names, phones, addresses and exclusions stay on the server for a viewer without customer:read.
+// Names, phones, addresses, notes and exclusions stay on the server for a viewer without customer:read.
 export function withoutCustomers(day: RoutesDay): RoutesDay {
   return {
     ...day,
     customers: false,
-    routes: day.routes.map((r) => ({ ...r, stops: r.stops.map((s) => ({ ...s, customerName: null, phone: null, address: null, instructions: null, dietary: null })) })),
+    routes: day.routes.map((r) => ({ ...r, stops: r.stops.map((s) => ({ ...s, customerName: null, phone: null, address: null, instructions: null, notes: null, dietary: null })) })),
   };
 }
