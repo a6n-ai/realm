@@ -135,10 +135,10 @@ function OrderPage() {
       <PageHeader
         title={`${o.customerName} · ${o.planName}`}
         crumbs={[{ label: "Orders", to: "/app/staff/orders" }, { label: o.customerName }]}
-        badge={<OrderStatus status={o.status} startDate={o.startDate} lastDate={o.lastDate} today={today} />}
+        badge={<OrderStatus status={o.status} awaitsPayment={o.awaitsPayment} startDate={o.startDate} lastDate={o.lastDate} today={today} />}
         actions={
           <>
-            {waiting && data.canUpdate ? (
+            {waiting && !o.awaitsPayment && data.canUpdate ? (
               <Button disabled={busy !== null} onClick={() => void start()}>
                 Approve order
               </Button>
@@ -152,9 +152,9 @@ function OrderPage() {
         }
       />
       <div className="grid gap-4 px-4 pb-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card title={waiting ? `Deliveries · ${o.days} days, not approved` : `Deliveries · ${o.remaining} of ${o.days} to go`}>
+        <Card title={waiting ? `Deliveries · ${o.days} days, ${o.awaitsPayment ? "not paid" : "not approved"}` : `Deliveries · ${o.remaining} of ${o.days} to go`}>
           <p className="text-xs text-muted-foreground">
-            {waiting ? (cardUnpaid ? "The customer started a card payment and has not finished it. Approve only if they will pay another way." : "Approving books the delivery days. Record cash under Payment when you get it.") : data.canUpdate && live ? "Pause a day before its cut-off the evening before; it is added after the last delivery." : "Delivery days only."}
+            {o.awaitsPayment ? "Starts by itself once it is paid in full. Take the payment under Payment." : waiting ? (cardUnpaid ? "The customer started a card payment and has not finished it. Approve only if they will pay another way." : "Approving books the delivery days. Record cash under Payment when you get it.") : data.canUpdate && live ? "Pause a day before its cut-off the evening before; it is added after the last delivery." : "Delivery days only."}
           </p>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             {o.deliveries.map((d) => {
@@ -225,7 +225,7 @@ function OrderPage() {
           </Card>
           {data.pay?.money ? (
             <Card title="Payment">
-              <OrderPayments orderId={o.id} live={live} money={data.pay.money} stripe={data.pay.stripe} canCreate={data.pay.canCreate} canRefund={data.pay.canRefund} />
+              <OrderPayments orderId={o.id} live={live || waiting} money={data.pay.money} stripe={data.pay.stripe} canCreate={data.pay.canCreate} canRefund={data.pay.canRefund} />
             </Card>
           ) : null}
           <Card title="Activity">

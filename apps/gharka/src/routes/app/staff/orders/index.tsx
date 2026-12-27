@@ -108,7 +108,7 @@ function OrdersPage() {
             { header: "Left", numeric: true, cell: (o) => `${o.remaining}/${o.days}` },
             { header: "Total", numeric: true, secondary: true, cell: (o) => formatAed(o.totalAed) },
             { header: "Payment", secondary: true, cell: (o) => <PaymentStatus status={o.paymentStatus} /> },
-            { header: "Status", cell: (o) => <OrderStatus status={o.status} startDate={o.startDate} lastDate={o.lastDate} today={today} /> },
+            { header: "Status", cell: (o) => <OrderStatus status={o.status} awaitsPayment={o.awaitsPayment} startDate={o.startDate} lastDate={o.lastDate} today={today} /> },
           ]}
         />
       </Panel>

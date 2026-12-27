@@ -5,6 +5,8 @@ import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createOwnerService } from "../../owners/service";
 import { createSettingsService } from "../../settings/service";
+import { createPaymentService } from "../../payments/service";
+import { startPaid } from "../../payments/settle";
 import { createOrderService } from "../service";
 
 // Tue 8 Dec 2026, 10:00 in Dubai: the earliest start is Wed 9 Dec.
@@ -48,6 +50,29 @@ test("the server prices the order and writes Monday-to-Saturday deliveries", asy
 test("an order cannot start before the next cut-off allows, or on a Sunday", async () => {
   expect(await svc().create({ ...base, startDate: "2026-12-08" }, owner)).toEqual({ ok: false, code: "start_too_soon" });
   expect(await svc().create({ ...base, startDate: "2026-12-13" }, owner)).toEqual({ ok: false, code: "invalid" });
+});
+
+test("a pay-first order made by staff books nothing until it is paid in full, then starts on the next open day", async () => {
+  const id = await create({ payBy: "prepaid" });
+  const later = Date.parse("2026-12-21T06:00:00Z");
+  const pay = async (amountAed: number) => {
+    await createPaymentService(getDb(env), TEST_ORG, () => later).record({ orderId: id, method: "cash", amountAed } as never, owner);
+    await startPaid(getDb(env), TEST_ORG, id, owner, () => later);
+    return (await svc(later).get(id))!;
+  };
+  expect(await svc().get(id)).toMatchObject({ status: "pending", awaitsPayment: true, deliveries: [] });
+  expect(await svc().start(id, owner)).toEqual({ ok: false, code: "awaits_payment" });
+  expect(await pay(40)).toMatchObject({ status: "pending", awaitsPayment: true, deliveries: [] });
+  const paid = await pay(500);
+  expect(paid).toMatchObject({ status: "active", paymentStatus: "paid", awaitsPayment: false });
+  expect(paid.deliveries).toHaveLength(6);
+  expect(paid.deliveries[0].date > "2026-12-21").toBe(true);
+});
+
+test("an order from before the choice was saved can still be approved", async () => {
+  const id = await create({ payBy: "prepaid" });
+  await env.DB.prepare("update orders set pay_by = null where id = ?").bind(id).run();
+  expect(await svc().start(id, owner)).toMatchObject({ ok: true });
 });
 
 test("a customer can run two plans on the same days", async () => {

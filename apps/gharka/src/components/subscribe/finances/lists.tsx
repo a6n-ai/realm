@@ -9,7 +9,7 @@ import { monthOf } from "../../../lib/subscribe/finances/month";
 import type { Bill, Transaction } from "../../../lib/subscribe/finances/service";
 import { CARD } from "../../home/parts";
 import { IconTile } from "../icon-tile";
-import { asWords } from "../my-plans";
+import { asWords, planWords } from "../my-plans";
 import { BillAmounts } from "../plan/payment-card";
 import { FOCUS } from "../plan/day-strip";
 import { useSheet, useSheetSide } from "../use-sheet";
@@ -74,7 +74,7 @@ export function Bills({ bills, transactions, publicUrl }: { bills: Bill[]; trans
                 {b.discountAed > 0 ? <span className="type-caption text-muted-foreground">Discount {formatAed(b.discountAed)}</span> : null}
                 {b.coinDiscountAed > 0 ? <span className="type-caption text-muted-foreground">Coin discount {formatAed(b.coinDiscountAed)}</span> : null}
                 <span className="flex flex-wrap gap-2 pt-1">
-                  <span className={CHIP}>{asWords(b.status)}</span>
+                  <span className={CHIP}>{planWords(b)}</span>
                   <span className={cn(CHIP, b.paymentStatus === "paid" && "bg-tint text-brand")}>{asWords(b.paymentStatus)}</span>
                 </span>
               </span>
@@ -95,7 +95,7 @@ export function Bills({ bills, transactions, publicUrl }: { bills: Bill[]; trans
                 </p>
                 <p className="type-caption text-muted-foreground">Ordered {moment.format(open.createdAt)}</p>
                 <p className="flex flex-wrap gap-2 pt-1">
-                  <span className={CHIP}>{asWords(open.status)}</span>
+                  <span className={CHIP}>{planWords(open)}</span>
                   <span className={cn(CHIP, open.paymentStatus === "paid" && "bg-tint text-brand")}>{asWords(open.paymentStatus)}</span>
                 </p>
               </div>

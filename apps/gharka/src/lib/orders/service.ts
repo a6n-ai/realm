@@ -21,6 +21,8 @@ import { overPauseLimit, splitsOverLimit } from "./pause-limits";
 import { isValidPick, type MealTime, type PickItem, type PickRule, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import { pageAt } from "../paging";
+import { owedOf } from "../payments/service";
+import { awaitsPayment } from "./pay-by";
 import type { CreateOrderInput, OrderListInput, OrderTab } from "./schemas";
 
 export const ORDER_PAGE = 25;
@@ -53,6 +55,8 @@ export type OrderRow = {
   vatBps: number;
   status: string;
   paymentStatus: string;
+  /** Pay-first and not paid in full yet, so it cannot start. */
+  awaitsPayment: boolean;
   createdAt: number;
 };
 export type SellableMealSize = { id: string; planKey: string; planName: string; tier: string; sizeName: string; scale: number; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; rule: PickRule; prices: Record<string, number> };
@@ -61,7 +65,7 @@ export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; data: ActivityData | null };
 /** `earnCoins`: coins this order earns when its payment is confirmed; 0 once paid, cancelled, or while earning is off. */
 export type OrderDetail = OrderRow & { earnCoins: number; deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[] };
-export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "coins_changed" | "pause_limit" | CouponRefusal; minAed?: number };
+export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "awaits_payment" | "coins_changed" | "pause_limit" | CouponRefusal; minAed?: number };
 
 type Raw = Record<string, string | number | null>;
 
@@ -219,6 +223,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     vatBps: r.vat_bps as number,
     status: r.status as string,
     paymentStatus: r.payment_status as string,
+    awaitsPayment: awaitsPayment({ status: r.status as string, payBy: r.pay_by as string | null, paymentStatus: r.payment_status as string, total: r.total as number }),
     createdAt: r.created_at as number,
   });
 
@@ -318,7 +323,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       });
     },
 
-    /** `waiting`: a customer's own order. It has no delivery days, so nothing is cooked until staff start it. */
+    /** `waiting`: a customer's own order. It has no delivery days, so nothing is cooked until it starts; a prepaid order made by staff waits the same way. */
     async create(input: CreateOrderInput, actor: Actor, { waiting = false } = {}): Promise<OrderResult> {
       const [list, kitchen] = await Promise.all([periods(), rulesNow()]);
       const sold = resolvePick(list, { period: input.periodId, set: setKey(input.weekdays), count: input.count, start: input.startDate, end: input.endDate }, kitchen);
@@ -349,8 +354,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         const [lead] = await db.all<{ customer_id: string | null; order_status: string | null; owner_id: string | null }>(sql`SELECT i.customer_id, i.owner_id, o.status AS order_status
           FROM inquiries i LEFT JOIN orders o ON o.id = i.order_id WHERE i.id = ${input.inquiryId} AND i.organization_id = ${org}`);
         if (!lead || lead.customer_id !== input.customerId) return { ok: false, code: "invalid" };
-        // TiffinGrab's rule: a lead whose order is still running is not converted twice.
-        if (lead.order_status === "active") return { ok: false, code: "already_converted" };
+        // TiffinGrab's rule: a lead whose order is still running, or waiting to start, is not converted twice.
+        if (lead.order_status === "active" || lead.order_status === "pending") return { ok: false, code: "already_converted" };
         leadOwner = lead.owner_id;
       }
 
@@ -358,6 +363,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const picked = leadOwner ?? (await createOwnerService(db, org, now).assign("order", actor));
       // With no owner rule the actor is picked, and a customer never owns their own order.
       const ownerId = waiting && picked === actor.userId ? null : picked;
+      const payBy = input.payBy ?? "cash";
+      const pending = waiting || payBy === "prepaid";
       const id = newId("ord");
       const at = now();
       // Coins come off last, after every discount and the coupon (`price.total` is after it); the server picks how many.
@@ -368,9 +375,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const free = waiting ? sql`NOT EXISTS (SELECT 1 FROM orders WHERE organization_id = ${org} AND customer_id = ${input.customerId} AND status = 'pending' AND payment_status = 'unpaid'
         AND meal_size_id = ${input.mealSizeId} AND meals = ${price.meals} AND start_date = ${input.startDate} AND days = ${sold.days} AND delivery_weekdays = ${JSON.stringify(sold.codes)})` : sql`1 = 1`;
       const insert = sql`INSERT INTO orders (id, created_at, created_by, updated_at, updated_by, organization_id, customer_id, plan_key, tier, meals, days, delivery_weekdays, start_date,
-            price_per_day, discount_pct, discount, total, coins_used, coin_discount, coupon_id, coupon_code, coupon_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps, delivery_slot)
+            price_per_day, discount_pct, discount, total, coins_used, coin_discount, coupon_id, coupon_code, coupon_discount, status, payment_status, address_id, address_text, notes, source, owner_id, meal_size_id, vat_bps, delivery_slot, pay_by)
           SELECT ${id}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${input.customerId}, ${price.planKey}, ${price.tier}, ${price.meals}, ${sold.days}, ${JSON.stringify(sold.codes)},
-            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${price.coupon?.id ?? null}, ${price.coupon?.code ?? null}, ${price.couponOff}, ${waiting ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}, ${deliverySlot}
+            ${input.startDate}, ${price.pricePerDay}, ${price.discountPct}, ${price.discount}, ${total}, ${spend.coins}, ${spend.discount}, ${price.coupon?.id ?? null}, ${price.coupon?.code ?? null}, ${price.couponOff}, ${pending ? "pending" : "active"}, 'unpaid', ${(address?.id as string) ?? null}, ${addressText}, ${input.notes ?? null}, ${waiting ? "website" : "staff"}, ${ownerId}, ${input.mealSizeId}, ${vatBps}, ${deliverySlot}, ${payBy}
           WHERE ${free}`;
       const created = activity(id, actor, "created", { plan: price.planKey, tier: price.tier, meals: price.meals, period: sold.period.label, days: sold.days, start: input.startDate, total, discount: price.discount, coupon: price.coupon?.code ?? null, couponDiscount: price.couponOff, coins: spend.coins, inquiry: input.inquiryId ?? null, slot: deliverySlot });
       const coins = spend.coins ? coinSpend(org, input.customerId, id, spend.coins, { userId: actor.userId, at, when: free }) : null;
@@ -404,11 +411,15 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       }
       const made = await write(() => [
         insert,
-        ...dates.map(
-          (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
-            VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d, rules)})`,
-        ),
-        emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: sold.days, startDate: input.startDate, total } }),
+        ...(pending
+          ? []
+          : [
+              ...dates.map(
+                (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
+                  VALUES (${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${id}, ${d}, 'scheduled', ${cutoffAt(d, rules)})`,
+              ),
+              emailStmt({ org, event: "order_created", key: `order_created:${id}`, customerId: input.customerId, at, vars: { planName: price.planName, days: sold.days, startDate: input.startDate, total } }),
+            ]),
         created,
         dropDraft,
         ...(input.inquiryId
@@ -436,13 +447,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       return { ok: true, id: orderId };
     },
 
-    /** Books the delivery days of a waiting order, from the day asked for or the earliest still open. No actor: a card payment started it. */
+    /** Books the delivery days of a waiting order, from the day asked for or the earliest still open. A prepaid order is refused until it is paid in full. No actor: a card payment started it. */
     async start(orderId: string, actor: Actor | null): Promise<OrderResult> {
       const by = actor?.userId ?? null;
-      const [o] = await db.all<Raw>(sql`SELECT o.status, o.customer_id, o.days, o.start_date, o.total, o.delivery_weekdays, coalesce(p.name, o.plan_key) AS plan_name
+      const [o] = await db.all<Raw>(sql`SELECT o.status, o.customer_id, o.days, o.start_date, o.total, o.delivery_weekdays, o.pay_by, o.payment_status, coalesce(p.name, o.plan_key) AS plan_name
         FROM orders o LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
         WHERE o.id = ${orderId} AND o.organization_id = ${org}`);
       if (!o || o.status !== "pending") return { ok: false, code: "not_found" };
+      if (awaitsPayment({ status: o.status, payBy: o.pay_by as string | null, paymentStatus: o.payment_status as string, total: o.total as number })) return { ok: false, code: "awaits_payment" };
       const rules = orderRules(await rulesNow(), weekdaysOf(o.delivery_weekdays));
       const earliest = toIso(startWindow(new Date(now()), rules).earliest);
       const asked = o.start_date as string;
@@ -450,7 +462,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
       const at = now();
       // Every row is written only while the order still waits, and the last statement ends the wait.
-      const waiting = sql`EXISTS (SELECT 1 FROM orders WHERE id = ${orderId} AND organization_id = ${org} AND status = 'pending')`;
+      // A refund may land after the read above, so what is owed is checked again here.
+      const ready = sql`status = 'pending' AND (pay_by IS NOT 'prepaid' OR ${owedOf(orderId)} <= 0)`;
+      const waiting = sql`EXISTS (SELECT 1 FROM orders WHERE id = ${orderId} AND organization_id = ${org} AND ${ready})`;
       const results = await atomic(db, () => [
         ...dates.map(
           (d) => sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at)
@@ -459,7 +473,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         emailStmt({ org, event: "order_created", key: `order_created:${orderId}`, customerId: o.customer_id as string, at, vars: { planName: o.plan_name as string, days: o.days as number, startDate: dates[0], total: o.total as number }, guard: waiting }),
         sql`${activity(orderId, actor, "started", { start: dates[0] })} WHERE ${waiting}`,
         sql`UPDATE orders SET status = 'active', start_date = ${dates[0]}, updated_at = ${at}, updated_by = ${by}
-          WHERE id = ${orderId} AND organization_id = ${org} AND status = 'pending'`,
+          WHERE id = ${orderId} AND organization_id = ${org} AND ${ready}`,
       ]);
       return changedRows(results.at(-1)) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
     },

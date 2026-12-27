@@ -8,6 +8,8 @@ import { CARD } from "../home/parts";
 import { vatText } from "../../lib/vat";
 
 // The stored words, said plainly.
+/** A plan or bill in words; one that waits for its money says so. */
+export const planWords = (p: { status: string; payFirst: boolean }) => (p.payFirst ? "Waiting for payment" : asWords(p.status));
 export const asWords = (value: string) => (value === "partial" ? "Partly paid" : value === "pending" ? "Waiting for approval" : value.charAt(0).toUpperCase() + value.slice(1));
 
 export function MyPlans({ plans, planUrl }: { plans: MyPlan[]; planUrl: string }) {
@@ -32,7 +34,7 @@ export function MyPlans({ plans, planUrl }: { plans: MyPlan[]; planUrl: string }
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h2 className="type-h3 font-semibold">{plan.planName}</h2>
             <span className="inline-flex min-h-7 items-center rounded-full border border-border bg-background px-3 py-1 type-caption font-medium">
-              {asWords(plan.status)}
+              {planWords(plan)}
             </span>
           </div>
 

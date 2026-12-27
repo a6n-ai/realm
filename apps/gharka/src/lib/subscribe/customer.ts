@@ -9,6 +9,7 @@ import { createOrderPeriodsService } from "../delivery-options/service";
 import { pickForDays, resolvePick } from "../order-periods/period";
 import { createMenuService } from "../menu/service";
 import type { PauseLimits } from "../orders/pause-limits";
+import { awaitsPayment } from "../orders/pay-by";
 import { createOrderService, type OrderResult } from "../orders/service";
 import { codEnabled } from "../payments/cod";
 import type { AddressInput } from "../customers/schemas";
@@ -39,6 +40,8 @@ export type MyPlan = {
   couponDiscountAed: number;
   /** Coins this order will earn once its payment is confirmed; 0 once paid, when earning is off, or for a cancelled order. */
   earnCoins: number;
+  /** Pay-first and not paid in full yet: it starts when the money arrives. */
+  payFirst: boolean;
   /** Its last delivery day has passed. */
   over: boolean;
   /** The /plan query that picks the same plan again, opened at the dates. */
@@ -154,8 +157,8 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
   const times = await db.all<{ key: string; label: string }>(sql`SELECT key, label FROM meal_times WHERE organization_id = ${org} ORDER BY sort_order`);
   const periods = await createOrderPeriodsService(db, org).list();
   const waiting = new Map((await createCoinService(db, org, now).pending(customerId)).map((p) => [p.orderId, p.coins]));
-  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "couponDiscountAed" | "earnCoins" | "renew" | "meals" | "over"> & { finalDate: string | null; total: number; coinDiscount: number; couponDiscount: number; planKey: string; tier: string; meals: string; weekdays: string | null }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days, o.delivery_weekdays AS weekdays,
-      o.payment_status AS paymentStatus, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.coupon_code AS couponCode, o.coupon_discount AS couponDiscount, o.vat_bps AS vatBps,
+  const rows = await db.all<Omit<MyPlan, "totalAed" | "coinDiscountAed" | "couponDiscountAed" | "earnCoins" | "renew" | "meals" | "over" | "payFirst"> & { finalDate: string | null; payBy: string | null; total: number; coinDiscount: number; couponDiscount: number; planKey: string; tier: string; meals: string; weekdays: string | null }>(sql`SELECT o.id, o.address_text AS address, coalesce(p.name, o.plan_key) AS planName, o.status, o.plan_key AS planKey, o.tier, coalesce(z.name, '') AS portion, o.meals, o.days, o.delivery_weekdays AS weekdays,
+      o.payment_status AS paymentStatus, o.pay_by AS payBy, o.start_date AS startDate, o.total, o.coin_discount AS coinDiscount, o.coupon_code AS couponCode, o.coupon_discount AS couponDiscount, o.vat_bps AS vatBps,
       max(d.date) AS lastDate, min(CASE WHEN d.date >= ${today} THEN d.date END) AS nextDate, count(CASE WHEN d.date >= ${today} THEN 1 END) AS remaining,
       (SELECT max(x.date) FROM deliveries x WHERE x.order_id = o.id) AS finalDate
     FROM orders o
@@ -164,7 +167,7 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
     LEFT JOIN deliveries d ON d.order_id = o.id AND d.status = 'scheduled'
     WHERE o.customer_id = ${customerId} AND o.organization_id = ${org}
     GROUP BY o.id ORDER BY o.start_date DESC`);
-  return rows.map(({ total, coinDiscount, couponDiscount, planKey, tier, meals, days, weekdays, finalDate, ...r }) => {
+  return rows.map(({ total, coinDiscount, couponDiscount, planKey, tier, meals, days, weekdays, finalDate, payBy, ...r }) => {
     const picked = meals.split(",");
     const again = weekdays ? pickForDays(periods, JSON.parse(weekdays) as string[], days) : null;
     return {
@@ -175,6 +178,7 @@ export async function myPlans(db: CrmDb, org: string, customerId: string, now: (
       coinDiscountAed: coinDiscount / 100,
       couponDiscountAed: couponDiscount / 100,
       earnCoins: waiting.get(r.id) ?? 0,
+      payFirst: awaitsPayment({ status: r.status, payBy, paymentStatus: r.paymentStatus, total }),
       // A paused day still to come can be resumed, so it keeps the plan open.
       over: r.status === "completed" || (r.status === "active" && finalDate !== null && finalDate < today),
       // With no period that sells the same again, `days` makes the plan page say the choices changed.
@@ -226,7 +230,7 @@ export async function placeOrder(db: CrmDb, org: string, customerId: string, use
   const payable = input.payBy === "card" ? cardOpen : cod;
   if (!payable || !profile.phone || !profile.address || !sold) return { ok: false, code: "invalid" };
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
-  const made = await createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: input.start, endDate: input.end, meals: input.meals, useCoins: input.useCoins, couponCode: input.couponCode, deliverySlot: input.deliverySlot }, actor, { waiting: true });
+  const made = await createOrderService(db, org, now).create({ customerId, mealSizeId: input.mealSizeId, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: input.start, endDate: input.end, meals: input.meals, useCoins: input.useCoins, couponCode: input.couponCode, deliverySlot: input.deliverySlot, payBy: input.payBy === "card" ? "prepaid" : "cash" }, actor, { waiting: true });
   if (!made.ok) return made;
   // From the stored order, so it is the total after the coins just spent.
   const earned = (await createCoinService(db, org, now).pending(customerId)).find((p) => p.orderId === made.id);

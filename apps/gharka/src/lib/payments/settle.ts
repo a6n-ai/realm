@@ -1,9 +1,19 @@
 import type { StripeNormalized } from "@foundry/payments/stripe";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
+import type { Actor } from "../auth/actor";
 import { createOrderService } from "../orders/service";
 import { cardNeedsApproval } from "./card-approval";
 import { createPaymentService } from "./service";
+
+/** Starts a pay-first order that staff have just recorded as paid in full. The payment is saved by then, so a failure here only leaves the order for staff to approve. */
+export async function startPaid(db: CrmDb, org: string, orderId: string, actor: Actor, now: () => number = Date.now) {
+  const [o] = await db.all(sql`SELECT 1 FROM orders WHERE id = ${orderId} AND organization_id = ${org} AND status = 'pending' AND pay_by = 'prepaid' AND payment_status = 'paid'`);
+  if (!o) return;
+  await createOrderService(db, org, now)
+    .start(orderId, actor)
+    .catch((err) => console.error("paid order did not start", err));
+}
 
 /**
  * Applies one verified Stripe event, then starts a waiting order it paid in full. An order that cannot

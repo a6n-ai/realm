@@ -147,7 +147,7 @@ function Orders({ plans }: { plans: Extract<Me, { state: "ok" }>["plans"] }) {
               <span className="block type-body font-semibold">{p.planName}</span>
               <span className="block type-caption text-muted-foreground">From {formatDay(fromIso(p.startDate))}</span>
             </span>
-            <span className="shrink-0 rounded-full bg-muted px-3 py-1 type-caption font-semibold capitalize text-muted-foreground">{p.status === "pending" ? "Awaiting approval" : p.status}</span>
+            <span className="shrink-0 rounded-full bg-muted px-3 py-1 type-caption font-semibold capitalize text-muted-foreground">{p.payFirst ? "Awaiting payment" : p.status === "pending" ? "Awaiting approval" : p.status}</span>
             <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </Link>
         </li>

@@ -46,7 +46,7 @@ const KIND: Record<Kind, { label: string; chip: string; dot: string }> = {
 export function PlanScreen({ card, profile, email, plans, plan, detail, publicUrl }: { card: string | null; profile: Profile; email: string; plans: MyPlan[]; plan: MyPlan; detail: MyDeliveries; publicUrl: string }) {
   const { name } = profile;
   const first = name.includes("@") ? "" : name.trim().split(/\s+/)[0];
-  const state = statusOf(plan.over ? "completed" : plan.status);
+  const state = plan.payFirst ? { ...STATUS.pending!, label: "Waiting for payment" } : statusOf(plan.over ? "completed" : plan.status);
   const running = plan.status === "active" && !plan.over;
   /** Nothing on it can change any more. */
   const closed = plan.over || plan.status === "cancelled";
@@ -63,7 +63,7 @@ export function PlanScreen({ card, profile, email, plans, plan, detail, publicUr
           {plans.map((p) => (
             <Link key={p.id} to="/app/deliveries/$orderId" params={{ orderId: p.id }} aria-current={p.id === plan.id ? "page" : undefined} className={cn(FOCUS, "flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 type-body-s font-semibold transition-colors aria-[current=page]:border-brand aria-[current=page]:bg-tint aria-[current=page]:text-brand")}>
               {p.planName}
-              {p.over ? <span className="type-caption font-semibold text-muted-foreground">Over</span> : p.status === "active" ? null : <span className="type-caption font-semibold text-terracotta">{p.status === "pending" ? "Pending" : statusOf(p.status).label}</span>}
+              {p.over ? <span className="type-caption font-semibold text-muted-foreground">Over</span> : p.status === "active" ? null : <span className="type-caption font-semibold text-terracotta">{p.payFirst ? "To pay" : p.status === "pending" ? "Pending" : statusOf(p.status).label}</span>}
               {p.startDate ? <span className="type-caption font-normal text-muted-foreground">{formatDay(fromIso(p.startDate))}</span> : null}
             </Link>
           ))}
@@ -84,6 +84,7 @@ export function PlanScreen({ card, profile, email, plans, plan, detail, publicUr
         <p className="type-body-s text-muted-foreground">
           {[plan.portion, `${plan.meals.length} ${plan.meals.length === 1 ? "meal" : "meals"} a day`, plan.lastDate ? `${plan.over ? "ended" : "ends"} ${formatDay(fromIso(plan.lastDate))}` : null].filter(Boolean).join(" · ")}
         </p>
+        {plan.payFirst ? <p className="type-body-s font-medium">Your plan starts once you pay. If your start day has passed by then, it starts on the next open day.</p> : null}
         {closed || endsSoon(plan, detail.today) ? <Renew plan={plan} after={after} closed={closed} publicUrl={publicUrl} /> : null}
         <details className="group">
           <summary className={cn(FOCUS, "flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 type-body-s font-semibold text-brand [&::-webkit-details-marker]:hidden")}>
@@ -119,7 +120,7 @@ export function PlanScreen({ card, profile, email, plans, plan, detail, publicUr
 
       {detail.deliveries.length ? (
         <Week key={`week-${plan.id}`} detail={detail} closed={closed} />
-      ) : (
+      ) : plan.payFirst ? null : (
         <p className={cn(CARD, "px-5 py-6 type-body text-muted-foreground")}>
           {plan.status === "pending" ? "We have your order. Your delivery days appear here once we approve it." : "There are no delivery days on this plan."}
         </p>

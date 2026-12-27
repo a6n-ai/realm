@@ -11,6 +11,7 @@ import { createOrderFn, newOrderDataFn, orderQuoteFn } from "../../lib/orders/or
 import { firstDeliveryFrom, formatAed, fromIso, isDeliveryDay, toIso } from "../../lib/plan-builder";
 import { defaultPick, type PeriodPick, resolvePick } from "../../lib/order-periods/period";
 import { pickHint, pickKey } from "../../lib/orders/meal-pick";
+import type { PayBy } from "../../lib/orders/pay-by";
 import { defaultSize } from "../../lib/portion-sizes/pick";
 import { deliveryDaysLabel, orderRules } from "../../lib/rules";
 import { spendLabel, useUsableCoins } from "../coins/use-coins";
@@ -20,6 +21,11 @@ import { PeriodPicker, Section } from "../subscribe/period-picker";
 import { CustomDates, isOpenStart } from "./custom-dates";
 import { useQuote } from "../subscribe/summary";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
+
+const PAY_CHOICES: readonly { value: PayBy; label: string }[] = [
+  { value: "prepaid", label: "Pay first" },
+  { value: "cash", label: "Cash on delivery" },
+];
 
 type Data = NonNullable<Awaited<ReturnType<typeof newOrderDataFn>>>;
 export type OrderPrefill = { planKey?: string | null; tier?: string | null; start?: string | null; notes?: string | null };
@@ -85,6 +91,7 @@ function OrderForm({
   const sold = custom && !isOpenStart(start, earliest, rules) ? null : resolvePick(data.periods, asked, data.rules);
   const [notes, setNotes] = useState(prefill.notes ?? "");
   const [slot, setSlot] = useState("");
+  const [payBy, setPayBy] = useState<PayBy>("prepaid");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -110,12 +117,12 @@ function OrderForm({
     if (!sold) return setError(custom ? "Pick the start and end date." : "Pick an order period.");
     setPending(true);
     try {
-      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: start, endDate: custom ? end : undefined, addressId: address || undefined, notes, inquiryId, useCoins: coins.on, deliverySlot: slot || undefined } });
+      const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: start, endDate: custom ? end : undefined, payBy, addressId: address || undefined, notes, inquiryId, useCoins: coins.on, deliverySlot: slot || undefined } });
       if (!res.ok) {
         if (res.code === "coins_changed") coins.reload();
         return setError(errorText(new Error(res.code)));
       }
-      toast.success("Order created");
+      toast.success(payBy === "prepaid" ? "Order created. It starts once it is paid." : "Order created");
       await router.invalidate();
       onClose();
       onCreated(res.id);
@@ -219,6 +226,10 @@ function OrderForm({
           {spendLabel(coins.usable)}
         </Checkbox>
       ) : null}
+      <Field id="ord-pay" label="Payment">
+        <Choice id="ord-pay" value={payBy} onChange={setPayBy} placeholder="Payment" options={PAY_CHOICES} />
+        <p className="text-xs text-muted-foreground">{payBy === "prepaid" ? "The plan starts once it is paid in full." : "The plan starts now. The driver takes the money."}</p>
+      </Field>
       <Field id="ord-notes" label="Notes (optional)">
         <Textarea id="ord-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
