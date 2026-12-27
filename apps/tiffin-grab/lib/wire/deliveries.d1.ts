@@ -15,13 +15,13 @@ import { findZoneWith } from "@/lib/catalog/zone-match.d1";
 import type { DropOffValue } from "@/lib/catalog/drop-off";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { setDeliveryAddress as setAddress } from "@/lib/deliveries/calendar/address";
-import { rescheduleDelivery as reschedule } from "@/lib/deliveries/calendar/reschedule";
+import { moveTiffinFor } from "@/lib/deliveries/customer-changes.d1";
 import { recordAuditD1 } from "@/lib/identity/audit.d1";
 import * as swaps from "@/lib/menu/category-swaps.d1";
 import * as picks from "@/lib/menu/meal-picks.service.d1";
 import * as swapOptions from "@/lib/menu/swap-options.service.d1";
 import { zoneEnvD1 } from "@/lib/orders/create-order.wiring.d1";
-import { refreshStopBestEffort, removeStopsBestEffort } from "@/lib/optimoroute/stops.d1";
+import { refreshStopBestEffort } from "@/lib/optimoroute/stops.d1";
 import { createAddressServiceD1, type AddressScope } from "@/lib/services/addresses.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
 import { caller } from "./caller.d1";
@@ -72,11 +72,8 @@ export async function rescheduleDelivery(
   count = 1,
   note?: (carriedOn: string) => string,
 ): Promise<{ merged: boolean; carriedOn: string }> {
-  await assertCanManageDelivery(deliveryId);
-  const { oldStop, merged, carriedOn, refreshIds } = await reschedule(db, deliveryId, eatingDateIso, await me(), d1CalendarDeps(db), { sourceEatDate, count, note });
-  if (oldStop) await removeStopsBestEffort(db, [oldStop]);
-  for (const id of refreshIds) await refreshStopBestEffort(db, d1CalendarDeps(db), id);
-  return { merged, carriedOn };
+  const change = { caller: await caller(), deps: d1CalendarDeps(db) };
+  return moveTiffinFor(db, change, deliveryId, eatingDateIso, { from: sourceEatDate, count, note });
 }
 
 export async function saveMeals(deliveryId: string, list: picks.MealPickInput[], _by?: Unused): Promise<void> {

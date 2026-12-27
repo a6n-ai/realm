@@ -17,6 +17,21 @@ const pause = (orderId: string, dates: string[], deps = testDeps()) => pauseDays
 const resume = (orderId: string, dates: string[] | "all", deps = testDeps()) => releasePausedDaysDetailed(h.db, orderId, dates, "usr_x", deps, NOW_2029);
 
 describe("pauseDays", () => {
+  it("separates whole deliveries from tiffins moved to the end", async () => {
+    const t = await seedTrips(h.db);
+    const r = await pause(t.order.id, ["2030-01-07", "2030-01-08", "2030-01-12"]);
+    expect(r.whole).toEqual(["2030-01-07", "2030-01-08"]);
+    expect(r.movedToEnd).toEqual(["2030-01-12"]);
+    expect(r.paused).toEqual(["2030-01-07", "2030-01-08", "2030-01-12"]);
+  });
+
+  it("says which days were too late", async () => {
+    const m = await seedRows(h.db, [{ date: "2030-02-04", cutoffAt: NOW_2029 - 1 }, { date: "2030-02-05" }]);
+    const r = await pause(m.order.id, ["2030-02-04", "2030-02-05"]);
+    expect(r.tooLate).toEqual(["2030-02-04"]);
+    expect(r.stuck).toEqual([]);
+  });
+
   it("pauses whole trips in one commit: rows, closed log, activity, and the stops to remove", async () => {
     const { order, rows: [a, b] } = await seedRows(h.db, [{ date: "2030-01-07" }, { date: "2030-01-08" }]);
     await h.db.update(s.deliveries).set({ routeSyncedAt: 7 }).where(eq(s.deliveries.id, a!.id));
@@ -65,7 +80,7 @@ describe("pauseDays", () => {
     const { order, fri } = await seedTrips(h.db);
     const blocked = { ...testDeps(), otherPlans: async () => ({ onTrip: () => "2020-01-01", onEat: () => false }) };
     const res = await pause(order.id, ["2030-01-12"], blocked);
-    expect(res).toMatchObject({ paused: [], skipped: ["2030-01-12"] });
+    expect(res).toMatchObject({ paused: [], skipped: ["2030-01-12"], whole: [], movedToEnd: [], tooLate: [], stuck: ["2030-01-12"] });
     expect((await rows(order.id)).find((r) => r.id === fri.id)).toMatchObject({ coversDates: ["2030-01-11", "2030-01-12", "2030-01-13"], status: "scheduled" });
     expect((await logs(order.id))[0]!.releasedDates).toEqual(["2030-01-12"]);
   });

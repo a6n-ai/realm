@@ -3,11 +3,13 @@
 // argument: that slot is kept and ignored.
 import { db } from "@/db/d1/client";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
-import * as pause from "@/lib/deliveries/calendar/pause";
+import type * as pause from "@/lib/deliveries/calendar/pause";
+import { pauseDaysFor, resumeDaysFor, type Change, type PauseOutcome } from "@/lib/deliveries/customer-changes.d1";
 import * as lapse from "@/lib/deliveries/calendar/pause-lapse";
 import { autoMovePausedOn as autoMovePausedOnD1 } from "@/lib/deliveries/pause-auto-move.d1";
-import { refreshStopBestEffort, removeStopsBestEffort, restoreStopsBestEffort } from "@/lib/optimoroute/stops.d1";
+import { refreshStopBestEffort, removeStopsBestEffort } from "@/lib/optimoroute/stops.d1";
 import { getSession } from "@/lib/auth/session.d1";
+import { caller } from "./caller.d1";
 import { assertCanManageOrder, assertOrderUnlocked } from "./order-access.d1";
 
 type Unused = unknown;
@@ -23,21 +25,14 @@ async function mayChange(orderId: string) {
   await assertOrderUnlocked(orderId);
 }
 
-export async function pauseDays(orderId: string, dates: string[], _actorId?: Unused): Promise<{ paused: string[]; skipped: string[] }> {
-  await mayChange(orderId);
-  const { oldStops, ...result } = await pause.pauseDays(db, orderId, dates, await actor(), deps());
-  await removeStopsBestEffort(db, oldStops);
-  return result;
+const change = async (): Promise<Change> => ({ caller: await caller(), deps: deps() });
+
+export async function pauseDays(orderId: string, dates: string[], _actorId?: Unused): Promise<PauseOutcome> {
+  return pauseDaysFor(db, await change(), orderId, dates);
 }
 
 export async function releasePausedDaysDetailed(orderId: string, dates: string[] | "all", _actorId?: Unused): Promise<{ resumed: string[]; reclosed: pause.ReclosedDay[] }> {
-  await mayChange(orderId);
-  const who = await actor();
-  const { oldStops, resumed, reclosed, restoreDates, refreshIds } = await pause.releasePausedDaysDetailed(db, orderId, dates, who, deps());
-  await removeStopsBestEffort(db, oldStops);
-  await restoreStopsBestEffort(db, deps(), orderId, restoreDates, who);
-  await refreshStops(refreshIds);
-  return { resumed, reclosed };
+  return resumeDaysFor(db, await change(), orderId, dates);
 }
 
 export async function setAutoMovePaused(orderId: string, on: boolean, _actorId?: Unused) {

@@ -73,9 +73,22 @@ export function releasePausedRows(cal: Calendar, wanted: string[] | null, actorI
   return dates;
 }
 
-export type PauseResult = {
+export type PauseOutcome = {
+  /** Every day that was paused: `whole` + `movedToEnd`. */
   paused: string[];
+  /** Picked days that were not: `tooLate` + `stuck`. */
   skipped: string[];
+  /** Days whose whole delivery stopped. */
+  whole: string[];
+  /** Days taken off a trip that still goes out; their tiffins went to the end of the plan. */
+  movedToEnd: string[];
+  /** Days whose delivery was no longer open (cutoff passed, already held or moved). */
+  tooLate: string[];
+  /** Days whose tiffin could not leave its trip, so it still goes out. */
+  stuck: string[];
+};
+
+export type PauseResult = PauseOutcome & {
   /** Stops OptimoRoute still holds for what was paused: remove them after the commit. */
   oldStops: SyncedStop[];
   /** Stops to re-push after the moves of the tiffins that left a trip that still goes out. */
@@ -129,24 +142,28 @@ export async function pauseDays(db: Db, orderId: string, dates: string[], actorI
     cal.activity({ type: "paused", note: pausedEats.join(", "), createdBy: actorId });
     await cal.commit(still);
     return {
+      whole: went.flatMap((p) => p.days).sort(),
+      movedToEnd: partialEats.toSorted(),
       paused: pausedEats,
       // Past cutoff by the time the server looked: say so rather than let the caller claim them.
-      skipped: wanted.filter((d) => !pausedEats.includes(d)),
+      tooLate: wanted.filter((d) => !pausedEats.includes(d)),
       oldStops: went.map((p) => ({ publicId: p.row.publicId, routeSyncedAt: p.row.routeSyncedAt })),
       partial, logId: log.id,
     };
   });
-  const base: PauseResult = { paused: core.paused, skipped: core.skipped, oldStops: core.oldStops, refreshIds: [] };
-  if (core.partial.length === 0) return base;
+  const { partial, logId, ...seen } = core;
+  const base: PauseResult = { ...seen, skipped: seen.tooLate, stuck: [], refreshIds: [] };
+  if (partial.length === 0) return base;
 
-  const moved = await movePausedTiffinsToEnd(db, orderId, core.partial, actorId, deps, now);
+  const moved = await movePausedTiffinsToEnd(db, orderId, partial, actorId, deps, now);
   base.oldStops.push(...moved.oldStops);
   base.refreshIds.push(...moved.refreshIds);
   if (moved.failed.length === 0) return base;
   // A tiffin that could not leave its trip still goes out: give that day back to the budget.
-  const back = [...new Set(moved.failed)];
-  await giveBack(db, orderId, core.logId, back, now);
-  return { ...base, paused: base.paused.filter((d) => !back.includes(d)), skipped: [...base.skipped, ...back].sort() };
+  const back = [...new Set(moved.failed)].sort();
+  await giveBack(db, orderId, logId, back, now);
+  const without = (days: string[]) => days.filter((d) => !back.includes(d));
+  return { ...base, paused: without(base.paused), movedToEnd: without(base.movedToEnd), skipped: [...base.skipped, ...back].sort(), stuck: back };
 }
 
 /** Marks `dates` released on one pause-log row, in its own locked commit (the moves ran after the pause commit). */
