@@ -35,7 +35,7 @@ describe("public page data on D1", () => {
     const policy = await deliveryPolicyPageDataD1(h.db);
     expect(Array.isArray(policy.areas)).toBe(true);
     expect(await faqPageDataD1(h.db, "health", null)).toBeNull();
-    await saveFaqD1(h.db, null, { question: "Q", answer: "A", site: "healthgrab" }, null);
+    await saveFaqD1(h.db, "all", null, { question: "Q", answer: "A", site: "healthgrab" }, null);
     expect((await faqPageDataD1(h.db, "health", null))?.groups[0]?.items).toEqual([{ q: "Q", a: "A" }]);
   });
 });

@@ -4,6 +4,7 @@ import type { ActionResult } from "@/lib/actions/action-result";
 import { ValidationError } from "@foundry/commons";
 import { staffAction, type StaffActionOpts } from "@/lib/actions/staff-action.d1";
 import { getSession } from "@/lib/auth/session.d1";
+import { resolveSessionVisibleOrgIds } from "@/lib/auth/visible-orgs.d1";
 import { parseSite } from "@/lib/brand";
 import { db } from "@/db/d1/client";
 import { retireFaqD1, saveFaqD1 } from "@/lib/landing/faqs.service.d1";
@@ -31,11 +32,11 @@ export async function saveFaqAction(values: FaqFormValues): Promise<ActionResult
     // set → this org's own override row, unset → the shared brand default.
     // An edit keeps whatever scope and site the row already has.
     let values2: Record<string, unknown> = { question: v.question, answer: v.answer, active: v.active };
+    const session = await getSession();
     if (!v.publicId) {
-      const session = await getSession();
       values2 = { ...values2, organizationId: session?.session.activeOrganizationId ?? null, site: parseSite(v.site) };
     }
-    const faq = await saveFaqD1(db, v.publicId, values2, await currentUserId());
+    const faq = await saveFaqD1(db, await resolveSessionVisibleOrgIds(session), v.publicId, values2, await currentUserId());
     await evictPublicPagesD1(db);
     return { publicId: faq.publicId };
   });
@@ -43,7 +44,7 @@ export async function saveFaqAction(values: FaqFormValues): Promise<ActionResult
 
 export async function retireFaqAction(publicId: string): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
-    await retireFaqD1(db, publicId, await currentUserId());
+    await retireFaqD1(db, await resolveSessionVisibleOrgIds(await getSession()), publicId, await currentUserId());
     await evictPublicPagesD1(db);
   });
 }
