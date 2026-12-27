@@ -118,7 +118,11 @@ export function codeFailedReply(why: "wrong" | "expired", hasPhone: boolean, now
 
 export const disconnectedReply = (): Reply => ({ kind: "text", body: `WhatsApp is disconnected from your account. Send "${MANAGE_TEXT}" to connect again.` });
 
-export const handoverReply = (): Reply => ({ kind: "text", body: `Our team will reply here. Send "manage" any time to see your tiffins again.` });
+/** `hours` is `publicHoursText`, or null while staff have set none. */
+export const handoverReply = (hours: string | null): Reply => ({
+  kind: "text",
+  body: `Our team will reply here. Send "manage" any time to see your tiffins again.${hours ? `\nSupport hours: ${hours}.` : ""}`,
+});
 
 const STATUS: Record<string, string> = { payment_review: "Payment review", rejected: "Rejected" };
 

@@ -36,7 +36,7 @@ export async function route(db: Db, m: Incoming, h: Hooks, d: RouterDeps): Promi
   const tap = freshTap(m, now);
   if (tap?.action === "support") {
     h.endMenu();
-    return say.handoverReply();
+    return say.handoverReply(d.hours);
   }
   const turn: Turn = { db, m, where: { now, timezone: d.timezone, siteUrl: d.siteUrl }, h, calendar: d.calendar };
   const link = await findLink(db, m.waUserId);
