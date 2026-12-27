@@ -19,15 +19,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@foundry/ui/dialog";
-import type { Faq } from "@/lib/landing/faqs.service.d1";
+import type { EditableFaq, Faq } from "@/lib/landing/faqs.service.d1";
 import { retireFaqAction, saveFaqAction } from "./actions";
 
 /** Blank row that puts the dialog into create mode. */
 const NEW_FAQ: Faq = { publicId: "", question: "", answer: "", sortOrder: 0, active: true };
 
-export function FaqManager({ faqs, site }: { faqs: Faq[]; site: string }) {
+export function FaqManager({ faqs, site }: { faqs: EditableFaq[]; site: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState<Faq | null>(null);
+  // The dialog reads the FAQ into its fields when it mounts, so each opening gets a fresh one.
+  const [opening, setOpening] = useState(0);
+  const open = (faq: Faq) => {
+    setEditing(faq);
+    setOpening((n) => n + 1);
+  };
 
   return (
     <div className="grid gap-4">
@@ -35,7 +41,7 @@ export function FaqManager({ faqs, site }: { faqs: Faq[]; site: string }) {
         <p className="text-muted-foreground text-sm">
           Shown on /faq. No entries here means the page shows nothing yet.
         </p>
-        <Button type="button" size="sm" onClick={() => setEditing(NEW_FAQ)}>
+        <Button type="button" size="sm" onClick={() => open(NEW_FAQ)}>
           <PlusIcon className="mr-1.5 size-4" />
           Add FAQ
         </Button>
@@ -53,25 +59,28 @@ export function FaqManager({ faqs, site }: { faqs: Faq[]; site: string }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{f.question}</span>
                   <Badge variant={f.active ? "default" : "outline"}>{f.active ? "Active" : "Retired"}</Badge>
+                  {!f.canEdit && <Badge variant="outline">Shared</Badge>}
                 </div>
                 <p className="text-muted-foreground mt-1 line-clamp-2 text-sm">{f.answer}</p>
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 shrink-0 px-2"
-                aria-label={`Edit ${f.question}`}
-                onClick={() => setEditing(f)}
-              >
-                <PencilIcon className="size-3.5" />
-              </Button>
+              {f.canEdit && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 shrink-0 px-2"
+                  aria-label={`Edit ${f.question}`}
+                  onClick={() => open(f)}
+                >
+                  <PencilIcon className="size-3.5" />
+                </Button>
+              )}
             </div>
           ))}
         </div>
       )}
 
-      <FaqEditDialog site={site} faq={editing} onOpenChange={(open) => !open && setEditing(null)} onSaved={() => router.refresh()} />
+      <FaqEditDialog key={opening} site={site} faq={editing} onOpenChange={(next) => !next && setEditing(null)} onSaved={() => router.refresh()} />
     </div>
   );
 }
