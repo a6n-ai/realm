@@ -4,7 +4,7 @@ import { NotFoundError, ValidationError, zonedDateIso } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import { siteForPlanType } from "@/lib/brand";
-import { myActiveSubscriptions, mySubscriptionWindows, myTiffinCounts } from "@/lib/deliveries/customer-deliveries.service.d1";
+import { myActiveSubscriptions, myTiffinCounts } from "@/lib/deliveries/customer-deliveries.service.d1";
 import { orderPaymentLocked } from "@/lib/orders/access.d1";
 import { isQuantityOrder } from "@/lib/orders/ordering";
 import { isWeeklyOption } from "@/lib/schedule/weekly";
@@ -41,8 +41,7 @@ async function read(db: Db, userId: string, now: number): Promise<ChatPlan[]> {
   const { timezone } = await getAppSettingsD1(db, now);
   const today = zonedDateIso(now, timezone);
   const d = s.deliveries;
-  const [windows, upcoming, frequencies] = await Promise.all([
-    mySubscriptionWindows(db, userId, today),
+  const [upcoming, frequencies] = await Promise.all([
     db
       .select({ orderId: d.orderId, date: d.deliveryDate, cutoffAt: d.cutoffAt })
       .from(d)
@@ -73,7 +72,7 @@ async function read(db: Db, userId: string, now: number): Promise<ChatPlan[]> {
       diet: sub.tagLabel || sub.planName,
       status: sub.displayStatus,
       left: counts.remaining,
-      last: windows[id]?.last ?? null,
+      last: counts.lastDeliveryDate,
       next: next ? { date: next.date, cutoffAt: next.cutoffAt } : null,
       changes: sub.trial ? "trial" : website ? "website" : "ok",
       locked,

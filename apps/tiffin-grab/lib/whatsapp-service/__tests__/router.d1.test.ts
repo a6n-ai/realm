@@ -4,6 +4,9 @@ import { bindDbForTests } from "@/db/d1/client";
 import { openD1 } from "@/db/d1/spike/harness";
 import * as s from "@/db/d1/schema";
 import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
+import { testDeps } from "@/lib/deliveries/__tests__/calendar-fixture";
+import { moveTiffinFor } from "@/lib/deliveries/customer-changes.d1";
+import { myTiffinCounts } from "@/lib/deliveries/customer-deliveries.service.d1";
 import type { Incoming } from "../incoming";
 import { toMetaMessage } from "../meta-api";
 import { actionId, readActionId, type Action, type Reply } from "../replies";
@@ -103,19 +106,54 @@ describe("not linked", () => {
     expect(again.body).not.toContain("code");
   });
 
-  it("says when a code is wrong, and when it has expired", async () => {
+  it("says when a code is wrong, and when it has expired, the same with or without an account", async () => {
     await account();
     await say({ tap: "send_code" });
+    await say({ tap: "send_code" }, { waUserId: "CA.2", phone: "16475550999" });
     const code = await otp();
     const wrong = code === "000000" ? "111111" : "000000";
+    const both = async (said: string) => {
+      const known = await say(said);
+      expect(await say(said, { waUserId: "CA.2", phone: "16475550999" })).toEqual(known);
+      return known;
+    };
     for (let i = 0; i < 5; i++) {
-      const r = await say(wrong);
-      expect(r.body).toContain("isn't right");
-      expect(labels(r)).toEqual(["Send code", "Use another email", "Talk to us"]);
+      const r = await both(wrong);
+      expect(r.body).toBe("That code isn't right. Type it again, or get a new code.");
+      expect(labels(r)).toEqual(["Use my number", "Use my email", "Talk to us"]);
     }
-    expect((await say(wrong)).body).toContain("expired");
+    expect((await both(wrong)).body).toContain("expired");
     expect((await say(code)).body).toContain("expired");
     expect(await links()).toEqual([]);
+  });
+
+  it("offers no number button when Meta gave none", async () => {
+    await say(EMAIL, { phone: null });
+    await say({ tap: "other_email" }, { phone: null });
+    await say(EMAIL, { phone: null });
+    expect(labels(await say("123456", { phone: null }))).toEqual(["Use my email", "Talk to us"]);
+  });
+
+  it("lets an email-path user who mistypes get a new code by email and connect", async () => {
+    await seedPlan(h.db, WEEK, "Asha");
+    await h.db.update(s.users).set({ email: EMAIL, phone: null });
+    await say({ tap: "other_email" });
+    await say(EMAIL);
+    const first = await otp();
+    const failed = await say(first === "000000" ? "111111" : "000000");
+    expect((await say(tapped(failed, "Use my email"))).body).toContain("email address");
+    await say(EMAIL);
+    expect(await mails()).toHaveLength(2);
+    expect((await say(await otp())).body).toContain("Connected.");
+    expect(await links()).toHaveLength(1);
+  });
+
+  it("treats six digits nobody asked for like any other message", async () => {
+    await account();
+    const known = await say("123456");
+    expect(known.body).toContain("connect your account");
+    expect(await say("123456", { waUserId: "CA.2", phone: "16475550999" })).toEqual(known);
+    expect((await say("123456", { waUserId: "CA.3", phone: null })).body).toContain("type the email address");
   });
 
   it("can talk to the team without linking", async () => {
@@ -147,6 +185,9 @@ describe("linked", () => {
   it("asks which plan first, remembers it and names it", async () => {
     const m = await seedPlan(h.db, WEEK);
     const other = await secondPlan(h.db, m.order, [{ date: "2030-01-09" }]);
+    const [size] = await h.db.select().from(s.mealSizes).where(eq(s.mealSizes.id, m.order.mealSizeId));
+    const [large] = await h.db.insert(s.mealSizes).values({ key: `large-${other.id}`, name: "Large", planId: size!.planId, tier: "medium", kcalMin: 1, kcalMax: 2, basePrice: "10.00" } as never).returning();
+    await h.db.update(s.orders).set({ mealSizeId: large!.id }).where(eq(s.orders.id, other.id));
     await connect(m.userId);
     const ask = await say("manage");
     expect(ask.kind).toBe("list");
@@ -154,13 +195,13 @@ describe("linked", () => {
     const second = ask.kind === "list" ? readActionId(ask.rows[1]!.id)! : null;
     expect(second).toMatchObject({ action: "pick", orderId: other.id });
     const menu = await say({ tap: "pick", order: other.id });
-    expect(menu.body).toContain("Size (Plan)");
+    expect(menu.body).toContain("Plan: Large (Plan)\n");
     expect(menu.body).toContain("Wed 9 Jan");
     expect((await links())[0]!.orderId).toBe(other.id);
     expect((await say("hello")).body).toContain("Wed 9 Jan");
     const more = await say(tapped(menu, "More"));
     expect(labels(more)).toEqual(["Resume days", "My plan", "Another plan", "Talk to us", "Open website"]);
-    expect(more.body).toContain("Size (Plan)");
+    expect(more.body).toContain("Plan: Large (Plan)\n");
     expect((await say(tapped(more, "Another plan"))).kind).toBe("list");
     expect((await say(tapped(more, "Open website"))).body).toContain(`${SITE}/me/deliveries`);
   });
@@ -178,6 +219,68 @@ describe("linked", () => {
     const r = await say({ tap: "plan", order: m.order.id });
     for (const line of ["Meal size: Size", "Diet: Plan", "Status: Active", "Tiffins left: ", "Last delivery: Tue 8 Jan"]) expect(r.body).toContain(line);
     expect(labels(r)).toEqual(["Menu", "Talk to us"]);
+  });
+
+  it("counts tiffins left, and a day can carry two", async () => {
+    const m = await seedPlan(h.db, [{ date: "2030-01-04", units: 2 }, { date: "2030-01-07" }]);
+    await h.db.update(s.orders).set({ tiffinCount: 6 });
+    await h.db.update(s.deliveries).set({ optimoCompletionStatus: "success" }).where(eq(s.deliveries.deliveryDate, "2030-01-04"));
+    await connect(m.userId);
+    expect((await say({ tap: "plan", order: m.order.id })).body).toContain("Tiffins left: 4\n");
+  });
+
+  it("My plan shows the website's last date after the last tiffin moves earlier", async () => {
+    const m = await seedPlan(h.db, [{ date: "2030-01-07" }, { date: "2030-01-08" }, { date: "2030-01-09" }]);
+    await connect(m.userId);
+    const [last] = await h.db.select().from(s.deliveries).where(eq(s.deliveries.deliveryDate, "2030-01-09"));
+    await moveTiffinFor(h.db, { caller: { userId: m.userId, staff: null }, deps: testDeps(), now: NOW }, last!.id, "2030-01-08");
+    expect((await myTiffinCounts(h.db, m.userId, m.order.id)).lastDeliveryDate).toBe("2030-01-08");
+    expect((await say({ tap: "plan", order: m.order.id })).body).toContain("Last delivery: Tue 8 Jan");
+  });
+
+  it("uses the app's timezone near midnight", async () => {
+    // Sunday 11:30 pm in Toronto, already Monday in UTC.
+    const now = Date.parse("2030-01-07T04:30:00Z");
+    const m = await seedPlan(h.db, [{ date: "2030-01-07", cutoffAt: Date.parse("2030-01-07T04:45:00Z") }]);
+    await connect(m.userId);
+    await h.db.update(s.app).set({ timezone: "America/Toronto" });
+    try {
+      const r = await route(h.db, { ...message("manage"), at: now }, hooks(), { ...deps(), timezone: "America/Toronto", now });
+      expect(r.body).toBe("Hi Asha! Your next tiffin is tomorrow, Mon 7 Jan.\nChanges close at 11:45 pm today.");
+    } finally {
+      await h.db.update(s.app).set({ timezone: "UTC" });
+    }
+  });
+
+  it("tells two plans with the same name apart", async () => {
+    const m = await seedPlan(h.db, WEEK);
+    const other = await secondPlan(h.db, m.order, [{ date: "2030-01-14" }]);
+    await connect(m.userId);
+    const ask = await say("manage");
+    expect(ask.kind === "list" && ask.rows.map((r) => r.note)).toEqual(["Plan · last: Tue 8 Jan", "Plan · last: Mon 14 Jan"]);
+    const menu = await say({ tap: "pick", order: other.id });
+    expect(menu.body).toContain("Plan: Size (Plan), last delivery Mon 14 Jan\n");
+    expect((await say(tapped(menu, "More"))).body).toContain("Plan: Size (Plan), last delivery Mon 14 Jan\n");
+  });
+
+  it("an old Another plan tap with one plan left shows the menu", async () => {
+    const m = await seedPlan(h.db, WEEK);
+    await connect(m.userId);
+    const r = await say({ tap: "plans", order: m.order.id });
+    expect(labels(r)).toEqual(["Pause days", "Move a tiffin", "More"]);
+    expect(r.body).not.toContain("more than one");
+  });
+
+  it("points to the website for plans past the tenth", async () => {
+    const m = await seedPlan(h.db, WEEK);
+    for (let i = 0; i < 9; i++) await secondPlan(h.db, m.order, WEEK);
+    await connect(m.userId);
+    expect((await say("manage")).body).not.toContain(SITE);
+    await secondPlan(h.db, m.order, WEEK);
+    const r = await say("manage");
+    expect(r.kind === "list" && r.rows).toHaveLength(10);
+    expect(r.body).toContain(`${SITE}/me/deliveries`);
+    expect(() => toMetaMessage(PHONE, r, "1")).not.toThrow();
   });
 
   it("with no plan, points to the website", async () => {

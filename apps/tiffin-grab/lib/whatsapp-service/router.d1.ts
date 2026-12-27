@@ -1,12 +1,12 @@
 // Decides the answer to one message of an open menu. An action ID comes back from the client, so it proves nothing: the person
 // is whoever `m.waUserId` is linked to, and only a plan loaded for that customer is ever used.
 import { eq } from "drizzle-orm";
-import { OTP_LENGTH } from "@foundry/commons";
+import { OTP_LENGTH, zonedDateIso } from "@foundry/commons";
 import type { Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
 import { asksForMenu, type Incoming } from "./incoming";
-import { askForEmail, findLink, pendingStep, requestCode, submitCode, unlink, type Link } from "./linking.d1";
+import { askedForCode, askForEmail, findLink, pendingStep, requestCode, submitCode, unlink, type Link } from "./linking.d1";
 import { loadChatPlans } from "./plan.d1";
 import type { Hooks } from "./process.d1";
 import * as say from "./replies";
@@ -56,8 +56,8 @@ async function connect({ db, m, where }: Turn, tap: Tap | null): Promise<say.Rep
     await requestCode(db, { ...who, email: text }, now);
     return say.codeSentReply("email", now);
   }
-  // Also with no step left: an expired or used-up code is then answered as such.
-  if (step !== "email" && CODE.test(text)) {
+  // With no step left, a code that was asked for is answered as expired. Digits nobody asked for are just a message.
+  if (CODE.test(text) && (step === "code" || (!step && (await askedForCode(db, m.waUserId))))) {
     const result = await submitCode(db, who, text, now);
     if (result !== "linked") return say.codeFailedReply(result, !!m.phone, now);
     const link = await findLink(db, m.waUserId);
@@ -87,16 +87,16 @@ async function linked({ db, m, where }: Turn, link: Link, tap: Tap | null, conne
   const action = tap?.orderId && !tapped ? undefined : tap?.action;
   const unknown = !connected && !action && !asksForMenu(m, where.now);
   const plan = tapped ?? plans.find((p) => p.orderId === link.orderId) ?? (plans.length === 1 ? plans[0] : undefined);
-  if (!plan || action === "plans") return say.pickReply(plans, { ...where, connected, unknown });
+  if (!plan || (action === "plans" && plans.length > 1)) return say.pickReply(plans, { ...where, connected, unknown });
 
-  const named = plans.length > 1;
-  const menu = () => say.menuReply(plan, { ...where, name: link.name, named, connected, unknown });
+  const label = plans.length > 1 ? say.planLabel(plan, plans, zonedDateIso(where.now, where.timezone)) : null;
+  const menu = () => say.menuReply(plan, { ...where, name: link.name, label, connected, unknown });
   switch (action) {
     case "pick":
       await db.update(s.whatsappLinks).set({ orderId: plan.orderId }).where(eq(s.whatsappLinks.waUserId, m.waUserId));
       return menu();
     case "more":
-      return say.moreReply(plan, { ...where, named });
+      return say.moreReply(plan, { ...where, label });
     case "plan":
       return say.planReply(plan, where);
     case "menu":

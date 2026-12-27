@@ -105,8 +105,9 @@ export const codePrompt = (now: number): Reply =>
   buttons(`Type the ${OTP_LENGTH}-digit code from the email here.`, button("other_email", "Use another email", now), supportButton(now));
 
 export function codeFailedReply(why: "wrong" | "expired", hasPhone: boolean, now: number): Reply {
-  const what = why === "wrong" ? "That code isn't right. Type it again, or get a new one." : "That code has expired. Get a new one.";
-  return buttons(what, ...(hasPhone ? [button("send_code", "Send code", now)] : []), button("other_email", "Use another email", now), supportButton(now));
+  const what = why === "wrong" ? "That code isn't right. Type it again, or get a new code." : "That code has expired. Get a new code.";
+  // The code may have been asked for either way, so each button says where the new one goes.
+  return buttons(what, ...(hasPhone ? [button("send_code", "Use my number", now)] : []), button("other_email", "Use my email", now), supportButton(now));
 }
 
 export const disconnectedReply = (): Reply => ({ kind: "text", body: `WhatsApp is disconnected from your account. Send "${MANAGE_TEXT}" to connect again.` });
@@ -116,6 +117,13 @@ export const handoverReply = (): Reply => ({ kind: "text", body: `Our team will 
 const STATUS: Record<string, string> = { payment_review: "Payment review", rejected: "Rejected" };
 
 const planName = (p: ChatPlan) => `${clean(p.title, 60)} (${clean(p.diet, 40)})`;
+
+/** How a plan is named. A renewal can share its size and diet with the running plan, so then the last delivery tells them apart. */
+export function planLabel(p: ChatPlan, plans: ChatPlan[], today: string): string {
+  const name = planName(p);
+  const shared = plans.some((o) => o !== p && planName(o) === name);
+  return shared && p.last ? `${name}, last delivery ${dayLabel(p.last, today)}` : name;
+}
 
 /** Why chat offers no changes to this plan, or null when it does. */
 function noChanges(p: ChatPlan, siteUrl: string): string | null {
@@ -136,7 +144,7 @@ function cutoffLine(cutoffAt: number, { now, timezone }: Where): string {
   return `Changes close at ${time} ${day}.`;
 }
 
-export function menuReply(p: ChatPlan, o: Where & { name: string | null; named: boolean; connected?: boolean; unknown?: boolean }): Reply {
+export function menuReply(p: ChatPlan, o: Where & { name: string | null; label: string | null; connected?: boolean; unknown?: boolean }): Reply {
   const first = clean(o.name?.trim().split(/\s+/)[0] ?? "", 40);
   const refusal = noChanges(p, o.siteUrl);
   const next = p.next
@@ -144,7 +152,7 @@ export function menuReply(p: ChatPlan, o: Where & { name: string | null; named: 
     : "You have no upcoming delivery.";
   const lines = [
     o.connected ? "Connected." : null,
-    o.named ? `Plan: ${planName(p)}` : null,
+    o.label ? `Plan: ${o.label}` : null,
     `${first ? `Hi ${first}!` : "Hi!"} ${next}`,
     refusal ?? (p.next ? cutoffLine(p.next.cutoffAt, o) : null),
     o.unknown ? `Our team is one tap away: ${refusal ? "tap Talk to us" : "tap More, then Talk to us"}.` : null,
@@ -158,16 +166,16 @@ export function menuReply(p: ChatPlan, o: Where & { name: string | null; named: 
   );
 }
 
-export function moreReply(p: ChatPlan, o: Where & { named: boolean }): Reply {
+export function moreReply(p: ChatPlan, o: Where & { label: string | null }): Reply {
   const row = (action: Action, title: string, extra = "") => ({ id: actionId(action, p.orderId, o.now, extra), title });
   return {
     kind: "list",
-    body: o.named ? `Plan: ${planName(p)}\nWhat would you like to do?` : "What would you like to do?",
+    body: o.label ? `Plan: ${o.label}\nWhat would you like to do?` : "What would you like to do?",
     open: "Options",
     rows: [
       ...(noChanges(p, o.siteUrl) ? [] : [row("resume", "Resume days")]),
       row("plan", "My plan"),
-      ...(o.named ? [row("plans", "Another plan")] : []),
+      ...(o.label ? [row("plans", "Another plan")] : []),
       row("support", "Talk to us"),
       row("menu", "Open website", "web"),
     ],
@@ -190,15 +198,22 @@ export function planReply(p: ChatPlan, o: Where): Reply {
 
 export function pickReply(plans: ChatPlan[], o: Where & { connected?: boolean; unknown?: boolean }): Reply {
   const today = zonedDateIso(o.now, o.timezone);
+  const lines = [
+    o.connected ? "Connected." : null,
+    "You have more than one plan. Which one?",
+    // A list holds 10 rows.
+    plans.length > 10 ? `For the others, see the website: ${o.siteUrl}/me/deliveries` : null,
+    o.unknown ? "Our team is one tap away: pick a plan, tap More, then Talk to us." : null,
+  ];
   return {
     kind: "list",
-    body: `${o.connected ? "Connected.\n" : ""}You have more than one plan. Which one?${o.unknown ? "\nOur team is one tap away: pick a plan, tap More, then Talk to us." : ""}`,
+    body: lines.filter(Boolean).join("\n"),
     open: "Choose plan",
-    rows: plans.slice(0, 10).map((p) => ({
-      id: actionId("pick", p.orderId, o.now),
-      title: clean(p.title, 24),
-      note: `${clean(p.diet, 40)} · ${p.next ? `next: ${dayLabel(p.next.date, today)}` : "no upcoming delivery"}`.slice(0, 72),
-    })),
+    rows: plans.slice(0, 10).map((p) => {
+      const shared = plans.some((x) => x !== p && planName(x) === planName(p));
+      const when = shared && p.last ? `last: ${dayLabel(p.last, today)}` : p.next ? `next: ${dayLabel(p.next.date, today)}` : "no upcoming delivery";
+      return { id: actionId("pick", p.orderId, o.now), title: clean(p.title, 24), note: `${clean(p.diet, 40)} · ${when}`.slice(0, 72) };
+    }),
   };
 }
 

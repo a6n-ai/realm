@@ -125,6 +125,14 @@ export function pendingStep(db: Db, waUserId: string, now = Date.now()): Promise
   });
 }
 
+/** Whether this person's latest step was a code, expired and used-up ones included. A row exists with or without an account. */
+export function askedForCode(db: Db, waUserId: string): Promise<boolean> {
+  return guarded("read step", async () => {
+    const [row] = await db.select({ id: codes.id }).from(codes).where(and(eq(codes.waUserId, waUserId), eq(codes.waitingFor, "code"))).limit(1);
+    return !!row;
+  });
+}
+
 export async function submitCode(db: Db, who: { waUserId: string; phone: string | null }, code: string, now = Date.now()): Promise<"linked" | "wrong" | "expired"> {
   const given = sign(key(), `${who.waUserId}:${code.replace(/\s/g, "")}`);
   return guarded("submit code", async () => {
