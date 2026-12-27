@@ -21,6 +21,8 @@ import { Receipt } from "./receipt";
 import { PriceBreakdown, type PricedQuote, priceLines, type SummaryRow, totalText } from "./summary";
 
 type PayBy = "card" | "cash";
+/** Whether this visit has saved an order, and whether it still has to be paid. */
+export type Ordered = "unpaid" | "finished" | null;
 type Placed = { id: string; earnCoins: number; dueAed: number; payBy: PayBy; quote: PricedQuote | null | undefined };
 const METHOD = { card: { id: "stripe", label: "Stripe" }, cash: { id: "cash", label: "Cash on delivery" } } as const;
 
@@ -32,7 +34,7 @@ const REFUSED: Record<string, string> = {
 };
 
 /** Step 6. Cash waits for staff to approve it; card, offered while the kitchen's Stripe is connected, starts once paid unless the kitchen approves those too. */
-export function Review({ order, profile, email, cod, card, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit, onBack, onFinished }: { order: { name: string; line: string; rows: SummaryRow[] }; profile: Profile; email: string; cod: boolean; card: string | null; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void; onBack: () => void; onFinished: (finished: boolean) => void }) {
+export function Review({ order, profile, email, cod, card, slots, mealSizeId, meals, pick, start, homeUrl, quote, coins, coupon, onPickDate, onEdit, onBack, onOrdered }: { order: { name: string; line: string; rows: SummaryRow[] }; profile: Profile; email: string; cod: boolean; card: string | null; slots: string[]; mealSizeId?: string; meals: string; pick: PeriodPick; start: string; homeUrl: string; quote: PricedQuote | null | undefined; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onEdit: () => void; onBack: () => void; onOrdered: (ordered: Ordered) => void }) {
   const [clash, setClash] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
@@ -101,10 +103,10 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
   const byCard = Boolean(card) && !paid && amountAed > 0 && (placed ? true : payBy === "card" && Boolean(mealSizeId));
   const finished = placed !== null && !byCard;
   useEffect(() => {
-    onFinished(finished);
+    onOrdered(finished ? "finished" : placed ? "unpaid" : null);
     if (finished) window.scrollTo({ top: 0 });
-    return () => onFinished(false);
-  }, [finished, onFinished]);
+    return () => onOrdered(null);
+  }, [placed, finished, onOrdered]);
   // Stripe can stack two wallets, so the page leaves as much room as the bar takes.
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -274,7 +276,7 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
               Go to my plan
             </a>
           ) : (
-            <Button variant="ghost" size="lg" className="h-12 rounded-full px-4 lg:hidden" onClick={onBack}>
+            <Button variant="ghost" size="lg" className="h-12 rounded-full px-4 lg:hidden" disabled={placing} onClick={onBack}>
               Back
             </Button>
           )}
