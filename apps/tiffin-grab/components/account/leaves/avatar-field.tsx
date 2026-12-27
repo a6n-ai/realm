@@ -24,6 +24,7 @@ import {
 import { Button } from "@foundry/ui/button";
 import { getCroppedBlob } from "@foundry/design-system/image-crop";
 import { updateMyAvatar, removeMyAvatar } from "@/lib/account/avatar-actions";
+import { showError } from "@foundry/ui/toast";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
@@ -43,7 +44,6 @@ export function AvatarField({
   const [zoom, setZoom] = useState(1);
   const [croppedArea, setCroppedArea] = useState<Area | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const onCropComplete = useCallback((_: Area, croppedAreaPixels: Area) => {
@@ -54,14 +54,12 @@ export function AvatarField({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setError(null);
-
     if (!ACCEPTED.includes(file.type)) {
-      setError("Please select a PNG, JPEG, or WebP image.");
+      showError("Please select a PNG, JPEG, or WebP image.");
       return;
     }
     if (file.size > MAX_BYTES) {
-      setError("Image must be 2 MB or smaller.");
+      showError("Image must be 2 MB or smaller.");
       return;
     }
 
@@ -82,20 +80,19 @@ export function AvatarField({
   async function handleSave() {
     if (!imageSrc || !croppedArea) return;
     setPending(true);
-    setError(null);
     try {
       const blob = await getCroppedBlob(imageSrc, croppedArea);
       const fd = new FormData();
       fd.append("file", blob, "avatar.webp");
       const result = await updateMyAvatar(fd);
       if (!result.ok) {
-        setError(result.error);
+        showError(result.error);
       } else {
         setDialogOpen(false);
         router.refresh();
       }
     } catch {
-      setError(GENERIC_CLIENT_ERROR);
+      showError(GENERIC_CLIENT_ERROR);
     } finally {
       setPending(false);
     }
@@ -103,16 +100,15 @@ export function AvatarField({
 
   async function handleRemove() {
     setPending(true);
-    setError(null);
     try {
       const result = await removeMyAvatar();
       if (!result.ok) {
-        setError(result.error);
+        showError(result.error);
       } else {
         router.refresh();
       }
     } catch {
-      setError(GENERIC_CLIENT_ERROR);
+      showError(GENERIC_CLIENT_ERROR);
     } finally {
       setPending(false);
     }
@@ -146,8 +142,6 @@ export function AvatarField({
           </Button>
         )}
       </div>
-
-      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <input
         ref={fileInputRef}
@@ -189,8 +183,6 @@ export function AvatarField({
               className="w-full"
             />
           </div>
-
-          {error && <p className="text-sm text-destructive">{error}</p>}
 
           <DialogFooter>
             <Button

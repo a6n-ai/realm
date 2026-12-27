@@ -1,8 +1,8 @@
-import { FormError } from "@foundry/ui/admin/form-error";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Textarea } from "@foundry/ui/admin/textarea";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { customerCoinsFn } from "../../lib/coins/coins.fns";
@@ -51,7 +51,7 @@ export function NewOrderDialog({
       {data ? (
         <OrderForm data={data} fixedCustomer={fixedCustomer} inquiryId={inquiryId} prefill={prefill} onClose={onClose} onCreated={onCreated} />
       ) : loadError ? (
-        <FormError error={loadError} />
+        <LoadFailed message={loadError} />
       ) : (
         <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
       )}
@@ -92,7 +92,6 @@ function OrderForm({
   const [notes, setNotes] = useState(prefill.notes ?? "");
   const [slot, setSlot] = useState("");
   const [payBy, setPayBy] = useState<PayBy>("prepaid");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   // The customer's default address unless staff pick another.
@@ -111,31 +110,30 @@ function OrderForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
-    if (!customerId) return setError("Pick a customer.");
-    if (!size) return setError("Pick a meal size.");
-    if (!sold) return setError(custom ? "Pick the start and end date." : "Pick an order period.");
+    if (!customerId) return showError("Pick a customer.");
+    if (!size) return showError("Pick a meal size.");
+    if (!sold) return showError(custom ? "Pick the start and end date." : "Pick an order period.");
     setPending(true);
     try {
       const res = await createOrderFn({ data: { customerId, mealSizeId: size.id, meals: picked, periodId: sold.period.id, weekdays: sold.codes, count: sold.count, startDate: start, endDate: custom ? end : undefined, payBy, addressId: address || undefined, notes, inquiryId, useCoins: coins.on, deliverySlot: slot || undefined } });
       if (!res.ok) {
         if (res.code === "coins_changed") coins.reload();
-        return setError(errorText(new Error(res.code)));
+        return showError(errorText(new Error(res.code)));
       }
       toast.success(payBy === "prepaid" ? "Order created. It starts once it is paid." : "Order created");
       await router.invalidate();
       onClose();
       onCreated(res.id);
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
   }
 
-  if (!size) return <FormError error="No meal sizes on sale. Set them in Catalog, Meal sizes." />;
-  if (!terms || !period) return <FormError error="No order periods on sale. Set them in Settings." />;
-  if (!data.customers.length && !fixedCustomer) return <FormError error="Add a customer first." />;
+  if (!size) return <LoadFailed message="No meal sizes on sale. Set them in Catalog, Meal sizes." />;
+  if (!terms || !period) return <LoadFailed message="No order periods on sale. Set them in Settings." />;
+  if (!data.customers.length && !fixedCustomer) return <LoadFailed message="Add a customer first." />;
 
   return (
     <form onSubmit={submit} className="grid gap-4">
@@ -233,7 +231,6 @@ function OrderForm({
       <Field id="ord-notes" label="Notes (optional)">
         <Textarea id="ord-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
-      <FormError error={error} />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel

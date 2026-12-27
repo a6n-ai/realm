@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { saveTrackedTypes } from "@/app/(dashboard)/dashboard/settings/email-tracking/actions";
-import { LoadErrorAlert, TrackedEmailsForm } from "@/app/(dashboard)/dashboard/settings/email-tracking/email-tracking-section";
+import { TrackedEmailsForm } from "@/app/(dashboard)/dashboard/settings/email-tracking/email-tracking-section";
 import Loading from "@/app/(dashboard)/dashboard/settings/email-tracking/tracked/loading";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { loadTrackedEmails } from "../../../../lib/settings-secrets.fns";
 
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/dashboard/settings/email-tracking/tracked
 });
 
 function TrackedData() {
+  const router = useRouter();
   const { available, types } = Route.useLoaderData();
   if (!available) {
     return (
@@ -20,7 +22,7 @@ function TrackedData() {
       </Alert>
     );
   }
-  if (types === null) return <LoadErrorAlert message="Couldn't load your email settings." />;
+  if (types === null) return <LoadFailed message="Couldn't load your email settings." onRetry={() => void router.invalidate()} />;
   return <TrackedEmailsForm types={types} onSave={saveTrackedTypes} />;
 }
 

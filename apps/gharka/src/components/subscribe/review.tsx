@@ -19,6 +19,7 @@ import { addressText, OrderGlance } from "./order-glance";
 import { BOTTOM_BAR } from "./plan-bar";
 import { Receipt } from "./receipt";
 import { PriceBreakdown, type PricedQuote, priceLines, type SummaryRow, totalText } from "./summary";
+import { showError } from "@foundry/ui/toast";
 
 type PayBy = "card" | "cash";
 /** Whether this visit has saved an order, and whether it still has to be paid. */
@@ -42,7 +43,6 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
   const saved = useRef<Placed | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [paid, setPaid] = useState<"paid" | "processing" | null>(null);
-  const [refused, setRefused] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   const methods: PayBy[] = [...(card ? (["card"] as const) : []), ...(cod ? (["cash"] as const) : [])];
@@ -78,10 +78,9 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
 
   async function place() {
     setPlacing(true);
-    setRefused(null);
     const order = await save();
     setPlacing(false);
-    if (typeof order === "string") return setRefused(order);
+    if (typeof order === "string") return showError(order);
     setCardOpen(order.dueAed > 0);
   }
 
@@ -123,8 +122,7 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
   const charge = { stripeKey: card ?? "", dueAed: amountAed, pay: payCard, check: () => payFor(saved.current!.id).check(), onDone: setPaid };
 
   function openCard() {
-    if (needsSlot) return setRefused("Choose a delivery time first.");
-    setRefused(null);
+    if (needsSlot) return showError("Choose a delivery time first.");
     setCardOpen(true);
   }
 
@@ -264,11 +262,6 @@ export function Review({ order, profile, email, cod, card, slots, mealSizeId, me
         </>
       )}
       <div ref={bar} className={cn(BOTTOM_BAR, "flex flex-col gap-3 max-lg:gap-2 max-lg:pt-3")}>
-        {refused && !placed ? (
-          <p role="alert" className="type-body-s text-destructive">
-            {refused}
-          </p>
-        ) : null}
         {byCard ? <WalletPay {...charge} disabled={needsSlot} /> : null}
         <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-3">
           {placed ? (

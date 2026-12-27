@@ -5,7 +5,7 @@ import { PageLoading } from "@foundry/navigation/page-loading";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { Panel } from "@foundry/ui/admin/panel";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { refusalText } from "../../../../components/campaigns/refusal-text";
@@ -43,7 +43,6 @@ function Form({ initial, canWrite }: { initial: { paymentDays: number | null; re
   const [pay, setPay] = useState({ on: initial.paymentDays !== null, days: String(initial.paymentDays ?? 2) });
   const [renew, setRenew] = useState({ on: initial.renewalDays !== null, days: String(initial.renewalDays ?? 3) });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const rows: (Row & { state: typeof pay; set: (v: typeof pay) => void })[] = [
     { id: "pay", state: pay, set: setPay, on: pay.on, days: pay.days, label: "Remind customers who have not paid", before: "Send it", after: "days after the order is booked, while the plan is still running.", max: 60 },
@@ -52,7 +51,6 @@ function Form({ initial, canWrite }: { initial: { paymentDays: number | null; re
 
   async function save() {
     setBusy(true);
-    setError(null);
     try {
       const r = await saveRemindersFn({
         data: {
@@ -60,11 +58,11 @@ function Form({ initial, canWrite }: { initial: { paymentDays: number | null; re
           renewalDays: renew.on ? Number(renew.days) : null,
         },
       });
-      if (!r.ok) return setError(refusalText(r));
+      if (!r.ok) return showError(refusalText(r));
       toast.success("Reminders saved");
       await router.invalidate();
     } catch (e) {
-      setError(errorText(e));
+      showError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -108,11 +106,6 @@ function Form({ initial, canWrite }: { initial: { paymentDays: number | null; re
             ))}
           </div>
         </Panel>
-        {error ? (
-          <p role="alert" className="px-4 text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
         {canWrite ? (
           <div className="flex justify-end px-4">
             <Button type="submit" disabled={busy}>

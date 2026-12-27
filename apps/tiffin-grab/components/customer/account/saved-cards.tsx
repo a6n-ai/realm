@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "@/lib/web/navigation";
 import { CreditCardIcon, Trash2Icon } from "lucide-react";
-import { Button, EmptyState, IconTile, ListGroup, IconButton, Notice, Pill, Sheet } from "@/components/kit";
+import { Button, EmptyState, IconTile, ListGroup, IconButton, Pill, Sheet } from "@/components/kit";
 import { removeSavedCard } from "@/lib/payments/card-actions";
 import { SettingsBlock } from "./settings-block";
 import { unwrapAction } from "@/lib/actions/unwrap";
+import { showError } from "@foundry/ui/toast";
 
 export type SavedCardView = { paymentMethodId: string; brand: string | null; last4: string | null; expMonth: number; expYear: number; isDefault: boolean };
 
@@ -17,18 +18,16 @@ export function SavedCards({ cards }: { cards: SavedCardView[] }) {
   const router = useRouter();
   const [removing, setRemoving] = useState<SavedCardView | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function confirm() {
     if (!removing) return;
     setPending(true);
-    setError(null);
     try {
       await unwrapAction(removeSavedCard(removing.paymentMethodId));
       setRemoving(null);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not remove the card.");
+      showError(e instanceof Error ? e.message : "Could not remove the card.");
     } finally {
       setPending(false);
     }
@@ -53,7 +52,7 @@ export function SavedCards({ cards }: { cards: SavedCardView[] }) {
                 <p className="text-footnote text-muted-foreground">Expires {expiry(c)}</p>
               </div>
             </div>
-            <IconButton aria-label={`Remove ${brandName(c.brand)} ending ${c.last4 ?? ""}`} onClick={() => { setError(null); setRemoving(c); }}>
+            <IconButton aria-label={`Remove ${brandName(c.brand)} ending ${c.last4 ?? ""}`} onClick={() => { setRemoving(c); }}>
               <Trash2Icon className="size-4" />
             </IconButton>
           </div>
@@ -67,7 +66,6 @@ export function SavedCards({ cards }: { cards: SavedCardView[] }) {
       >
         <div className="space-y-3">
           <p className="text-sm">{removing ? `${brandName(removing.brand)} •••• ${removing.last4 ?? ""} will no longer be used for renewals.` : null}</p>
-          {error && <Notice tone="error">{error}</Notice>}
         </div>
       </Sheet>
     </SettingsBlock>

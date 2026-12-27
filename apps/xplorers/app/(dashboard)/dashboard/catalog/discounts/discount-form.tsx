@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SESSION_CATEGORIES } from "@/db/schema/studio";
 import { CATEGORY_LABELS } from "@/lib/sessions/format";
 import { createDiscountAction, updateDiscountAction, type DiscountFormState } from "./actions";
+import { useActionError } from "@/components/use-action-error";
 
 export type DiscountFormValues = {
   name: string;
@@ -56,6 +57,7 @@ export function DiscountForm({
 }) {
   const action = publicId ? updateDiscountAction.bind(null, publicId) : createDiscountAction;
   const [state, formAction, pending] = useActionState<DiscountFormState, FormData>(action, {});
+  useActionError(state);
   const [scope, setScope] = useState(initial.scope);
   const [category, setCategory] = useState(initial.category);
   const [sessionPublicId, setSessionPublicId] = useState(initial.sessionPublicId);
@@ -63,11 +65,6 @@ export function DiscountForm({
 
   return (
     <form action={formAction} className="grid max-w-2xl gap-5">
-      {state.error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {state.error}
-        </p>
-      ) : null}
       <div className="grid gap-2">
         <Label htmlFor="name">Name</Label>
         <Input id="name" name="name" required defaultValue={initial.name} placeholder="Kids 10% off" />

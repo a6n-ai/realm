@@ -5,7 +5,7 @@ import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { Panel } from "@foundry/ui/admin/panel";
 import { Textarea } from "@foundry/ui/admin/textarea";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { MailQuestionIcon } from "lucide-react";
 import { useState } from "react";
@@ -60,20 +60,18 @@ function Editor({ t, canWrite }: { t: Loaded; canWrite: boolean }) {
   const [body, setBody] = useState(t.template.body);
   const [details, setDetails] = useState(t.template.details ?? "");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const preview = previewTemplate(t.event as NotifyEvent, { subject, body, details });
   const crumbs = [{ label: "Notifications", to: "/app/staff/notifications" }, { label: "Templates", to: "/app/staff/notifications/templates" }, { label: t.label }];
 
   async function run(fn: () => Promise<{ ok: boolean } | undefined>, done: string) {
     setBusy(true);
-    setError(null);
     try {
       const r = await fn();
-      if (r && !r.ok) return setError(unknownWords(r));
+      if (r && !r.ok) return showError(unknownWords(r));
       toast.success(done);
       await router.invalidate();
     } catch (e) {
-      setError(errorText(e));
+      showError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -118,7 +116,6 @@ function Editor({ t, canWrite }: { t: Loaded; canWrite: boolean }) {
               ))}
             </div>
           </div>
-          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           {canWrite ? (
             <div className="flex justify-end gap-2">
               {t.customised ? (

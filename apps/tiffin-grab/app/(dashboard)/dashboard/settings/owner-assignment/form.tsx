@@ -10,11 +10,11 @@ import { RadioGroup, RadioGroupItem } from "@foundry/ui/radio-group";
 import { Separator } from "@foundry/ui/separator";
 import { Switch } from "@foundry/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@foundry/ui/tabs";
-import { Alert, AlertDescription } from "@/components/reui/alert";
 import type { OwnerEntity, Strategy } from "@/lib/staff/assignment";
 import { poolSummary, sharePct } from "@/lib/staff/owner-summary";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { saveEntityStrategy, saveMembership, saveStrategy } from "./actions";
+import { showError } from "@foundry/ui/toast";
 
 const CHOICES: { value: Strategy; title: string; line: string; icon: LucideIcon }[] = [
   { value: "round_robin", title: "Round robin", line: "Take turns across the pool.", icon: RefreshCwIcon },
@@ -117,7 +117,6 @@ export function OwnerAssignmentForm({
   const [tab, setTab] = useState<OwnerEntity>(initialEntity);
   const [saved, setSaved] = useState<TabStates>(initial);
   const [draft, setDraft] = useState<TabStates>(initial);
-  const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState(false);
   const [pending, start] = useTransition();
   const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -133,7 +132,6 @@ export function OwnerAssignmentForm({
   // The URL is the tab's source of truth on reload; the draft state lives above the tabs so switching never drops edits.
   const changeTab = (next: string) => {
     setTab(next as OwnerEntity);
-    setError(null);
     const url = new URL(window.location.href);
     url.searchParams.set("entity", next);
     window.history.replaceState(null, "", url);
@@ -143,7 +141,6 @@ export function OwnerAssignmentForm({
     const entity = tab;
     const before = saved[entity];
     const after = draft[entity];
-    setError(null);
     start(async () => {
       try {
         // Sequential: strategy writes read-modify-write the shared assignment config.
@@ -164,7 +161,7 @@ export function OwnerAssignmentForm({
         flashTimer.current = setTimeout(() => setFlash(false), 1500);
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to save");
+        showError(e instanceof Error ? e.message : "Failed to save");
       }
     });
   };
@@ -251,14 +248,6 @@ export function OwnerAssignmentForm({
       )}
 
       <div className="sticky bottom-4 flex flex-col items-end gap-2">
-        {error && (
-          <Alert variant="destructive" className="w-full">
-            <AlertDescription className="flex items-center justify-between gap-3">
-              <span>{error}</span>
-              <Button size="sm" variant="outline" onClick={save} disabled={pending}>Retry</Button>
-            </AlertDescription>
-          </Alert>
-        )}
         <Button onClick={save} disabled={!dirty || pending} aria-live="polite">
           {pending ? <Loader2Icon className="animate-spin" /> : flash && !dirty ? <CheckIcon /> : null}
           {pending ? "Saving" : flash && !dirty ? "Saved" : "Save"}

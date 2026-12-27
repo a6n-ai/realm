@@ -8,6 +8,7 @@ import { chooseMyDishFn, type myDayMealsFn } from "../../../lib/subscribe/me.fns
 import { DishThumb } from "../../catalog/pictures";
 import { DietMark } from "../../home/parts";
 import { useSheetSide } from "../use-sheet";
+import { showError } from "@foundry/ui/toast";
 
 export type DayMeals = NonNullable<Awaited<ReturnType<typeof myDayMealsFn>>>;
 
@@ -19,17 +20,15 @@ type Props = { orderId: string; date: string; meals: DayMeals | null | undefined
 export function MealSheet({ orderId, date, meals, blocked, onResume, onMove, open, onClose, onChanged }: Props) {
   const side = useSheetSide();
   const [saving, setSaving] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   async function choose(category: string, dishId: string) {
     setSaving(dishId);
-    setError(null);
     try {
       const res = await chooseMyDishFn({ data: { orderId, date, category, dishId } });
-      if (!res.ok) setError(WHY[res.code] ?? "Could not save. Try again.");
+      if (!res.ok) showError(WHY[res.code] ?? "Could not save. Try again.");
       await onChanged();
     } catch {
-      setError("Could not save. Try again.");
+      showError("Could not save. Try again.");
     } finally {
       setSaving(null);
     }
@@ -100,9 +99,6 @@ export function MealSheet({ orderId, date, meals, blocked, onResume, onMove, ope
           ))}
         </div>
         <div className="flex flex-col gap-2 px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-          {error ? (
-            <p role="alert" className="type-body-s text-destructive">{error}</p>
-          ) : null}
           <Button type="button" className="h-12 rounded-full" onClick={onClose}>
             Done
           </Button>

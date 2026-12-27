@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "@/lib/web/link";
 import { useRouter } from "@/lib/web/navigation";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { EllipsisIcon, UserMinusIcon } from "lucide-react";
 import { chipState } from "@foundry/crm";
 import { Button } from "@foundry/ui/button";
@@ -33,7 +33,6 @@ export function EditMemberRolesDialog({
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>(heldRoles(row.orgRole));
-  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
 
   const reasonFor = (role: string) =>
@@ -51,16 +50,14 @@ export function EditMemberRolesDialog({
   function handleOpenChange(next: boolean) {
     if (next) {
       setSelected(heldRoles(row.orgRole));
-      setError(undefined);
     }
     onOpenChange(next);
   }
 
   function save() {
-    setError(undefined);
     start(async () => {
       const res = await setMemberRoles(row.memberId, selected);
-      if ("error" in res) return void setError(res.error);
+      if ("error" in res) return void showError(res.error);
       toast.success("Roles updated.");
       onOpenChange(false);
       router.refresh();
@@ -94,7 +91,6 @@ export function EditMemberRolesDialog({
             );
           })}
         </div>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
           <Button disabled={pending || !changed || selected.length === 0} onClick={save}>
@@ -116,26 +112,23 @@ export function RemoveMemberDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const remove = () => {
-    setError(undefined);
     start(async () => {
       const res = await removeMemberAction(row.organizationId, row.id);
-      if (!res.ok) return void setError(res.error);
+      if (!res.ok) return void showError(res.error);
       toast.success("Removed from this organization.");
       onOpenChange(false);
       router.refresh();
     });
   };
   return (
-    <AlertDialog open={open} onOpenChange={(o) => { onOpenChange(o); if (o) setError(undefined); }}>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Remove {row.name || row.email || "this person"}?</AlertDialogTitle>
           <AlertDialogDescription>They lose access to this organization. You can invite them again later.</AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>Keep</AlertDialogClose>
           <Button variant="destructive" disabled={pending} onClick={remove}>Remove</Button>

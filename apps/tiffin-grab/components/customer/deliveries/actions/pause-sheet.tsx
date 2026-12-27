@@ -8,6 +8,8 @@ import { RESUME_ALL_LABEL } from "../action-model";
 import { pausedLine, resumeLine } from "../pause-copy";
 import { KIT_UI } from "./sheet-ui";
 import type { ActionSheetProps } from "./types";
+import { showError } from "@foundry/ui/toast";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 const MUTED = "text-[var(--muted-foreground)]";
 const AUTO_MOVE_LABEL = "Add paused days to the end of my plan";
@@ -19,7 +21,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
   const [days, setDays] = useState<PauseDayChoice[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [resuming, setResuming] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [autoMove, setAutoMove] = useState<boolean | null>(null);
   const { limits, usage } = plan.pause;
   // Not plan.ctx.cutoffHour: that is tomorrow's, and a cutoff change gives other days another hour.
@@ -37,7 +39,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
     let cancel = false;
     loadMyPauseDays(plan.orderId).then((res) => {
       if (cancel) return;
-      if ("error" in res) setError(sanitizeClientError(res.error));
+      if ("error" in res) setLoadError(sanitizeClientError(res.error));
       else { setDays(res.days); setAutoMove(res.autoMove); setCutoffHour(res.cutoffHour); setWeekly(res.weekly); }
     });
     return () => { cancel = true; };
@@ -67,7 +69,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
     : picked.length > 1 ? `Pause ${picked.length} deliveries` : "Pause this delivery";
 
   // A dropped connection must still leave the sheet with a message.
-  const attempt = (fn: () => Promise<void>) => start(async () => { try { await fn(); } catch { setError(NETWORK_CLIENT_ERROR); } });
+  const attempt = (fn: () => Promise<void>) => start(async () => { try { await fn(); } catch { showError(NETWORK_CLIENT_ERROR); } });
 
   const toggle = (date: string) => setPicked((cur) => (cur.includes(date) ? cur.filter((d) => d !== date) : atCap ? cur : [...cur, date]));
 
@@ -75,27 +77,25 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
 
   const canPauseAll = !limitReached && openDays.length > 1 && (cap == null || cap >= openDays.length);
   const pauseAll = () => attempt(async () => {
-    setError(null);
     const res = await pauseMyDays(plan.orderId, openDays.map((d) => d.date));
-    if ("error" in res) return setError(sanitizeClientError(res.error));
-    if (res.paused.length === 0) return setError("Nothing was paused. Those days are past their cutoff.");
+    if ("error" in res) return showError(sanitizeClientError(res.error));
+    if (res.paused.length === 0) return showError("Nothing was paused. Those days are past their cutoff.");
     onDone(pausedLine(res.paused, res.skipped));
   });
 
   const commit = () => attempt(async () => {
-    setError(null);
     const lines: string[] = [];
     if (picked.length) {
       const res = await pauseMyDays(plan.orderId, picked);
-      if ("error" in res) return setError(sanitizeClientError(res.error));
-      if (res.paused.length === 0) return setError("Nothing was paused. Those days are past their cutoff.");
+      if ("error" in res) return showError(sanitizeClientError(res.error));
+      if (res.paused.length === 0) return showError("Nothing was paused. Those days are past their cutoff.");
       lines.push(pausedLine(res.paused, res.skipped));
     }
     if (resuming.length) {
       const res = await releaseMyDays(plan.orderId, resuming);
-      if ("error" in res) return lines.length ? onDone(`${lines[0]} ${sanitizeClientError(res.error)}`) : setError(sanitizeClientError(res.error));
+      if ("error" in res) return lines.length ? onDone(`${lines[0]} ${sanitizeClientError(res.error)}`) : showError(sanitizeClientError(res.error));
       const line = resumeLine(res.dates, res.reclosed, unitOf(plan.ctx));
-      if (!line && !lines.length) return setError("Nothing was resumed.");
+      if (!line && !lines.length) return showError("Nothing was resumed.");
       if (line) lines.push(line);
     }
     onDone(lines.join(" "));
@@ -103,26 +103,24 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
 
   // Optimistic flip outside the transition: the switch lagged under load and failed aria-checked in CI.
   const flip = (on: boolean) => {
-    setError(null);
     setAutoMove(on);
     start(async () => {
       try {
         const res = await setMyAutoMovePaused(plan.orderId, on);
-        if ("error" in res) { setAutoMove(!on); return setError(sanitizeClientError(res.error)); }
+        if ("error" in res) { setAutoMove(!on); return showError(sanitizeClientError(res.error)); }
         if (res.moved > 0) onDone(`Moved ${res.moved} paused ${res.moved === 1 ? "day" : "days"} to the end of your plan.`);
       } catch {
         setAutoMove(!on);
-        setError(NETWORK_CLIENT_ERROR);
+        showError(NETWORK_CLIENT_ERROR);
       }
     });
   };
 
   const release = (dates: string[] | "all") => attempt(async () => {
-    setError(null);
     const res = await releaseMyDays(plan.orderId, dates);
-    if ("error" in res) return setError(sanitizeClientError(res.error));
+    if ("error" in res) return showError(sanitizeClientError(res.error));
     const line = resumeLine(res.dates, res.reclosed, unitOf(plan.ctx));
-    if (!line) return setError("Nothing was resumed.");
+    if (!line) return showError("Nothing was resumed.");
     onDone(line);
   });
 
@@ -133,7 +131,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
       title="Pause deliveries"
       footer={
         <>
-          {error && <Notice tone="error">{error}</Notice>}
+          {loadError && <LoadFailed message={loadError} />}
           {(canPauseAll || resumable.length > 1) && (
             <div className="flex justify-end gap-2 pb-2">
               {canPauseAll && <SecondaryButton pending={pending} onClick={pauseAll}>Pause all</SecondaryButton>}
@@ -168,7 +166,7 @@ export function PauseSheet({ plan, open, onDone, onMove, ui }: Omit<ActionSheetP
           </ul>
         )}
         {limitReached && days != null && <Notice>{limitReached}.</Notice>}
-        {days == null && !error ? <Loading /> : null}
+        {days == null && !loadError ? <Loading /> : null}
         {days != null && (openDays.length > 0 || paused.length > 0) && (
           <section className="space-y-3" aria-label="Your deliveries">
             <PauseCalendar

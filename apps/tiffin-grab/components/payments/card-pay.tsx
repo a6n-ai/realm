@@ -16,9 +16,10 @@ import type { CardCheckoutContext } from "@/lib/payments/card-checkout-context.d
 import { stripeAppearance } from "@/lib/payments/stripe-appearance";
 import type { CardSource, PayByCardResult } from "@/lib/payments/payment-stripe.d1";
 import { CardDialog } from "./card-dialog";
-import { ErrorAlert, SurchargeConfirm, type PayOutcome } from "./card-parts";
+import { SurchargeConfirm, type PayOutcome } from "./card-parts";
 import { TrustLine } from "./trust-line";
 import { ReceiptPrinter, type Receipt } from "./receipt-printer";
+import { showError } from "@foundry/ui/toast";
 
 type Pay = (source: CardSource, acceptSurcharge: boolean) => Promise<PayOutcome>;
 
@@ -197,7 +198,6 @@ export function ExpressPay({ height = 48 }: { height?: number } = {}) {
   const elements = useElements();
   const { paid } = usePanel();
   const [wallets, setWallets] = useState<"loading" | "ready" | "none">("loading");
-  const [error, setError] = useState<string | null>(null);
   const [fee, setFee] = useState<Fee | null>(null);
   const starting = useRef(false);
 
@@ -205,7 +205,7 @@ export function ExpressPay({ height = 48 }: { height?: number } = {}) {
     const r = await pay(source, accept);
     if (r.kind === "busy") return;
     setFee(r.kind === "confirm_surcharge" ? { surcharge: r.surcharge, newTotal: r.newTotal, source } : null);
-    setError(r.kind === "error" ? r.message : null);
+    if (r.kind === "error") showError(r.message);
   }
 
   async function onConfirm() {
@@ -213,12 +213,12 @@ export function ExpressPay({ height = 48 }: { height?: number } = {}) {
     starting.current = true;
     try {
       const { error: submitError } = await elements.submit();
-      if (submitError) return setError(submitError.message ?? "Wallet payment failed");
+      if (submitError) return showError(submitError.message ?? "Wallet payment failed");
       const { error: tokErr, confirmationToken } = await stripe.createConfirmationToken({ elements });
-      if (tokErr || !confirmationToken) return setError(tokErr?.message ?? "Wallet payment failed");
+      if (tokErr || !confirmationToken) return showError(tokErr?.message ?? "Wallet payment failed");
       await settle({ confirmationTokenId: confirmationToken.id }, false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Wallet payment failed");
+      showError(e instanceof Error ? e.message : "Wallet payment failed");
     } finally {
       starting.current = false;
     }
@@ -242,7 +242,6 @@ export function ExpressPay({ height = 48 }: { height?: number } = {}) {
         </div>
       </div>
       {fee && <SurchargeConfirm {...fee} busy={busy} onConfirm={() => settle(fee.source, true)} onCancel={() => setFee(null)} />}
-      {error && <ErrorAlert message={error} busy={busy} />}
     </div>
   );
 }

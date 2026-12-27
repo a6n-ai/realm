@@ -2,6 +2,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { expectToast } from "@/lib/testing/expect-toast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MenuBuilder } from "../menu-builder";
 
@@ -74,11 +75,9 @@ describe("MenuBuilder rigorous button events & error handling", () => {
     const markReadyBtn = screen.getByRole("button", { name: "Mark ready" });
     fireEvent.click(markReadyBtn);
 
-    await waitFor(() => {
-      expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/invariant=441/)).not.toBeInTheDocument();
-      expect(screen.getByText("Something went wrong. Please try again.")).toBeInTheDocument();
-    });
+    await expectToast("Something went wrong. Please try again.");
+    expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/invariant=441/)).not.toBeInTheDocument();
   });
 
   it("handles 'Mark ready' button click when action throws unexpected error without crashing", async () => {
@@ -91,10 +90,8 @@ describe("MenuBuilder rigorous button events & error handling", () => {
     const markReadyBtn = screen.getByRole("button", { name: "Mark ready" });
     fireEvent.click(markReadyBtn);
 
-    await waitFor(() => {
-      expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
-      expect(screen.getByText("Action failed. Please try again.")).toBeInTheDocument();
-    });
+    await expectToast("Action failed. Please try again.");
+    expect(screen.queryByText(/Minified React error/)).not.toBeInTheDocument();
   });
 
   it("handles 'Back to draft' button click when in ready state", async () => {
@@ -107,9 +104,7 @@ describe("MenuBuilder rigorous button events & error handling", () => {
     const backToDraftBtn = screen.getByRole("button", { name: "Back to draft" });
     fireEvent.click(backToDraftBtn);
 
-    await waitFor(() => {
-      expect(screen.getByText("Session expired. Please log in again.")).toBeInTheDocument();
-    });
+    await expectToast("Session expired. Please log in again.");
   });
 
   it("a draft can only be marked ready; Release appears once the week is ready", () => {
@@ -133,9 +128,7 @@ describe("MenuBuilder rigorous button events & error handling", () => {
     fireEvent.click(releaseBtn);
     fireEvent.click(screen.getByRole("button", { name: "Release and email" }));
 
-    await waitFor(() => {
-      expect(screen.getByText("Unable to complete request. Please try again.")).toBeInTheDocument();
-    });
+    await expectToast("Unable to complete request. Please try again.");
   });
 
   it("release confirmation emails customers unless unticked", async () => {

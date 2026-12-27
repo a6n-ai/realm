@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { Input } from "@foundry/ui/input";
@@ -18,7 +18,6 @@ export function QuickCodeDialog({ onOpenChange: setOpen }: { onOpenChange: (o: b
   const fmtMoney = useFormatMoney();
   const tz = useTimezone();
   const [allowance, setAllowance] = useState<RepCodeAllowance | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,17 +27,16 @@ export function QuickCodeDialog({ onOpenChange: setOpen }: { onOpenChange: (o: b
   useEffect(() => {
     repCodeAllowance()
       .catch(() => ({ error: "Couldn't load your allowance. Try again." }))
-      .then((r) => ("error" in r ? setError(r.error) : setAllowance(r.allowance)));
+      .then((r) => ("error" in r ? showError(r.error) : setAllowance(r.allowance)));
   }, []);
 
   const generate = async () => {
     const value = Number(amount);
     setBusy(true);
-    setError(null);
     const r = await issueRepCode(value, note.trim() || undefined).catch(() => ({ error: "Couldn't create the code. Try again." }));
     setBusy(false);
     if ("error" in r) {
-      setError(r.error);
+      showError(r.error);
       return;
     }
     setAllowance(r.allowance);
@@ -108,7 +106,6 @@ export function QuickCodeDialog({ onOpenChange: setOpen }: { onOpenChange: (o: b
                 <Label htmlFor="rep-code-note">Customer or reason (optional)</Label>
                 <Input id="rep-code-note" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
               </div>
-              {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
               <Button type="submit" disabled={!valid || busy}>{busy ? "Creating…" : "Generate code"}</Button>
             </form>
           )}

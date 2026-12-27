@@ -1,6 +1,6 @@
 import { Button } from "@foundry/ui/admin/button";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { errorText } from "../../lib/error-copy";
@@ -9,33 +9,30 @@ import type { Missing } from "../../lib/menu/service";
 import { formatDay, fromIso } from "../../lib/plan-builder";
 import { MENU_ERRORS } from "./add-dish-dialog";
 
-/** Fill and release for the day view and the calendar: a refusal is kept as text, beside the list of what is missing. */
+/** Fill and release for the day view and the calendar: a refusal is a toast, and the list of what is missing stays on the page. */
 export function useWeekActions() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   // The gaps a release was refused for, and in which week, so the calendar can list them in that week.
   const [refused, setRefused] = useState<{ weekStart: string; missing: Missing[] } | null>(null);
 
   async function act(weekStart: string, action: () => Promise<{ ok: true; added?: number; missing?: Missing[] } | { ok: false; code: string; missing?: Missing[] }>, success: string) {
-    setError(null);
     setRefused(null);
     setPending(true);
     try {
       const res = await action();
       if (res.ok) toast.success(res.added === undefined ? success : res.added ? `Added ${res.added} ${res.added === 1 ? "dish" : "dishes"} to the menu` : "No dishes to add");
-      else setError(MENU_ERRORS[res.code] ?? errorText(new Error(res.code)));
+      else showError(MENU_ERRORS[res.code] ?? errorText(new Error(res.code)));
       if (res.missing?.length) setRefused({ weekStart, missing: res.missing });
       await router.invalidate();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
   }
 
   return {
-    error,
     refused,
     pending,
     fill: (weekStart: string) => act(weekStart, () => fillWeekFn({ data: { weekStart } }), "Week filled"),

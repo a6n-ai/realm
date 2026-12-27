@@ -12,6 +12,7 @@ import type { MealTypesSettings, PlanType } from "@/lib/menu/meal-types";
 import { PLAN_TYPES } from "@/lib/menu/meal-types";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { saveMealTypes } from "./actions";
+import { showError } from "@foundry/ui/toast";
 
 const PLAN_FIELDS = {
   titlePrefix: { label: "Title prefix", width: "w-52" },
@@ -27,7 +28,6 @@ export function MealTypesForm({
   const router = useRouter();
   const [cfg, setCfg] = useState<MealTypesSettings>(initial);
   const [typesPending, startTypes] = useTransition();
-  const [typesError, setTypesError] = useState<string | null>(null);
 
   const refresh = () => router.refresh();
 
@@ -37,12 +37,11 @@ export function MealTypesForm({
 
   const handleSaveTypes = () =>
     startTypes(async () => {
-      setTypesError(null);
       try {
         await unwrapAction(saveMealTypes(cfg));
         refresh();
       } catch (e) {
-        setTypesError(e instanceof Error ? e.message : "Save failed");
+        showError(e instanceof Error ? e.message : "Save failed");
       }
     });
 
@@ -102,7 +101,6 @@ export function MealTypesForm({
           <SaveIcon className="size-4" />
           Save meal types
         </Button>
-        {typesError && <p className="text-destructive text-sm">{typesError}</p>}
       </div>
     </div>
   );

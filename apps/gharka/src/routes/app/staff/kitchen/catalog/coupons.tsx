@@ -1,6 +1,5 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -10,7 +9,7 @@ import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, TicketIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -155,13 +154,11 @@ function CouponDialog({ coupon, onClose }: { coupon?: CouponListRow; onClose: ()
   const [perCustomer, setPerCustomer] = useState(coupon?.perCustomer ? String(coupon.perCustomer) : "");
   const [first, setFirst] = useState(coupon?.firstOrderOnly ?? false);
   const [active, setActive] = useState(coupon?.active ?? true);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const money = unit === "aed";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await saveCouponFn({
@@ -179,12 +176,12 @@ function CouponDialog({ coupon, onClose }: { coupon?: CouponListRow; onClose: ()
           active,
         },
       });
-      if (!res.ok) return setError(couponError(new Error(res.code)));
+      if (!res.ok) return showError(couponError(new Error(res.code)));
       toast.success(coupon ? "Coupon saved" : "Coupon added");
       await router.invalidate();
       onClose();
     } catch (err) {
-      setError(couponError(err));
+      showError(couponError(err));
     } finally {
       setPending(false);
     }
@@ -229,7 +226,6 @@ function CouponDialog({ coupon, onClose }: { coupon?: CouponListRow; onClose: ()
         <Label className="flex items-center gap-2 text-sm font-normal">
           <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} /> Active
         </Label>
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

@@ -1,8 +1,7 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../lib/error-copy";
@@ -22,28 +21,26 @@ export function ReportsToDialog({
 }) {
   const router = useRouter();
   const [value, setValue] = useState(member.managerId ?? NONE);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const options = people.filter((p) => p.id !== member.id);
   const nameOf = (v: string) => options.find((p) => p.id === v)?.name ?? "No manager";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await setManagerFn({ data: { id: member.id, managerId: value === NONE ? null : value } });
       if (!res.ok) {
         const text = errorText(new Error(res.code));
         toast.error(text);
-        return setError(text);
+        return showError(text);
       }
       toast.success(value === NONE ? `${member.name} has no manager` : `${member.name} reports to ${nameOf(value)}`);
       onClose();
       await router.invalidate();
     } catch (err) {
       toast.error(errorText(err));
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -68,7 +65,6 @@ export function ReportsToDialog({
             </SelectContent>
           </Select>
         </div>
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

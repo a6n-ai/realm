@@ -10,6 +10,7 @@ import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { apiFetch } from "@foundry/ui/api-fetch";
 import { IMPORT_FIELDS, suggestMapping, type ImportFieldKey, type ImportMapping } from "@/lib/inquiries/import-columns";
+import { showError } from "@foundry/ui/toast";
 
 type ImportResult = {
   totalRows: number;
@@ -46,13 +47,11 @@ export function ImportForm({ sources }: { sources: { key: string; label: string 
   const [sourceKey, setSourceKey] = useState("manual");
   const tz = useTimezone();
   const [busy, setBusy] = useState(false);
-  const [parseError, setParseError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
 
   async function onFileChange(f: File | null) {
     setFile(f);
     setResult(null);
-    setParseError(null);
     setWorkbook(null);
     setSheetNames([]);
     setSelectedSheet("");
@@ -64,7 +63,7 @@ export function ImportForm({ sources }: { sources: { key: string; label: string 
     const buf = await f.arrayBuffer();
     const wb = XLSX.read(buf, { type: "array", cellDates: true });
     if (wb.SheetNames.length === 0) {
-      setParseError("That file has no worksheets.");
+      showError("That file has no worksheets.");
       return;
     }
     setWorkbook(wb);
@@ -139,7 +138,6 @@ export function ImportForm({ sources }: { sources: { key: string; label: string 
             onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
             className="border-input file:bg-secondary file:text-secondary-foreground rounded-md border px-3 py-2 text-sm file:mr-3 file:rounded-sm file:border-0 file:px-2 file:py-1 file:text-xs"
           />
-          {parseError ? <p className="text-destructive text-sm">{parseError}</p> : null}
         </div>
 
         {sheetNames.length > 0 ? (

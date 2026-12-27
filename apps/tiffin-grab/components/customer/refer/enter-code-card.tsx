@@ -4,20 +4,25 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "@/lib/web/navigation";
 import { Button, Card, Field } from "@/components/kit";
 import { enterReferralCode } from "@/lib/referrals/customer-actions";
+import { showError } from "@foundry/ui/toast";
 
 export function EnterCodeCard() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const refuse = (why: string) => {
+    setError(why);
+    showError(why);
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!code.trim()) return setError("Enter the code your friend shared.");
+    if (!code.trim()) return refuse("Enter the code your friend shared.");
     setError(null);
     start(async () => {
       const res = await enterReferralCode(code);
-      if (!res.ok) return setError(res.error);
+      if (!res.ok) return refuse(res.error);
       router.refresh();
     });
   };

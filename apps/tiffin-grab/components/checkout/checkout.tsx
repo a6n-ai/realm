@@ -43,7 +43,7 @@ import type { CardSource } from "@/lib/payments/payment-stripe.d1";
 import { createWebsiteInquiry } from "@/lib/landing/contact-actions";
 import { getCaptchaToken } from "@/lib/auth/captcha-client";
 import { needsCaptchaToken } from "@/lib/checkout/captcha-gate";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { emailSchema, phoneSchema } from "@foundry/commons";
 import { asWizardOrigin, originHref, parsePlanSteps, wizardSession } from "@/lib/wizard/session";
 import { mealCheckoutFacts } from "@/lib/health-form/meal-form";
@@ -272,6 +272,14 @@ export function Checkout({
   const [coinsToEarn, setCoinsToEarn] = useState<number | null>(null);
   const [coinCap, setCoinCap] = useState<RepriceResult["coinCap"]>(null);
   const [coinsState, setCoinsState] = useState<{ status: "idle" | "checking" | "applied" | "error"; message?: string }>({ status: "idle" });
+  const couponFailed = (message: string, errorCode?: CouponErrorCode) => {
+    setCouponState({ status: "error", message, errorCode });
+    showError(message);
+  };
+  const coinsFailed = (message: string) => {
+    setCoinsState({ status: "error", message });
+    showError(message);
+  };
   const [waitlisted, setWaitlisted] = useState(false);
   const [paymentMethods, setPaymentMethods] = useState<CheckoutPaymentMethod[]>([]);
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
@@ -373,6 +381,7 @@ export function Checkout({
     const r = await reprice(s, codes?.length ? codes : undefined, s.planKey ?? undefined, methodId, coins, postalCode || undefined, addr.addressLine || undefined, addr.city || undefined);
     if ("error" in r) {
       setPriceError(r.error);
+      showError(r.error);
       throw new UnpriceableCart(r.error);
     }
     setPriceError(null);
@@ -406,6 +415,7 @@ export function Checkout({
     if (err instanceof UnpriceableCart) return;
     console.error("checkout: reprice failed", err);
     setPriceFailed(true);
+    showError("Couldn't load payment options.");
   };
 
   // Covers a bfcache restore after signing out; `replace` keeps checkout out of history.
@@ -459,7 +469,8 @@ export function Checkout({
           coins = r.coinsError ? 0 : (r.coinsApplied?.coins ?? 0);
           setAppliedCoins(coins);
           setCoinsInput(coins ? String(coins) : "");
-          setCoinsState(coins ? { status: "applied", message: "Your estimate's coins are applied" } : { status: "error", message: r.coinsError ?? "Your estimate's coins couldn't be applied" });
+          if (coins) setCoinsState({ status: "applied", message: "Your estimate's coins are applied" });
+          else coinsFailed(r.coinsError ?? "Your estimate's coins couldn't be applied");
         }
         if (!quoted.length) {
           if (coins !== quotedCoins) await refreshPrice(s, quoted, null, undefined).catch(repriceFailed);
@@ -471,15 +482,15 @@ export function Checkout({
         setAppliedCodes(kept);
         const dropped = quoted.filter((c) => !kept.includes(c));
         const why = (c: string) => r.couponErrors?.find((e) => e.code.toUpperCase() === c)?.error ?? r.couponsNotApplied?.find((n) => n.code.toUpperCase() === c)?.reason;
-        setCouponState(dropped.length
-          ? { status: "error", message: dropped.map((c) => (why(c) ? `${c}: ${why(c)}` : `${c} couldn't be applied to this plan`)).join(" ") }
-          : { status: "applied", message: `${kept.join(", ")} ${kept.length > 1 ? "are" : "is"} applied` });
+        if (dropped.length) couponFailed(dropped.map((c) => (why(c) ? `${c}: ${why(c)}` : `${c} couldn't be applied to this plan`)).join(" "));
+        else setCouponState({ status: "applied", message: `${kept.join(", ")} ${kept.length > 1 ? "are" : "is"} applied` });
       },
       (err) => {
         if (err instanceof UnpriceableCart) { setResult(null); return; }
         // A tab left open across a deploy fails here too; StaleDeployReloader already prompts the reload.
         setResult(null);
         setPriceFailed(true);
+    showError("Couldn't load payment options.");
       },
     );
     // The first price already used this postal code, so no second re-price.
@@ -523,7 +534,7 @@ export function Checkout({
       setSavingEdit(true);
       try {
         const r = await updateSavedAddress(editingSaved, { ...editor, label: current?.label ?? null });
-        if ("error" in r) return void toast.error(r.error);
+        if ("error" in r) return void showError(r.error);
         const { ok: _ok, message: _message, ...saved } = r;
         setAddresses((list) => list.map((a) => (a.publicId === saved.publicId ? saved : a)));
         // Not pickAddress: it reloads the stored drop-off and would drop a place picked on this visit.
@@ -585,7 +596,8 @@ export function Checkout({
     const inSet = r.appliedCoupons.some((c) => c.code.toUpperCase() === code);
     if (error || !inSet) {
       await refreshPrice(selections, appliedCodes, methodId, appliedCoins || undefined);
-      setCouponState(error ? { status: "error", message: error, errorCode: refusal?.errorCode } : { status: "applied", message: left ?? "A better discount is already applied" });
+      if (error) couponFailed(error, refusal?.errorCode);
+      else setCouponState({ status: "applied", message: left ?? "A better discount is already applied" });
       return;
     }
     setAppliedCodes(tried);
@@ -604,11 +616,9 @@ export function Checkout({
     setAppliedCodes(kept);
     const added = kept.length - appliedCodes.filter((c) => kept.includes(c)).length;
     const refused = r.couponErrors?.[0];
-    setCouponState(added > 0
-      ? { status: "idle" }
-      : refused
-        ? { status: "error", message: `${refused.code}: ${refused.error}` }
-        : { status: "applied", message: "None of these coupons lowers this order" });
+    if (added > 0) setCouponState({ status: "idle" });
+    else if (refused) couponFailed(`${refused.code}: ${refused.error}`);
+    else setCouponState({ status: "applied", message: "None of these coupons lowers this order" });
   };
 
   const removeCoupon = async (code: string) => {
@@ -640,7 +650,7 @@ export function Checkout({
     const r = await refreshPrice(selections, appliedCodes, paymentMethodId, requested);
     if (r.coinsError) {
       setAppliedCoins(0);
-      setCoinsState({ status: "error", message: r.coinsError });
+      coinsFailed(r.coinsError);
       return;
     }
     setAppliedCoins(requested);
@@ -662,7 +672,7 @@ export function Checkout({
       const keep = appliedCodes.filter((c) => !refused.some((e) => e.code === c));
       setAppliedCodes(keep);
       r = await refreshPrice(selections, keep, id, appliedCoins || undefined);
-      setCouponState({ status: "error", message: `${refused.map((e) => e.code).join(", ")} removed: ${refused[0]!.error.toLowerCase()}` });
+      couponFailed(`${refused.map((e) => e.code).join(", ")} removed: ${refused[0]!.error.toLowerCase()}`);
     }
     const pricedTotal = r && !("error" in r) ? r.pricing.total : null;
     if ((id === "stripe" || id === "etransfer") && pricedTotal != null) {
@@ -1030,13 +1040,13 @@ export function Checkout({
           simulated ? (
             <p className="text-muted-foreground mt-3 text-sm">Simulated, no real charge (local only).</p>
           ) : priceError ? (
-            <div role="alert" className="mt-3 flex items-center justify-between gap-3">
-              <p className="text-destructive text-sm text-pretty">{priceError}</p>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <p className="text-muted-foreground text-sm text-pretty">{priceError}. Go back to fix it.</p>
               <Button pill variant="quiet" className="!min-h-11 !shrink-0 !px-5" onClick={editPlan}>Back</Button>
             </div>
           ) : priceFailed ? (
-            <div role="alert" className="mt-3 flex items-center justify-between gap-3">
-              <p className="text-destructive text-sm">Couldn&apos;t load payment options.</p>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <p className="text-muted-foreground text-sm">Couldn&apos;t load payment options.</p>
               <Button pill variant="quiet" className="!min-h-11 !px-5" onClick={retryPrice}>Retry</Button>
             </div>
           ) : (
@@ -1163,12 +1173,12 @@ export function Checkout({
                       <div className="px-3 py-3">
                         <label htmlFor="phone" className="sr-only">Phone</label>
                         <div className={PHONE}>
-                          <PhoneInput countrySelectComponent={PhoneCountrySheet} id="phone" autoComplete="tel" inputMode="tel" aria-required aria-describedby="phone-hint" placeholder="Phone" value={contact.phone} onChange={(v) => set({ phone: v ?? "" })} defaultCountry={defaultCountry} />
+                          <PhoneInput countrySelectComponent={PhoneCountrySheet} id="phone" autoComplete="tel" inputMode="tel" aria-required aria-describedby="phone-hint" aria-invalid={Boolean(contact.phone.trim()) && !phoneValid} placeholder="Phone" value={contact.phone} onChange={(v) => set({ phone: v ?? "" })} defaultCountry={defaultCountry} />
                         </div>
                       </div>
                     </div>
                     {contact.phone.trim() && !phoneValid
-                      ? <p role="alert" className="text-destructive mt-2 px-4 text-footnote">Enter a valid phone number</p>
+                      ? <p id="phone-hint" role="alert" className="text-destructive mt-2 px-4 text-footnote">Enter a valid phone number</p>
                       : <p id="phone-hint" className="text-muted-foreground mt-2 px-4 text-footnote">Phone for delivery updates. Saved to your account.</p>}
                   </section>
                 </div>

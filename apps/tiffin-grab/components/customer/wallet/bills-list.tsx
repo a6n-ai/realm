@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { inStatuses, PAID, SETTLEABLE } from "@/lib/payments/status";
 import Link from "@/lib/web/link";
 import { Check, Clock, Download, FileText, Mail, RotateCcw, XCircle, type LucideIcon } from "lucide-react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Button, EmptyState, IconTile, ListGroup, Pill, type IconTint, type Tone } from "@/components/kit";
 import { buttonClass } from "@/components/kit/button-class";
 import {
@@ -207,17 +207,15 @@ export function BillsList({
   const [claimCtx, setClaimCtx] = useState<ClaimPaymentContext | null>(null);
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
-  const [loadError, setLoadError] = useState<string | null>(null);
 
   function openClaim(paymentPublicId: string) {
-    setLoadError(null);
     start(async () => {
       try {
         const ctx = await loadClaimPaymentContext(paymentPublicId);
         setClaimCtx(ctx);
         setOpen(true);
       } catch (e) {
-        setLoadError(e instanceof Error ? e.message : "Could not open payment claim");
+        showError(e instanceof Error ? e.message : "Could not open payment claim");
       }
     });
   }
@@ -240,7 +238,6 @@ export function BillsList({
 
   return (
     <div className="flex flex-col gap-6">
-      {loadError && <p className="text-destructive text-sm">{loadError}</p>}
       {groups.map((g) => (
         <section key={g.key} aria-label={g.label}>
           <GroupHeader note={g.paid > 0 ? `Paid ${formatMoney(Number(String(g.paid)), currency, { narrow: true })}` : undefined}>{g.label}</GroupHeader>

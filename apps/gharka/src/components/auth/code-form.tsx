@@ -3,6 +3,7 @@ import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { type ElementType, type FormEvent, type ReactNode, useState } from "react";
 import { authClient } from "../../lib/auth/client";
+import { showError } from "@foundry/ui/toast";
 
 const TOO_MANY = "Too many attempts. Wait a minute and try again.";
 const FAILED = "Something went wrong. Try again.";
@@ -41,18 +42,18 @@ export function CodeForm({
 }) {
   const [sentTo, setSentTo] = useState(sent && email ? email : null);
   const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [refused, setRefused] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function run(work: () => Promise<void>) {
-    setError(null);
+    setRefused(false);
     setNotice(null);
     setPending(true);
     try {
       await work();
     } catch {
-      setError(FAILED);
+      showError(FAILED);
     } finally {
       setPending(false);
     }
@@ -61,7 +62,10 @@ export function CodeForm({
   const verify = (otp: string) =>
     void run(async () => {
       const res = await authClient.signIn.emailOtp({ email: sentTo!, otp });
-      if (res.error) return setError(res.error.status === 429 ? TOO_MANY : "That code is wrong or has expired.");
+      if (res.error) {
+        setRefused(true);
+        return showError(res.error.status === 429 ? TOO_MANY : "That code is wrong or has expired.");
+      }
       await onDone();
     });
 
@@ -69,7 +73,7 @@ export function CodeForm({
   const resend = () =>
     void run(async () => {
       const res = await authClient.emailOtp.sendVerificationOtp({ email: sentTo!, type: "sign-in" });
-      if (res.error) return setError("Could not send a new code. Wait a minute and try again.");
+      if (res.error) return showError("Could not send a new code. Wait a minute and try again.");
       setNotice("We sent a new code.");
     });
 
@@ -79,7 +83,7 @@ export function CodeForm({
     void run(async () => {
       const to = email.trim().toLowerCase();
       const failure = await send(to);
-      if (failure) return setError(failure);
+      if (failure) return showError(failure);
       setSentTo(to);
       onStep?.(true);
     });
@@ -88,7 +92,7 @@ export function CodeForm({
   const back = () => {
     setSentTo(null);
     setCode("");
-    setError(null);
+    setRefused(false);
     setNotice(null);
     onStep?.(false);
   };
@@ -105,16 +109,11 @@ export function CodeForm({
             // p-1: room for the focused box's ring, which overflow-hidden would slice.
             <div className="flex flex-col items-center gap-3 p-1">
               <p className="type-body-s text-muted-foreground">Enter the code we sent to your email.</p>
-              <CodeOtp aria-label="Six-digit code" value={code} onChange={setCode} onComplete={verify} disabled={pending} aria-invalid={Boolean(error)} autoFocus />
+              <CodeOtp aria-label="Six-digit code" value={code} onChange={setCode} onComplete={verify} disabled={pending} aria-invalid={refused} autoFocus />
             </div>
           ) : null}
         </div>
       </div>
-      {error ? (
-        <p role="alert" className="type-caption text-destructive">
-          {error}
-        </p>
-      ) : null}
       {notice ? (
         <p role="status" className="type-caption text-muted-foreground">
           {notice}

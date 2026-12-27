@@ -6,7 +6,7 @@ import { Check, Copy, Eye } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { Checkbox } from "@foundry/ui/checkbox";
 import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Input } from "@foundry/ui/input";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
@@ -101,7 +101,6 @@ export function MenuBuilder({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const [createTarget, setCreateTarget] = useState<{ storeDay: DayOfWeek; slot: Slot } | null>(null);
   const [newName, setNewName] = useState("");
   const [newPlanId, setNewPlanId] = useState("");
@@ -151,9 +150,8 @@ export function MenuBuilder({
   // Actions return { error } instead of throwing — production redacts thrown
   // Server Action errors to "Minified React error #441".
   const run = (fn: () => Promise<void>) => start(async () => {
-    setError(null);
     try { await fn(); }
-    catch (e) { setError(sanitizeClientError(e, "Action failed. Please try again.")); }
+    catch (e) { showError(sanitizeClientError(e, "Action failed. Please try again.")); }
   });
 
   const wireItems = useCallback(
@@ -164,7 +162,6 @@ export function MenuBuilder({
   const save = useCallback(async (opts?: { amend?: boolean }) => {
     if (!week) return;
     setSaving(true);
-    setError(null);
     try {
       const result = await saveWeek({
         menuWeekId: week.id,
@@ -173,7 +170,7 @@ export function MenuBuilder({
         amend: opts?.amend,
       });
       if ("error" in result) {
-        setError(sanitizeClientError(result.error));
+        showError(sanitizeClientError(result.error));
         if (result.status === 409) setStaleConflict(true);
         return;
       }
@@ -186,14 +183,14 @@ export function MenuBuilder({
       setStaleConflict(false);
       // A day's side choices go with the menu they belong to.
       const sideError = await sides.flush();
-      if (sideError) { setError(sideError); return; }
+      if (sideError) { showError(sideError); return; }
       if (opts?.amend) {
         setAmending(false);
         setAmendPreview(null);
       }
       return result;
     } catch (e) {
-      setError(sanitizeClientError(e, "Could not save"));
+      showError(sanitizeClientError(e, "Could not save"));
     } finally {
       setSaving(false);
     }
@@ -276,7 +273,7 @@ export function MenuBuilder({
       // category guard accepts it and it stays scoped to that slot.
       const d = await createDish({ name: newName, category: t.slot.categoryKey, planId: newPlanId });
       if ("error" in d) {
-        setError(sanitizeClientError(d.error));
+        showError(sanitizeClientError(d.error));
         return;
       }
       setCreatedDishes((prev) => [...prev, { id: d.publicId, name: d.name, category: d.category, planId: d.planId }]);
@@ -292,7 +289,7 @@ export function MenuBuilder({
     run(async () => {
       const res = await copyWeek({ fromWeekId, toWeekId: week.id });
       if ("error" in res) {
-        setError(sanitizeClientError(res.error));
+        showError(sanitizeClientError(res.error));
         return;
       }
       // The copy rewrote the week's items server-side. A full reload re-seeds the working
@@ -311,7 +308,7 @@ export function MenuBuilder({
       }
       const res = await releaseWeek(week.id, { email: emailCustomers });
       if ("error" in res) {
-        setError(sanitizeClientError(res.error));
+        showError(sanitizeClientError(res.error));
         return;
       }
       if (res.emailError) toast.warning(`Menu released, but the email was not sent: ${res.emailError}`, { description: "Use Send reminder to try again." });
@@ -327,7 +324,7 @@ export function MenuBuilder({
     run(async () => {
       const res = await amendImpact({ menuWeekId: week.id, items: wireItems() });
       if ("error" in res) {
-        setError(sanitizeClientError(res.error));
+        showError(sanitizeClientError(res.error));
         return;
       }
       setAmendPreview(res);
@@ -371,7 +368,6 @@ export function MenuBuilder({
 
   return (
     <div className="flex flex-col gap-4">
-      {error ? <p className="text-destructive text-sm" role="alert">{error}</p> : null}
 
       <div className="bg-muted/30 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3" data-testid="menu-status">
         <div className="flex min-w-0 flex-col gap-2">
@@ -416,7 +412,7 @@ export function MenuBuilder({
                     if (!saved) return;
                   }
                   const res = await markReady(week.id);
-                  if ("error" in res) { setError(sanitizeClientError(res.error)); return; }
+                  if ("error" in res) { showError(sanitizeClientError(res.error)); return; }
                   router.refresh();
                 })}>
                 Mark ready
@@ -427,7 +423,7 @@ export function MenuBuilder({
             <Button variant="outline" disabled={pending}
               onClick={() => run(async () => {
                 const res = await backToDraft(week.id);
-                if ("error" in res) { setError(sanitizeClientError(res.error)); return; }
+                if ("error" in res) { showError(sanitizeClientError(res.error)); return; }
                 router.refresh();
               })}>
               Back to draft
@@ -558,7 +554,6 @@ export function MenuBuilder({
                 </>
               )}
               <p className="text-muted-foreground">The website updates as soon as you publish.</p>
-              {error ? <p className="text-destructive" role="alert">{error}</p> : null}
             </div>
           )}
           <DialogFooter>

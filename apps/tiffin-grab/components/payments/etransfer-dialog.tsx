@@ -14,6 +14,7 @@ import { PaymentInstructions } from "@/components/payment-instructions";
 import { gtagEvent } from "@foundry/google-analytics/client";
 import { trackMetaCustom } from "@/lib/meta/browser";
 import { orderSubmittedEventId } from "@/lib/meta/event-ids";
+import { showError } from "@foundry/ui/toast";
 
 const ACCEPT = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -38,7 +39,6 @@ export function EtransferDialog({ open, onOpenChange, payment, renderSubmitted, 
   const money = useFormatMoney();
   const [reference, setReference] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [pending, start] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -52,18 +52,16 @@ export function EtransferDialog({ open, onOpenChange, payment, renderSubmitted, 
   }
 
   function pickFile(f: File | null) {
-    setError(null);
     setFile(null);
     if (!f) return;
-    if (!ACCEPT.includes(f.type)) return setError("Only PNG, JPEG, WebP or GIF images are allowed");
-    if (f.size > MAX_BYTES) return setError("Screenshot must be 5 MB or smaller");
+    if (!ACCEPT.includes(f.type)) return showError("Only PNG, JPEG, WebP or GIF images are allowed");
+    if (f.size > MAX_BYTES) return showError("Screenshot must be 5 MB or smaller");
     setFile(f);
   }
 
   function submit() {
-    setError(null);
-    if (payment.requireProof && !file) return setError("A payment screenshot is required");
-    if (!reference.trim() && !file) return setError("Add a payment reference or upload a screenshot");
+    if (payment.requireProof && !file) return showError("A payment screenshot is required");
+    if (!reference.trim() && !file) return showError("Add a payment reference or upload a screenshot");
     start(async () => {
       try {
         const form = new FormData();
@@ -74,7 +72,7 @@ export function EtransferDialog({ open, onOpenChange, payment, renderSubmitted, 
           form.set("proof_thumb", thumb, thumb.name);
         }
         const res = await claimPaymentAction(payment.paymentPublicId, form);
-        if ("error" in res) return setError(sanitizeClientError(res.error));
+        if ("error" in res) return showError(sanitizeClientError(res.error));
         // Purchase waits for staff verify (server CAPI). Same event_id as the claim CAPI.
         if (!orderSubmittedPixelFired.current) {
           orderSubmittedPixelFired.current = true;
@@ -93,7 +91,7 @@ export function EtransferDialog({ open, onOpenChange, payment, renderSubmitted, 
         }
         setSubmitted(true);
       } catch (e) {
-        setError(sanitizeClientError(e, "Could not submit payment. Please try again."));
+        showError(sanitizeClientError(e, "Could not submit payment. Please try again."));
       }
     });
   }
@@ -183,7 +181,6 @@ export function EtransferDialog({ open, onOpenChange, payment, renderSubmitted, 
           />
         </div>
 
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </div>
     </ResponsiveDialog>
   );

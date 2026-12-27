@@ -1,6 +1,5 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -9,7 +8,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -162,21 +161,19 @@ function CategoryDialog({ editing, onClose }: { editing: Editing; onClose: () =>
   const noun = parentKey ? "sub-category" : "category";
   const [name, setName] = useState(item?.name ?? "");
   const [active, setActive] = useState(item?.active ?? true);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const res = await saveTicketCategoryFn({ data: { parentKey, key: item?.key, name, active } });
-      if (!res.ok) return setError(res.code === "duplicate" ? `A ${noun} with that name already exists.` : errorText(new Error(res.code)));
+      if (!res.ok) return showError(res.code === "duplicate" ? `A ${noun} with that name already exists.` : errorText(new Error(res.code)));
       toast.success(item ? "Saved" : `${noun[0]!.toUpperCase()}${noun.slice(1)} added`);
       await router.invalidate();
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -191,7 +188,6 @@ function CategoryDialog({ editing, onClose }: { editing: Editing; onClose: () =>
         <Label className="flex items-center gap-2 text-sm font-normal">
           <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} /> Active
         </Label>
-        <FormError error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

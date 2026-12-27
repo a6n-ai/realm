@@ -5,6 +5,7 @@ import { Loader2Icon, UploadIcon, XIcon } from "lucide-react";
 import { Button } from "@foundry/ui/button";
 import { FileUpload, FileUploadDropzone, FileUploadTrigger } from "@foundry/ui/file-upload";
 import { MAX_CLASS_PHOTOS } from "@/lib/sessions/photos";
+import { showError } from "@foundry/ui/toast";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 
@@ -17,7 +18,6 @@ export function ClassPhotosField({
 }) {
   const [photos, setPhotos] = useState<string[]>(value);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const remaining = MAX_CLASS_PHOTOS - photos.length;
 
   async function upload(
@@ -28,11 +28,10 @@ export function ClassPhotosField({
     },
   ) {
     if (disabled) return;
-    setError(null);
     const take = files.slice(0, Math.max(0, remaining));
     if (take.length === 0) {
       const err = new Error(`Up to ${MAX_CLASS_PHOTOS} photos per class.`);
-      setError(err.message);
+      showError(err.message);
       for (const file of files) options.onError(file, err);
       return;
     }
@@ -55,7 +54,7 @@ export function ClassPhotosField({
           options.onSuccess(file);
         } catch (err) {
           const caught = err instanceof Error ? err : new Error("Upload failed");
-          setError(caught.message);
+          showError(caught.message);
           options.onError(file, caught);
         }
       }
@@ -119,11 +118,6 @@ export function ClassPhotosField({
           </FileUploadDropzone>
         </FileUpload>
       )}
-      {error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

@@ -30,7 +30,7 @@ test("admin signs in, reaches the dashboard, saves a setting and a useActionStat
   await form.evaluate((f: HTMLFormElement) => (f.noValidate = true));
   await cap.fill("150");
   await form.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Cap must be a number between 0 and 100." })).toBeVisible();
+  await expect(page.getByText("Cap must be a number between 0 and 100.").first()).toBeVisible();
   await cap.fill("40");
   await form.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();

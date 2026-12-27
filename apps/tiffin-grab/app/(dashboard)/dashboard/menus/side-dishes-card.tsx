@@ -12,6 +12,7 @@ import { sanitizeClientError } from "@foundry/commons/util/client-error";
 import type { DaySide, DaySideValue, SideRole, SideSlot } from "@/lib/menu/menu-sides.service.d1";
 import type { ActionResult } from "@/lib/actions/action-result";
 import { setDaySide, setSideDefault } from "./actions";
+import { showError } from "@foundry/ui/toast";
 export type SideCategory = { key: string; label: string };
 export type DayDish = { publicId: string; name: string; category: string; isDefault: boolean };
 export type SidesInput = { weekId: string; slots: SideSlot[]; categories: SideCategory[]; daySides: DaySide[] };
@@ -34,7 +35,6 @@ const decode = (s: string): DaySideValue =>
 export function useSides(input: SidesInput | undefined, dayDishes: Partial<Record<DayOfWeek, DayDish[]>>) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const seed = () => new Map((input?.daySides ?? []).map((d) => [`${d.day}:${d.category}:${d.role}`, encode(d.source)]));
   const [saved, setSaved] = useState(seed);
   const [overrides, setOverrides] = useState(seed);
@@ -49,9 +49,8 @@ export function useSides(input: SidesInput | undefined, dayDishes: Partial<Recor
   const catLabel = (key: string) => categories.find((c) => c.key === key)?.label ?? key;
   const run = (fn: () => Promise<ActionResult>) =>
     start(async () => {
-      setError(null);
       const res = await fn();
-      if ("error" in res) setError(sanitizeClientError(res.error));
+      if ("error" in res) showError(sanitizeClientError(res.error));
       else router.refresh();
     });
   const valueOf = (day: DayOfWeek, slot: SideSlot) => overrides.get(`${day}:${slot.category}:${slot.role}`) ?? DEFAULT;
@@ -74,7 +73,6 @@ export function useSides(input: SidesInput | undefined, dayDishes: Partial<Recor
     categories,
     catLabel,
     pending,
-    error,
     valueOf,
     standingOf,
     packs,
@@ -149,7 +147,6 @@ export function SidePanel({ day, slot, sides, dishesOfDay, editable }: { day: Da
         <p className="text-muted-foreground border-t pt-3 text-xs">
           {editable ? "Saved with the menu: Save on a draft, Review & publish when amending." : "Released menus are read-only. Use Amend to change a day."}
         </p>
-        {sides.error ? <p className="text-destructive text-sm" role="alert">{sides.error}</p> : null}
         </CardContent>
       </Card>
     </section>
@@ -182,7 +179,6 @@ export function SideDefaultsDialog({ sides }: { sides: Sides }) {
                 </Select>
               </label>
             ))}
-            {sides.error ? <p className="text-destructive text-sm" role="alert">{sides.error}</p> : null}
           </div>
           <DialogFooter>
             <Button onClick={() => setOpen(false)}>Done</Button>

@@ -15,6 +15,7 @@ import type { ClassPricing, NamedOption, PriceCell, PriceTable } from "@/lib/pri
 import { maxWindowMinutes, type RepeatPattern } from "@/lib/sessions/pattern";
 import { createClassAction, updateClassAction, type ClassFormState } from "./class-actions";
 import { ClassPhotosField } from "./class-photos";
+import { useActionError } from "@/components/use-action-error";
 
 export type ClassFormValues = {
   title: string;
@@ -122,6 +123,7 @@ export function ClassForm({
   const [pattern, setPattern] = useState<RepeatPattern | null>(initial.pattern);
   const action = publicId ? updateClassAction.bind(null, publicId) : createClassAction;
   const [state, formAction, pending] = useActionState<ClassFormState, FormData>(action, {});
+  useActionError(state);
 
   const bookable = bookingType === "bookable";
   const window = pattern ? maxWindowMinutes(pattern) : Number.POSITIVE_INFINITY;
@@ -162,11 +164,6 @@ export function ClassForm({
 
   return (
     <form action={formAction} className="grid max-w-3xl gap-8">
-      {state.error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {state.error}
-        </p>
-      ) : null}
       <input type="hidden" name="color" value={color} />
       <input type="hidden" name="bookingType" value={bookingType} />
       <input type="hidden" name="pricing" value={JSON.stringify(pricing)} />

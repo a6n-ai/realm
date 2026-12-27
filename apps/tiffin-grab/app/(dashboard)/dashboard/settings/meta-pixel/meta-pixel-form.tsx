@@ -2,10 +2,10 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@foundry/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@foundry/ui/input";
 import {
   removeMetaLeadgenSecrets,
@@ -41,7 +41,6 @@ export function MetaPixelForm({
     pageAccessToken: "",
     appSecret: "",
   });
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const set = (k: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -51,10 +50,9 @@ export function MetaPixelForm({
     start(async () => {
       const res = await saveMetaPixelSettings(values, site);
       if ("error" in res) {
-        setError(res.error);
+        showError(res.error);
         return;
       }
-      setError(null);
       setValues((v) => ({
         ...v,
         accessToken: "",
@@ -171,8 +169,6 @@ export function MetaPixelForm({
         </div>
       </div> : null}
 
-      {error ? <FieldError>{error}</FieldError> : null}
-
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending || !values.pixelId.trim()}>
           {pending ? "Saving..." : "Save"}
@@ -194,7 +190,11 @@ export function MetaPixelForm({
 
 export function SendTestEvent({ ready, site }: { ready: boolean; site: string }) {
   const [pending, start] = useTransition();
-  const [result, setResult] = useState<{ error?: string; eventsReceived?: number } | null>(null);
+  const [result, setResult] = useState<{ eventsReceived?: number } | null>(null);
+  const show = (res: { error?: string; eventsReceived?: number }) => {
+    setResult(res.error ? null : res);
+    if (res.error) showError(`Meta did not accept the event: ${res.error}`);
+  };
 
   return (
     <div className="flex flex-col items-start gap-3">
@@ -202,7 +202,7 @@ export function SendTestEvent({ ready, site }: { ready: boolean; site: string })
         type="button"
         variant="outline"
         disabled={!ready || pending}
-        onClick={() => start(async () => setResult(await sendMetaPixelTestEvent(site)))}
+        onClick={() => start(async () => show(await sendMetaPixelTestEvent(site)))}
       >
         {pending ? "Sending..." : "Send test PageView"}
       </Button>
@@ -211,17 +211,12 @@ export function SendTestEvent({ ready, site }: { ready: boolean; site: string })
           type="button"
           variant="outline"
           disabled={!ready || pending}
-          onClick={() => start(async () => setResult(await sendMetaCrmTestEvent(site)))}
+          onClick={() => start(async () => show(await sendMetaCrmTestEvent(site)))}
         >
           {pending ? "Sending..." : "Send test QualifiedLead (CRM)"}
         </Button>
       ) : null}
-      {result?.error ? (
-        <Alert variant="destructive">
-          <AlertTitle>Meta did not accept the event</AlertTitle>
-          <AlertDescription>{result.error}</AlertDescription>
-        </Alert>
-      ) : result ? (
+      {result ? (
         <Alert variant="success">
           <AlertTitle>Meta received {result.eventsReceived} event</AlertTitle>
           <AlertDescription>Open Events Manager → Test events. The server event should show within a minute.</AlertDescription>

@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertCircle, Info } from "lucide-react";
-import { Alert, AlertAction, AlertDescription } from "@/components/reui/alert";
+import { Info } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Button } from "@/components/kit";
 
 export type PayOutcome =
@@ -9,22 +9,6 @@ export type PayOutcome =
   | { kind: "confirm_surcharge"; surcharge: string; newTotal: string }
   | { kind: "busy" }
   | { kind: "error"; message: string };
-
-export function ErrorAlert({ message, busy, onRetry }: { message: string; busy: boolean; onRetry?: () => void }) {
-  return (
-    <Alert variant="destructive">
-      <AlertCircle aria-hidden />
-      <AlertDescription>{message}</AlertDescription>
-      {onRetry && (
-        <AlertAction>
-          <Button variant="quiet" size="lg" pending={busy} disabled={busy} onClick={onRetry}>
-            Retry
-          </Button>
-        </AlertAction>
-      )}
-    </Alert>
-  );
-}
 
 export function SurchargeConfirm({ surcharge, newTotal, busy, onConfirm, onCancel }: {
   surcharge: string; newTotal: string; busy: boolean; onConfirm: () => void; onCancel: () => void;

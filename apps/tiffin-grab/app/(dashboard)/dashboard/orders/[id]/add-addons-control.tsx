@@ -3,7 +3,7 @@
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
 import { useDebouncedAsync } from "@foundry/ui/use-debounced-async";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { formatMoney } from "@foundry/commons";
 import { Button } from "@foundry/ui/button";
 import { makeImageThumbnail, ResponsiveDialog } from "@/components/ds";
@@ -11,6 +11,7 @@ import type { AddonLinkShare, AddonQuote } from "@/lib/orders/order-addons.servi
 import { DialogActions } from "@/components/ds/dialog-actions";
 import { AdminOrderCreatedPanel } from "../../_order/admin-order-created-dialog";
 import { addOrderAddonsAction, quoteOrderAddonsAction } from "./actions";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 export type AddonOption = { key: string; name: string; pricePerTiffin: number; maxQty: number; existingQty: number };
 export type AddonMethodOption = { id: string; label: string; requireProof: boolean };
@@ -45,7 +46,6 @@ export function AddAddonsControl({
   const [methodId, setMethodId] = useState(defaultMethod);
   const [reference, setReference] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   // Bumped to ask for a fresh quote for the same inputs (after a refused save or a failed quote).
   const [refresh, setRefresh] = useState(0);
   // Bumped on close so a quote from an earlier open never matches the new session's inputs.
@@ -67,11 +67,9 @@ export function AddAddonsControl({
   }, 250, { quote: null, error: "Could not get a price. Try again." });
   const current = priced && found.key === inputKey ? found.value : null;
   const quote = current?.quote ?? null;
-  const error = formError ?? current?.error ?? null;
 
   function step(option: AddonOption, delta: number) {
     const room = option.maxQty - option.existingQty;
-    setFormError(null);
     setQty((q) => ({ ...q, [option.key]: Math.min(room, Math.max(0, (q[option.key] ?? 0) + delta)) }));
   }
 
@@ -81,7 +79,6 @@ export function AddAddonsControl({
     setMethodId(defaultMethod);
     setReference("");
     setFile(null);
-    setFormError(null);
     setRefresh(0);
     setSession((n) => n + 1);
   }
@@ -89,9 +86,8 @@ export function AddAddonsControl({
   function save() {
     if (!quote) return;
     const shown = quote.amountDue;
-    setFormError(null);
     if (!isCard && method?.requireProof && !file) {
-      setFormError("Attach the payment screenshot");
+      showError("Attach the payment screenshot");
       return;
     }
     startSaving(async () => {
@@ -107,7 +103,7 @@ export function AddAddonsControl({
       }
       const res = await addOrderAddonsAction(orderId, form);
       if ("error" in res) {
-        setFormError(res.error);
+        showError(res.error);
         setRefresh((n) => n + 1);
         return;
       }
@@ -197,7 +193,7 @@ export function AddAddonsControl({
 
         <label className="grid gap-1">
           <span className="font-medium">Paid by</span>
-          <select className="w-full rounded-md border px-3 py-2" value={methodId} onChange={(e) => { setFormError(null); setMethodId(e.target.value); }}>
+          <select className="w-full rounded-md border px-3 py-2" value={methodId} onChange={(e) => setMethodId(e.target.value)}>
             {!defaultMethod && (
               <option value="" disabled>
                 Choose how the customer paid
@@ -215,12 +211,12 @@ export function AddAddonsControl({
           <>
             <label className="grid gap-1">
               <span className="font-medium">Payment screenshot{method?.requireProof ? "" : " (optional)"}</span>
-              <input type="file" accept="image/*" onChange={(e) => { setFormError(null); setFile(e.target.files?.[0] ?? null); }} />
+              <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </label>
 
             <label className="grid gap-1">
               <span className="font-medium">Reference (optional)</span>
-              <input className="w-full rounded-md border px-3 py-2" value={reference} onChange={(e) => { setFormError(null); setReference(e.target.value); }} />
+              <input className="w-full rounded-md border px-3 py-2" value={reference} onChange={(e) => setReference(e.target.value)} />
             </label>
           </>
         )}
@@ -252,16 +248,7 @@ export function AddAddonsControl({
           </dl>
         )}
         {!methodId && selections.length > 0 && <p className="text-muted-foreground">Choose how the customer paid to see the amount.</p>}
-        {error && (
-          <p className="text-destructive" role="alert">
-            {error}
-            {!formError && selections.length > 0 && (
-              <Button size="sm" variant="outline" className="ml-2" onClick={() => setRefresh((n) => n + 1)}>
-                Try again
-              </Button>
-            )}
-          </p>
-        )}
+        {current?.error && <LoadFailed message={current.error} onRetry={() => setRefresh((n) => n + 1)} />}
       </div>
     </ResponsiveDialog>}
     </>

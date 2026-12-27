@@ -8,6 +8,7 @@ import { Label } from "@foundry/ui/label";
 import { createChildAction } from "@/app/(customer)/me/book/actions";
 import { ageOn, checkAge } from "@/lib/children/age";
 import type { ChildView, WizardSession } from "./types";
+import { showError } from "@foundry/ui/toast";
 
 export function ChildPicker({
   kids,
@@ -25,15 +26,13 @@ export function ChildPicker({
   const [adding, setAdding] = useState(kids.length === 0);
   const [name, setName] = useState("");
   const [dob, setDob] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const full = selected.length >= session.remaining;
 
   const save = () =>
     start(async () => {
-      setError(null);
       const res = await createChildAction({ name, dateOfBirth: dob });
-      if ("error" in res) return setError(res.error);
+      if ("error" in res) return showError(res.error);
       onAdded(res.child);
       setName("");
       setDob("");
@@ -99,11 +98,6 @@ export function ChildPicker({
             <Label htmlFor="child-dob">Date of birth</Label>
             <Input id="child-dob" type="date" value={dob} onChange={(e) => setDob(e.target.value)} required className="h-11" />
           </div>
-          {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
-          ) : null}
           <div className="flex gap-2">
             <Button type="submit" disabled={pending} className="h-11 flex-1">
               {pending ? "Saving…" : "Save child"}

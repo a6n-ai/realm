@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@foundry/ui/alert-dialog";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { AdminNotice } from "@/components/ds/admin-notice";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
@@ -18,7 +18,6 @@ import { connectCaravanAction, disconnectCaravanAction } from "./actions";
 export function CaravanForm({ status }: { status: CaravanStatus }) {
   const router = useRouter();
   const [apiKey, setApiKey] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [replacing, setReplacing] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -28,10 +27,9 @@ export function CaravanForm({ status }: { status: CaravanStatus }) {
     start(async () => {
       const res = await action();
       if ("error" in res) {
-        setError(res.error);
+        showError(res.error);
         return;
       }
-      setError(null);
       setApiKey("");
       setReplacing(false);
       setConfirming(false);
@@ -68,11 +66,6 @@ export function CaravanForm({ status }: { status: CaravanStatus }) {
           <FieldDescription>Create it in Caravan under API keys. It is stored encrypted and never shown again.</FieldDescription>
         </Field>
       ) : null}
-      {error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
       <div className="flex flex-wrap gap-2">
         {showKeyField ? (
           <Button type="submit" disabled={pending || !apiKey.trim()}>
@@ -96,7 +89,6 @@ export function CaravanForm({ status }: { status: CaravanStatus }) {
             onClick={() => {
               setReplacing(false);
               setApiKey("");
-              setError(null);
             }}
           >
             Cancel

@@ -7,7 +7,7 @@ import type { Country as CountryCode } from "react-phone-number-input";
 import { isValidPhoneNumber as isValidPhone } from "libphonenumber-js";
 import { CheckIcon, Loader2Icon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import { estimatePrefill, renewPrefill } from "../../_order/estimate-actions";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { emailSchema } from "@foundry/commons/util/email";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
@@ -120,7 +120,6 @@ function WorkspaceBody({
   const [stage, setStage] = useState<string | null>(null);
   const [paidNow, setPaidNow] = useState(false);
   const [proof, setProof] = useState<PaymentProofValue>({ file: null, reference: "" });
-  const [contactError, setContactError] = useState<string | null>(null);
   const leadSaving = useRef(false);
   const [step, setStep] = useState<1 | 2>(1);
   // The order as sent, for the recap shown after create.
@@ -164,6 +163,7 @@ function WorkspaceBody({
         if (proof.reference.trim()) form.set("reference", proof.reference.trim());
         const settled = await settleNewOrderWithProofAction(result.publicId, form);
         paid = "error" in settled ? { ok: false, error: settled.error } : { ok: true };
+        if ("error" in settled) showError(`The screenshot was not saved: ${settled.error}`);
       }
       setCreatedOrder(order);
       return { ...result, paid };
@@ -183,7 +183,7 @@ function WorkspaceBody({
     onContinue: () => setStep(2),
     onCreate: createOrder,
   });
-  const { form, submitting, error, customerCtx, planKey, mealSizeId, startDate, isTrial, eligibleAddons, shownPreview, created } = d;
+  const { form, submitting, customerCtx, planKey, mealSizeId, startDate, isTrial, eligibleAddons, shownPreview, created } = d;
 
   // A picked customer with running plans starts from the latest one (the plan they would renew),
   // once per customer and only on an untouched plan, so it never overwrites what staff chose.
@@ -281,17 +281,15 @@ function WorkspaceBody({
   const mealLabel = catalog.mealSizes.find((m) => m.id === mealSizeId)?.name;
 
   function goContinue() {
-    if (existingCustomer) return setContactError(`${existingCustomer.fullName} is already a customer with this contact. Use the search to select them.`);
-    if (contactMissing.length) return setContactError(`Customer: ${contactMissing.join(", ")} needed`);
-    setContactError(null);
+    if (existingCustomer) return showError(`${existingCustomer.fullName} is already a customer with this contact. Use the search to select them.`);
+    if (contactMissing.length) return showError(`Customer: ${contactMissing.join(", ")} needed`);
     void d.continueToPayment();
   }
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (existingCustomer) return setContactError(`${existingCustomer.fullName} is already a customer with this contact. Use the search to select them.`);
-    if (contactMissing.length) return setContactError(`Customer: ${contactMissing.join(", ")} needed`);
-    setContactError(null);
+    if (existingCustomer) return showError(`${existingCustomer.fullName} is already a customer with this contact. Use the search to select them.`);
+    if (contactMissing.length) return showError(`Customer: ${contactMissing.join(", ")} needed`);
     void d.onSubmit(e);
   }
 
@@ -436,9 +434,6 @@ function WorkspaceBody({
       </div>
 
       <div className="bg-background/80 sticky bottom-0 mt-auto grid gap-2 border-t px-5 py-3 backdrop-blur-xl">
-        {(contactError || error) && (
-          <Alert variant="destructive"><AlertDescription>{contactError ?? error}</AlertDescription></Alert>
-        )}
         <div className="flex items-center justify-between gap-3">
           {step === 2 && <Button type="button" variant="outline" size="lg" disabled={submitting} onClick={() => setStep(1)}>Back</Button>}
           <div className="mr-auto grid text-sm">

@@ -7,11 +7,11 @@ import { Textarea } from "@foundry/ui/textarea";
 import { cn } from "@foundry/ui/cn";
 import type { CustomerQuestion } from "@/lib/services/personalization.service";
 import { answerPersonalizationAction, skipPersonalizationAction } from "@/app/(customer)/me/welcome/actions";
+import { showError } from "@foundry/ui/toast";
 
 export function QuestionScreen({ question, edit = false }: { question: CustomerQuestion; edit?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [single, setSingle] = useState<string | null>(null);
   const [multi, setMulti] = useState<string[]>([]);
@@ -30,7 +30,6 @@ export function QuestionScreen({ question, edit = false }: { question: CustomerQ
 
   function submit() {
     start(async () => {
-      setError(null);
       let value: string | string[];
       switch (question.type) {
         case "text":
@@ -49,7 +48,7 @@ export function QuestionScreen({ question, edit = false }: { question: CustomerQ
       }
       const res = await answerPersonalizationAction(question.publicId, value, edit);
       if (res.error) {
-        setError(res.error);
+        showError(res.error);
         return;
       }
       setText("");
@@ -61,10 +60,9 @@ export function QuestionScreen({ question, edit = false }: { question: CustomerQ
 
   function skip() {
     start(async () => {
-      setError(null);
       const res = await skipPersonalizationAction(question.publicId, edit);
       if (res.error) {
-        setError(res.error);
+        showError(res.error);
         return;
       }
       finish(Boolean(res.done));
@@ -150,12 +148,6 @@ export function QuestionScreen({ question, edit = false }: { question: CustomerQ
             );
           })}
         </ul>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
       ) : null}
 
       <div className="mt-auto flex flex-col gap-2 sm:flex-row">

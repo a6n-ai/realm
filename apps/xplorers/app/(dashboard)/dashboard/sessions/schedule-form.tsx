@@ -6,6 +6,7 @@ import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { scheduleSessionAction, type ScheduleFormState } from "./session-actions";
+import { useActionError } from "@/components/use-action-error";
 
 export type ScheduleClassOption = {
   publicId: string;
@@ -26,6 +27,7 @@ export function ScheduleSessionForm({
   const initialClass = defaultClassId && classes.some((item) => item.publicId === defaultClassId) ? defaultClassId : (classes[0]?.publicId ?? "");
   const [classPublicId, setClassPublicId] = useState(initialClass);
   const [state, formAction, pending] = useActionState<ScheduleFormState, FormData>(scheduleSessionAction, {});
+  useActionError(state);
   const selected = useMemo(() => classes.find((item) => item.publicId === classPublicId), [classes, classPublicId]);
 
   if (classes.length === 0) {
@@ -34,11 +36,6 @@ export function ScheduleSessionForm({
 
   return (
     <form action={formAction} className="grid max-w-xl gap-5">
-      {state.error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {state.error}
-        </p>
-      ) : null}
       <div className="grid gap-2">
         <Label htmlFor="classPublicId">Class</Label>
         <input type="hidden" name="classPublicId" value={classPublicId} />

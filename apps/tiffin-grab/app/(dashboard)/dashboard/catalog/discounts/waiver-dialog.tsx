@@ -15,6 +15,7 @@ import { saveItem } from "@/app/(dashboard)/dashboard/catalog/actions";
 import type { DiscountDto, FoodCategoryOption } from "./build-rows";
 import type { WaiverKind } from "@/lib/catalog/types";
 import { DateInput } from "@/components/dashboard/date-fields";
+import { showError } from "@foundry/ui/toast";
 
 export const WAIVER_LABELS: Record<WaiverKind, string> = {
   waiver_delivery: "All delivery fees",
@@ -52,6 +53,7 @@ function Body({ onOpenChange, waiver, strategies, foodCategories }: WaiverDialog
     e.preventDefault();
     if (kind === "waiver_strategy" && !target) {
       setErrors({ targetId: "Pick a strategy" });
+      showError("Pick a strategy");
       return;
     }
     const strategyName = strategies.find((s) => s.publicId === target)?.name;
@@ -68,6 +70,7 @@ function Body({ onOpenChange, waiver, strategies, foodCategories }: WaiverDialog
       const next: Record<string, string> = {};
       for (const i of parsed.error.issues) next[String(i.path[0] ?? "root")] ??= i.message;
       setErrors(next);
+      showError(Object.values(next)[0]);
       return;
     }
     setErrors({});
@@ -77,7 +80,7 @@ function Body({ onOpenChange, waiver, strategies, foodCategories }: WaiverDialog
       onOpenChange(false);
       router.refresh();
     } catch (err) {
-      setErrors({ root: err instanceof Error ? err.message : "Save failed" });
+      showError(err instanceof Error ? err.message : "Save failed");
     } finally {
       setBusy(false);
     }
@@ -164,7 +167,6 @@ function Body({ onOpenChange, waiver, strategies, foodCategories }: WaiverDialog
           <Switch id="wd-active" checked={active} onCheckedChange={setActive} />
           <Label htmlFor="wd-active">Active</Label>
         </div>
-        {errors.root ? <p className="text-destructive text-sm sm:col-span-2" role="alert">{errors.root}</p> : null}
       </form>
     </ResponsiveDialog>
   );

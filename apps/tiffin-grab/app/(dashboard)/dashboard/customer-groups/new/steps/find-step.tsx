@@ -2,12 +2,10 @@
 
 import { unwrapAction } from "@/lib/actions/unwrap";
 import * as React from "react";
-import { toast } from "@foundry/ui/toast";
-import { AlertCircleIcon } from "lucide-react";
+import { showError } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { DateInput } from "@/components/dashboard/date-fields";
-import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Filters, type CustomRendererProps, type Filter, type FilterFieldConfig } from "@foundry/design-system/filters/reui";
 import { getPayoutCandidates } from "../../actions";
 import type { Candidate } from "../types.types";
@@ -107,27 +105,23 @@ export function FindStep({
 }) {
   const fields = React.useMemo(() => buildFields(cities), [cities]);
   const [pending, startSearch] = React.useTransition();
-  const [error, setError] = React.useState<string | null>(null);
 
   const run = () => {
     const parsed = parseFilters(filters);
     if ("error" in parsed) {
-      setError(parsed.error);
+      showError(parsed.error);
       return;
     }
-    setError(null);
     startSearch(async () => {
       try {
         const { rows, total } = await unwrapAction(getPayoutCandidates(parsed.input));
         if (total > maxRows) {
-          setError(`Too many matches (${total}). Narrow the filters.`);
+          showError(`Too many matches (${total}). Narrow the filters.`);
           return;
         }
         onFound(rows, parsed.input);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Search failed";
-        setError(msg);
-        toast.error(msg);
+        showError(e instanceof Error ? e.message : "Search failed");
       }
     });
   };
@@ -138,17 +132,6 @@ export function FindStep({
         Add filters to narrow down who gets coins. With no filters, every customer is included.
       </p>
       <Filters<string> filters={filters} fields={fields} onChange={onFiltersChange} size="sm" showSearchInput={false} menuList="plain" fieldWidth="fit" />
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircleIcon />
-          <AlertDescription className="flex items-center justify-between gap-2">
-            {error}
-            <Button size="sm" variant="outline" onClick={run} disabled={pending}>
-              Retry
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
       <div>
         <Button onClick={run} disabled={pending}>
           {pending ? "Finding..." : "Find customers"}

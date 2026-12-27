@@ -9,11 +9,12 @@ import { Button } from "@foundry/ui/button";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { TableCell } from "@foundry/ui/table";
 import { DataTable } from "@/components/ds";
-import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
 import { relayPath } from "@/lib/relay/embed-paths";
 import { UsersIcon } from "lucide-react";
 import { emailAwardedMembersAction, getCoinsActionMembersAction } from "../actions";
+import { showError } from "@foundry/ui/toast";
+import { LoadFailed } from "@foundry/ui/load-failed";
 
 type Status = { publicId: string; name: string | null; email: string | null; status: "awarded" | "capped" };
 
@@ -26,7 +27,6 @@ export function MemberStatuses({ actionPublicId }: { actionPublicId: string }) {
   const router = useRouter();
   const [rows, setRows] = useState<Status[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [emailError, setEmailError] = useState<string | null>(null);
   const [emailing, setEmailing] = useState(false);
 
   const load = useCallback(async () => {
@@ -45,26 +45,18 @@ export function MemberStatuses({ actionPublicId }: { actionPublicId: string }) {
 
   async function emailAwarded() {
     setEmailing(true);
-    setEmailError(null);
     try {
       const { campaignId } = await unwrapAction(emailAwardedMembersAction(actionPublicId));
       router.push(relayPath("tiffin", { kind: "form", id: campaignId }));
     } catch (e) {
-      setEmailError(e instanceof Error ? e.message : "Could not create the campaign.");
+      showError(e instanceof Error ? e.message : "Could not create the campaign.");
     } finally {
       setEmailing(false);
     }
   }
 
   if (error)
-    return (
-      <Alert variant="destructive">
-        <AlertDescription className="flex items-center justify-between gap-2">
-          {error}
-          <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
-        </AlertDescription>
-      </Alert>
-    );
+    return <LoadFailed message={error} onRetry={() => void load()} />;
   if (!rows) return <Skeleton className="h-40 w-full" />;
 
   return (
@@ -92,11 +84,6 @@ export function MemberStatuses({ actionPublicId }: { actionPublicId: string }) {
           </>
         )}
       />
-      {emailError && (
-        <Alert variant="destructive">
-          <AlertDescription>{emailError}</AlertDescription>
-        </Alert>
-      )}
       <div>
         <Button variant="outline" onClick={emailAwarded} disabled={emailing || !rows.some((r) => r.status === "awarded")}>
           <MailIcon /> {emailing ? "Creating campaign..." : "Email awarded members"}

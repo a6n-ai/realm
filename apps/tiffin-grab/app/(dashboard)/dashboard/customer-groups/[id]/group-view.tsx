@@ -12,7 +12,6 @@ import { TableCell } from "@foundry/ui/table";
 import { DataTable, PageHeader, PageShell, ResponsiveDialog, SearchInput, SectionCard, type FacetDef } from "@/components/ds";
 import { ReuiFacetFilters } from "@/components/filters/reui-facet-filters";
 import { RowActionTooltipButton } from "@/components/ds/row-action-tooltip-button";
-import { Alert, AlertDescription } from "@/components/reui/alert";
 import { useTimezone } from "@foundry/design-system/timezone-provider";
 import { formatEpoch } from "@/lib/format/datetime";
 import type { CustomerGroupRow, GroupActionRow, GroupMember } from "@/lib/customer-groups/customer-groups.service.d1";
@@ -21,6 +20,7 @@ import { addGroupMemberAction, removeGroupMemberAction } from "../actions";
 import { GroupHeaderActions } from "../group-quick-actions";
 import { MemberStatuses } from "./member-statuses";
 import { useFormatMoney } from "@/components/app-currency";
+import { showError } from "@foundry/ui/toast";
 
 type MemberColumn = "name" | "coins" | "revenue" | "since" | "last" | "remove";
 const MEMBER_COLUMNS = [
@@ -90,7 +90,6 @@ export function GroupView({
   const [activityQ, setActivityQ] = useState("");
   const [viewing, setViewing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const refresh = () => router.refresh();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -145,12 +144,11 @@ export function GroupView({
 
   async function guarded(key: string, fn: () => Promise<string | null>) {
     setBusy(key);
-    setError(null);
     try {
       const err = await fn();
-      if (err) setError(err);
+      if (err) showError(err);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The request did not finish.");
+      showError(e instanceof Error ? e.message : "The request did not finish.");
     } finally {
       setBusy(null);
     }
@@ -180,11 +178,6 @@ export function GroupView({
           <GroupHeaderActions publicId={group.publicId} name={group.name} />
         }
       />
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
       {stats}
       <Tabs value={params.get("tab") === "activity" ? "activity" : "members"} onValueChange={(value) => {
         if (!value) return;

@@ -10,6 +10,7 @@ import { NO_WEEKEND_DISH, allowedDaysError, dayAllowed, eatingDaysError, onlyOnM
 import { changeEatingDaysAction } from "./actions";
 import { isWeekendDay } from "@foundry/commons/util/dates";
 import { HoverHint } from "@/components/ds/hover-hint";
+import { showError } from "@foundry/ui/toast";
 
 const cap = (d: string) => d.charAt(0).toUpperCase() + d.slice(1);
 
@@ -37,7 +38,6 @@ export function EatingDaysControl({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(eatingDays);
-  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const invalid = eatingDaysError(deliveryDays, value, bounds) ?? allowedDaysError(value, mealDays);
@@ -46,13 +46,12 @@ export function EatingDaysControl({
 
   const save = () =>
     start(async () => {
-      setError(null);
       try {
         await unwrapAction(changeEatingDaysAction(orderId, value));
         setOpen(false);
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Couldn't change the eating days");
+        showError(e instanceof Error ? e.message : "Couldn't change the eating days");
       }
     });
 
@@ -61,7 +60,7 @@ export function EatingDaysControl({
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) { setValue(eatingDays); setError(null); }
+        if (o) setValue(eatingDays);
       }}
       trigger={<Button size="sm" variant="ghost" className="-my-1 h-7 px-2">Edit</Button>}
       title="Change eating days"
@@ -117,7 +116,7 @@ export function EatingDaysControl({
             {combined.map((t) => `${cap(t.day)} brings ${t.days.map(cap).join(" + ")}`).join(" · ")}
           </p>
         )}
-        {(invalid && !unchanged) || error ? <p role="alert" className="text-destructive text-sm">{error ?? invalid}</p> : null}
+        {invalid && !unchanged ? <p role="alert" className="text-destructive text-sm">{invalid}</p> : null}
       </div>
     </ResponsiveDialog>
   );
