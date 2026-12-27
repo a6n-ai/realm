@@ -75,8 +75,11 @@ test("each old organisation URL redirects to its new one with the search kept", 
   expect(await (await get("/staff/settings/general", cookie)).text()).toContain(">General</h1>");
 });
 
-test("a signed-out visitor to support signs in first, then returns to the same place", async () => {
+test("a signed-out visitor to a customer page signs in first, then returns to the same place", async () => {
   for (const [path, back] of [
+    ["/account?section=security", "/app/account?section=security"],
+    ["/finances?tab=bills", "/app/finances?tab=bills"],
+    ["/deliveries/ord_1", "/app/deliveries/ord_1"],
     ["/support?ticket=new", "/app/support?ticket=new"],
     ["/support/tkt_1", "/app/support/tkt_1"],
   ]) {
