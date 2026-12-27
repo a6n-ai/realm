@@ -595,9 +595,9 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
 .admin-ui section.break-inside-avoid:last-child { padding-bottom: 0; }
 
 @keyframes step-pop { from { scale: 0.6; opacity: 0.4; } 60% { scale: 1.18; } to { scale: 1; opacity: 1; } }
-[data-public] [data-step="now"] > span:first-child > svg,
-[data-public] [data-step="done"] > span:first-child > svg { animation: step-pop 450ms var(--ease-soft) both; }
-@media (prefers-reduced-motion: reduce) { [data-public] [data-step] > span:first-child > svg { animation: none; } }
+[data-public] [data-step="now"] > :first-child > span:first-child > svg,
+[data-public] [data-step="done"] > :first-child > span:first-child > svg { animation: step-pop 450ms var(--ease-soft) both; }
+@media (prefers-reduced-motion: reduce) { [data-public] [data-step] > :first-child > span:first-child > svg { animation: none; } }
 
 /* The browser's number arrows sit off centre in our fields; typing and the arrow keys still work. */
 .admin-ui input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
