@@ -7,6 +7,8 @@ import { pageAt } from "../paging";
 import type { PaymentListInput, PaymentTab, RecordPaymentInput, RefundInput } from "./schemas";
 import { emailStmt } from "../notify/outbox";
 import { coinSync } from "../coins/service";
+import { startWindow, toIso } from "../plan-builder";
+import { createSettingsService } from "../settings/service";
 import { couponSync } from "../coupons/service";
 
 export const PAYMENT_PAGE = 25;
@@ -155,6 +157,34 @@ export function createPaymentService(db: CrmDb, org: string, now: () => number =
     },
 
     /** Any Stripe link still payable; Stripe cannot be disconnected or switched while one is out. */
+    /** Staff's own payment reminder: at most one a day for an order, beside the automatic one. */
+    async remind(orderId: string, actor: Actor): Promise<{ ok: true } | { ok: false; code: "not_found" | "nothing_owed" | "no_email" | "already_reminded" }> {
+      const [o] = await db.all<{ total: number; status: string; customer_id: string; email: string | null; plan_name: string }>(
+        sql`SELECT o.total, o.status, o.customer_id, c.email, coalesce(p.name, o.plan_key) AS plan_name FROM orders o JOIN customers c ON c.id = o.customer_id
+          LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key WHERE o.id = ${orderId} AND o.organization_id = ${org}`,
+      );
+      if (!o || o.status === "cancelled") return { ok: false, code: "not_found" };
+      const [owed] = await db.all<{ n: number }>(sql`SELECT ${owedOf(orderId)} AS n`);
+      if (!owed || owed.n <= 0) return { ok: false, code: "nothing_owed" };
+      if (!o.email) return { ok: false, code: "no_email" };
+      const at = now();
+      const today = toIso(startWindow(new Date(at), await createSettingsService(db, org, now).rules()).today);
+      const key = `payment_reminder:manual:${orderId}:${today}`;
+      const [sent] = await db.all(sql`SELECT 1 FROM relay_outbox WHERE idempotency_key = ${key}`);
+      if (sent) return { ok: false, code: "already_reminded" };
+      await atomic(db, () => [
+        emailStmt({ org, event: "payment_reminder", key, customerId: o.customer_id, at, vars: { planName: o.plan_name, total: owed.n } }),
+        activity(orderId, actor.userId, "payment_reminder", {}),
+      ]);
+      return { ok: true };
+    },
+
+    /** The Stripe page behind a link payment that has not been settled. */
+    async openSession(paymentId: string): Promise<string | null> {
+      const [p] = await db.all<{ session_id: string | null }>(sql`SELECT session_id FROM payments WHERE id = ${paymentId} AND organization_id = ${org} AND method = 'stripe' AND status <> 'paid'`);
+      return p?.session_id ?? null;
+    },
+
     async hasOpenStripe(): Promise<boolean> {
       const [r] = await db.all<{ n: number }>(sql`SELECT count(*) AS n FROM payments
         WHERE organization_id = ${org} AND method = 'stripe' AND status = 'pending' AND (expires_at IS NULL OR expires_at > ${now()})`);

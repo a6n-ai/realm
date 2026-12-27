@@ -50,6 +50,8 @@ export const { errorText, reasonText } = createErrorText({
   too_much_refund: "That is more than is left to refund on this payment.",
   payment_changed: "This payment was just refunded elsewhere. Check what is left and try again.",
   too_late: "That day is past its cut-off.",
+  already_reminded: "A reminder was already sent today.",
+  no_email: "This customer has no email address.",
   pause_limit: "That would go past the pause limit.",
   overlap: "The customer's other plan already delivers on one of those days.",
   start_too_soon: "That start date is before the next cut-off allows.",

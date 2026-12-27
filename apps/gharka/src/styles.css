@@ -670,3 +670,36 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
   --chart-warn: var(--warn, #b87800);
   --chart-bad: var(--bad);
 }
+
+/* The order receipt: only on paper. */
+.print-receipt {
+  display: none;
+}
+@media print {
+  body:has(> .print-receipt) {
+    background: #fff;
+  }
+  body:has(> .print-receipt) > :not(.print-receipt) {
+    display: none !important;
+  }
+  .print-receipt {
+    display: block;
+    padding: 24px;
+    color: #000;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .print-receipt h1 {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .print-receipt h2 {
+    margin-top: 16px;
+    font-weight: 600;
+  }
+  .print-receipt-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+}

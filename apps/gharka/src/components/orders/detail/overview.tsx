@@ -8,13 +8,16 @@ import { setOrderSlotFn } from "../../../lib/orders/orders.fns";
 import { formatAed } from "../../../lib/plan-builder";
 import { dayNumbers, DEFAULT_RULES, deliveryDaysLabel } from "../../../lib/rules";
 import { vatText } from "../../../lib/vat";
+import type { Stage } from "../../../lib/inquiries/schemas";
 import { Choice } from "../../customers/forms";
+import { STAGE_LABEL } from "../../inquiries/forms";
 import { PaymentStatus, shortDate } from "../format";
 import { Address, Notes, Owner } from "./edit";
 import { Card, type OrderData, Row } from "./parts";
 import { StartDate } from "./start-date";
 
 const NO_SLOT = "none";
+const stamp = (at: number, timeZone: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone }).format(at);
 
 export function Overview({ data }: { data: OrderData }) {
   const router = useRouter();
@@ -42,6 +45,7 @@ export function Overview({ data }: { data: OrderData }) {
         <dl>
           <Row label="Plan">{[o.planName, o.sizeName].filter(Boolean).join(", ")}</Row>
           <Row label="Meals">{o.mealsLabel}</Row>
+          {o.items.length ? <Row label="Items">{o.items.map((i) => `${i.count} × ${i.name}`).join(", ")}</Row> : null}
           {o.deliveryWeekdays ? <Row label="Delivers">{deliveryDaysLabel({ ...DEFAULT_RULES, deliveryDays: dayNumbers(o.deliveryWeekdays) })}</Row> : null}
           {data.slots.length || o.deliverySlot ? (
             <Row label="Delivery time">
@@ -71,8 +75,8 @@ export function Overview({ data }: { data: OrderData }) {
               {o.customerName}
             </ConsoleLink>
           </Row>
-          <Row label="Phone">{o.customerPhone ? <span className="font-mono">{o.customerPhone}</span> : null}</Row>
-          <Row label="Email">{o.customerEmail}</Row>
+          <Row label="Phone">{o.customerPhone ? <a href={`tel:${o.customerPhone}`} className="font-mono underline-offset-4 hover:underline">{o.customerPhone}</a> : null}</Row>
+          <Row label="Email">{o.customerEmail ? <a href={`mailto:${o.customerEmail}`} className="underline-offset-4 hover:underline">{o.customerEmail}</a> : null}</Row>
           <Row label="Deliver to">
             <Address data={data} />
           </Row>
@@ -82,9 +86,27 @@ export function Overview({ data }: { data: OrderData }) {
           <Row label="Notes">
             <Notes data={data} />
           </Row>
-          <Row label="Created">{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: data.timeZone }).format(o.createdAt)}</Row>
+          <Row label="Order ID">
+            <span className="font-mono text-xs">{o.id}</span>
+          </Row>
+          <Row label="Created">{stamp(o.createdAt, data.timeZone)}</Row>
+          <Row label="Updated">{stamp(o.updatedAt, data.timeZone)}</Row>
         </dl>
       </Card>
+      {o.inquiry ? (
+        <Card title="Inquiry">
+          <dl>
+            <Row label="Person">
+              <ConsoleLink to={`/app/staff/inquiries/${o.inquiry.id}`} className="underline-offset-4 hover:underline">
+                {o.inquiry.name}
+              </ConsoleLink>
+            </Row>
+            <Row label="Stage">{STAGE_LABEL[o.inquiry.stage as Stage] ?? o.inquiry.stage}</Row>
+            <Row label="Owner">{o.inquiry.ownerName}</Row>
+            <Row label="Follow up">{o.inquiry.followUpAt ? stamp(o.inquiry.followUpAt, data.timeZone) : null}</Row>
+          </dl>
+        </Card>
+      ) : null}
       <Card title="Pricing">
         <dl>
           <Row label="Price">{`${formatAed(o.pricePerDayAed)} a day × ${o.days}`}</Row>

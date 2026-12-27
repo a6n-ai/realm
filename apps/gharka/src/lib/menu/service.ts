@@ -664,12 +664,12 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         db.all<Customer & { mealSizeId: string | null; mealPlanId: string | null; mealPlanKey: string | null; vegOnly: number | null }>(
           // The order's saved address when it has one, else the text typed on the order.
           sql`SELECT o.id AS orderId, c.id AS customerId, c.name AS customerName, c.phone, o.plan_key AS planKey, coalesce(p.name, o.plan_key) AS planName, o.tier, coalesce(z.name, '') AS sizeName, o.meals, o.delivery_slot AS deliverySlot,
-              coalesce(ca.building || coalesce(', ' || ca.street, '') || coalesce(' (' || ca.instructions || ')', ''), o.address_text) AS address, ca.area, ca.emirate,
+              coalesce(ca.building || coalesce(', ' || ca.street, '') || coalesce(' (' || ca.instructions || ')', ''), dl.address_text, o.address_text) AS address, ca.area, ca.emirate,
               o.notes, c.dietary,
               m.id AS mealSizeId, mp.id AS mealPlanId, mp.key AS mealPlanKey, mp.veg_only AS vegOnly
             FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
             JOIN customers c ON c.id = o.customer_id AND c.organization_id = o.organization_id
-            LEFT JOIN customer_addresses ca ON ca.id = o.address_id AND ca.organization_id = o.organization_id
+            LEFT JOIN customer_addresses ca ON ca.id = CASE WHEN dl.address_text IS NOT NULL THEN dl.address_id ELSE o.address_id END AND ca.organization_id = o.organization_id
             LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
             LEFT JOIN portion_sizes z ON z.organization_id = o.organization_id AND z.key = o.tier
             LEFT JOIN meal_sizes m ON m.id = o.meal_size_id AND m.organization_id = o.organization_id

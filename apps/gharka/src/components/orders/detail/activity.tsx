@@ -22,6 +22,10 @@ const TYPES: Record<string, { name: string; line: (a: ActivityRow) => string }> 
   slot_changed: { name: "Delivery time", line: (a) => `Delivery time: ${a.data?.from ?? "no slot"} to ${a.data?.to ?? "no slot"}` },
   address_changed: { name: "Address", line: (a) => `Delivery address: ${a.data?.from ?? "none"} to ${a.data?.to ?? "none"}` },
   notes_changed: { name: "Notes", line: () => "Order notes changed" },
+  day_address_changed: { name: "One-day address", line: (a) => `${shortDate(String(a.data?.date ?? ""))} goes to ${a.data?.to ?? "the order's address"}` },
+  payment_reminder: { name: "Payment reminder", line: () => "Payment reminder sent" },
+  lookout_on:{ name: "Look out for", line: (a) => `Flagged to look out for${a.data?.note ? `: ${a.data.note}` : ""}` },
+  lookout_off: { name: "Flag removed", line: () => "Look out for flag removed" },
   owner_changed: { name: "Owner", line: (a) => `Owner: ${a.data?.from ?? "none"} to ${a.data?.to ?? "none"}` },
   cancelled: { name: "Cancelled", line: () => "Order cancelled" },
   holiday: { name: "Kitchen closed", line: (a) => `Kitchen closed ${shortDate(String(a.data?.date ?? ""))}, added ${shortDate(String(a.data?.makeup ?? ""))}` },
@@ -30,7 +34,7 @@ const TYPES: Record<string, { name: string; line: (a: ActivityRow) => string }> 
   payment_link: { name: "Payment link", line: (a) => `Stripe link sent for ${formatAed(Number(a.data?.amount ?? 0) / 100)}` },
   payment_cancelled: { name: "Payment link cancelled", line: () => "Payment link cancelled" },
   reference_changed: { name: "Payment reference", line: (a) => `Payment reference: ${a.data?.reference ?? "removed"}` },
-  refund: { name: "Refund", line: (a) => `Refunded ${formatAed(Number(a.data?.amount ?? 0) / 100)}` },
+  refund: { name: "Refund", line: (a) => `Refunded ${formatAed(Number(a.data?.amount ?? 0) / 100)}${a.data?.note ? `: ${a.data.note}` : ""}` },
   stripe_refund: { name: "Stripe refund", line: (a) => `Stripe shows ${formatAed(Number(a.data?.refunded ?? 0) / 100)} refunded` },
   dispute: { name: "Card dispute", line: (a) => `Card dispute opened for ${formatAed(Number(a.data?.amount ?? 0) / 100)}` },
 };
@@ -51,8 +55,15 @@ export function Activity({ data }: { data: OrderData }) {
   const [to, setTo] = useState("");
   const [page, setPage] = useState<{ rows: ActivityRow[]; next: string | null } | null>({ rows: o.activity, next: o.activityNext });
   const [loading, setLoading] = useState(false);
-  const filtered = type !== ALL || by !== ALL || from !== "" || to !== "";
-  const query = { id: o.id, type: type === ALL ? undefined : type, by: by === ALL ? undefined : by, from: from || undefined, to: to || undefined };
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
+  // One read per pause in typing, not one per letter.
+  useEffect(() => {
+    const t = setTimeout(() => setQ(typed.trim()), 300);
+    return () => clearTimeout(t);
+  }, [typed]);
+  const filtered = q !== "" || type !== ALL || by !== ALL || from !== "" || to !== "";
+  const query = { id: o.id, q: q || undefined, type: type === ALL ? undefined : type, by: by === ALL ? undefined : by, from: from || undefined, to: to || undefined };
 
   useEffect(() => {
     if (!filtered) return setPage({ rows: o.activity, next: o.activityNext });
@@ -69,7 +80,7 @@ export function Activity({ data }: { data: OrderData }) {
     return () => {
       stale = true;
     };
-  }, [o, type, by, from, to]);
+  }, [o, q, type, by, from, to]);
 
   async function older() {
     if (!page?.next) return;
@@ -95,6 +106,7 @@ export function Activity({ data }: { data: OrderData }) {
 
   return (
     <Card title="Activity">
+      <Input type="search" aria-label="Search activity" placeholder="Search activity" value={typed} onChange={(e) => setTyped(e.target.value)} />
       <div className="grid gap-2 sm:grid-cols-4">
         <Choice id="act-type" value={type} onChange={setType} placeholder="All changes" options={[{ value: ALL, label: "All changes" }, ...Object.entries(TYPES).filter(([key]) => data.pay || !PAYMENT_ACTIVITY.includes(key)).map(([value, t]) => ({ value, label: t.name }))]} />
         <Choice id="act-by" value={by} onChange={setBy} placeholder="Anyone" options={KINDS} />
@@ -117,6 +129,7 @@ export function Activity({ data }: { data: OrderData }) {
                   <span>{TYPES[a.type]?.line(a) ?? a.type}</span>
                   <span className="text-xs text-muted-foreground">
                     {time.format(a.createdAt)} · {a.actorName ?? "System"}
+                    {a.actorKind === "system" ? "" : ` · ${a.actorKind === "staff" ? "Staff" : "Customer"}`}
                   </span>
                 </li>
               ))}
