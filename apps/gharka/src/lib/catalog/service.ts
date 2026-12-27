@@ -102,11 +102,14 @@ export type RecipeSourceLine = { ingredientId: string; name: string; role: strin
 export type RecipeDish = { id: string; code: string; name: string; planKeys: string[] };
 /** `mealTimeIds` is when its food is delivered, once each; empty when no meal time fits. */
 export type CategoryRow = { id: string; key: string; label: string; sortOrder: number; servingsPerGu: number; active: boolean; dishes: number; plans: string[]; planIds: string[]; mealTimeIds: string[] };
-type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | "size_in_use" | "size_not_offered" | "category_in_use" | "plan_in_use" | "meal_time_in_use" | "meal_time_not_offered" | VegReason; message?: string };
+type Refusal = { ok: false; code: "invalid" | "not_found" | "no_recipe" | "no_pick" | "slot_taken" | "has_orders" | "name_taken" | "photo_required" | "size_in_use" | "size_not_offered" | "category_in_use" | "plan_in_use" | "meal_time_in_use" | "meal_time_not_offered" | VegReason; message?: string };
 export type CatalogResult = { ok: true } | Refusal;
 
 const invalid = { ok: false, code: "invalid" } as const;
 const notFound = { ok: false, code: "not_found" } as const;
+/** The four written plans have a plate of their own; any other plan needs a photo. */
+const hasOwnPlate = (planKey: string | undefined) => BUILT_IN_PLANS.some((b) => b.id === planKey);
+const photoRequired = { ok: false, code: "photo_required" } as const;
 const suffix = customAlphabet("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 6);
 const appCode = () => `APP-${suffix()}`;
 // The flag each kind retires by: fixed names, never from input.
@@ -386,19 +389,20 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
       }
       for (const r of untimed) add(r.plan_id, `Choose when ${r.category} is delivered on ${r.size}. Its category has no delivery time, or that time is switched off`, `Open Dishes, then Categories. Press the pencil on ${r.category}, tick a time under Delivered at, then Save. If the time is switched off, switch it on in Meal times.`, "dishes");
       for (const r of uncooked) add(r.plan_id, r.n === 1 ? "Add the recipe for 1 dish on this plan. Its calories are missing on the website" : `Add the recipes for ${r.n} dishes on this plan. Their calories are missing on the website`, "Open Dishes, press Filter and pick Recipes: Needs attention. Open each dish and press Add recipe for this plan.", "dishes");
-      for (const p of plans) if (!p.image && !BUILT_IN_PLANS.some((b) => b.id === p.key)) add(p.id, "Add a picture. Customers see an empty plate for this plan", "Press the pencil on this plan, choose a file under Picture, then Save.", "plans");
+      for (const p of plans) if (!p.image && !hasOwnPlate(p.key)) add(p.id, "Add a picture. Customers see an empty plate for this plan", "Press the pencil on this plan, choose a file under Picture, then Save.", "plans");
       return out;
     },
 
     async updatePlan(input: UpdatePlanInput, actor: Actor): Promise<CatalogResult> {
       const [[plan], ticked, linked, known] = await Promise.all([
-        db.all(sql`SELECT 1 AS x FROM plans WHERE id = ${input.id} AND organization_id = ${org}`),
+        db.all<{ key: string }>(sql`SELECT key FROM plans WHERE id = ${input.id} AND organization_id = ${org}`),
         db.all<{ key: string }>(sql`SELECT size_key AS key FROM plan_sizes WHERE plan_id = ${input.id} AND organization_id = ${org}`),
         db.all<{ key: string }>(sql`SELECT c.key FROM category_plans l JOIN dish_categories c ON c.id = l.category_id AND c.organization_id = l.organization_id
           WHERE l.plan_id = ${input.id} AND l.organization_id = ${org}`),
         categoryKeys(),
       ]);
       if (!plan) return notFound;
+      if (!input.image && !hasOwnPlate(plan.key)) return photoRequired;
       const before = new Set(ticked.map((s) => s.key));
       const after = new Set(input.sizes);
       if (!(await onOffer([...after].filter((k) => !before.has(k))))) return invalid;
@@ -454,6 +458,7 @@ export function createCatalogService(db: CrmDb, org: string, newCode: () => stri
     async createPlan(input: CreatePlanInput, actor: Actor): Promise<CatalogResult> {
       const rows = await db.all<{ id: string; key: string; name: string; sort_order: number }>(sql`SELECT id, key, name, sort_order FROM plans WHERE organization_id = ${org}`);
       if (rows.some((p) => p.name.toLowerCase() === input.name.toLowerCase())) return { ok: false, code: "name_taken" };
+      if (!input.image) return photoRequired;
       const source = input.copyFromPlanId ? rows.find((p) => p.id === input.copyFromPlanId) : null;
       if (source === undefined || !(await onOffer(input.sizes))) return invalid;
       if (input.categoryKeys) {

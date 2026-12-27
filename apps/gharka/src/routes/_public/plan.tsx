@@ -3,9 +3,10 @@ import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { createFileRoute, getRouteApi, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import emptyPlate from "../../assets/plates/empty.webp";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS } from "../../components/home/content";
-import { CARD, Pill, Plate, RoundPicture, SplitTitle } from "../../components/home/parts";
+import { CARD, PhotoPlate, Pill, Plate, SplitTitle } from "../../components/home/parts";
 import { Photo } from "../../components/photo";
 import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/finish";
 import type { Ordered } from "../../components/subscribe/review";
@@ -151,7 +152,7 @@ function PlanStepper() {
   const many = planKeys.length > 4;
   const written = PLANS.find((p) => p.id === c.plan);
   const uploaded = pictureOf(offer, c.plan ?? "");
-  const art = uploaded ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
+  const art = uploaded ?? (written?.id === "balanced" ? summaryPlate : (written?.plate ?? emptyPlate));
   const labels = new Map(size.times.map((t) => [t.key, t.label]));
   const mealNames = pickLabel(labels, c.meals!);
   const line = `${mealNames}, ${size.sizeName} portion`;
@@ -240,7 +241,7 @@ function PlanStepper() {
                       on ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
                     )}
                   >
-                    {picture ? <RoundPicture src={picture} className={pictureClass} /> : written?.small ? <Photo src={written.small} alt="" width={120} height={120} className={pictureClass} /> : null}
+                    {picture ? <PhotoPlate fill src={picture} className={pictureClass} /> : <Photo src={written?.small ?? emptyPlate} alt="" width={120} height={120} className={pictureClass} />}
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
                     <PlanBadge plan={offer.plans.find((x) => x.key === key) ?? { tagLabel: null, tagColor: null }} />
                     {kcal ? <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{kcal} kcal a day</span> : null}
@@ -256,7 +257,7 @@ function PlanStepper() {
               <Section title="How big should each meal be?">
                 <PortionPlates
                   value={c.portion!}
-                  tile={written?.tile}
+                  tile={written?.tile ?? (uploaded ? undefined : emptyPlate)}
                   picture={uploaded}
                   options={planSizes.map((s) => ({ id: s.tier, label: s.sizeName, scale: s.scale, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: s.tier })) ?? "" }))}
                   onChange={(portion) => pick({ portion })}
@@ -310,12 +311,10 @@ function PlanStepper() {
         quote={priced}
         waiting={!sold}
         art={
-          art ? (
-            <div data-carry-summary className="self-center">
-              {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
-              {uploaded ? <RoundPicture eager src={uploaded} className="-mt-14 w-55" /> : <Plate eager src={art} className="-mt-14 w-55" />}
-            </div>
-          ) : undefined
+          <div data-carry-summary className="self-center">
+            {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
+            {uploaded ? <PhotoPlate eager src={uploaded} className="-mt-14 w-55" /> : <Plate eager src={art} className="-mt-14 w-55" />}
+          </div>
         }
       />}
 

@@ -613,7 +613,7 @@ test("a category's conversion is stored in hundredths, audited, and only by its 
   expect((await lunch()).servingsPerGu).toBe(0.57);
 });
 
-const newPlan = { name: "High Protein", description: undefined, image: undefined, sizes: ["small", "medium"], vegOnly: false };
+const newPlan = { name: "High Protein", description: undefined, image: "https://pics.example.com/thali.jpg", sizes: ["small", "medium"], vegOnly: false };
 const planId = (key: string) => idOf("plans", `key = '${key}'`);
 const dishesOn = (key: string) =>
   all(`select d.code from dish_plans l join dishes d on d.id = l.dish_id join plans p on p.id = l.plan_id where p.key = '${key}' order by d.code`).then((r) => r.map((x) => x.code));
@@ -672,6 +672,17 @@ test("a category leaves a plan only when no meal size of that plan uses it", asy
   const made = { ...newPlan, id: await planId("high_protein") };
   expect(await svc().updatePlan({ ...made, categoryKeys: ["dinner"] }, owner)).toEqual({ ok: true });
   expect(await categoriesOf("high_protein")).toEqual(["dinner"]);
+});
+
+test("a plan with no plate of its own needs a photo, on create and on edit", async () => {
+  const refused = { ok: false, code: "photo_required" };
+  for (const image of [undefined, ""]) expect(await svc().createPlan({ ...newPlan, image }, owner)).toEqual(refused);
+  expect(await audits("plan.create")).toBe(0);
+  expect(await svc().createPlan(newPlan, owner)).toEqual({ ok: true });
+  const id = await planId("high_protein");
+  for (const image of [undefined, ""]) expect(await svc().updatePlan({ ...newPlan, id, image }, owner)).toEqual(refused);
+  expect((await svc().staffPlans()).find((p) => p.id === id)!.image).toBe(newPlan.image);
+  expect(await svc().updatePlan({ ...(await planEdit(["small", "medium", "large"])), image: "" }, owner)).toEqual({ ok: true });
 });
 
 test("a plan that nothing uses is deleted, and its name starts clean", async () => {
