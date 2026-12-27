@@ -1,7 +1,7 @@
 import { Button } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Sheet, SheetContent, SheetTitle } from "@foundry/ui/sheet";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, MessageCircle, MessageSquarePlus, MessagesSquare } from "lucide-react";
 import { CARD, PAGE } from "../../components/home/parts";
 import { CustomerShell } from "../../components/subscribe/customer-shell";
@@ -9,6 +9,7 @@ import { IconTile } from "../../components/subscribe/icon-tile";
 import { SupportHours } from "../../components/subscribe/support/hours";
 import { NewTicketForm } from "../../components/subscribe/support/new-ticket-form";
 import { day, StatusPill, TOPICS, topicFor } from "../../components/subscribe/support/parts";
+import { getShell } from "../../lib/auth/shell.fns";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myTicketsFn, supportCategoriesFn } from "../../lib/subscribe/me.fns";
 import type { MyTicket } from "../../lib/tickets/customer";
@@ -21,8 +22,10 @@ export const Route = createFileRoute("/app/support/")({
     ticket: s.ticket === "new" ? "new" : undefined,
     category: typeof s.category === "string" ? s.category.slice(0, 40) : undefined,
   }),
-  loader: async () => {
-    const [me, { tickets, hours }, urls, categories] = await Promise.all([meFn(), myTicketsFn(), getSiteUrls(), supportCategoriesFn()]);
+  loader: async ({ location }) => {
+    const [shell, me, { tickets, hours }, urls, categories] = await Promise.all([getShell(), meFn(), myTicketsFn(), getSiteUrls(), supportCategoriesFn()]);
+    if (!shell) throw redirect({ to: "/app/login", search: { redirect: location.href } });
+    if (me.state !== "ok") throw redirect({ to: "/app/home" });
     return { me, tickets, hours, categories, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),

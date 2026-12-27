@@ -306,7 +306,7 @@ export function SignOutButton() {
       forgetShell();
       // Cached pages belong to the person who just left.
       router.clearCache();
-      await router.invalidate();
+      await router.navigate({ to: "/app/login" });
     } finally {
       setPending(false);
     }

@@ -4,7 +4,7 @@ import { Button, buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { Label } from "@foundry/ui/label";
 import { Textarea } from "@foundry/ui/textarea";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { ChevronLeft, Paperclip, SendHorizontal, Star } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { CARD, PAGE } from "../../components/home/parts";
@@ -17,6 +17,7 @@ import { BubbleAttachments, FilePickerInput, PickedFiles } from "../../component
 import { composerAction, thumbnailOrExplain, toAttachments, TOO_LARGE, withDayChips } from "../../components/tickets/chat";
 import { useRefreshOn } from "../../components/tickets/live";
 import { STAR_ON, Stars } from "../../components/tickets/stars";
+import { getShell } from "../../lib/auth/shell.fns";
 import { getSiteUrls } from "../../lib/site.fns";
 import { meFn, myTicketFn, rateTicketFn, replyTicketFormFn } from "../../lib/subscribe/me.fns";
 import type { MyTicketDetail } from "../../lib/tickets/customer";
@@ -24,8 +25,10 @@ import { TicketPending } from "../../components/subscribe/pending";
 import { showError } from "@foundry/ui/toast";
 
 export const Route = createFileRoute("/app/support/$ticketId")({
-  loader: async ({ params }) => {
-    const [me, { ticket, hours }, urls] = await Promise.all([meFn(), myTicketFn({ data: { id: params.ticketId } }), getSiteUrls()]);
+  loader: async ({ params, location }) => {
+    const [shell, me, { ticket, hours }, urls] = await Promise.all([getShell(), meFn(), myTicketFn({ data: { id: params.ticketId } }), getSiteUrls()]);
+    if (!shell) throw redirect({ to: "/app/login", search: { redirect: location.href } });
+    if (me.state !== "ok") throw redirect({ to: "/app/home" });
     return { me, ticket, hours, ...urls };
   },
   head: () => ({ meta: [{ title: "Support - Gharka" }, { name: "robots", content: "noindex" }] }),
