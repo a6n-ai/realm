@@ -1,6 +1,6 @@
 import { cn } from "@foundry/ui/cn";
 import { Photo } from "../photo";
-import { RoundPicture } from "../home/parts";
+import { PhotoPlate } from "../home/parts";
 import { Check } from "lucide-react";
 import { useId, useRef } from "react";
 import { isValidPick, type MealTime, type PickRule, pickHint, pickKey } from "../../lib/orders/meal-pick";
@@ -141,7 +141,7 @@ export function PortionPlates({ value, options, tile, picture, onChange }: { val
               {tile ? (
                 <Photo src={tile} alt="" width={width} height={width} style={{ width }} className={cn("aspect-square transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
               ) : picture ? (
-                <RoundPicture src={picture} style={{ width }} className={cn("transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
+                <PhotoPlate src={picture} style={{ width }} className={cn("transition-[scale,opacity] duration-300 ease-(--ease-soft) motion-reduce:transition-none", on ? "opacity-100" : "scale-90 opacity-60")} />
               ) : (
                 <span aria-hidden style={{ width }} className="aspect-square rounded-full bg-cream" />
               )}

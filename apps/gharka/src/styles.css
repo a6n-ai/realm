@@ -538,12 +538,12 @@ html:active-view-transition-type(page)::view-transition-old(site-header) { displ
 /* Things that travel: the nav underline slides to the new page, and the chosen plate moves into the plan:
    into the summary beside the builder on wide screens, into the chosen option on a phone, where the summary is far below. */
 html:active-view-transition-type(page) [data-public] [data-nav] a[data-status="active"]::after { view-transition-name: nav-mark; }
-html:active-view-transition-type(page) [data-carry] img { view-transition-name: thali; }
+html:active-view-transition-type(page) [data-carry] :is([data-thali], img:not([data-thali] img)) { view-transition-name: thali; }
 @media (min-width: 1024px) {
-  html:active-view-transition-type(page) [data-carry-summary] img { view-transition-name: thali; }
+  html:active-view-transition-type(page) [data-carry-summary] :is([data-thali], img:not([data-thali] img)) { view-transition-name: thali; }
 }
 @media (max-width: 1023px) {
-  html:active-view-transition-type(page) [data-carry-option] img { view-transition-name: thali; }
+  html:active-view-transition-type(page) [data-carry-option] :is([data-thali], img:not([data-thali] img)) { view-transition-name: thali; }
 }
 html:active-view-transition-type(page)::view-transition-group(thali),
 html:active-view-transition-type(page)::view-transition-group(nav-mark) { animation-duration: 480ms; animation-timing-function: var(--ease-soft); }
@@ -578,9 +578,9 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
 
 /* Step 2: the chosen plate settles in. Transform only; reduced motion keeps the final state. */
 @keyframes plate-settle { 0% { scale: 0.85; rotate: -14deg; } 60% { scale: 1.06; } 100% { scale: 1; rotate: 0deg; } }
-[data-public] [data-portion][aria-checked="true"] img { animation: plate-settle 450ms var(--ease-soft) both; }
+[data-public] [data-portion][aria-checked="true"] :is([data-thali], img:not([data-thali] img)) { animation: plate-settle 450ms var(--ease-soft) both; }
 @media (prefers-reduced-motion: reduce) {
-  [data-public] [data-portion][aria-checked="true"] img { animation: none; }
+  [data-public] [data-portion][aria-checked="true"] :is([data-thali], img:not([data-thali] img)) { animation: none; }
 }
 
 /* Refer page (refer-view.tsx): the gift and coins bob and stop inside 5 s. */

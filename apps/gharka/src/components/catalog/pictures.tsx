@@ -1,7 +1,7 @@
 import { cn } from "@foundry/ui/cn";
 import emptyPlate from "../../assets/plates/empty.webp";
 import { PHOTOS, PLANS } from "../home/content";
-import { Plate, RoundPicture } from "../home/parts";
+import { PhotoPlate, Plate, RoundPicture } from "../home/parts";
 import { Photo } from "../photo";
 
 /** Whether there is a picture of this dish itself, ours or one staff linked. */
@@ -26,7 +26,7 @@ export function DishThumb({ name, image, className }: { name: string; image: str
 
 /** A picture set on the plan in the catalogue wins over the bundled plate, as in the plan stepper. */
 export function PlanPicture({ plan, className, eager }: { plan: { key: string; name: string; image: string | null }; className?: string; eager?: boolean }) {
-  if (plan.image) return <RoundPicture src={plan.image} alt={`${plan.name} meal plan`} eager={eager} className={className} />;
+  if (plan.image) return <PhotoPlate src={plan.image} eager={eager} className={className} />;
   const own = PLANS.find((p) => p.id === plan.key);
   // A phone shows these small; only a wide screen draws one large enough to need the full file.
   return <Plate src={own?.plate ?? emptyPlate} srcSet={own && `${own.small} 240w, ${own.plate} 448w`} sizes="(min-width: 1024px) 336px, 136px" eager={eager} className={className} />;

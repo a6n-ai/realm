@@ -26,6 +26,7 @@ export const { errorText, reasonText } = createErrorText({
   unknown_role: "That role does not exist.",
   builtin_role: "Built-in roles cannot be changed.",
   name_taken: "That name is already used.",
+  photo_required: "Add a photo of the food. Every new plan needs one.",
   plan_in_use: "This plan is in use: meal sizes, orders, inquiries, checkouts or dishes. Retire it instead.",
   category_in_use: "A meal size of this plan uses that category.",
   meal_time_in_use: "A meal size uses that meal time.",
