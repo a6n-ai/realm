@@ -46,7 +46,7 @@ describe("customer group lists in Relay", () => {
 
   it("takes over the list copied from the old tables, but never one another group holds", async () => {
     const a = await customer();
-    const copied = await relay.client.createList({ name: "VIP (customer group)", consentSource: "purchase" });
+    const copied = await relay.client.createSegment({ name: "VIP (customer group)", consentSource: "purchase" });
     const [first, second] = [await group([a], "VIP"), await group([a], "VIP")];
     expect((await syncGroupContactList(h.db, relay.client, first.id)).listId).toBe(copied.id);
     expect((await syncGroupContactList(h.db, relay.client, second.id)).listId).not.toBe(copied.id);
@@ -104,10 +104,10 @@ describe("people given coins", () => {
     const { actionPublicId } = await giveGroupCoins(h.db, g.id, { coins: 25 }, null, "all");
     const { campaignId } = await emailAwardedMembers(h.db, relay.client, actionPublicId, null);
     const draft = relay.campaigns.get(campaignId)!;
-    const [listId] = draft.listIds!;
+    const [listId] = draft.segmentIds!;
     expect(relay.lists.get(listId!)!.name).toMatch(/^G\d+ 25 coins \d{4}-\d\d-\d\d \(got coins\)$/);
     expect(relay.emails(listId!)).toEqual([a.email, b.email].sort());
-    expect(draft).toMatchObject({ audienceKind: "lists", subject: expect.stringMatching(/\S/), html: expect.stringContaining("25"), text: expect.stringContaining("25") });
+    expect(draft).toMatchObject({ audienceKind: "segments", subject: expect.stringMatching(/\S/), html: expect.stringContaining("25"), text: expect.stringContaining("25") });
 
     await h.db.update(s.users).set({ notifyEmail: false } as never).where(eq(s.users.id, b.id));
     await syncGroupsForUser(h.db, () => relay.client, b.id);

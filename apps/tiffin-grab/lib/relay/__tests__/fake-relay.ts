@@ -37,17 +37,17 @@ export function fakeRelay() {
   };
 
   const client: Partial<RelayClient> = {
-    listLists: async () => [...lists.values()].map(view),
-    getList: async (listId) => view(own(listId)),
-    createList: async (input) => {
+    listSegments: async () => [...lists.values()].map(view),
+    getSegment: async (listId) => view(own(listId)),
+    createSegment: async (input) => {
       const list = { id: id("lst"), appId: "app", name: input.name, consentSource: input.consentSource, consentNote: input.consentNote ?? null, members: 0, createdAt: Date.now(), rows: [] };
       lists.set(list.id, list);
       return view(list);
     },
-    updateList: async (listId, patch) => Object.assign(own(listId), patch),
-    deleteList: async (listId) => {
+    updateSegment: async (listId, patch) => Object.assign(own(listId), patch),
+    deleteSegment: async (listId) => {
       own(listId);
-      if (inUse.has(listId)) throw new Error("list in use");
+      if (inUse.has(listId)) throw new Error("segment in use");
       lists.delete(listId);
     },
     listMembers: async (listId, _cursor, q) => ({

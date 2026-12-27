@@ -126,12 +126,12 @@ export interface RelayClient {
   getMessage(id: string): Promise<unknown>;
   /** One page of the app's campaigns, newest first; `nextCursor` is null on the last page. */
   listCampaigns(cursor?: string, filter?: RelayCampaignFilter): Promise<{ rows: RelayCampaignRow[]; nextCursor: string | null }>;
-  listLists(): Promise<ListSummary[]>;
-  getList(id: string): Promise<ListSummary>;
-  createList(input: RelayListInput): Promise<ListSummary>;
-  updateList(id: string, patch: Partial<RelayListInput>): Promise<unknown>;
+  listSegments(): Promise<ListSummary[]>;
+  getSegment(id: string): Promise<ListSummary>;
+  createSegment(input: RelayListInput): Promise<ListSummary>;
+  updateSegment(id: string, patch: Partial<RelayListInput>): Promise<unknown>;
   /** Relay refuses a list that a scheduled, sending or paused campaign uses. */
-  deleteList(id: string): Promise<void>;
+  deleteSegment(id: string): Promise<void>;
   /** Pages of 50, newest first; `q` finds an email, a phone or a name. */
   listMembers(id: string, cursor?: string, q?: string): Promise<{ rows: RelayMember[]; nextCursor: string | null }>;
   /** ≤1,000 rows. */
@@ -161,7 +161,11 @@ export type RelayCampaignStatus = "draft" | "scheduled" | "sending" | "paused" |
 export type RelayCampaignFooter = { address: string | null; names: Record<string, string> };
 export type RelayCampaign = Campaign;
 export type RelayCampaignStats = CampaignStats;
-export type RelayCampaignPatch = CampaignPatch;
+// The pinned SDK still says lists. This becomes plain CampaignPatch once it is updated.
+export type RelayCampaignPatch = Omit<CampaignPatch, "audienceKind"> & {
+  audienceKind?: CampaignPatch["audienceKind"] | "segments";
+  segmentIds?: string[];
+};
 export type RelayCampaignRow = {
   id: string;
   name: string;
@@ -208,11 +212,11 @@ export function relayRpc(brand: "tiffin" | "health" = "tiffin"): RelayClient {
     isSuppressed: (email, stream, from) => call("isSuppressed", email, stream, from),
     getMessage: (id) => call("getMessage", id),
     listCampaigns: (cursor, filter) => call("listCampaigns", cursor, filter),
-    listLists: () => call("listLists"),
-    getList: (id) => call("getList", id),
-    createList: (input) => call("createList", input),
-    updateList: (id, patch) => call("updateList", id, patch),
-    deleteList: (id) => call("deleteList", id),
+    listSegments: () => call("listSegments"),
+    getSegment: (id) => call("getSegment", id),
+    createSegment: (input) => call("createSegment", input),
+    updateSegment: (id, patch) => call("updateSegment", id, patch),
+    deleteSegment: (id) => call("deleteSegment", id),
     listMembers: (id, cursor, q) => call("listMembers", id, cursor, q),
     importMembers: (id, rows) => call("importMembers", id, rows),
     replaceMembers: (id, rows) => call("replaceMembers", id, rows),

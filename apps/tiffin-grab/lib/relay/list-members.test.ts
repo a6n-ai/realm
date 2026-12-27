@@ -26,7 +26,7 @@ describe("toMember", () => {
 describe("importPeople", () => {
   it("still adds someone by email when their phone belongs to another person", async () => {
     const relay = fakeRelay();
-    const { id } = await relay.client.createList({ name: "L", consentSource: "purchase" });
+    const { id } = await relay.client.createSegment({ name: "L", consentSource: "purchase" });
     const row = (email: string, phone?: string) => ({ email, phone, consentAt: 1 });
     expect(await importPeople(relay.client, id, [row("a@x.test", "+16475550123"), row("b@x.test", "+16475550123")])).toEqual({ added: 2, suppressed: 0, conflicts: 0 });
     expect(relay.emails(id)).toEqual(["a@x.test", "b@x.test"]);
