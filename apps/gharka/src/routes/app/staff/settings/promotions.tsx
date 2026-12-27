@@ -6,7 +6,7 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/app/staff/settings/promotions")({
   pendingComponent: () => (
     <>
       <ListToolbar placeholder="Search promotions" />
-      <ListSkeleton />
+      <PageLoading layout="list" />
     </>
   ),
   errorComponent: ({ error }) => {

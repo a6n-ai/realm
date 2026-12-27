@@ -1,6 +1,6 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { CellWhen, ResourceTable } from "@foundry/ui/admin/resource-table";
 import { useConsoleRouter } from "@foundry/ui/admin/router";
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/app/staff/customers/")({
     <>
       <PageHeader title="Customers" crumbs={[{ label: "Customers" }]} />
       <CustomersHead />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

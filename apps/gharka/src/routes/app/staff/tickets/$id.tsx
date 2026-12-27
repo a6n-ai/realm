@@ -1,7 +1,7 @@
 import { type ChatMessage, ChatMessageList, type MessageComposerTyping, PresenceDot, useMessageComposer } from "@foundry/design-system";
 import { usePresence, useTyping } from "@foundry/realtime/client";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { runAction } from "@foundry/ui/admin/run-action";
 import { Badge } from "@foundry/ui/admin/badge";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/app/staff/tickets/$id")({
   pendingComponent: () => (
     <>
       <PageHeader title="Ticket" crumbs={[{ label: "Tickets", to: "/app/staff/tickets" }, { label: "Ticket" }]} />
-      <ListSkeleton />
+      <PageLoading layout="detail" className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

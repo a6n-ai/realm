@@ -3,7 +3,7 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
 import { Textarea } from "@foundry/ui/admin/textarea";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -17,7 +17,7 @@ import { deliverySettingsFn, saveGeneralFn, saveDeliverySlotsFn, savePauseLimits
 
 export const Route = createFileRoute("/app/staff/settings/general")({
   loader: () => deliverySettingsFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => <PageLoading layout="form" />,
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

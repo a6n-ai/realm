@@ -1,12 +1,14 @@
-import { PageShell, SkeletonPageHeader, SkeletonStatCards, SkeletonTable } from "@foundry/design-system";
+import { PageHeader, PageShell } from "@foundry/design-system";
+import { PageLoading, type PageLoadingProps } from "@foundry/navigation/page-loading";
+import type { ComponentProps } from "react";
 
-// Shown while a dashboard page's loader runs, so a sidebar click paints at once instead of waiting for the data.
-export function LoadingView() {
+type Props = Omit<ComponentProps<typeof PageHeader>, "actions"> & Omit<PageLoadingProps, "header" | "className">;
+
+/** A staff page while its data loads: the real title, then the shared placeholders. */
+export function LoadingView({ layout, stats, toolbar, columns, rows, ...header }: Props) {
   return (
     <PageShell>
-      <SkeletonPageHeader action />
-      <SkeletonStatCards count={4} />
-      <SkeletonTable columns={6} />
+      <PageLoading header={<PageHeader {...header} />} layout={layout} stats={stats} toolbar={toolbar} columns={columns} rows={rows} />
     </PageShell>
   );
 }

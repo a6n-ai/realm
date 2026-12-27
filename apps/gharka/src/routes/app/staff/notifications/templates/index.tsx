@@ -1,6 +1,6 @@
 import { Badge } from "@foundry/ui/admin/badge";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/app/staff/notifications/templates/")({
     <>
       <PageHeader title="Templates" crumbs={crumbs} />
       <ListToolbar placeholder="Search emails" />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

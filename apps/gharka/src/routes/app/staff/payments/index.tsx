@@ -1,6 +1,6 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/app/staff/payments/")({
     <>
       <PageHeader title="Payments" crumbs={[{ label: "Payments" }]} />
       <PaymentsHead />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

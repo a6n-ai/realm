@@ -1,7 +1,7 @@
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/app/staff/kitchen/")({
     const [menu, kitchen] = await Promise.all([menuWeekFn({ data: { weekStart: deps.weekStart } }), kitchenSettingsFn()]);
     return menu && kitchen && { view: "day" as const, ...menu, cycleDays: kitchen.settings.menuCycleDays };
   },
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => <PageLoading layout="list" className="px-4 pb-4" />,
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

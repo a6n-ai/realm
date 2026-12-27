@@ -1,7 +1,7 @@
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/app/staff/notifications/reminders")({
   pendingComponent: () => (
     <>
       <PageHeader title="Reminders" crumbs={crumbs} />
-      <ListSkeleton />
+      <PageLoading layout="form" className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

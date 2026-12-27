@@ -1,6 +1,6 @@
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
 import { Badge } from "@foundry/ui/admin/badge";
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/app/staff/orders/$id")({
   pendingComponent: () => (
     <>
       <PageHeader title="Order" crumbs={[{ label: "Orders", to: "/app/staff/orders" }, { label: "Order" }]} />
-      <ListSkeleton />
+      <PageLoading layout="detail" className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

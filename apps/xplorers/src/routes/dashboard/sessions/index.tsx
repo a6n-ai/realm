@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageShell, SkeletonPageHeader } from "@foundry/design-system";
+import { CalendarDaysIcon } from "lucide-react";
+import { PageHeader, PageShell } from "@foundry/design-system";
 import { CalendarSkeleton } from "@/app/(dashboard)/dashboard/sessions/calendar-states";
 import { ErrorView } from "@/app/(dashboard)/dashboard/sessions/error-view";
 import { SessionsView } from "@/app/(dashboard)/dashboard/sessions/sessions-view";
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/dashboard/sessions/")({
   loader: ({ deps }) => loadSessions({ data: deps }),
   pendingComponent: () => (
     <PageShell>
-      <SkeletonPageHeader action />
+      <PageHeader icon={CalendarDaysIcon} title="Sessions" subtitle="One day on the calendar. Pick a class, put it on a date. Ended days stay here." />
       <CalendarSkeleton />
     </PageShell>
   ),

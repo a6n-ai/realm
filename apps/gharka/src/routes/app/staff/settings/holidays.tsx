@@ -1,7 +1,7 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/app/staff/settings/holidays")({
       <div className="-mx-4">
         <ListToolbar placeholder="Search holidays" />
       </div>
-      <ListSkeleton />
+      <PageLoading layout="list" />
     </div>
   ),
   errorComponent: ({ error }) => {

@@ -1,5 +1,5 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/app/staff/campaigns/")({
       <PageHeader title="Campaigns" crumbs={crumbs} />
       <CampaignsTabs />
       <ListToolbar placeholder="Search campaigns" />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

@@ -1,5 +1,5 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { CreditCardIcon, PhoneCallIcon, RefreshCwIcon } from "lucide-react";
 import { shortDate } from "../../../components/orders/format";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/app/staff/overview")({
   pendingComponent: () => (
     <>
       <PageHeader title="Overview" crumbs={CRUMBS} />
-      <ListSkeleton />
+      <PageLoading layout="cards" stats={4} rows={3} className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

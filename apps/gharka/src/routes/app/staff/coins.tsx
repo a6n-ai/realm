@@ -4,7 +4,7 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/admin/input";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -84,7 +84,7 @@ export const Route = createFileRoute("/app/staff/coins")({
     <>
       <PageHeader title="Coins" crumbs={[{ label: "Coins" }]} />
       <CoinsHead />
-      <ListSkeleton />
+      <PageLoading layout="form" className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

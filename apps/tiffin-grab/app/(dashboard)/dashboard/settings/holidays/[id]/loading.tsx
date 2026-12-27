@@ -1,10 +1,11 @@
+import { CalendarOffIcon } from "lucide-react";
 import { Skeleton } from "@foundry/ui/skeleton";
-import { SectionCard, SkeletonPageHeader, SkeletonStatCards, SkeletonTable } from "@/components/ds";
+import { SectionCard, PageHeader, SkeletonStatCards, SkeletonTable } from "@/components/ds";
 
 export default function Loading() {
   return (
     <div aria-busy="true" className="grid gap-6">
-      <SkeletonPageHeader action subtitle />
+      <PageHeader icon={CalendarOffIcon} title="Holiday" />
       <SkeletonStatCards count={4} />
       <SectionCard title="What needs doing">
         <Skeleton className="h-6 w-2/3" />

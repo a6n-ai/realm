@@ -1,7 +1,7 @@
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { Button } from "@foundry/ui/admin/button";
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/coupons")({
     <>
       <PageHeader title="Coupons" crumbs={CRUMBS} />
       <ListToolbar placeholder="Search coupons" />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
   errorComponent: ({ error }) => {

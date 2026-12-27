@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { CompassIcon } from "lucide-react";
 import { LoadingView } from "@/app/(dashboard)/dashboard/loading-view";
 import { DashboardShellView } from "@/components/dashboard/dashboard-shell-view";
 import { checkStaffGate, loadDashboardContext } from "../../lib/dashboard-layout.fns";
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/dashboard")({
     if (!preload) await checkStaffGate();
   },
   loader: () => loadDashboardContext(),
-  pendingComponent: LoadingView,
+  pendingComponent: () => <LoadingView icon={CompassIcon} title="Dashboard" layout="list" stats={4} columns={5} />,
   component: function Dashboard() {
     return (
       <DashboardShellView shell={Route.useLoaderData()}>

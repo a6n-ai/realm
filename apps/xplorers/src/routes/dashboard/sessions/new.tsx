@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageShell, SkeletonPageHeader, SkeletonTable } from "@foundry/design-system";
+import { CalendarDaysIcon } from "lucide-react";
+import { LoadingView } from "@/app/(dashboard)/dashboard/loading-view";
 import { ErrorView } from "@/app/(dashboard)/dashboard/sessions/error-view";
 import { SessionNewView } from "@/app/(dashboard)/dashboard/sessions/session-new-view";
 import { loadNewSession } from "../../../lib/sessions.fns";
@@ -11,12 +12,7 @@ export const Route = createFileRoute("/dashboard/sessions/new")({
   }),
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => loadNewSession({ data: deps }),
-  pendingComponent: () => (
-    <PageShell>
-      <SkeletonPageHeader />
-      <SkeletonTable columns={4} />
-    </PageShell>
-  ),
+  pendingComponent: () => <LoadingView icon={CalendarDaysIcon} title="New session" subtitle="Pick a class and a day. The clock and capacity come from the class." layout="form" />,
   errorComponent: ErrorView,
   component: function NewSessionPage() {
     return <SessionNewView {...Route.useLoaderData()} />;
