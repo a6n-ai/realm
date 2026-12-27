@@ -40,8 +40,8 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay, savePct }:
   const codes = period.daySets.find((s) => setKey(s) === value.set) ?? period.daySets[0] ?? [];
   const more = value.count < period.maxCount && deliveryDayCount(period, codes, value.count + 1) <= MAX_PLAN_DAYS;
   return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <Section title="How long is the plan?">
+    <div className="flex min-w-0 flex-col gap-6 max-sm:gap-4">
+      <Section title="How long is the plan?" tight>
         <div role="radiogroup" aria-label="Plan length" className={cn("grid gap-2 sm:gap-3", periods.length === 4 ? "grid-cols-2" : "grid-cols-3")}>
           {periods.map((p) => {
             const on = p.id === value.period;
@@ -56,7 +56,7 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay, savePct }:
                 aria-checked={on}
                 onClick={() => onChange(switchPeriod(periods, value, p.id))}
                 className={cn(
-                  "flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border px-1.5 py-3 text-center break-words transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border px-1.5 py-3 text-center max-sm:gap-0 max-sm:py-2 break-words transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   on ? "border-brand bg-brand text-brand-foreground" : "border-border bg-card hover:border-brand/40",
                 )}
               >
@@ -85,7 +85,7 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay, savePct }:
       </Section>
 
       {period.daySets.length > 1 && (
-        <Section title="Which days should we deliver?">
+        <Section title="Which days should we deliver?" tight>
           {/* A single toggle group reports "" when the pressed item is pressed again: that keeps the set. */}
           <ToggleGroup type="single" aria-label="Delivery days" value={value.set} onValueChange={(set) => set && onChange({ ...value, set })} className="w-full rounded-full bg-muted p-1">
             {period.daySets.map((s) => (
@@ -94,7 +94,7 @@ export function PeriodPicker({ periods, value, onChange, pricePerDay, savePct }:
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <div role="img" aria-label={`Delivered ${daySetLabel(codes)}`} className="flex justify-between gap-1">
+          <div role="img" aria-label={`Delivered ${daySetLabel(codes)}`} className="flex justify-between gap-1 max-sm:hidden">
             {WEEK.map((d) => (
               <span key={d} aria-hidden className={cn("flex aspect-square w-full max-w-10 items-center justify-center rounded-full type-caption", codes.includes(d) ? "bg-brand font-semibold text-brand-foreground" : "bg-muted text-muted-foreground")}>
                 {name(d)}
