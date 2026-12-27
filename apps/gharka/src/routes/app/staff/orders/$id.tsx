@@ -2,15 +2,19 @@ import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
+import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
+import { ConsoleLink } from "@foundry/ui/admin/router";
 import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { Activity } from "../../../../components/orders/detail/activity";
 import { Deliveries } from "../../../../components/orders/detail/deliveries";
+import { Lookout } from "../../../../components/orders/detail/lookout";
 import { Overview } from "../../../../components/orders/detail/overview";
+import { Receipt } from "../../../../components/orders/detail/receipt";
 import { Card, type OrderData } from "../../../../components/orders/detail/parts";
-import { OrderStatus } from "../../../../components/orders/format";
+import { OrderStatus, shortDate } from "../../../../components/orders/format";
 import { StatCards } from "../../../../components/page/stat";
 import { OrderPayments } from "../../../../components/payments/order-payments";
 import { PageHeader } from "../../../../components/shell/page-header";
@@ -70,9 +74,19 @@ function OrderPage() {
       <PageHeader
         title={`${o.customerName} · ${o.planName}`}
         crumbs={[{ label: "Orders", to: "/app/staff/orders" }, { label: o.customerName }]}
-        badge={<OrderStatus status={o.status} awaitsPayment={o.awaitsPayment} startDate={o.startDate} lastDate={o.lastDate} today={data.today} />}
+        badge={
+          <>
+            <OrderStatus status={o.status} awaitsPayment={o.awaitsPayment} startDate={o.startDate} lastDate={o.lastDate} today={data.today} />
+            {o.others.some((x) => x.later && x.status !== "cancelled" && x.paymentStatus === "unpaid") ? <Badge variant="destructive">Unpaid renewal</Badge> : null}
+          </>
+        }
         actions={
           <>
+            {money && money.paidAed > 0 ? (
+              <Button variant="outline" onClick={() => window.print()}>
+                Download receipt
+              </Button>
+            ) : null}
             {waiting && !o.awaitsPayment && data.canUpdate ? (
               <Button disabled={starting} onClick={() => void start()}>
                 Approve order
@@ -86,8 +100,20 @@ function OrderPage() {
           </>
         }
       />
+      {money && money.paidAed > 0 ? <Receipt data={view} money={money} /> : null}
       <div className="grid gap-4 px-4 pb-8">
-        <StatCards items={orderSummary(o, money ? money.outstandingAed : null, data.today)} />
+        <Lookout data={view} />
+        <StatCards items={orderSummary(o, money ?? null, data.today)} />
+        {o.others.length ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <span>Other plans</span>
+            {o.others.map((x) => (
+              <ConsoleLink key={x.id} to={`/app/staff/orders/${x.id}`} className="underline-offset-4 hover:underline">
+                {`${x.planName}, ${x.days} days from ${shortDate(x.startDate)}${x.status === "cancelled" ? " (cancelled)" : ""}`}
+              </ConsoleLink>
+            ))}
+          </p>
+        ) : null}
         <div className="-mx-3 min-w-0">
           <SearchTabs param="tab" tabs={tabs.map((t) => ({ value: t, label: TITLES[t] }))} />
         </div>

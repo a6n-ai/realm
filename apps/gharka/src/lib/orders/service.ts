@@ -18,7 +18,7 @@ import { emailStmt } from "../notify/outbox";
 import { createOwnerService } from "../owners/service";
 import { type BusinessRules, orderRules } from "../rules";
 import { createSettingsService } from "../settings/service";
-import { overPauseLimit, splitsOverLimit } from "./pause-limits";
+import { overPauseLimit, type PauseLimits, splitsOverLimit } from "./pause-limits";
 import { isValidPick, type MealTime, type PickItem, type PickRule, pickKey, pickLabel, pickPrice, validPicks } from "./meal-pick";
 import { cutoffAt, deliveryDates, nextDeliveryAfter } from "./schedule";
 import { pageAt } from "../paging";
@@ -59,16 +59,21 @@ export type OrderRow = {
   /** Pay-first and not paid in full yet, so it cannot start. */
   awaitsPayment: boolean;
   createdAt: number;
+  /** "Look out for"; null when the order is not flagged. */
+  lookout: { note: string | null; at: number; by: string | null } | null;
 };
 export type SellableMealSize = { id: string; planKey: string; planName: string; tier: string; sizeName: string; scale: number; meals: string; name: string; description: string | null; priceAed: number; times: MealTime[]; rule: PickRule; prices: Record<string, number> };
-export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null };
+export type DeliveryRow = { id: string; date: string; status: string; cutoffAt: number; makeupFor: string | null; holidayId: string | null; holidayName?: string | null; addressId?: string | null; addressText?: string | null };
 export type ActivityData = Record<string, string | number | null>;
 export type ActivityRow = { id: string; type: string; createdAt: number; actorName: string | null; actorKind: ActorKind; data: ActivityData | null };
 export type ActorKind = "staff" | "customer" | "system";
-export type ActivityQuery = { cursor?: string; type?: string; by?: ActorKind; from?: string; to?: string };
+export type ActivityQuery = { cursor?: string; q?: string; type?: string; by?: ActorKind; from?: string; to?: string };
 export const ACTIVITY_PAGE = 50;
 /** `earnCoins`: coins this order earns when its payment is confirmed; 0 once paid, cancelled, or while earning is off. */
-export type OrderDetail = OrderRow & { earnCoins: number; deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; customerEmail: string | null; ownerId: string | null; updatedAt: number; addressId: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[]; activityNext: string | null };
+/** Another plan of the same customer; `later` is bought after this one, which is what makes this one renewed. */
+export type OtherPlan = { id: string; planName: string; startDate: string; lastDate: string | null; days: number; status: string; paymentStatus: string; later: boolean };
+export type OrderInquiry = { id: string; name: string; stage: string; ownerName: string | null; followUpAt: number | null };
+export type OrderDetail = OrderRow & { items: { name: string; count: number }[]; inquiry: OrderInquiry | null; others: OtherPlan[]; pauseLimits: PauseLimits; earnCoins: number; deliveryWeekdays: string[] | null; deliverySlot: string | null; pricePerDayAed: number; discountAed: number; discountPct: number; addressText: string | null; notes: string | null; customerPhone: string | null; customerEmail: string | null; ownerId: string | null; updatedAt: number; addressId: string | null; deliveries: DeliveryRow[]; activity: ActivityRow[]; activityNext: string | null };
 export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid" | "bad_day" | "not_found" | "too_late" | "start_too_soon" | "already_converted" | "already_waiting" | "awaits_payment" | "coins_changed" | "pause_limit" | "overlap" | CouponRefusal; minAed?: number };
 
 type Raw = Record<string, string | number | null>;
@@ -86,6 +91,8 @@ function tabWhere(tab: OrderTab, today: string): SQL {
       return sql`o.status = 'active' AND s.last_date < ${today}`;
     case "cancelled":
       return sql`o.status = 'cancelled'`;
+    case "lookout":
+      return sql`o.lookout_at IS NOT NULL`;
     default:
       return sql`1 = 1`;
   }
@@ -198,7 +205,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
 
   const timeLabels = async () => new Map((await mealTimes.list()).map((t) => [t.key, t.label]));
 
-  const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email, coalesce(p.name, o.plan_key) AS plan_name, coalesce(z.name, '') AS size_name,
+  const select = (t: string) => sql`SELECT o.*, w.name AS owner_name, (SELECT name FROM users WHERE id = o.lookout_by) AS lookout_name, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email, coalesce(p.name, o.plan_key) AS plan_name, coalesce(z.name, '') AS size_name,
       s.first_date, s.last_date, s.next_date, coalesce(s.remaining, 0) AS remaining
     FROM orders o JOIN customers c ON c.id = o.customer_id
     LEFT JOIN users w ON w.id = o.owner_id
@@ -232,6 +239,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     paymentStatus: r.payment_status as string,
     awaitsPayment: awaitsPayment({ status: r.status as string, payBy: r.pay_by as string | null, paymentStatus: r.payment_status as string, total: r.total as number }),
     createdAt: r.created_at as number,
+    lookout: r.lookout_at === null ? null : { note: r.lookout_note as string | null, at: r.lookout_at as number, by: r.lookout_name as string | null },
   });
 
   return {
@@ -259,9 +267,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const t = await today();
       const [r] = await db.all<Record<OrderTab, number>>(sql`SELECT
           sum(${tabWhere("pending", t)}) AS pending, sum(${tabWhere("active", t)}) AS active, sum(${tabWhere("upcoming", t)}) AS upcoming,
-          sum(${tabWhere("ended", t)}) AS ended, sum(${tabWhere("cancelled", t)}) AS cancelled, count(*) AS "all"
+          sum(${tabWhere("ended", t)}) AS ended, sum(${tabWhere("cancelled", t)}) AS cancelled, sum(${tabWhere("lookout", t)}) AS lookout, count(*) AS "all"
         FROM orders o LEFT JOIN ${span(t)} s ON s.order_id = o.id WHERE o.organization_id = ${org}`);
-      return { pending: r?.pending ?? 0, active: r?.active ?? 0, upcoming: r?.upcoming ?? 0, ended: r?.ended ?? 0, cancelled: r?.cancelled ?? 0, all: r?.all ?? 0 };
+      return { pending: r?.pending ?? 0, active: r?.active ?? 0, upcoming: r?.upcoming ?? 0, ended: r?.ended ?? 0, cancelled: r?.cancelled ?? 0, lookout: r?.lookout ?? 0, all: r?.all ?? 0 };
     },
 
     /** Newest first. The cursor is the last row's time and rowid, so rows written in one instant are neither skipped nor repeated. */
@@ -278,6 +286,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           ${q.type ? sql`AND a.type = ${q.type}` : sql``}
           ${seePayments ? sql`` : sql`AND a.type NOT IN ${PAYMENT_ACTIVITY}`}
           ${q.by ? sql`AND ${kind} = ${q.by}` : sql``}
+          ${q.q ? sql`AND instr(lower(a.type || ' ' || coalesce(a.data, '') || ' ' || coalesce(u.name, '') || ' ' || coalesce(u.email, '')), ${q.q.toLowerCase()}) > 0` : sql``}
           ${q.from ? sql`AND a.created_at >= ${midnight(q.from)}` : sql``}
           ${q.to ? sql`AND a.created_at < ${midnight(toIso(addDays(fromIso(q.to), 1)))}` : sql``}
           ${at !== undefined && row !== undefined ? sql`AND (a.created_at < ${at} OR (a.created_at = ${at} AND a.rowid < ${row}))` : sql``}
@@ -290,18 +299,32 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       };
     },
 
-    async get(id: string, seePayments = false): Promise<OrderDetail | null> {
+    async get(id: string, seePayments = false, seeInquiry = false): Promise<OrderDetail | null> {
       const [r] = await db.all<Raw>(sql`${select(await today())} WHERE o.id = ${id} AND o.organization_id = ${org}`);
       if (!r) return null;
-      const [labels, deliveries, activity] = await Promise.all([
+      const t = await today();
+      const [labels, deliveries, activity, others, pauseLimits, items, inquiries] = await Promise.all([
         timeLabels(),
-        db.all<Raw>(sql`SELECT id, date, status, cutoff_at, makeup_for, holiday_id FROM deliveries WHERE order_id = ${id} AND organization_id = ${org} ORDER BY date`),
+        db.all<Raw>(sql`SELECT d.id, d.date, d.status, d.cutoff_at, d.makeup_for, d.holiday_id, d.address_id, d.address_text, h.name AS holiday_name FROM deliveries d
+          LEFT JOIN holidays h ON h.id = d.holiday_id AND h.organization_id = d.organization_id WHERE d.order_id = ${id} AND d.organization_id = ${org} ORDER BY d.date`),
         this.activityPage(id, {}, seePayments),
+        db.all<Raw>(sql`${select(t)} WHERE o.customer_id = ${r.customer_id} AND o.organization_id = ${org} AND o.id <> ${id} ORDER BY o.created_at DESC LIMIT 10`),
+        createSettingsService(db, org, now).pauseLimits(),
+        db.all<{ name: string; count: number }>(sql`SELECT name, count(*) AS count FROM meal_size_items
+          WHERE meal_size_id = ${r.meal_size_id} AND organization_id = ${org} GROUP BY name ORDER BY min(sort_order)`),
+        seeInquiry
+          ? db.all<OrderInquiry>(sql`SELECT i.id, i.name, i.stage, u.name AS ownerName, i.next_follow_up_at AS followUpAt
+              FROM inquiries i LEFT JOIN users u ON u.id = i.owner_id WHERE i.order_id = ${id} AND i.organization_id = ${org} LIMIT 1`)
+          : [],
       ]);
       const row = toRow(r, labels);
       const waiting = row.status !== "cancelled" && (row.paymentStatus === "unpaid" || row.paymentStatus === "partial");
       return {
         ...row,
+        others: others.map((x) => ({ id: x.id as string, planName: x.plan_name as string, startDate: x.start_date as string, lastDate: x.last_date as string | null, days: x.days as number, status: x.status as string, paymentStatus: x.payment_status as string, later: (x.created_at as number) > (r.created_at as number) })),
+        pauseLimits,
+        items,
+        inquiry: inquiries[0] ?? null,
         earnCoins: waiting ? (await createCoinService(db, org, now).earnOn(r.total as number, r.vat_bps as number)).coins : 0,
         pricePerDayAed: (r.price_per_day as number) / 100,
         discountAed: (r.discount as number) / 100,
@@ -315,7 +338,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         ownerId: r.owner_id as string | null,
         addressId: r.address_id as string | null,
         updatedAt: r.updated_at as number,
-        deliveries: deliveries.map((d) => ({ id: d.id as string, date: d.date as string, status: d.status as string, cutoffAt: d.cutoff_at as number, makeupFor: d.makeup_for as string | null, holidayId: d.holiday_id as string | null })),
+        deliveries: deliveries.map((d) => ({ id: d.id as string, date: d.date as string, status: d.status as string, cutoffAt: d.cutoff_at as number, makeupFor: d.makeup_for as string | null, holidayId: d.holiday_id as string | null, holidayName: d.holiday_name as string | null, addressId: d.address_id as string | null, addressText: d.address_text as string | null })),
         activity: activity.rows,
         activityNext: activity.next,
       };
@@ -492,8 +515,48 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const text = addressTextOf(address);
       if (o.address_id === addressId && o.address_text === text) return { ok: true, id: orderId };
       await atomic(db, () => [
+        // Days past their cut-off are already being cooked: they keep the old address.
+        sql`UPDATE deliveries SET address_id = ${o.address_id}, address_text = ${o.address_text} WHERE order_id = ${orderId} AND organization_id = ${org} AND address_text IS NULL AND cutoff_at <= ${now()}`,
         sql`UPDATE orders SET address_id = ${addressId}, address_text = ${text}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`,
         activity(orderId, actor, "address_changed", { from: o.address_text, to: text }),
+      ]);
+      return { ok: true, id: orderId };
+    },
+
+    /** Sends one delivery day to another of the customer's saved addresses; null puts it back on the order's. */
+    async setDayAddress(orderId: string, date: string, addressId: string | null, actor: Actor): Promise<OrderResult> {
+      const [d] = await db.all<{ id: string; cutoff_at: number; customer_id: string; address_text: string | null }>(
+        sql`SELECT d.id, d.cutoff_at, d.address_text, o.customer_id FROM deliveries d JOIN orders o ON o.id = d.order_id
+          WHERE d.order_id = ${orderId} AND d.date = ${date} AND d.organization_id = ${org} AND d.status = 'scheduled' AND o.status = 'active'`,
+      );
+      if (!d) return { ok: false, code: "not_found" };
+      if (now() >= d.cutoff_at) return { ok: false, code: "too_late" };
+      let text: string | null = null;
+      if (addressId) {
+        const [address] = await db.all<Raw>(sql`SELECT building, street, area, emirate, instructions FROM customer_addresses
+          WHERE id = ${addressId} AND customer_id = ${d.customer_id} AND organization_id = ${org}`);
+        if (!address) return { ok: false, code: "invalid" };
+        text = addressTextOf(address);
+      }
+      if (d.address_text === text) return { ok: true, id: orderId };
+      const [upd] = await atomic(db, () => [
+        sql`UPDATE deliveries SET address_id = ${addressId}, address_text = ${text}, updated_at = ${now()}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'scheduled' AND cutoff_at > ${now()}`,
+        { onlyIfPreviousChanged: 1 as const, query: activity(orderId, actor, "day_address_changed", { date, from: d.address_text, to: text }) },
+      ]);
+      return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "too_late" };
+    },
+
+    /** Flags an order to watch, or takes the flag off with null. A new note keeps the flag's first time. */
+    async setLookout(orderId: string, flag: { note: string | null } | null, actor: Actor): Promise<OrderResult> {
+      const [o] = await db.all<{ lookout_at: number | null; lookout_note: string | null }>(sql`SELECT lookout_at, lookout_note FROM orders WHERE id = ${orderId} AND organization_id = ${org}`);
+      if (!o) return { ok: false, code: "not_found" };
+      if (flag ? o.lookout_at !== null && o.lookout_note === flag.note : o.lookout_at === null) return { ok: true, id: orderId };
+      const at = now();
+      await atomic(db, () => [
+        flag
+          ? sql`UPDATE orders SET lookout_note = ${flag.note}, lookout_at = coalesce(lookout_at, ${at}), lookout_by = coalesce(lookout_by, ${actor.userId}), updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`
+          : sql`UPDATE orders SET lookout_note = NULL, lookout_at = NULL, lookout_by = NULL, updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${orderId} AND organization_id = ${org}`,
+        activity(orderId, actor, flag ? "lookout_on" : "lookout_off", flag ? { note: flag.note } : {}),
       ]);
       return { ok: true, id: orderId };
     },
@@ -645,8 +708,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         sql`UPDATE deliveries SET status = 'paused', updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'scheduled' AND cutoff_at > ${at} AND ${unchanged}`,
         {
           onlyIfPreviousChanged: 1 as const,
-          query: sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
-            SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${makeup}, 'scheduled', ${cutoffAt(makeup, rules)}, ${d.id}`,
+          // A moved delivery keeps its own address.
+          query: sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for, address_id, address_text)
+            SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${makeup}, 'scheduled', ${cutoffAt(makeup, rules)}, ${d.id}, address_id, address_text FROM deliveries WHERE id = ${d.id}`,
         },
         { onlyIfPreviousChanged: 1 as const, query: activity(orderId, actor, "paused", { date, makeup }) },
       ]);
@@ -701,12 +765,14 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const rules = orderRules(await rulesNow(), weekdaysOf(d.delivery_weekdays));
       const at = now();
       const still = sql`EXISTS (SELECT 1 FROM deliveries WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at})`;
+      // Read before the old make-up day goes: its own address moves with it.
+      const [own] = await db.all<{ address_id: string | null; address_text: string | null }>(sql`SELECT address_id, address_text FROM deliveries WHERE makeup_for = ${d.id} AND organization_id = ${org}`);
       const [upd] = await atomic(db, () => [
         sql`UPDATE deliveries SET updated_at = ${at}, updated_by = ${actor.userId} WHERE id = ${d.id} AND status = 'paused' AND cutoff_at > ${at}`,
         // The old make-up day, with any make-up of its own. First, so the same date can be taken again.
         sql`DELETE FROM deliveries WHERE organization_id = ${org} AND ${still} AND id IN ${makeupsOf(d.id as string)}`,
-        sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
-          SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${to}, 'scheduled', ${cutoffAt(to, rules)}, ${d.id} WHERE ${still}`,
+        sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for, address_id, address_text)
+          SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${to}, 'scheduled', ${cutoffAt(to, rules)}, ${d.id}, ${own?.address_id ?? null}, ${own?.address_text ?? null} WHERE ${still}`,
         sql`${activity(orderId, actor, "paused", { date, makeup: to })} WHERE ${still}`,
       ]);
       return changedRows(upd) ? { ok: true, id: orderId } : { ok: false, code: "not_found" };
@@ -771,9 +837,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
         out.push(
           sql`UPDATE deliveries SET status = 'paused', holiday_id = ${holidayId}, updated_at = ${at}, updated_by = ${actor.userId}
             WHERE id = ${d.id} AND status = 'scheduled' AND EXISTS (SELECT 1 FROM orders WHERE id = ${d.order_id} AND status = 'active')`,
-          sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for)
-            SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${d.order_id}, ${makeup}, 'scheduled', ${cutoffAt(makeup, days)}, ${d.id}
-            WHERE ${moved}`,
+          sql`INSERT INTO deliveries (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, date, status, cutoff_at, makeup_for, address_id, address_text)
+            SELECT ${newId("dlv")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${d.order_id}, ${makeup}, 'scheduled', ${cutoffAt(makeup, days)}, ${d.id}, address_id, address_text FROM deliveries
+            WHERE id = ${d.id} AND ${moved}`,
           sql`${activity(d.order_id, actor, "holiday", { date, makeup })} WHERE ${moved}`,
           emailStmt({ org, event: "holiday_declared", key: `holiday_declared:${holidayId}:${d.order_id}`, customerId: d.customer_id, at, vars: { dates: [date], movedTo: [makeup] }, guard: moved }),
         );

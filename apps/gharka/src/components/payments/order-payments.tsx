@@ -9,6 +9,7 @@ import type { OrderMoney } from "../../lib/payments/service";
 import { formatAed } from "../../lib/plan-builder";
 import { copyLink, failText, usePaymentActions } from "./actions";
 import { PayFromWalletDialog, RecordPaymentDialog } from "./dialogs";
+import { LinkFollowUp, RemindButton } from "./follow-up";
 import { dateTime, methodLabel, PaymentBadge } from "./format";
 import { EditReference } from "./reference";
 
@@ -49,8 +50,10 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
           </div>
         ))}
       </dl>
+      {money.payments.some((p) => p.refundedAed > 0) ? <p className="text-sm text-muted-foreground">{`${formatAed(money.payments.reduce((n, p) => n + p.refundedAed, 0))} refunded`}</p> : null}
       {canCreate && owed ? (
         <div className="flex flex-wrap gap-2">
+          {live ? <RemindButton orderId={orderId} /> : null}
           {stripe && live ? (
             <Button size="sm" loading={linking} onClick={() => void link()}>
               Stripe payment link
@@ -85,7 +88,9 @@ export function OrderPayments({ orderId, live, money, stripe, canCreate, canRefu
                   {p.reference ? ` · ${p.reference}` : ""}
                   {p.refundedAed > 0 ? ` · ${formatAed(p.refundedAed)} refunded` : ""}
                 </span>
+                {p.note ? <span className="text-xs">{p.note}</span> : null}
                 {canCreate && p.method !== "stripe" ? <EditReference paymentId={p.id} reference={p.reference} /> : null}
+                <LinkFollowUp payment={p} canCreate={canCreate} />
                 {actions.buttons(p)}
               </li>
             );

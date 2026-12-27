@@ -12,7 +12,7 @@ import type { OrderData } from "./parts";
 const NO_OWNER = "none";
 
 /** One save at a time; says what happened and reads the order again. */
-function useSave() {
+export function useSave() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function save(call: () => Promise<{ ok: true } | { ok: false; code: string }>, done: string) {

@@ -21,6 +21,12 @@ export function Deliveries({ data }: { data: OrderData }) {
   const [selected, setSelected] = useState(first);
   const [month, setMonth] = useState(first.slice(0, 7));
   const day = byDate.get(selected);
+  const [list, setList] = useState(false);
+  const last = o.deliveries.filter((d) => d.status === "scheduled").at(-1)?.date;
+  const pick = (iso: string) => {
+    setSelected(iso);
+    setMonth(iso.slice(0, 7));
+  };
   const waiting = o.status === "pending";
   const cardUnpaid = data.pay?.money?.payments.some((p) => p.method === "stripe" && (p.status === "pending" || p.status === "expired")) && data.pay.money.outstandingAed > 0;
 
@@ -48,8 +54,31 @@ export function Deliveries({ data }: { data: OrderData }) {
               ›
             </Button>
           </div>
-          <PauseDays data={data} />
+          <div className="flex flex-wrap gap-2">
+            {last ? (
+              <Button size="sm" variant="ghost" onClick={() => pick(last)}>
+                Last delivery
+              </Button>
+            ) : null}
+            <Button size="sm" variant="ghost" aria-pressed={list} onClick={() => setList(!list)}>
+              {list ? "Show calendar" : "Show list"}
+            </Button>
+            <PauseDays data={data} />
+          </div>
         </div>
+        {list ? (
+          <ul className="grid max-h-96 divide-y overflow-y-auto">
+            {o.deliveries.map((d) => (
+              <li key={d.id}>
+                <button type="button" aria-pressed={d.date === selected} onClick={() => pick(d.date)} className={cn("flex w-full justify-between gap-2 px-2 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", d.date === selected && "bg-muted")}>
+                  <span>{shortDate(d.date)}</span>
+                  <span className="text-muted-foreground">{dayLabel(d, data.today, data.now)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
         <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground" aria-hidden>
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
             <span key={d}>{d}</span>
@@ -87,6 +116,8 @@ export function Deliveries({ data }: { data: OrderData }) {
             );
           })}
         </div>
+          </>
+        )}
       </Card>
       {day ? (
         <DayPanel key={day.date} data={data} day={day} />

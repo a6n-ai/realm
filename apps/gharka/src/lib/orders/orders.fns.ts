@@ -10,7 +10,7 @@ import { createSettingsService } from "../settings/service";
 import { publicQuote } from "../subscribe/public";
 import { createMenuService } from "../menu/service";
 import { changeDaysSchema, chooseDishSchema, myDaySchema, quoteSchema } from "../subscribe/schemas";
-import { createOrderSchema, dayActionSchema, moveDaySchema, orderIdSchema, orderListSchema, orderSlotSchema, orderStartSchema, orderNotesSchema, orderAddressSchema, orderOwnerSchema, activitySchema } from "./schemas";
+import { createOrderSchema, dayActionSchema, moveDaySchema, orderIdSchema, orderListSchema, orderSlotSchema, orderStartSchema, orderNotesSchema, orderAddressSchema, orderOwnerSchema, activitySchema, dayAddressSchema, lookoutSchema } from "./schemas";
 import { createOwnerService } from "../owners/service";
 import { createOrderService } from "./service";
 
@@ -34,7 +34,7 @@ export const orderFn = createServerFn({ method: "GET" })
     read("order:read", async (actor) => {
       const db = depsFor(env).db;
       const canUpdate = actor.permissions.includes("order:update");
-      const order = await svc(actor.organizationId).get(data.id, actor.permissions.includes("payment:read"));
+      const order = await svc(actor.organizationId).get(data.id, actor.permissions.includes("payment:read"), actor.permissions.includes("inquiry:read"));
       // What the edit controls pick from goes only to someone who may edit.
       const addresses =
         canUpdate && order
@@ -136,6 +136,14 @@ export const setNotesFn = createServerFn({ method: "POST" })
 export const setAddressFn = createServerFn({ method: "POST" })
   .validator(validate(orderAddressSchema))
   .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).setAddress(data.id, data.addressId, actor)));
+
+export const setDayAddressFn = createServerFn({ method: "POST" })
+  .validator(validate(dayAddressSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).setDayAddress(data.orderId, data.date, data.addressId, actor)));
+
+export const setLookoutFn = createServerFn({ method: "POST" })
+  .validator(validate(lookoutSchema))
+  .handler(({ data }) => refusing(WRITE("order:update"), (actor) => svc(actor.organizationId).setLookout(data.id, data.flag, actor)));
 
 export const setOwnerFn = createServerFn({ method: "POST" })
   .validator(validate(orderOwnerSchema))

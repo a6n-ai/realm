@@ -2,6 +2,7 @@ import { atomic, newId } from "@foundry/database";
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../db/client";
 import type { Actor } from "../auth/actor";
+import { owedOf } from "../payments/service";
 import { addDays, startWindow, toIso } from "../plan-builder";
 import { createSettingsService } from "../settings/service";
 import { emailStmt } from "./outbox";
@@ -65,8 +66,9 @@ export async function queueReminders(db: CrmDb, at: number): Promise<number> {
             AND NOT EXISTS (SELECT 1 FROM relay_outbox r WHERE r.idempotency_key = 'payment_reminder:' || o.id)`,
       );
       for (const o of due) {
+        const [owed] = await db.all<{ n: number }>(sql`SELECT ${owedOf(o.id)} AS n`);
         await atomic(db, () => [
-          emailStmt({ org: k.org, event: "payment_reminder", key: `payment_reminder:${o.id}`, customerId: o.customer_id, at, vars: { planName: o.plan_name, total: o.total } }),
+          emailStmt({ org: k.org, event: "payment_reminder", key: `payment_reminder:${o.id}`, customerId: o.customer_id, at, vars: { planName: o.plan_name, total: owed!.n } }),
         ]);
         queued += 1;
       }

@@ -3,14 +3,17 @@ import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { errorText } from "../../../lib/error-copy";
-import { chooseDishFn, moveDayFn, orderDayFn, pauseDayFn, resumeDayFn } from "../../../lib/orders/orders.fns";
+import { dayNotes } from "../../../lib/orders/day-notes";
+import { chooseDishFn, moveDayFn, orderDayFn, pauseDayFn, resumeDayFn, setDayAddressFn } from "../../../lib/orders/orders.fns";
 import type { DeliveryRow } from "../../../lib/orders/service";
 import { Choice } from "../../customers/forms";
 import { shortDate } from "../format";
 import { dayLabel } from "./day-label";
 import { Card, type OrderData } from "./parts";
 
-type Meals = Awaited<ReturnType<typeof orderDayFn>>;
+const ORDER_ADDRESS = "order";
+
+type Meals =Awaited<ReturnType<typeof orderDayFn>>;
 
 export function DayPanel({ data, day }: { data: OrderData; day: DeliveryRow }) {
   const router = useRouter();
@@ -53,6 +56,26 @@ export function DayPanel({ data, day }: { data: OrderData; day: DeliveryRow }) {
   return (
     <Card title={shortDate(day.date)}>
       <p className="text-sm text-muted-foreground">{dayLabel(day, data.today, data.now)}</p>
+      {dayNotes(o, day, data.now, data.canUpdate).map((note) => (
+        <p key={note} className="text-sm text-muted-foreground">
+          {note}
+        </p>
+      ))}
+      <div className="grid gap-1 text-sm">
+        <h3 className="text-xs text-muted-foreground">Delivering to</h3>
+        <p>{day.addressText ?? o.addressText ?? "No address on this order."}</p>
+        {day.addressText ? <p className="text-xs text-muted-foreground">This delivery only.</p> : null}
+        {open && day.status === "scheduled" && data.addresses.length ? (
+          <Choice
+            id="day-address"
+            value={day.addressId ?? ORDER_ADDRESS}
+            disabled={busy}
+            onChange={(v) => void run(() => setDayAddressFn({ data: { ...ref, addressId: v === ORDER_ADDRESS ? null : v } }), "Address saved for this day")}
+            placeholder="Deliver this day somewhere else"
+            options={[{ value: ORDER_ADDRESS, label: "The order's address" }, ...data.addresses.map((a) => ({ value: a.id, label: a.label }))]}
+          />
+        ) : null}
+      </div>
       {open && (day.status === "scheduled" || day.status === "paused") ? (
         <div className="grid gap-2">
           <div className="flex flex-wrap gap-2">
@@ -81,6 +104,12 @@ export function DayPanel({ data, day }: { data: OrderData; day: DeliveryRow }) {
           ) : null}
         </div>
       ) : null}
+      {data.order.items.length ? (
+        <div className="grid gap-1">
+          <h3 className="text-xs text-muted-foreground">Portions</h3>
+          <p className="text-sm">{data.order.items.map((i) => `${i.count} × ${i.name}`).join(" · ")}</p>
+        </div>
+      ) : null}
       <div className="grid gap-2">
         <h3 className="text-xs text-muted-foreground">Dishes</h3>
         {meals === null ? (
@@ -95,7 +124,7 @@ export function DayPanel({ data, day }: { data: OrderData; day: DeliveryRow }) {
             </Button>
           </div>
         ) : !meals.value?.length ? (
-          <p className="text-sm text-muted-foreground">The menu for this week is not released.</p>
+          <p className="text-sm text-muted-foreground">{meals.value ? "Nothing is on the menu for this day." : "Menu not released yet. Dishes show once this week's menu is released."}</p>
         ) : (
           meals.value.map((m) => (
             <div key={m.key} className="grid gap-1 text-sm">

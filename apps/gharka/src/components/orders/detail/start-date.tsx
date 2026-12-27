@@ -16,8 +16,9 @@ export function StartDate({ data }: { data: OrderData }) {
   const [start, setStart] = useState(o.startDate);
   const [busy, setBusy] = useState(false);
   const started = o.deliveries.some((d) => data.now >= d.cutoffAt);
-  if (!data.canUpdate || started || (o.status !== "active" && o.status !== "pending")) return null;
-  const resets = o.deliveries.some((d) => d.status === "paused");
+  if (!data.canUpdate || (o.status !== "active" && o.status !== "pending")) return null;
+  if (started) return <span className="block text-xs text-muted-foreground">Cooking has started, so the start date is fixed.</span>;
+  const resets = o.deliveries.some((d) => d.status === "paused" || d.addressText);
 
   async function save() {
     setBusy(true);
@@ -57,7 +58,7 @@ export function StartDate({ data }: { data: OrderData }) {
           </div>
           {resets ? (
             <p role="alert" className="text-sm text-destructive">
-              Paused and moved days will be reset.
+              Paused days, moved days and one-day addresses will be reset.
             </p>
           ) : null}
           <div className="flex justify-end gap-2">

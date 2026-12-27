@@ -5,7 +5,7 @@ export type Stat = { label: string; value: number | string; hint: string; to?: s
 // Headline figures in one divided card, as on TiffinGrab's Overview. The cells wrap and stretch, so no row has a hole.
 export function StatCards({ items }: { items: Stat[] }) {
   if (!items.length) return null;
-  const cell = "grid flex-1 basis-48 content-start gap-1 bg-card p-4";
+  const cell = "grid flex-1 basis-40 content-start gap-1 bg-card p-4";
   return (
     <div className="flex flex-wrap gap-px overflow-hidden rounded-xl border bg-border">
       {items.map(({ label, value, hint, to }) => {

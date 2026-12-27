@@ -39,6 +39,35 @@ const create = async (over = {}) => {
   return res.id;
 };
 
+test("an order carries the customer's other plans, marked when bought after it, and the pause limits", async () => {
+  const first = await create();
+  const second = (await svc(NOW + 1000).create({ ...base, startDate: "2026-12-21" }, owner)) as { id: string };
+  const got = await svc().get(first);
+  expect(got?.others).toEqual([expect.objectContaining({ id: second.id, startDate: "2026-12-21", days: 6, status: "active", paymentStatus: "unpaid", later: true })]);
+  expect((await svc().get(second.id))?.others).toEqual([expect.objectContaining({ id: first, later: false })]);
+  expect(got?.pauseLimits).toEqual({ maxPauses: null, maxPauseDays: null, maxPauseStretch: null });
+});
+
+test("an order lists what its meal size holds, and its inquiry only for a viewer who may read inquiries", async () => {
+  const id = await create();
+  await env.DB.prepare("insert into inquiries (id, created_at, updated_at, organization_id, name, phone, source, stage, owner_id, order_id) values ('inq_a', ?, ?, ?, 'Asha', '0501234567', 'phone', 'converted', 'usr_o', ?)").bind(NOW, NOW, TEST_ORG, id).run();
+  const got = await svc().get(id, false, true);
+  expect(got?.items.length).toBeGreaterThan(0);
+  expect(got?.items[0]).toEqual({ name: expect.any(String), count: expect.any(Number) });
+  expect(got?.inquiry).toEqual({ id: "inq_a", name: "Asha", stage: "converted", ownerName: "Olive", followUpAt: null });
+  expect((await svc().get(id))?.inquiry).toBeNull();
+});
+
+test("activity is searched by its words and by who did it, and a wildcard is taken literally", async () => {
+  const id = await create();
+  await svc().setNotes(id, "gate code", owner);
+  const types = async (q: string) => (await svc().activityPage(id, { q })).rows.map((r) => r.type);
+  expect(await types("notes")).toEqual(["notes_changed"]);
+  expect((await types("olive")).length).toBe(2);
+  expect(await types("%")).toEqual([]);
+  expect(await types("nothing-like-this")).toEqual([]);
+});
+
 test("the server prices the order and writes Monday-to-Saturday deliveries", async () => {
   const o = await svc().get(await create());
   expect(o?.totalAed).toBe(540);

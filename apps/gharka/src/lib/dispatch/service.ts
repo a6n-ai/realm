@@ -39,14 +39,14 @@ export function createDispatchService(db: CrmDb, org: string, now: () => number 
       const day = date ?? today;
       const [stops, [{ paused }], menu] = await Promise.all([
         db.all<Omit<Stop, "makeup" | "items"> & { makeup: number }>(sql`SELECT dl.id AS deliveryId, o.id AS orderId, c.name AS customerName, c.phone,
-            coalesce(p.name, o.plan_key) AS planName, o.meals, o.address_text AS address, a.area, a.emirate, a.instructions, o.notes,
+            coalesce(p.name, o.plan_key) AS planName, o.meals, coalesce(dl.address_text, o.address_text) AS address, a.area, a.emirate, a.instructions, o.notes,
             c.dietary, coalesce(z.name, '') AS sizeName, o.delivery_slot AS deliverySlot,
             dl.makeup_for IS NOT NULL AS makeup
           FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
           JOIN customers c ON c.id = o.customer_id AND c.organization_id = o.organization_id
           LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
           LEFT JOIN portion_sizes z ON z.organization_id = o.organization_id AND z.key = o.tier
-          LEFT JOIN customer_addresses a ON a.id = o.address_id AND a.organization_id = o.organization_id
+          LEFT JOIN customer_addresses a ON a.id = CASE WHEN dl.address_text IS NOT NULL THEN dl.address_id ELSE o.address_id END AND a.organization_id = o.organization_id
           WHERE dl.organization_id = ${org} AND dl.date = ${day} AND dl.status = 'scheduled'
           ORDER BY a.emirate, a.area COLLATE NOCASE, c.name COLLATE NOCASE`),
         db.all<{ paused: number }>(sql`SELECT count(*) AS paused FROM deliveries WHERE organization_id = ${org} AND date = ${day} AND status = 'paused'`),

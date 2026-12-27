@@ -23,7 +23,7 @@ import { listSearch } from "../../../../components/page/paging";
 type Search = { tab?: OrderTab; q?: string; plan?: string; payment?: string; page?: number };
 type PaymentFilter = (typeof PAYMENT_STATUSES)[number] | undefined;
 const PAYMENT_LABEL = { unpaid: "Unpaid", partial: "Part paid", paid: "Paid", refunded: "Refunded" } as const;
-const TAB_LABEL: Record<OrderTab, string> = { active: "Active", pending: "To approve", upcoming: "Upcoming", ended: "Ended", cancelled: "Cancelled", all: "All" };
+const TAB_LABEL: Record<OrderTab, string> = { active: "Active", pending: "To approve", upcoming: "Upcoming", ended: "Ended", cancelled: "Cancelled", lookout: "Look out for", all: "All" };
 
 export const Route = createFileRoute("/app/staff/orders/")({
   validateSearch: (s: Record<string, unknown>): Search => ({ ...listSearch(s, "plan", "payment"), tab: ORDER_TABS.find((t) => t === s.tab) }),

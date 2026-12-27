@@ -10,8 +10,8 @@ import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
 import { cardApprovalSchema, codSchema, connectStripeSchema, paymentIdSchema, paymentListSchema, recordPaymentSchema, referenceSchema, refundSchema, stripeLinkSchema } from "./schemas";
 import { createPaymentService } from "./service";
-import { startPaid } from "./settle";
-import { checkoutMaker, refunder, sessionExpirer, stripeDepsFor, stripeStatus, webhookUrl } from "./stripe";
+import { settleStripe, startPaid } from "./settle";
+import { checkoutMaker, paidSession, refunder, sessionExpirer, stripeDepsFor, stripeStatus, webhookUrl } from "./stripe";
 
 const svc = (org: string) => createPaymentService(depsFor(env).db, org);
 const stripeDeps = (org: string) => stripeDepsFor(env, depsFor(env).db, org);
@@ -69,6 +69,24 @@ export const stripeLinkFn = createServerFn({ method: "POST" })
     refusing(WRITE("payment:create"), async (actor: Actor) => {
       const deps = await stripeDeps(actor.organizationId);
       return stripeCall(() => svc(actor.organizationId).stripeLink(data.orderId, actor, checkoutMaker(deps, `${env.PUBLIC_URL.replace(/\/$/, "")}/?paid=1`)));
+    }),
+  );
+
+export const remindPaymentFn = createServerFn({ method: "POST" })
+  .validator(validate(stripeLinkSchema))
+  .handler(({ data }) => refusing(WRITE("payment:create"), (actor: Actor) => svc(actor.organizationId).remind(data.orderId, actor)));
+
+export const checkPaymentFn = createServerFn({ method: "POST" })
+  .validator(validate(paymentIdSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("payment:create"), async (actor: Actor) => {
+      const sessionId = await svc(actor.organizationId).openSession(data.id);
+      if (!sessionId) return { ok: false as const, code: "not_found" as const };
+      return stripeCall(async () => {
+        const paid = await paidSession(await stripeDeps(actor.organizationId), sessionId, data.id);
+        if (paid) await settleStripe(depsFor(env).db, actor.organizationId, paid);
+        return { ok: true as const, paid: paid !== null };
+      });
     }),
   );
 

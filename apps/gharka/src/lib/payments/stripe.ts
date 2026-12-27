@@ -86,7 +86,16 @@ export const sessionExpirer = (deps: StripeDeps) => async (sessionId: string) =>
   if (s.status === "open") await stripe.checkout.sessions.expire(sessionId);
 };
 
-export const refunder = (deps: StripeDeps): StripeRefunder => async (intentId, amount, key) => {
+/** A link's payment as the webhook would have reported it, or null while it is not paid. For a webhook that never came. */
+export const paidSession = async (deps: StripeDeps, sessionId: string, paymentId: string) => {
+  const { stripe } = await getStripe(deps);
+  const s = await stripe.checkout.sessions.retrieve(sessionId);
+  if (s.payment_status !== "paid" || !s.payment_intent) return null;
+  const piId = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent.id;
+  return { kind: "paid" as const, eventId: `check:${s.id}`, piId, paymentRef: paymentId, amountCents: s.amount_total ?? 0, currency: s.currency ?? "aed" };
+};
+
+export const refunder =(deps: StripeDeps): StripeRefunder => async (intentId, amount, key) => {
   const { stripe } = await getStripe(deps);
   // Not refundIntent: it returns only the refund id, and the charge's running total is needed.
   const { charge } = await stripe.refunds.create({ payment_intent: intentId, amount, expand: ["charge"] }, { idempotencyKey: key });
