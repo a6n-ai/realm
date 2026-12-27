@@ -1,47 +1,41 @@
-import { eq } from "drizzle-orm";
-import { columnResolver, conditionToSql } from "@foundry/database";
 import { parseSort, type SortState } from "@foundry/design-system/list-sort";
 import { pageOffset, parseFilterState } from "@foundry/design-system/filters/parse-filter-state";
 import type { Db } from "@/db/d1/client";
-import * as s from "@/db/d1/schema";
 import { withListDatesD1 } from "@/lib/list/default-month.d1";
+import type { RelayClient } from "@/lib/relay/client";
+import { getContactList, listContactLists, type ContactListRow } from "@/lib/relay/lists.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
-import { listContactListMembers } from "./engine/contact-list-routes.d1";
 import { CONTACT_LISTS_SPEC } from "./list-specs";
-import { CONTACT_LIST_SORT_COLUMNS, listContactLists, type ContactListSortColumn } from "./lists.d1";
 
-export async function contactListsPageData(db: Db, search: Record<string, string | undefined>, now = Date.now()) {
-  const { timezone } = await getAppSettingsD1(db, now);
+export const CONTACT_LIST_SORT_COLUMNS = ["name", "memberCount", "createdAt"] as const;
+export type ContactListSortColumn = (typeof CONTACT_LIST_SORT_COLUMNS)[number];
+type Search = Record<string, string | undefined>;
+
+const compare = (a: ContactListRow, b: ContactListRow, by: ContactListSortColumn) =>
+  by === "name" ? a.name.localeCompare(b.name) : a[by] - b[by];
+
+/** The page and its totals from one read of Relay, which returns an app's lists whole: there are tens of them, not thousands. */
+export async function contactListsPageData(db: Db, relay: RelayClient, search: Search, now = Date.now()) {
+  const [{ timezone }, all] = await Promise.all([getAppSettingsD1(db, now), listContactLists(db, relay)]);
   const sp = withListDatesD1(search, timezone, now);
   const sort: SortState<ContactListSortColumn> = parseSort(sp, CONTACT_LIST_SORT_COLUMNS, { column: "createdAt", dir: "desc" });
-  const { condition, page } = parseFilterState(CONTACT_LISTS_SPEC, sp);
-  const filter = conditionToSql(condition, columnResolver({ name: s.contactList.name, consentSource: s.contactList.consentSource, createdAt: s.contactList.createdAt }, "sqlite"));
-  const { rows, total } = await listContactLists(db, { filter, sort, size: page.size, offset: pageOffset(page.page, page.size) });
+  const { page, q } = parseFilterState(CONTACT_LISTS_SPEC, sp);
+
+  // Epoch ms by now, or absent for an open end.
+  const [from, to] = [Number(sp.from ?? -Infinity), Number(sp.to ?? Infinity)];
+  const inDates = all.filter((l) => l.createdAt >= from && l.createdAt <= to);
+  const words = q.toLowerCase().split(" ").filter(Boolean);
+  const found = inDates
+    .filter((l) => (!sp.consentSource || l.consentSource === sp.consentSource) && words.every((w) => l.name.toLowerCase().includes(w)))
+    .sort((a, b) => compare(a, b, sort.column) * (sort.dir === "asc" ? 1 : -1) || a.publicId.localeCompare(b.publicId));
+  const start = pageOffset(page.page, page.size);
   return {
-    rows: rows.map(({ segmentDef, ...r }) => ({ ...r, isSegment: segmentDef != null })),
-    sort,
-    total,
-    page: page.page,
-    size: page.size,
-    timeZone: timezone,
+    stats: { lists: inDates.length, contacts: inDates.reduce((n, l) => n + l.memberCount, 0) },
+    table: { rows: found.slice(start, start + page.size), sort, total: found.length, page: page.page, size: page.size, timeZone: timezone },
   };
 }
 
-export async function contactListPageData(db: Db, id: string) {
-  const [[list], { timezone }] = await Promise.all([
-    db
-      .select({
-        name: s.contactList.name,
-        consentSource: s.contactList.consentSource,
-        consentAt: s.contactList.consentAt,
-        consentNote: s.contactList.consentNote,
-        memberCount: s.contactList.memberCount,
-      })
-      .from(s.contactList)
-      .where(eq(s.contactList.id, id)),
-    getAppSettingsD1(db),
-  ]);
-  if (!list) return null;
-  const members = await listContactListMembers(db, id);
-  return members && { publicId: id, list, members, timeZone: timezone };
+export async function contactListPageData(db: Db, relay: RelayClient, id: string, page: { after?: string; q?: string } = {}) {
+  const [found, { timezone }] = await Promise.all([getContactList(db, relay, id, page), getAppSettingsD1(db)]);
+  return found && { publicId: id, ...found, q: page.q ?? "", paged: Boolean(page.after), timeZone: timezone };
 }

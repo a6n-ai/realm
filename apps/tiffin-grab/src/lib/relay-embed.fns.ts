@@ -60,7 +60,7 @@ export const loadRelayCampaignEditor = createServerFn({ method: "GET" })
     if (!mode.onRelay) return { mode, campaign: null, lists: [], audiences: { lists: [], groups: [] }, senders: [], footer: undefined, missing: false };
     const relay = relayRpc(mode.brand);
     const [lists, audiences, senders, footer, campaign] = await Promise.all([
-      relay.listLists(),
+      relay.listSegments(),
       audienceOptionsD1(db),
       // Without them the editor asks for the address, which still works.
       relay.campaignSenders().catch(() => [] as string[]),

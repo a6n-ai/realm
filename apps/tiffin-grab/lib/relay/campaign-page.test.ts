@@ -10,7 +10,7 @@ const deps = (over: { old?: boolean; get?: () => Promise<unknown>; stats?: () =>
   const relay = {
     getCampaign: vi.fn(over.get ?? (async () => campaign)),
     campaignStats: vi.fn(over.stats ?? (async () => stats)),
-    listLists: vi.fn(over.lists ?? (async () => [{ id: "l1" }])),
+    listSegments: vi.fn(over.lists ?? (async () => [{ id: "l1" }])),
   } as unknown as RelayClient;
   return { relay: () => relay, isOld: vi.fn(async () => over.old ?? false), client: relay };
 };

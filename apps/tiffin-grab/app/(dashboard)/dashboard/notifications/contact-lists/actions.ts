@@ -19,11 +19,13 @@ const log = createLogger("contact-list-actions");
 export async function convertContactToCustomer(input: {
   listPublicId: string;
   memberPublicId: string;
+  /** The email or phone the row shows, used only to find the contact again. */
+  contact: string;
   email?: string;
   phone?: string;
 }): Promise<ActionResult<{ customerPublicId: string; alreadyExisted: boolean }>> {
   return staffAction({ guard: { notification: ["write"], customer: ["manage"] }, revalidate: ["/dashboard/notifications/contact-lists", "/dashboard/customers"] }, async () => {
-    const member = await getContactListMember(input.memberPublicId);
+    const member = await getContactListMember(input.listPublicId, input.memberPublicId, input.contact);
     if (!member) throw new NotFoundError("Contact not found");
 
     const email = member.email ?? input.email?.trim();

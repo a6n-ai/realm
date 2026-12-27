@@ -10,6 +10,7 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import { TableCell } from "@foundry/ui/table";
 import { DataTable } from "@/components/ds";
 import { Badge } from "@/components/reui/badge";
+import { relayPath } from "@/lib/relay/embed-paths";
 import { UsersIcon } from "lucide-react";
 import { emailAwardedMembersAction, getCoinsActionMembersAction } from "../actions";
 import { showError } from "@foundry/ui/toast";
@@ -45,8 +46,8 @@ export function MemberStatuses({ actionPublicId }: { actionPublicId: string }) {
   async function emailAwarded() {
     setEmailing(true);
     try {
-      const { campaignPublicId } = await unwrapAction(emailAwardedMembersAction(actionPublicId));
-      router.push(`/dashboard/notifications/campaigns/${campaignPublicId}?step=content`);
+      const { campaignId } = await unwrapAction(emailAwardedMembersAction(actionPublicId));
+      router.push(relayPath("tiffin", { kind: "form", id: campaignId }));
     } catch (e) {
       showError(e instanceof Error ? e.message : "Could not create the campaign.");
     } finally {
