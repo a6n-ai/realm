@@ -1,7 +1,9 @@
 import { createFileRoute, Await } from "@tanstack/react-router";
 import ErrorScreen from "@/app/(dashboard)/dashboard/error";
 import { OverviewView, type WaitFor } from "@/app/(dashboard)/dashboard/_overview/overview-view";
-import { PageSkeleton } from "@/components/ds";
+import { PageHeader, PageShell } from "@/components/ds";
+import { PageLoading } from "@foundry/navigation/page-loading";
+import { LayoutDashboardIcon } from "lucide-react";
 import { segmentFailed } from "../../components/segment-failed";
 import { loadOverview } from "../../lib/overview.fns";
 
@@ -12,8 +14,11 @@ export const Route = createFileRoute("/dashboard/")({
   loaderDeps: ({ search }) => ({ type: search.type, week: search.week }),
   preload: false,
   loader: ({ deps }) => loadOverview({ data: deps }),
-  // Matches Next, whose own Suspense shows this instead of loading.tsx.
-  pendingComponent: () => <PageSkeleton variant="table" stats={4} columns={5} action={false} />,
+  pendingComponent: () => (
+    <PageShell>
+      <PageLoading header={<PageHeader icon={LayoutDashboardIcon} title="Overview" />} layout="list" stats={4} columns={5} />
+    </PageShell>
+  ),
   errorComponent: segmentFailed(ErrorScreen),
   component: function OverviewRoute() {
     return <OverviewView page={Route.useLoaderData()} wait={wait} />;

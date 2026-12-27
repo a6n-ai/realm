@@ -1,15 +1,14 @@
-import { Skeleton } from "@foundry/ui/skeleton";
+import { PageHeader } from "@foundry/design-system";
+import { PageLoading } from "@foundry/navigation/page-loading";
+import type { ComponentProps } from "react";
 
-export function PageSkeleton() {
+type Props = Omit<ComponentProps<typeof PageHeader>, "actions"> & { layout?: ComponentProps<typeof PageLoading>["layout"] };
+
+/** A family portal page while its data loads: the real title, then the shared placeholders. */
+export function PageSkeleton({ layout = "cards", ...header }: Props) {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Skeleton className="h-9 w-40" />
-      <Skeleton className="h-4 w-64" />
-      <div className="grid gap-3">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-2xl" />
-        ))}
-      </div>
+      <PageLoading header={<PageHeader {...header} />} layout={layout} rows={layout === "cards" ? 3 : undefined} />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { Input } from "@foundry/ui/admin/input";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -45,7 +45,7 @@ function MealTimesLoading() {
   return (
     <div className="grid gap-2">
       <ListToolbar placeholder="Search meal times" />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </div>
   );
 }

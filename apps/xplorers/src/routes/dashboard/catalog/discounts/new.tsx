@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { TicketPercentIcon } from "lucide-react";
 import { LoadingView } from "@/app/(dashboard)/dashboard/loading-view";
 import { EMPTY_DISCOUNT } from "@/app/(dashboard)/dashboard/catalog/discounts/discount-form";
 import { DiscountFormView } from "@/app/(dashboard)/dashboard/catalog/discounts/discount-form-view";
@@ -6,7 +7,7 @@ import { loadNewDiscount } from "../../../../lib/catalog.fns";
 
 export const Route = createFileRoute("/dashboard/catalog/discounts/new")({
   loader: () => loadNewDiscount(),
-  pendingComponent: LoadingView,
+  pendingComponent: () => <LoadingView icon={TicketPercentIcon} title="New discount" layout="form" />,
   component: function NewDiscountPage() {
     return (
       <DiscountFormView

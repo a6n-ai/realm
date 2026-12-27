@@ -1,5 +1,5 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/app/staff/dispatch/")({
       <PageHeader crumbs={[{ label: "Dispatch" }, { label: "Routes" }]} />
       <div className="grid gap-2">
         <ListToolbar placeholder="Search stops" />
-        <ListSkeleton />
+        <PageLoading layout="list" className="px-4 pb-4" />
       </div>
     </>
   ),

@@ -2,7 +2,7 @@ import { ValidationError } from "@foundry/commons/errors";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { FormError } from "@foundry/ui/admin/form-error";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { Input } from "@foundry/ui/admin/input";
@@ -18,7 +18,7 @@ import { connectStripeFn, disconnectStripeFn, setCardApprovalFn, setCodFn, strip
 
 export const Route = createFileRoute("/app/staff/settings/integrations")({
   loader: () => stripeSettingsFn(),
-  pendingComponent: () => <ListSkeleton />,
+  pendingComponent: () => <PageLoading layout="cards" />,
   errorComponent: ({ error }) => {
     const router = useRouter();
     return <ErrorState error={error} errorText={errorText} onRetry={() => void router.invalidate()} />;

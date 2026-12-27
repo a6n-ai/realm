@@ -1,3 +1,4 @@
+import Loading from "@/app/(dashboard)/dashboard/notifications/analytics/loading";
 import { createFileRoute } from "@tanstack/react-router";
 import { AnalyticsStatCards } from "@/components/dashboard/stat-cards";
 import { ChartCard } from "@/components/dashboard/analytics/chart-card";
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/dashboard/notifications/analytics")({
   validateSearch: (search: Record<string, unknown>): Record<string, string> => search as Record<string, string>,
   loaderDeps: ({ search }) => ({ search }),
   loader: ({ deps }) => loadNotificationAnalytics({ data: deps.search }),
+  pendingComponent: Loading,
   component: NotificationAnalyticsPage,
 });
 

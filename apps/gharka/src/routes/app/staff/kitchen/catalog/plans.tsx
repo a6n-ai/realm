@@ -1,5 +1,5 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/app/staff/kitchen/catalog/plans")({
   pendingComponent: () => (
     <div className="grid gap-2">
       <ListToolbar placeholder="Search plans" />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </div>
   ),
   errorComponent: ({ error }) => {

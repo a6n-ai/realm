@@ -3,7 +3,7 @@ import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { Input } from "@foundry/ui/admin/input";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -36,7 +36,7 @@ function PortionSizesLoading() {
   return (
     <div className="grid gap-2">
       <ListToolbar placeholder="Search portion sizes" />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </div>
   );
 }

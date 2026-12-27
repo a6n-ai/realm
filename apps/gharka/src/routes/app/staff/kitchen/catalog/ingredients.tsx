@@ -1,5 +1,5 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { Button } from "@foundry/ui/admin/button";
@@ -37,7 +37,7 @@ function IngredientsLoading() {
   return (
     <div className="grid gap-2">
       <ListToolbar placeholder="Search ingredients" />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </div>
   );
 }
