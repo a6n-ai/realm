@@ -70,12 +70,20 @@ export async function sendReply(
   reply: Reply,
   f: typeof fetch = fetch,
 ): Promise<{ sentId: string }> {
-  const res = await f(`${GRAPH}/${encodeURIComponent(s.phoneNumberId)}/messages`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${s.accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify(toMetaMessage(to, reply, s.formId)),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+  const message = JSON.stringify(toMetaMessage(to, reply, s.formId));
+  let res: Response;
+  try {
+    res = await f(`${GRAPH}/${encodeURIComponent(s.phoneNumberId)}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${s.accessToken}`, "Content-Type": "application/json" },
+      body: message,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (e) {
+    // No `cause`: a header error quotes the token.
+    const timedOut = (e as Error | null)?.name === "TimeoutError";
+    throw new Error(timedOut ? "WhatsApp send failed: timed out" : "WhatsApp send failed: could not reach Meta");
+  }
   const body = (await res.json().catch(() => null)) as { messages?: { id?: string }[]; error?: { code?: number } } | null;
   if (!res.ok) throw new Error(`WhatsApp send failed: HTTP ${res.status}, error ${body?.error?.code ?? "unknown"}`);
   const sentId = body?.messages?.[0]?.id;
@@ -84,7 +92,7 @@ export async function sendReply(
 }
 
 export async function checkConnection(
-  s: { phoneNumberId: string; accessToken: string; formId: string },
+  s: { phoneNumberId: string; accessToken: string; formId: string; e164: string },
   f: typeof fetch = fetch,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   const read = async (id: string, field: string, what: string) => {
@@ -92,12 +100,14 @@ export async function checkConnection(
       headers: { Authorization: `Bearer ${s.accessToken}` },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    const body = (await res.json().catch(() => null)) as { status?: string; error?: { code?: number } } | null;
+    const body = (await res.json().catch(() => null)) as { status?: string; display_phone_number?: string; error?: { code?: number } } | null;
     return res.ok ? { body } : { reason: `Meta rejected the ${what} or the access token (error ${body?.error?.code ?? res.status})` };
   };
   try {
     const phone = await read(s.phoneNumberId, "display_phone_number", "phone number ID");
     if (phone.reason) return { ok: false, reason: phone.reason };
+    const digits = (n: string | undefined) => (n ?? "").replace(/\D/g, "");
+    if (digits(phone.body?.display_phone_number) !== digits(s.e164)) return { ok: false, reason: "This phone number ID belongs to a different number." };
     const form = await read(s.formId, "status", "form ID");
     if (form.reason) return { ok: false, reason: form.reason };
     if (form.body?.status !== "PUBLISHED") return { ok: false, reason: "The form is not published. Publish it in WhatsApp Manager." };

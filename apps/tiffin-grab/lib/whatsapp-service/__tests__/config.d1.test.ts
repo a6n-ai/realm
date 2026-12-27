@@ -116,4 +116,62 @@ describe("WhatsApp self-service settings", () => {
     expect((await serviceState(h.db)).state).toBe("on");
     expect((await serviceStatus(h.db)).disconnected).toBeNull();
   });
+
+  it("stays on when a save changes nothing that was checked", async () => {
+    await turnedOn();
+    await saveService(h.db, { ...FULL, e164: "+1 647-244-9813", accessToken: "" });
+    await saveService(h.db, FULL);
+    await saveService(h.db, { appSecret: "another-app-secret", verifyToken: "another-verify-token" });
+    expect(await serviceState(h.db)).toMatchObject({ state: "on", appSecret: "another-app-secret", verifyToken: "another-verify-token" });
+  });
+
+  it.each([
+    ["e164", "14165550100"],
+    ["phoneNumberId", "222"],
+    ["formId", "333"],
+    ["accessToken", "EAAG-new-token"],
+  ])("turns off when %s changes", async (key, value) => {
+    await turnedOn();
+    await saveService(h.db, { [key]: value });
+    expect(await serviceState(h.db)).toMatchObject({ state: "off", [key]: value });
+  });
+
+  it.each([null, "PARTNER_REMOVED"])("keeps a disconnect that arrives during the check (earlier: %s)", async (earlier) => {
+    await saveService(h.db, FULL);
+    if (earlier) await markDisconnected(h.db, earlier);
+    const on = setServiceOn(h.db, true, async () => {
+      await markDisconnected(h.db, "PARTNER_REMOVED");
+      return { ok: true };
+    });
+    await expect(on).rejects.toThrow("while checking");
+    expect((await serviceState(h.db)).state).toBe("off");
+    expect((await serviceStatus(h.db)).disconnected).toBe("PARTNER_REMOVED");
+  });
+
+  it("refuses to turn on when a checked value changes during the check", async () => {
+    await saveService(h.db, FULL);
+    const on = setServiceOn(h.db, true, async () => {
+      await saveService(h.db, { phoneNumberId: "222" });
+      return { ok: true };
+    });
+    await expect(on).rejects.toThrow("while checking");
+    expect(await serviceState(h.db)).toMatchObject({ state: "off", phoneNumberId: "222" });
+  });
+
+  it("does not let an overlapping save turn it back on after a disconnect", async () => {
+    for (let i = 0; i < 5; i++) {
+      await setBlob({ whatsapp: { installed: true } });
+      await turnedOn();
+      await Promise.all([saveService(h.db, { appSecret: `secret-${i}` }), markDisconnected(h.db, "PARTNER_REMOVED")]);
+      expect(await serviceState(h.db)).toMatchObject({ state: "off", appSecret: `secret-${i}` });
+      expect((await serviceStatus(h.db)).disconnected).toBe("PARTNER_REMOVED");
+    }
+  });
+
+  it.each(["EAAG-abc\ndef", "EAAG abc", "EAAG\u0000abc", "EAAG\u200babc"])("refuses a secret with characters that cannot be in it: %j", async (bad) => {
+    const error = await saveService(h.db, { accessToken: bad }).catch((e: Error) => e);
+    expect((error as Error).message).toContain("spaces or hidden characters");
+    expect((error as Error).message).not.toContain("EAAG");
+    expect((await serviceStatus(h.db)).saved.accessToken).toBe(false);
+  });
 });

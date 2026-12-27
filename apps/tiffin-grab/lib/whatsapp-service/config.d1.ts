@@ -1,4 +1,5 @@
 // Self-service on the shared TiffinGrab number: what it needs to talk to Meta, and whether it is on.
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { ValidationError } from "@foundry/commons";
 import { envelopeSchema, integrationSlice } from "@foundry/commons/plugin-kit";
@@ -6,6 +7,7 @@ import { sealedSecret } from "@foundry/commons/secret-box";
 import { E164_RE, normalizeE164, whatsappHref } from "@foundry/whatsapp";
 import { WHATSAPP_KEY } from "@foundry/whatsapp/plugin";
 import type { Db } from "@/db/d1/client";
+import * as s from "@/db/d1/schema";
 import { getIntegrationsConfig, integrationsKeyStore } from "@/lib/payments/integrations-config.d1";
 import { integrationsMasterKey } from "@/lib/runtime/env";
 import { MANAGE_TEXT } from "./replies";
@@ -23,6 +25,8 @@ const schema = z.object({
   appSecret: envelopeSchema.nullable().default(null),
   verifyToken: envelopeSchema.nullable().default(null),
   disconnected: z.string().nullable().default(null),
+  /** New on every write, so turning on can tell that something happened while Meta was being asked. */
+  rev: z.string().default(""),
 });
 
 export type ServiceSecrets = { accessToken: string; appSecret: string; verifyToken: string };
@@ -38,6 +42,27 @@ const sealers = {
 };
 
 const slice = (db: Db) => integrationSlice(KEY, schema, { store: integrationsKeyStore(db, KEY) });
+
+/**
+ * Sets only the given fields (null removes one), in one statement. Never `slice.update`: that writes the whole slice from an
+ * earlier read, which could put `on` back after a disconnect. `ifRev` writes only while nothing else has, and returns false.
+ */
+async function write(db: Db, patch: Partial<z.infer<typeof schema>>, ifRev?: string): Promise<boolean> {
+  const config = sql`coalesce(${s.app.integrationsConfig}, '{}')`;
+  const path = `$.${KEY}`;
+  const next = JSON.stringify({ ...patch, rev: crypto.randomUUID() });
+  const unchanged = ifRev === undefined ? sql`1` : sql`coalesce(json_extract(${s.app.integrationsConfig}, ${`${path}.rev`}), '') = ${ifRev}`;
+  const rows = await db
+    .update(s.app)
+    .set({
+      integrationsConfig: sql`json_set(${config}, ${path}, json_patch(coalesce(json_extract(${config}, ${path}), '{}'), ${next}))`,
+      updatedAt: Date.now(),
+    } as never)
+    .where(sql`${s.app.id} = (select id from app order by created_at, id limit 1) and ${unchanged}`)
+    .returning({ id: s.app.id });
+  if (rows.length === 0 && ifRev === undefined) throw new Error("No app settings row to save WhatsApp self-service into");
+  return rows.length > 0;
+}
 
 /** One uncached read, so a change to the switch applies to the next message. */
 async function load(db: Db) {
@@ -96,36 +121,52 @@ function seal(key: keyof ServiceSecrets, plain: string) {
   );
 }
 
-/** A field left out is kept. A blank secret is kept too: the form never gets the saved one back to resend. */
+/**
+ * A field left out is kept. A blank secret is kept too: the form never gets the saved one back to resend.
+ * A real change to anything the connection check reads turns the switch off until it is checked again.
+ */
 export async function saveService(
   db: Db,
   patch: { e164?: string; phoneNumberId?: string; formId?: string } & Partial<ServiceSecrets>,
 ): Promise<void> {
+  const { cfg, secrets } = await load(db);
   const next: Partial<z.infer<typeof schema>> = {};
   if (patch.e164 !== undefined) {
     const e164 = normalizeE164(patch.e164);
     if (patch.e164.trim() && !E164_RE.test(e164)) throw new ValidationError("Enter the number with its country code, for example +1 647 244 9813");
-    next.e164 = e164;
+    if (e164 !== cfg.e164) next.e164 = e164;
   }
-  if (patch.phoneNumberId !== undefined) next.phoneNumberId = patch.phoneNumberId.trim();
-  if (patch.formId !== undefined) next.formId = patch.formId.trim();
+  for (const key of ["phoneNumberId", "formId"] as const) {
+    const value = patch[key]?.trim();
+    if (value !== undefined && value !== cfg[key]) next[key] = value;
+  }
   for (const key of SECRET_KEYS) {
     const plain = patch[key]?.trim();
-    if (plain) next[key] = seal(key, plain);
+    if (!plain) continue;
+    // A pasted line break or zero-width space would fail every request. The message must not repeat the value.
+    if (/[\s\p{C}]/u.test(plain)) throw new ValidationError("The token or secret has spaces or hidden characters in it. Copy it again.");
+    if (plain !== secrets[key]) next[key] = seal(key, plain);
   }
-  // Clearing a value drops the switch: filling it in again must not turn it on without a new check.
-  if (next.e164 === "" || next.phoneNumberId === "" || next.formId === "") next.on = false;
-  await slice(db).update(next);
+  if (Object.keys(next).length === 0) return;
+  // The app secret and verify token stay out: the check cannot test them.
+  if ([next.e164, next.phoneNumberId, next.formId, next.accessToken].some((v) => v !== undefined)) next.on = false;
+  await write(db, next);
 }
 
 export async function setServiceOn(db: Db, on: boolean, check: () => Promise<{ ok: true } | { ok: false; reason: string }>): Promise<void> {
-  if (!on) return slice(db).update({ on: false });
-  const { complete, whatsappInstalled } = await load(db);
+  if (!on) {
+    await write(db, { on: false });
+    return;
+  }
+  const { cfg, complete, whatsappInstalled } = await load(db);
   if (!whatsappInstalled) throw new ValidationError("WhatsApp is not installed. Add it in Settings > Integrations.");
   if (!complete) throw new ValidationError("Save the number, phone number ID, form ID, access token, app secret and verify token first");
   const result = await check();
   if (!result.ok) throw new ValidationError(result.reason);
-  await slice(db).update({ on: true, disconnected: null });
+  // The check takes seconds: only what was checked goes live, and a disconnect that arrived meanwhile stands.
+  if (!(await write(db, { on: true, disconnected: null }, cfg.rev))) {
+    throw new ValidationError("The settings changed or WhatsApp disconnected while checking. Review them and try again.");
+  }
 }
 
 export async function manageHref(db: Db): Promise<string | null> {
@@ -134,5 +175,5 @@ export async function manageHref(db: Db): Promise<string | null> {
 }
 
 export async function markDisconnected(db: Db, reason: string): Promise<void> {
-  await slice(db).update({ on: false, disconnected: reason });
+  await write(db, { on: false, disconnected: reason });
 }

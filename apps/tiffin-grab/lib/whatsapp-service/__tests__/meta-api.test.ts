@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { checkConnection, DAY_SCREEN, sendReply, toMetaMessage } from "../meta-api";
 import type { Reply } from "../replies";
 
-const S = { phoneNumberId: "1065403", accessToken: "EAAG-access-token", formId: "778899" };
+const S = { phoneNumberId: "1065403", accessToken: "EAAG-access-token", formId: "778899", e164: "16472449813" };
 const TO = "16475550123";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const days = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `2030-01-${String(i + 1).padStart(2, "0")}`, title: `Day ${i + 1}` }));
@@ -85,15 +85,29 @@ describe("sendReply", () => {
     expect(text).not.toContain(TO);
   });
 
+  it.each([
+    [new TypeError(`Headers.append: "Bearer ${S.accessToken}" is an invalid header value for ${TO}`), "could not reach Meta"],
+    [new DOMException(`timed out sending to ${TO}`, "TimeoutError"), "timed out"],
+  ])("replaces a failed request's error, which can hold the token: %s", async (thrown, wording) => {
+    const error = (await sendReply(S, TO, { kind: "text", body: "Hi" }, async () => {
+      throw thrown;
+    }).catch((e: Error) => e)) as Error;
+    expect(error.message).toContain(wording);
+    expect(error.cause).toBeUndefined();
+    const text = `${error.message} ${error.stack} ${JSON.stringify(error)}`;
+    expect(text).not.toContain(S.accessToken);
+    expect(text).not.toContain(TO);
+  });
+
   it("throws when Meta returns no message ID", async () => {
     await expect(sendReply(S, TO, { kind: "text", body: "Hi" }, async () => json({}))).rejects.toThrow();
   });
 });
 
 describe("checkConnection", () => {
-  const meta = (form: unknown, phoneStatus = 200) =>
+  const meta = (form: unknown, phoneStatus = 200, number: string | undefined = "+1 647-244-9813") =>
     vi.fn(async (url: string | URL | Request) =>
-      String(url).includes("/778899") ? json(form) : json(phoneStatus === 200 ? { id: "1065403" } : { error: { code: 190 } }, phoneStatus),
+      String(url).includes("/778899") ? json(form) : json(phoneStatus === 200 ? { id: "1065403", display_phone_number: number } : { error: { code: 190 } }, phoneStatus),
     );
 
   it("reads the phone number and a published form", async () => {
@@ -103,6 +117,11 @@ describe("checkConnection", () => {
       "https://graph.facebook.com/v27.0/1065403?fields=display_phone_number",
       "https://graph.facebook.com/v27.0/778899?fields=status",
     ]);
+  });
+
+  it.each(["+1 416-555-0100", ""])("fails when the phone number ID is for another number: %j", async (number) => {
+    const result = await checkConnection(S, meta({ status: "PUBLISHED" }, 200, number));
+    expect(result).toEqual({ ok: false, reason: "This phone number ID belongs to a different number." });
   });
 
   it("says why it failed, without the token", async () => {
