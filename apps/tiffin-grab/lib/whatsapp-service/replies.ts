@@ -2,7 +2,8 @@ import { OTP_LENGTH, zonedDateIso } from "@foundry/commons";
 import { addDaysIso } from "@foundry/commons/util/dates";
 import { BRAND_NAME } from "@/lib/brand";
 import type { PauseOutcome } from "@/lib/deliveries/customer-changes.d1";
-import type { ChatPlan, DayChoice } from "./plan.d1";
+import { fullDayName } from "@/lib/deliveries/schedule/coverage";
+import type { ChatPlan, DayChoice, MoveSource, MoveTarget } from "./plan.d1";
 
 /** The words that open the menu: the manage link fills them in, and the webhook listens for them. */
 export const MANAGE_TEXT = "Manage my tiffins";
@@ -376,6 +377,8 @@ export function limitReached(l: PauseLimits, used: { count: number; daysUsed: nu
 
 export const limitReply = (why: string, c: { planName: string | null; now: number }): Reply => withMenuButton([planLine(c.planName), why].filter(Boolean).join("\n"), c.now);
 
+const PAYMENT_LOCKED = "You can edit your plan once we confirm your payment.";
+
 /** Our own words for each refusal of the shared pause and resume code. Its messages are internal: one not listed here is never shown. */
 const REFUSALS: Record<string, (l: PauseLimits) => string> = {
   "pause limit reached": (l) => (l.maxPauses === 0 ? NO_PAUSES : `${allowance(l, "pauses")}, and none are left.`),
@@ -383,7 +386,7 @@ const REFUSALS: Record<string, (l: PauseLimits) => string> = {
   "pause days limit exceeded": (l) => (l.maxPauseDaysTotal === 0 ? NO_PAUSES : `${allowance(l, "days")}, and this would go over it.`),
   "Cutoff has passed for those days": () => TOO_LATE,
   "There are no paused days to resume for those dates": () => TOO_LATE,
-  "You can edit your plan once we confirm your payment.": () => "You can edit your plan once we confirm your payment.",
+  [PAYMENT_LOCKED]: () => PAYMENT_LOCKED,
 };
 
 /** `message`: what the shared code threw before writing anything. */
@@ -398,3 +401,109 @@ export const tooLateReply = (c: { planName: string | null; now: number }): Reply
 export const unreadableDaysReply = (now: number): Reply => withMenuButton("Nothing was changed. I couldn't read the days you chose. Please choose them again.", now);
 
 export const oldFormReply = (now: number): Reply => withMenuButton("That form can't be used any more, so nothing was changed. Tap Menu to start again.", now);
+
+/** The same for a move, by how the message starts: the rest of it holds dates and names. */
+const MOVE_REFUSALS: [starts: string, said: string][] = [
+  [PAYMENT_LOCKED, PAYMENT_LOCKED],
+  ["This delivery is locked", "It's too late to move that tiffin."],
+  ["This tiffin is on hold", "That tiffin can be moved once its delivery day is over."],
+  ["This delivery has already been rescheduled", "That tiffin was already moved."],
+  ["That day isn't part of this trip anymore", "That tiffin was already moved."],
+  ["This tiffin is already back in the plan's pool", "That tiffin was already moved."],
+  ["The kitchen is closed that day", "Our kitchen is closed that day, so our team will find another day for that tiffin."],
+  ["That day's cutoff has already passed", "It's too late to choose that day. Choose another day."],
+  ["Reschedule date cannot be in the past", "It's too late to choose that day. Choose another day."],
+  ["Kitchen is closed on", "Our kitchen is closed on that day. Choose another day."],
+  ["Your renewal already delivers", "Another plan of yours already delivers on that day. Choose another day."],
+  ["Your earlier plan already delivers", "Another plan of yours already delivers on that day. Choose another day."],
+  ["A delivery can carry at most", "The delivery on that day is full. Choose another day."],
+  ["A tiffin can be moved up to", "That day is too far ahead. Choose an earlier day."],
+  ["You already have a delivery on that day", "That day can't take another tiffin. Choose another day."],
+  ["This delivery isn't going out", "That day can't take another tiffin. Choose another day."],
+];
+
+type MoveContext = { orderId: string; planName: string | null; now: number };
+const moveButtons = ({ orderId, now }: MoveContext) => [button("move", "Move a tiffin", now, orderId), button("menu", "Menu", now, orderId)];
+const moveBody = (c: MoveContext, ...lines: (string | null)[]) => [planLine(c.planName), ...lines].filter(Boolean).join("\n");
+
+export function moveRefusedReply(message: string, c: MoveContext): Reply {
+  const why = MOVE_REFUSALS.find(([starts]) => message.startsWith(starts))?.[1] ?? "Please check your plan and try again.";
+  return buttons(moveBody(c, `Nothing was changed. ${why}`), ...moveButtons(c));
+}
+
+/** What the taps of a move carry: "<delivery>+<its day>", then a page (from), the new day (to), or the new day and the version (confirm). */
+const moveChoice = (s: MoveSource, ...rest: (string | number)[]) => [s.deliveryId, s.date, ...rest].join("+");
+export function readMoveChoice(extra: string) {
+  const [deliveryId, from, third, version] = extra.split("+");
+  return { deliveryId, from, to: third, page: third, version };
+}
+
+/** A list holds 10 rows. */
+const LIST_MAX = 10;
+
+/** One page of a long list. The last page has no "More days", so it can hold one more. */
+function listPage<T>(items: T[], asked: string | undefined, row: (item: T) => { id: string; title: string; note?: string }, moreId: (page: number) => string) {
+  const step = LIST_MAX - 1;
+  const last = Math.max(0, Math.ceil((items.length - LIST_MAX) / step));
+  const wanted = /^\d{1,3}$/.test(asked ?? "") ? Number(asked) : 0;
+  const page = wanted > last ? 0 : wanted;
+  const start = page * step;
+  const rows = items.slice(start, page === last ? undefined : start + step).map(row);
+  return page === last ? rows : [...rows, { id: moreId(page + 1), title: "More days" }];
+}
+
+export function sourcesReply(sources: MoveSource[], page: string, c: MoveContext): Reply {
+  if (sources.length === 0) return withMenuButton(moveBody(c, "There are no tiffins you can move right now."), c.now);
+  const row = (s: MoveSource) => {
+    const notes = [
+      s.state === "paused" ? "Paused" : s.state === "missed" ? "Not delivered" : null,
+      s.tiffins > 1 ? `${s.tiffins} tiffins` : null,
+      s.arrives !== s.date && s.state === "upcoming" ? `Arrives ${plainDay(s.arrives)}` : null,
+    ].filter(Boolean);
+    return { id: actionId("from", c.orderId, c.now, moveChoice(s)), title: s.title, ...(notes.length ? { note: notes.join(", ") } : {}) };
+  };
+  return { kind: "list", body: moveBody(c, "Which tiffin?"), open: "Choose tiffin", rows: listPage(sources, page, row, (p) => actionId("move", c.orderId, c.now, String(p))) };
+}
+
+export function targetsReply(source: MoveSource, targets: MoveTarget[], page: string | undefined, c: MoveContext): Reply {
+  if (targets.length === 0) return buttons(moveBody(c, `There is no free day to move ${plainDay(source.date)} to right now.`), ...moveButtons(c));
+  const row = (t: MoveTarget) => {
+    const day = t.carriedOn !== t.date ? `Arrives ${plainDay(t.carriedOn)}` : null;
+    const note = t.joins ? (day ? `${day}, with another delivery` : "With another delivery") : day;
+    return { id: actionId("to", c.orderId, c.now, moveChoice(source, t.date)), title: plainDay(t.date), ...(note ? { note } : {}) };
+  };
+  return { kind: "list", body: moveBody(c, "To which day?"), open: "Choose day", rows: listPage(targets, page, row, (p) => actionId("from", c.orderId, c.now, moveChoice(source, p))) };
+}
+
+/** How the moved tiffin arrives, or null when it simply comes on its new day. */
+function arrival(s: MoveSource, t: MoveTarget): string | null {
+  if (t.carriedOn === s.arrives) return `It still arrives ${plainDay(t.carriedOn)}`;
+  const day = t.carriedOn === t.date ? "" : ` ${plainDay(t.carriedOn)}`;
+  if (t.joins) return `It arrives${day} together with another delivery`;
+  return day ? `It arrives${day}` : null;
+}
+
+export function moveQuestion(s: MoveSource, t: MoveTarget, c: MoveContext): Reply {
+  const day = plainDay(s.date);
+  const some = s.tiffins > s.each ? `This moves ${s.each} of the ${s.tiffins} tiffins for ${day}.` : s.each > 1 ? `This moves all ${s.each} tiffins for ${day}.` : null;
+  return buttons(
+    moveBody(c, `Move ${day} to ${plainDay(t.date)}?`, some, `${arrival(s, t) ?? "It arrives that day"}, with ${fullDayName(t.date)}'s menu.`),
+    { id: actionId("confirm", c.orderId, c.now, moveChoice(s, t.date, s.version)), label: "Move" },
+    button("menu", "Cancel", c.now, c.orderId),
+  );
+}
+
+export function movedReply(s: MoveSource, t: MoveTarget, c: MoveContext): Reply {
+  const how = arrival(s, t);
+  return buttons(
+    moveBody(c, `Moved ${plainDay(s.date)} to ${plainDay(t.date)}.`, how && `${how}.`),
+    button("move", "Move another", c.now, c.orderId),
+    button("menu", "Menu", c.now, c.orderId),
+  );
+}
+
+/** A tap on a choice that is not offered any more. `source`: its tiffin still is, so only the day has to be chosen again. */
+export function goneReply(source: MoveSource | null, c: MoveContext): Reply {
+  const again = source ? { id: actionId("from", c.orderId, c.now, moveChoice(source)), label: "Another day" } : button("move", "Move a tiffin", c.now, c.orderId);
+  return buttons(moveBody(c, "Nothing was changed. That choice is no longer available."), again, button("menu", "Menu", c.now, c.orderId));
+}

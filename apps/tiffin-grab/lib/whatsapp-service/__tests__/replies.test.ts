@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { zonedDateIso } from "@foundry/commons";
 import { toMetaMessage } from "../meta-api";
-import { actionId, choiceTitle, dayLabel, limitReached, pauseReply, readActionId, refusedReply, resumeReply, type Reply } from "../replies";
+import { actionId, choiceTitle, dayLabel, limitReached, movedReply, moveQuestion, moveRefusedReply, pauseReply, readActionId, refusedReply, resumeReply, type Reply } from "../replies";
 
 const NOW = Date.UTC(2026, 11, 28, 12);
 const ORDER = "ord_01kd9x3v7h8m2n4p6q8r0s2t4v";
@@ -141,6 +141,35 @@ describe("limitReached", () => {
     [{ maxPauseStretchDays: 0 }, { count: 0, daysUsed: 0 }, "Your plan doesn't allow pauses."],
   ])("%j with %j used", (limits, used, said) => {
     expect(limitReached({ ...none, ...limits }, used)).toBe(said);
+  });
+});
+
+describe("moving", () => {
+  const c = { orderId: "ord_123456789012", planName: null, now: NOW };
+  it.each([
+    ["This delivery is locked — its cutoff has passed", "too late to move that tiffin"],
+    ["This tiffin is on hold. Release it to a new day after midnight, once Tue, Sep 22's deliveries are reconciled.", "once its delivery day is over"],
+    ["This delivery has already been rescheduled", "already moved"],
+    ["That day's cutoff has already passed", "Choose another day"],
+    ["Kitchen is closed on Fri, Jan 11: Founders Day", "Our kitchen is closed on that day"],
+    ["Your earlier plan already delivers on Fri, Jan 11. Pick another day.", "Another plan of yours"],
+    ["A delivery can carry at most 3 tiffins.", "is full"],
+    ["A tiffin can be moved up to Fri, Feb 8.", "too far ahead"],
+    ["You can edit your plan once we confirm your payment.", "once we confirm your payment"],
+    ["A make-up delivery cannot be skipped or paused", "Please check your plan and try again."],
+    ["Delivery not found", "Please check your plan and try again."],
+  ])("answers %s in our own words", (internal, said) => {
+    const { body } = moveRefusedReply(internal, c);
+    expect(body).toMatch(/^Nothing was changed\. /);
+    expect(body).toContain(said);
+    expect(body).not.toMatch(/Founders|make-up|cutoff|reconciled|Jan|Feb|Sep/);
+  });
+
+  it("fits Meta's limits with the longest plan name", () => {
+    const long = { ...c, planName: `${"n".repeat(60)} (${"d".repeat(40)}), last delivery tomorrow, Wed 28 Dec` };
+    const source = { deliveryId: "dlv_123456789012", date: "2030-01-12", title: "Sat 12 Jan", arrives: "2030-01-11", tiffins: 20, each: 10, state: "upcoming" as const, version: "zzzzzzzz" };
+    const target = { date: "2030-01-19", carriedOn: "2030-01-18", joins: true };
+    for (const r of [moveQuestion(source, target, long), movedReply(source, target, long)]) expect(() => toMetaMessage("16475550142", r, "1")).not.toThrow();
   });
 });
 

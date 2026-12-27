@@ -342,14 +342,6 @@ describe("linked", () => {
     expect((await say("manage")).body).not.toContain("team");
   });
 
-  it("sends the website pointer for changes not in chat yet", async () => {
-    const m = await seedPlan(h.db, WEEK);
-    await connect(m.userId);
-    for (const tap of ["move", "from", "to", "confirm"] as const) {
-      expect((await say({ tap, order: m.order.id })).body, tap).toContain(`${SITE}/me/deliveries`);
-    }
-  });
-
   it("disconnects on request", async () => {
     const m = await seedPlan(h.db, WEEK);
     await connect(m.userId);

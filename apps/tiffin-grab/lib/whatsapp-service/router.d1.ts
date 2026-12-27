@@ -9,10 +9,10 @@ import { Calendar } from "@/lib/deliveries/calendar/calendar";
 import type { CalendarDeps } from "@/lib/deliveries/calendar/deps";
 import { pauseUsage } from "@/lib/deliveries/calendar/pause";
 import { listPauseDays } from "@/lib/deliveries/calendar/pause-lapse";
-import { pauseDaysFor, resumeDaysFor, type Change } from "@/lib/deliveries/customer-changes.d1";
+import { moveTiffinFor, pauseDaysFor, resumeDaysFor, type Change } from "@/lib/deliveries/customer-changes.d1";
 import { asksForMenu, type Incoming } from "./incoming";
 import { askedForCode, askForEmail, findLink, pendingStep, requestCode, submitCode, unlink, type Link } from "./linking.d1";
-import { loadChatPlans, MAX_CHOICES, pausableDays, pausedTrips, resumableTrips, type ChatPlan } from "./plan.d1";
+import { loadChatPlans, loadMoves, MAX_CHOICES, pausableDays, pausedTrips, resumableTrips, type ChatPlan } from "./plan.d1";
 import type { Hooks } from "./process.d1";
 import * as say from "./replies";
 
@@ -111,22 +111,21 @@ async function linked(turn: Turn, link: Link, tap: Tap | null, connected = false
       return tap?.extra === "web" ? say.websitePointer(where.siteUrl) : menu();
     case "pause":
     case "resume":
-    case "undo": {
+    case "undo":
+    case "move":
+    case "from":
+    case "to":
+    case "confirm": {
       if (!tapped) return menu();
       const refusal = say.noChangesReply(plan, { ...where, label });
       if (refusal) return refusal;
       const about: About = { plan, label, userId: link.userId };
+      if (action === "move" || action === "from" || action === "to" || action === "confirm") return move(turn, about, action, tap!.extra);
       if (action !== "undo" && m.kind !== "form") return dayForm(turn, about, action);
       const days = pickedDates(m.kind === "form" ? m.days : [tap!.extra]);
       if (!days) return say.unreadableDaysReply(where.now);
       return action === "pause" ? pause(turn, about, days) : resume(turn, about, days);
     }
-    // Changes not made in chat yet: these lines are replaced as each one is built.
-    case "move":
-    case "from":
-    case "to":
-    case "confirm":
-      return say.websitePointer(where.siteUrl);
     default:
       return menu();
   }
@@ -158,13 +157,13 @@ async function dayForm(turn: Turn, { plan, label }: About, kind: "pause" | "resu
  * Makes the change. The shared code refuses with these two errors only before its first write, and with internal wording, so they are
  * answered in ours. Anything else leaves the outcome unknown and must surface.
  */
-async function apply<T>({ h, where }: Turn, label: string | null, limits: say.PauseLimits, change: () => Promise<T>, done: (result: T) => say.Reply): Promise<say.Reply> {
+async function apply<T>({ h }: Turn, refused: (message: string) => say.Reply, change: () => Promise<T>, done: (result: T) => say.Reply): Promise<say.Reply> {
   await h.applying();
   let result: T;
   try {
     result = await change();
   } catch (e) {
-    if (e instanceof ValidationError || e instanceof NotFoundError) return say.refusedReply(e.message, limits, { planName: label, now: where.now });
+    if (e instanceof ValidationError || e instanceof NotFoundError) return refused(e.message);
     throw e;
   }
   return done(result);
@@ -188,7 +187,8 @@ async function pause(turn: Turn, { plan, label, userId }: About, days: string[])
   // One date the plan no longer has would refuse the rest, so these are only reported.
   const closed = days.filter((d) => !open.has(d));
   const { limits, autoMove } = await pauseRules(turn, orderId);
-  return apply(turn, label, limits, () => pauseDaysFor(db, changeBy(turn, userId), orderId, wanted), (o) =>
+  const refused = (message: string) => say.refusedReply(message, limits, { planName: label, now: where.now });
+  return apply(turn, refused, () => pauseDaysFor(db, changeBy(turn, userId), orderId, wanted), (o) =>
     say.pauseReply(
       { ...o, tooLate: [...o.tooLate, ...closed].sort(), skipped: [...o.skipped, ...closed].sort() },
       { orderId, planName: label, autoMove, capped: limits.maxPauses != null, now: where.now, today: zonedDateIso(where.now, where.timezone), siteUrl: where.siteUrl },
@@ -203,11 +203,39 @@ async function resume(turn: Turn, { plan, label, userId }: About, days: string[]
   if (trips.length === 0) return say.tooLateReply({ planName: label, now: where.now });
   const { limits } = await pauseRules(turn, orderId);
   const wanted = trips.flatMap((t) => t.days);
-  return apply(turn, label, limits, () => resumeDaysFor(db, changeBy(turn, userId), orderId, wanted), ({ resumed, reclosed }) => {
+  const refused = (message: string) => say.refusedReply(message, limits, { planName: label, now: where.now });
+  return apply(turn, refused, () => resumeDaysFor(db, changeBy(turn, userId), orderId, wanted), ({ resumed, reclosed }) => {
     // The result names a closed delivery by its own date: say every eating day on it.
     const closed = reclosed.map((r) => ({ ...r, dates: trips.find((t) => t.date === r.date)?.days ?? [r.date] }));
     const settled = new Set([...resumed, ...closed.flatMap((r) => r.dates)]);
     const unchanged = [...new Set([...days, ...wanted])].filter((d) => !settled.has(d)).sort();
     return say.resumeReply({ resumed, reclosed: closed, unchanged }, { planName: label, now: where.now, today: zonedDateIso(where.now, where.timezone) });
   });
+}
+
+/**
+ * Which tiffin, to which day, the question, the change: each tap carries what was chosen so far, and counts only while it is still offered.
+ * `version` stops an old Move button: on a day with two tiffins, the same choice is offered again after the first one moved.
+ */
+async function move(turn: Turn, { plan, label, userId }: About, step: "move" | "from" | "to" | "confirm", extra: string): Promise<say.Reply> {
+  const { db, where } = turn;
+  const c = { orderId: plan.orderId, planName: label, now: where.now };
+  const moves = await loadMoves(db, userId, plan.orderId, where.now);
+  if (step === "move") return say.sourcesReply(moves.sources, extra, c);
+  const { deliveryId, from, to, page, version } = say.readMoveChoice(extra);
+  const source = moves.sources.find((x) => x.deliveryId === deliveryId && x.date === from);
+  if (!source) return say.goneReply(null, c);
+  const targets = moves.targets(source);
+  if (step === "from") return say.targetsReply(source, targets, page, c);
+  const target = targets.find((x) => x.date === to);
+  if (!target) return say.goneReply(source, c);
+  if (step === "to") return say.moveQuestion(source, target, c);
+  if (version !== source.version) return say.goneReply(null, c);
+  return apply(
+    turn,
+    (message) => say.moveRefusedReply(message, c),
+    () => moveTiffinFor(db, changeBy(turn, userId), source.deliveryId, target.date, { from: source.date, count: 1 }),
+    // `merged` is also true on its own delivery and on a day whose own tiffin had left.
+    ({ carriedOn, merged }) => say.movedReply(source, { date: target.date, carriedOn, joins: merged && target.joins }, c),
+  );
 }
