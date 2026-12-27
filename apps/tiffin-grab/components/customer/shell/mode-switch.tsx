@@ -1,6 +1,7 @@
 "use client";
 
 import { Leaf, Utensils } from "lucide-react";
+import { showError } from "@foundry/ui/toast";
 import { useRouter } from "@/lib/web/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { PlanType } from "@/db/schema/enums";
@@ -50,6 +51,7 @@ export function ModeSwitch({ mode, options = OPTIONS, onPick, hrefFor, ask = fal
       if (mine === turn.current) {
         setShown(mode);
         cancelWash();
+        showError("Could not switch. Try again.");
       }
       return;
     }
