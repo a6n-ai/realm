@@ -3,7 +3,8 @@ import { db } from "@/db/d1/client";
 import { footerConfigured as footerConfiguredD1 } from "@/lib/notifications/campaign-config.d1";
 import { campaignDepsD1 } from "@/lib/notifications/deps.d1";
 import * as c from "@/lib/notifications/engine/campaign-routes.d1";
-import * as l from "@/lib/notifications/engine/contact-list-routes.d1";
+import { relayRpc } from "@/lib/relay/client";
+import * as l from "@/lib/relay/lists.d1";
 import { assertCampaignOldEngineOpen as gateD1 } from "@/lib/relay/old-engine-gate.d1";
 
 const deps = () => campaignDepsD1(db) as never;
@@ -26,14 +27,17 @@ export const completeCampaign = (...a: Rest<typeof c.completeCampaign>) => c.com
 export const retriggerCampaign = (...a: RestDeps<typeof c.retriggerCampaign>) => c.retriggerCampaign(db, deps(), ...a);
 export const retryFailedCampaign = (...a: Rest<typeof c.retryFailedCampaign>) => c.retryFailedCampaign(db, ...a);
 
-export const getContactListMember = (...a: Rest<typeof l.getContactListMember>) => l.getContactListMember(db, ...a);
-export const listContactLists = () => l.listContactLists(db);
-export const createContactList = (...a: Rest<typeof l.createContactList>) => l.createContactList(db, ...a);
-export const createContactListFromSegment = (...a: RestDeps<typeof l.createContactListFromSegment>) => l.createContactListFromSegment(db, deps(), ...a);
-export const resyncContactList = (...a: RestDeps<typeof l.resyncContactList>) => l.resyncContactList(db, deps(), ...a);
-export const addContactListMembers = (...a: Rest<typeof l.addContactListMembers>) => l.addContactListMembers(db, ...a);
-export const importContactListMembers = (...a: Rest<typeof l.importContactListMembers>) => l.importContactListMembers(db, ...a);
-export const deleteContactList = (...a: Rest<typeof l.deleteContactList>) => l.deleteContactList(db, ...a);
+// Contact lists live in Relay; these keep the names the routes and actions already use.
+type RestRelay<F> = F extends (db: never, relay: never, ...r: infer R) => unknown ? R : never;
+type RestRelayDeps<F> = F extends (db: never, relay: never, deps: never, ...r: infer R) => unknown ? R : never;
+export const getContactListMember = (listId: string, memberId: string, contact: string) => l.getContactListMember(relayRpc(), listId, memberId, contact);
+export const listContactLists = () => l.refusable(() => l.listContactLists(db, relayRpc()));
+export const createContactList = (...a: RestRelay<typeof l.createContactList>) => l.refusable(() => l.createContactList(db, relayRpc(), ...a));
+export const createContactListFromSegment = (...a: RestRelayDeps<typeof l.createContactListFromSegment>) => l.refusable(() => l.createContactListFromSegment(db, relayRpc(), deps(), ...a));
+export const resyncContactList = (...a: RestRelayDeps<typeof l.resyncContactList>) => l.refusable(() => l.resyncContactList(db, relayRpc(), deps(), ...a));
+export const addContactListMembers = (...a: RestRelay<typeof l.addContactListMembers>) => l.refusable(() => l.addContactListMembers(db, relayRpc(), ...a));
+export const importContactListMembers = (...a: RestRelay<typeof l.importContactListMembers>) => l.refusable(() => l.importContactListMembers(db, relayRpc(), ...a));
+export const deleteContactList = (...a: RestRelay<typeof l.deleteContactList>) => l.refusable(() => l.deleteContactList(db, relayRpc(), ...a));
 
 export const assertCampaignOldEngineOpen = (id: string) => gateD1(db, id);
 export const footerConfigured = () => footerConfiguredD1(db);

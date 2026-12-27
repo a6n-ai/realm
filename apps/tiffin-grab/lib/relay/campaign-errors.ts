@@ -47,3 +47,15 @@ export function relayFailure(error: unknown): string {
   if (!copy) console.error("[relay-campaigns] unexpected failure", message || error);
   return copy ?? RELAY_BUSY;
 }
+
+const LIST_COPY: Readonly<Record<string, { error: string; status: number }>> = {
+  "not found": { error: "List not found", status: 404 },
+  "invalid input": { error: "Some details are missing or not valid. Check the form and try again.", status: 400 },
+  "list in use": { error: "A campaign that is scheduled, sending or paused uses this list. Cancel or finish it first.", status: 409 },
+  "app archived": { error: "This Relay app is archived. Ask an admin to restore it.", status: 409 },
+};
+
+/** The same refusals as words for the list screens. */
+export function listFailure(error: unknown): { error: string; status: number } {
+  return LIST_COPY[error instanceof Error ? error.message : ""] ?? { error: RELAY_BUSY, status: 502 };
+}

@@ -92,6 +92,19 @@ export type RelaySuppressionStatus = {
   brandOptOut: boolean;
 };
 
+export type RelayListInput = { name: string; consentSource: ListSummary["consentSource"]; consentNote?: string };
+/** An email, a phone or both. One bad row makes Relay refuse the whole call. */
+export type RelayMemberInput = { email?: string; phone?: string; firstName?: string; lastName?: string; consentAt?: number };
+export type RelayMember = {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  firstName: string | null;
+  lastName: string | null;
+};
+/** `conflicts` counts people left out because their phone belongs to someone else. */
+export type RelayImportResult = { added: number; existing: number; suppressed: number; conflicts: number };
+
 /** Every method takes the app's key bound: callers never pass apiKey. */
 export interface RelayClient {
   send(input: RelaySendInput): Promise<RelaySendResult>;
@@ -114,6 +127,17 @@ export interface RelayClient {
   /** One page of the app's campaigns, newest first; `nextCursor` is null on the last page. */
   listCampaigns(cursor?: string, filter?: RelayCampaignFilter): Promise<{ rows: RelayCampaignRow[]; nextCursor: string | null }>;
   listLists(): Promise<ListSummary[]>;
+  getList(id: string): Promise<ListSummary>;
+  createList(input: RelayListInput): Promise<ListSummary>;
+  updateList(id: string, patch: Partial<RelayListInput>): Promise<unknown>;
+  /** Relay refuses a list that a scheduled, sending or paused campaign uses. */
+  deleteList(id: string): Promise<void>;
+  /** Pages of 50, newest first; `q` finds an email, a phone or a name. */
+  listMembers(id: string, cursor?: string, q?: string): Promise<{ rows: RelayMember[]; nextCursor: string | null }>;
+  /** ≤1,000 rows. */
+  importMembers(id: string, rows: RelayMemberInput[]): Promise<RelayImportResult>;
+  /** ≤10,000 rows. Everyone not in `rows` leaves the list. */
+  replaceMembers(id: string, rows: RelayMemberInput[]): Promise<RelayImportResult & { removed: number }>;
   getCampaign(id: string): Promise<RelayCampaign>;
   campaignStats(id: string): Promise<RelayCampaignStats>;
   /** A draft with a name; the rest goes in through updateCampaign. */
@@ -185,6 +209,13 @@ export function relayRpc(brand: "tiffin" | "health" = "tiffin"): RelayClient {
     getMessage: (id) => call("getMessage", id),
     listCampaigns: (cursor, filter) => call("listCampaigns", cursor, filter),
     listLists: () => call("listLists"),
+    getList: (id) => call("getList", id),
+    createList: (input) => call("createList", input),
+    updateList: (id, patch) => call("updateList", id, patch),
+    deleteList: (id) => call("deleteList", id),
+    listMembers: (id, cursor, q) => call("listMembers", id, cursor, q),
+    importMembers: (id, rows) => call("importMembers", id, rows),
+    replaceMembers: (id, rows) => call("replaceMembers", id, rows),
     campaignSenders: () => call("campaignSenders"),
     campaignFooter: () => call("campaignFooter"),
     getCampaign: (id) => call("getCampaign", id),

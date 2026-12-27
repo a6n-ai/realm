@@ -145,8 +145,23 @@ export async function resolveAudiencePage(
   if (audience.startsWith("mix:")) return mixedPage(db, parseAudienceValue(audience), cursor ?? "", size);
 
   const ids = await audienceIds(db, audience);
-  if (!ids || ids.length === 0) return EMPTY_AUDIENCE_PAGE;
+  return ids ? recipientsPage(db, ids, cursor, size) : EMPTY_AUDIENCE_PAGE;
+}
 
+/** Those of `ids` who may get marketing mail and have paid for an order, dated by their latest paid order. */
+export async function recipientsOf(db: Db, ids: string[]): Promise<HookRecipient[]> {
+  const all: HookRecipient[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: AudiencePage = await recipientsPage(db, ids, cursor, HOOK_LIMIT);
+    all.push(...page.recipients);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return all;
+}
+
+async function recipientsPage(db: Db, ids: string[], cursor: string | null, size: number): Promise<AudiencePage> {
+  if (ids.length === 0) return EMPTY_AUDIENCE_PAGE;
   const rows = await db
     .select({ id: s.users.id, name: s.users.name, email: s.users.email })
     .from(s.users)

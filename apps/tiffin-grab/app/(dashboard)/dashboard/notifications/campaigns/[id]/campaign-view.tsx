@@ -36,7 +36,7 @@ export function CampaignView({ detail: row, step, bulkRuns, logs, closed = false
     <Alert variant="warning">
       <AlertTitle>Customer group lists are out of date</AlertTitle>
       <AlertDescription>
-        {staleGroupNames.join(", ")} could not be refreshed. Sending or scheduling a campaign that uses these groups is blocked until it succeeds.
+        {staleGroupNames.join(", ")}: this campaign holds an old copy of the group. Open the group and choose Email group to make a new one.
       </AlertDescription>
     </Alert>
   ) : null;
