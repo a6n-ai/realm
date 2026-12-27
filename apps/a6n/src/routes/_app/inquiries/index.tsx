@@ -1,9 +1,9 @@
 import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
+import { FilterPills } from "@foundry/ui/admin/filter-pills";
 import type { Facet } from "@foundry/ui/admin/filters";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { useConsoleRouter } from "@foundry/ui/admin/router";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { Button } from "@foundry/ui/button";
@@ -126,19 +126,24 @@ function InquiriesPage() {
   return (
     <>
       <PageHeader crumbs={[{ label: "Inquiries" }]} />
-      <SearchTabs
-        param="view"
-        reset={["page"]}
-        tabs={[
-          { value: "mine", label: "Mine" },
-          { value: "unassigned", label: "Unassigned", count: shell.unassigned.total },
-          { value: "all", label: "All" },
-        ]}
-      />
       <Toolbar
         search={<SearchInput value={q} onChange={setQ} placeholder="Search name, company, email or phone" />}
         view={<LayoutToggle board={boardView} onChange={(next) => navigate({ search: (prev) => ({ ...prev, layout: next ? "board" : undefined, page: undefined }), replace: true })} />}
-        filters={<FilterBar facets={facets} value={search} onChange={(next) => navigate({ search: next, replace: true })} prefer={{ owner: shell.user.id }} />}
+        filters={
+          <>
+            <FilterPills
+              label="Owner"
+              pills={[
+                { value: "mine", label: "Mine" },
+                { value: "unassigned", label: "Unassigned", count: shell.unassigned.total },
+                { value: "all", label: "All" },
+              ]}
+              value={search.view ?? "mine"}
+              onChange={(view) => navigate({ search: { ...search, view, page: undefined } })}
+            />
+            <FilterBar facets={facets} value={search} onChange={(next) => navigate({ search: next, replace: true })} prefer={{ owner: shell.user.id }} />
+          </>
+        }
       />
       {boardView ? (
         <InquiryBoard columns={board!} canEdit={shell.permissions.includes("inquiry:update")} viewAll={(stage) => ({ ...search, layout: undefined, stage })} />
