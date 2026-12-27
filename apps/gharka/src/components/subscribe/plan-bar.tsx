@@ -6,6 +6,9 @@ import type { BarLines } from "../../lib/subscribe/bar";
 import type { Quote } from "../../lib/subscribe/public";
 import { AnimatedTotal } from "./summary";
 
+/** The strip along the bottom of a phone or tablet that holds the way on. */
+export const BOTTOM_BAR = "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:border-t max-lg:border-border max-lg:bg-card max-lg:px-4 max-lg:pt-2 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-lg:shadow-card";
+
 /** Phones and tablets, where the summary card is far below: the price so far, the way on, and a tap for the details. Give it a new `key` for each step so the details close. */
 export function PlanBar({ lines, quote, onBack, next }: { lines: BarLines; quote: Quote | null | undefined; onBack: () => void; next?: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -13,7 +16,7 @@ export function PlanBar({ lines, quote, onBack, next }: { lines: BarLines; quote
   const { what, big, sub, rows } = lines;
   const Toggle = rows.length ? "button" : "div";
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
+    <div className={cn(BOTTOM_BAR, "lg:hidden")}>
       {open && (
         <dl id={id} className="mb-2 flex flex-col gap-1 border-b border-dashed border-border pb-2 type-body-s">
           {rows.map(([k, v]) => (

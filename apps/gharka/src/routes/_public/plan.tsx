@@ -103,6 +103,8 @@ function PlanStepper() {
 
   const cardPrices = usePeriodPrices(step === 3 && c.meals ? { plan: c.plan!, portion: c.portion!, meals: c.meals, set: c.set! } : null);
 
+  /** The order is placed and nothing is left to pay here. */
+  const [finished, setFinished] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
   useEffect(() => {
@@ -143,6 +145,8 @@ function PlanStepper() {
   const hint = sold ? null : rangeHint(picked.days, days);
   const planSizes = offer.sizes.filter((s) => s.planKey === c.plan);
   const planKeys = [...new Set(offer.sizes.map((s) => s.planKey))];
+  // More plans than fit one phone screen at full size get smaller pictures, so there is less to scroll.
+  const many = planKeys.length > 4;
   const written = PLANS.find((p) => p.id === c.plan);
   const art = pictureOf(offer, c.plan ?? "") ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
   const labels = new Map(size.times.map((t) => [t.key, t.label]));
@@ -184,11 +188,11 @@ function PlanStepper() {
   return (
     <main
       data-page="public-plan"
-      className={cn("mx-auto grid w-full max-w-[90rem] gap-3 px-5 pt-1 sm:gap-10 sm:px-8 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-24 xl:px-20", "pb-16 sm:pb-32")}
+      className={cn("mx-auto grid w-full gap-3 px-5 pt-2 sm:gap-10 sm:px-8 sm:pt-6 lg:pb-24", finished ? "max-w-3xl" : "max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_25rem] xl:px-20", step === 6 ? "max-lg:pb-[calc(var(--pay-bar,8rem)+0.75rem)]" : "pb-20 sm:pb-32")}
     >
-      <div className="flex min-w-0 flex-col gap-2 sm:gap-7">
-        <div className={cn("flex flex-col gap-2.5", step > 1 && "max-sm:sr-only")}>
-          <SplitTitle as="h1" inline lead="Build" rest="your plan" className="type-h3 sm:type-h1" />
+      <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
+        <div className={cn("flex flex-col gap-2.5 max-sm:sr-only", finished && "sr-only")}>
+          <SplitTitle as="h1" inline lead="Build" rest="your plan" className="type-h1" />
           <p className="type-body text-muted-foreground max-sm:hidden">{DESCRIPTION}</p>
         </div>
         {(swapped || stale) && (
@@ -196,15 +200,15 @@ function PlanStepper() {
             {swapped ? "Some choices in this link are not available now. Please check your choices." : "Some choices are not sold now. We changed them. Please check your choices."}
           </p>
         )}
-        <StepProgress step={step} names={STEP_NAMES} />
+        <StepProgress step={finished ? step + 1 : step} names={STEP_NAMES} />
 
         <div key={step} className={cn(CARD, "flex flex-col gap-3 p-3 transition-opacity duration-200 sm:gap-8 sm:p-10 motion-reduce:transition-none starting:opacity-0")}>
-          <h2 ref={heading} tabIndex={-1} className={cn("type-h2 font-bold outline-none max-sm:type-h3", choosing && "max-sm:sr-only")}>
-            {choosing ? TITLES[step - 1] : account.me ? FINISH_TITLES[step as 4 | 5 | 6] : "One moment"}
+          <h2 ref={heading} tabIndex={-1} className={cn("type-h2 font-bold outline-none max-sm:type-h3", (choosing || (step === 6 && account.me)) && "max-sm:sr-only", finished && "sr-only")}>
+            {choosing ? TITLES[step - 1] : finished ? "Order placed" : account.me ? FINISH_TITLES[step as 4 | 5 | 6] : "One moment"}
           </h2>
 
           {step === 1 && (
-            <div role="radiogroup" aria-label="Plan" className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div role="radiogroup" aria-label="Plan" className={cn("grid grid-cols-2 gap-3 sm:gap-4", many && "max-sm:gap-2")}>
               {planKeys.map((key) => {
                 const sizes = offer.sizes.filter((x) => x.planKey === key);
                 const written = PLANS.find((p) => p.id === key);
@@ -220,11 +224,12 @@ function PlanStepper() {
                     data-carry-option={on ? "" : undefined}
                     onClick={() => pick({ plan: key })}
                     className={cn(
-                      "flex min-h-52 flex-col items-center justify-center gap-1.5 rounded-[1.25rem] border p-3 text-center transition-[background-color,border-color,color,scale] duration-300 ease-(--ease-soft) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-60",
+                      "flex flex-col items-center justify-center gap-1.5 rounded-[1.25rem] border p-3 text-center transition-[background-color,border-color,color,scale] duration-300 ease-(--ease-soft) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:min-h-60",
+                      many ? "max-sm:gap-0.5 max-sm:p-2" : "min-h-52",
                       on ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
                     )}
                   >
-                    {pictureOf(offer, key) ?? written?.small ? <Photo src={pictureOf(offer, key) ?? written?.small} alt="" width={120} height={120} className={cn("size-28 transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
+                    {pictureOf(offer, key) ?? written?.small ? <Photo src={pictureOf(offer, key) ?? written?.small} alt="" width={120} height={120} className={cn(many ? "size-16" : "size-28", "transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
                     <PlanBadge plan={offer.plans.find((x) => x.key === key) ?? { tagLabel: null, tagColor: null }} />
                     {kcal ? <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{kcal} kcal a day</span> : null}
@@ -271,9 +276,9 @@ function PlanStepper() {
             </>
           )}
 
-          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} order={{ name: size.planName, line: line, rows }} quote={priced} coins={coins} coupon={coupon} onPickDate={() => go(3)} />}
+          {!choosing && <Finish account={account} siteKey={siteKey} homeUrl={new URL("/home", appUrl).href} mealSizeId={size?.id} c={c} order={{ name: size.planName, line: line, rows }} quote={priced} coins={coins} coupon={coupon} onPickDate={() => go(3)} onBack={back} onFinished={setFinished} />}
 
-          <div className={"flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4"}>
+          <div className={cn("flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card pt-5 max-lg:hidden lg:sticky lg:bottom-0 lg:pb-4", finished && "lg:hidden")}>
             {step > 1 ? (
               <Button variant="outline" size="lg" className="h-12 rounded-full px-6.5" onClick={back}>
                 Back
@@ -286,7 +291,7 @@ function PlanStepper() {
         </div>
       </div>
 
-      <PlanSummary
+      {finished ? null : <PlanSummary
         planName={size.planName}
         line={line}
         rows={rows}
@@ -300,9 +305,10 @@ function PlanStepper() {
             </div>
           ) : undefined
         }
-      />
+      />}
 
-      <PlanBar key={step} lines={bar} quote={priced} onBack={back} next={choosing ? next("px-6") : undefined} />
+      {/* The payment step brings its own bar, with the ways to pay in it. */}
+      {step === 6 ? null : <PlanBar key={step} lines={bar} quote={priced} onBack={back} next={choosing ? next("px-6") : undefined} />}
     </main>
   );
 }
