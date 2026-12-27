@@ -18,7 +18,7 @@ import { GET, POST } from "@/app/api/webhooks/whatsapp/route";
 import { saveService, serviceState, serviceStatus, setServiceOn } from "../config.d1";
 import type { Incoming } from "../incoming";
 import { handleWhatsAppWebhook, processMessage, type Handler, type ProcessDeps } from "../process.d1";
-import { readActionId, type Reply } from "../replies";
+import { actionId, readActionId, type Reply } from "../replies";
 import { isOpen, onTeamReply } from "../session.d1";
 
 const MIN = 60_000;
@@ -97,7 +97,7 @@ describe("silence", () => {
   it("a team reply closes the menu", async () => {
     const d = deps();
     await processMessage(h.db, message("manage"), d);
-    await onTeamReply(h.db, { waUserId: ID, messageId: "wamid.team" });
+    await onTeamReply(h.db, { waUserId: ID, messageId: "wamid.team", at: Date.now() });
     expect(await processMessage(h.db, message("thanks"), d)).toBe("ignored");
     expect(await processMessage(h.db, message("manage"), d)).toBe("done");
     expect(await processMessage(h.db, message("thanks"), d)).toBe("done");
@@ -108,7 +108,7 @@ describe("silence", () => {
       let echo: Promise<void> | undefined;
       const sentId = `wamid.echo${++n}`;
       const send = async () => {
-        echo = onTeamReply(h.db, { waUserId, messageId: sentId });
+        echo = onTeamReply(h.db, { waUserId, messageId: sentId, at: Date.now() });
         await new Promise((r) => setTimeout(r, 200));
         return { sentId };
       };
@@ -138,6 +138,69 @@ describe("silence", () => {
     const d = deps({ now: Date.now() + DAY + MIN });
     expect(await processMessage(h.db, late, d)).toBe("ignored");
     expect(d.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("late and out of order", () => {
+  const T = Math.floor(Date.now() / 1000) * 1000 - 10 * MIN;
+  const said = (what: Said, at: number) => message(what, { at });
+  const reply = (at: number) => onTeamReply(h.db, { waUserId: ID, phone: PHONE, messageId: "wamid.team", at });
+  const snapshot = async () => JSON.stringify([await h.db.select().from(s.whatsappSessions), await rows(), await h.db.select().from(s.runtimeLeases)]);
+
+  it("a start message or tap from before a team reply does not reopen the menu, and leaves no trace", async () => {
+    const d = deps();
+    await processMessage(h.db, said("manage", T), d);
+    await reply(T + 5000);
+    const before = await snapshot();
+    expect(await processMessage(h.db, said("manage", T + 4000), d)).toBe("ignored");
+    expect(await processMessage(h.db, said({ tap: actionId("menu", null, T) }, T + 4000), d)).toBe("ignored");
+    expect(await snapshot()).toBe(before);
+    expect(d.handle).toHaveBeenCalledTimes(1);
+    expect(await processMessage(h.db, said("manage", T + 5000), d)).toBe("done");
+    expect(await isOpen(h.db, [ID, PHONE])).toBe(true);
+  });
+
+  it("switched off, it gets no pointer either", async () => {
+    await processMessage(h.db, said("manage", T), deps());
+    await reply(T + 5000);
+    const d = deps({ off: true });
+    expect(await processMessage(h.db, said("manage", T + 4000), d)).toBe("ignored");
+    expect(d.send).not.toHaveBeenCalled();
+  });
+
+  it("a private message from before the menu opened stays unread", async () => {
+    const d = deps();
+    const early = said("is my neighbour home?", T - 1000);
+    expect(await processMessage(h.db, early, d)).toBe("ignored");
+    await processMessage(h.db, said("manage", T), d);
+    const before = await snapshot();
+    expect(await processMessage(h.db, early, d)).toBe("ignored");
+    expect(await snapshot()).toBe(before);
+    expect(await processMessage(h.db, said("same second", T), d)).toBe("done");
+    // Extending did not move the opening time.
+    expect(await processMessage(h.db, said("later", T + 9000), d)).toBe("done");
+    expect(await processMessage(h.db, said("between", T + 3000), d)).toBe("done");
+  });
+
+  it("a late team echo leaves a menu opened after that reply", async () => {
+    await processMessage(h.db, said("manage", T), deps());
+    await reply(T - 1000);
+    expect(await isOpen(h.db, [ID, PHONE])).toBe(true);
+    await reply(T);
+    expect(await isOpen(h.db, [ID, PHONE])).toBe(false);
+  });
+
+  it("endMenu closes at that message's time, and its retry leaves a menu opened since", async () => {
+    const goodbye = deps({ handle: async (_m, hooks) => { hooks.endMenu(); return MENU; } });
+    await processMessage(h.db, said("manage", T), goodbye);
+    expect(await h.db.select().from(s.whatsappSessions)).toMatchObject([{ closedAt: T }, { closedAt: T }]);
+    goodbye.send.mockRejectedValueOnce(new Error("down"));
+    const m = said("manage", T + 1000);
+    await expect(processMessage(h.db, m, goodbye)).rejects.toThrow();
+    await reply(T + 2000);
+    await processMessage(h.db, said("manage", T + 3000), deps());
+    expect(await processMessage(h.db, m, goodbye)).toBe("done");
+    expect(await isOpen(h.db, [ID, PHONE])).toBe(true);
   });
 });
 
@@ -176,7 +239,7 @@ describe("once", () => {
     await processMessage(h.db, message("manage"), deps());
     const m = message("pause please");
     await expect(processMessage(h.db, m, deps({ send: async () => { throw new Error("down"); } }))).rejects.toThrow();
-    await onTeamReply(h.db, { waUserId: ID, messageId: "wamid.team" });
+    await onTeamReply(h.db, { waUserId: ID, messageId: "wamid.team", at: Date.now() });
     expect(await processMessage(h.db, m, deps())).toBe("done");
     expect(await isOpen(h.db, ID)).toBe(false);
   });
@@ -300,13 +363,38 @@ describe("limits", () => {
       { messageId: "wamid.old", waUserId: "CA.9", kind: "text", status: "done", receivedAt: old },
       { messageId: "wamid.recent", waUserId: "CA.9", kind: "text", status: "done", receivedAt: old + 2 * DAY },
     ]);
-    await h.db.insert(s.whatsappSessions).values({ waUserId: "CA.9", openUntil: old, createdAt: old });
+    await h.db.insert(s.whatsappSessions).values({ waUserId: "CA.9", openUntil: old, openedAt: old, createdAt: old });
     await processMessage(h.db, message("Hi"), deps());
     expect(await rows()).toHaveLength(2);
     await processMessage(h.db, message("manage", { phone: null }), deps());
     expect((await rows()).map((r) => r.messageId)).not.toContain("wamid.old");
     expect(await rows()).toHaveLength(2);
     expect((await h.db.select().from(s.whatsappSessions)).map((r) => r.waUserId)).toEqual([ID]);
+  });
+
+  it("a fresh close mark survives on an old session row", async () => {
+    const old = Date.now() - 31 * DAY;
+    const closedAt = Date.now() - MIN;
+    await h.db.insert(s.whatsappSessions).values({ waUserId: ID, openUntil: 0, openedAt: old, closedAt, createdAt: old });
+    await processMessage(h.db, message("manage", { waUserId: "CA.222", phone: null }), deps());
+    expect(await h.db.select().from(s.whatsappSessions)).toHaveLength(2);
+    expect(await processMessage(h.db, message("manage", { at: closedAt - 1000 }), deps())).toBe("ignored");
+  });
+
+  it("deletes a person's lease row after 30 days, and no other or held lease", async () => {
+    const old = Date.now() - 31 * DAY;
+    const lease = (key: string, over = {}) => ({ key, holder: null, expiresAt: null, updatedAt: old, ...over });
+    await h.db.insert(s.runtimeLeases).values([
+      lease("wa:CA.9"),
+      lease("wa:CA.crashed", { holder: "gone", expiresAt: old }),
+      lease("wa:CA.held", { holder: "busy", expiresAt: Date.now() + MIN }),
+      lease("wa:CA.recent", { updatedAt: Date.now() - DAY }),
+      lease("order:ord_1"),
+      lease("wallet"),
+      lease("w"),
+    ]);
+    await processMessage(h.db, message("manage", { phone: null }), deps());
+    expect((await h.db.select().from(s.runtimeLeases)).map((r) => r.key).sort()).toEqual(["order:ord_1", "w", `wa:${ID}`, "wa:CA.held", "wa:CA.recent", "wallet"].sort());
   });
 });
 
@@ -384,6 +472,32 @@ describe("the webhook", () => {
     expect(await post(raw, handle, f)).toEqual({ status: 200 });
     expect(handle).toHaveBeenCalledTimes(1);
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("handles a body in time order, the team reply last in the same second", async () => {
+    const t = Math.floor(Date.now() / 1000) - 60;
+    const mixed = (replyAt: number | undefined) =>
+      JSON.stringify({ entry: [{ changes: [
+        { field: "smb_message_echoes", value: { metadata: { phone_number_id: "1065403" }, message_echoes: [{ to: PHONE, to_user_id: ID, id: `wamid.team${++n}`, timestamp: replyAt && String(replyAt) }] } },
+        { field: "messages", value: { metadata: { phone_number_id: "1065403" }, messages: [{ ...incoming("later"), timestamp: String(t + 2) }, { ...incoming("manage"), timestamp: String(t) }] } },
+      ] }] });
+    for (const [replyAt, open, handled] of [[t - 1, true, 2], [t, false, 1], [t + 2, false, 2], [undefined, false, 2]] as const) {
+      for (const table of TABLES) await h.db.delete(table);
+      const handle = vi.fn<Handler>(async () => MENU);
+      expect(await post(mixed(replyAt), handle)).toEqual({ status: 200 });
+      expect(handle.mock.calls.length, String(replyAt)).toBe(handled);
+      expect(await isOpen(h.db, [ID, PHONE]), String(replyAt)).toBe(open);
+    }
+  });
+
+  it("logs a failed send by status and code only", async () => {
+    const timeout = async () => { throw new DOMException(`sending to ${PHONE}`, "TimeoutError"); };
+    const refused = async () => Response.json({ error: { code: 131047, message: `${PRIVATE} ${PHONE}` } }, { status: 400 });
+    for (const [f, fields] of [[refused, { status: 400, code: 131047 }], [timeout, { status: "timeout", code: null }]] as const) {
+      logged.length = 0;
+      expect(await post(texts(incoming("manage")), async () => ({ kind: "text", body: PRIVATE }), f)).toEqual({ status: 500 });
+      expect(logged).toEqual([[{ step: "message", error: "WhatsAppSendError", ...fields }, "whatsapp webhook step failed"]]);
+    }
   });
 
   it("a disconnect turns the switch off", async () => {

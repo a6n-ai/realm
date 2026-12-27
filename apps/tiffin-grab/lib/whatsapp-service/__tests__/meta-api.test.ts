@@ -78,6 +78,7 @@ describe("sendReply", () => {
     const f = vi.fn(async () => json({ error: { code: 131030, message: `${TO} not allowed for ${S.accessToken}` } }, 400));
     const error = await sendReply(S, TO, { kind: "text", body: "Hi" }, f).catch((e: Error) => e);
     expect(error).toBeInstanceOf(Error);
+    expect(error).toMatchObject({ name: "WhatsAppSendError", status: 400, code: 131030 });
     const text = `${(error as Error).message} ${(error as Error).stack} ${JSON.stringify(error)}`;
     expect(text).toContain("400");
     expect(text).toContain("131030");

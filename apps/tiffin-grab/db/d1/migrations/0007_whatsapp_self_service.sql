@@ -53,7 +53,9 @@ CREATE TABLE `whatsapp_sessions` (
 	`created_at` integer NOT NULL,
 	`created_by` text,
 	`wa_user_id` text NOT NULL,
-	`open_until` integer NOT NULL
+	`open_until` integer NOT NULL,
+	`opened_at` integer NOT NULL,
+	`closed_at` integer
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `whatsapp_sessions_wa_user_uq` ON `whatsapp_sessions` (`wa_user_id`);

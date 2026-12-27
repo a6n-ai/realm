@@ -56,10 +56,11 @@ describe("parseWebhook", () => {
     const echo = { from: "15550783881", id: "wamid.2", timestamp: "1739321024", type: "text", text: { body: "private words" } };
     const read = (to: object, id = PHONE_ID) => parseWebhook(body("smb_message_echoes", { metadata: { phone_number_id: id }, message_echoes: [{ ...echo, ...to }] }), PHONE_ID);
     const both = read({ to: "+16505551234", to_user_id: BSUID });
-    expect(both).toEqual({ ...NOTHING, teamReplies: [{ waUserId: BSUID, phone: "16505551234", messageId: "wamid.2" }] });
+    expect(both).toEqual({ ...NOTHING, teamReplies: [{ waUserId: BSUID, phone: "16505551234", messageId: "wamid.2", at: 1739321024000 }] });
     expect(JSON.stringify(both)).not.toContain("private");
-    expect(read({ to_user_id: BSUID }).teamReplies).toEqual([{ waUserId: BSUID, phone: null, messageId: "wamid.2" }]);
-    expect(read({ to: "16505551234" }).teamReplies).toEqual([{ waUserId: "16505551234", phone: "16505551234", messageId: "wamid.2" }]);
+    expect(read({ to_user_id: BSUID }).teamReplies).toEqual([{ waUserId: BSUID, phone: null, messageId: "wamid.2", at: 1739321024000 }]);
+    expect(read({ to: "16505551234" }).teamReplies).toEqual([{ waUserId: "16505551234", phone: "16505551234", messageId: "wamid.2", at: 1739321024000 }]);
+    for (const timestamp of [undefined, "0", 0, "soon"]) expect(read({ to_user_id: BSUID, timestamp }).teamReplies, String(timestamp)).toMatchObject([{ messageId: "wamid.2", at: 0 }]);
     expect(read({ to: "16505551234" }, "2")).toEqual(NOTHING);
   });
 

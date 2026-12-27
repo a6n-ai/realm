@@ -6,6 +6,18 @@ const TIMEOUT_MS = 10_000;
 /** The first screen of the day-picking form: the form's JSON must use this screen ID. */
 export const DAY_SCREEN = "DAYS";
 
+/** Safe to log: it holds the HTTP status (or why there was none) and Meta's error code, nothing else. */
+export class WhatsAppSendError extends Error {
+  constructor(
+    readonly status: number | "timeout" | "unreachable",
+    readonly code: number | null = null,
+  ) {
+    const why = status === "timeout" ? "timed out" : status === "unreachable" ? "could not reach Meta" : `HTTP ${status}, error ${code ?? "unknown"}`;
+    super(`WhatsApp send failed: ${why}`);
+    this.name = "WhatsAppSendError";
+  }
+}
+
 /** Meta rejects anything past its limits, so fail here rather than cut a label. */
 function within(value: string, max: number, what: string): string {
   if (value.length > max) throw new Error(`WhatsApp ${what} is longer than ${max} characters`);
@@ -81,13 +93,13 @@ export async function sendReply(
     });
   } catch (e) {
     // No `cause`: a header error quotes the token.
-    const timedOut = (e as Error | null)?.name === "TimeoutError";
-    throw new Error(timedOut ? "WhatsApp send failed: timed out" : "WhatsApp send failed: could not reach Meta");
+    throw new WhatsAppSendError((e as Error | null)?.name === "TimeoutError" ? "timeout" : "unreachable");
   }
-  const body = (await res.json().catch(() => null)) as { messages?: { id?: string }[]; error?: { code?: number } } | null;
-  if (!res.ok) throw new Error(`WhatsApp send failed: HTTP ${res.status}, error ${body?.error?.code ?? "unknown"}`);
+  const body = (await res.json().catch(() => null)) as { messages?: { id?: string }[]; error?: { code?: unknown } } | null;
+  const code = body?.error?.code;
+  if (!res.ok) throw new WhatsAppSendError(res.status, typeof code === "number" ? code : null);
   const sentId = body?.messages?.[0]?.id;
-  if (!sentId) throw new Error("WhatsApp send returned no message ID");
+  if (!sentId) throw new WhatsAppSendError(res.status);
   return { sentId };
 }
 

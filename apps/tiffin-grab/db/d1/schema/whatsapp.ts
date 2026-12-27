@@ -5,13 +5,15 @@ import { usersDef } from "./auth";
 export const whatsappWaitingFor = { enumValues: ["email", "code"] as const };
 export const whatsappMessageStatus = { enumValues: ["received", "applying", "applied", "done"] as const };
 
-/** The menu is open for this WhatsApp user until `openUntil`. */
+/** The menu is open for this WhatsApp user until `openUntil`. `openedAt` and `closedAt` are Meta's times of the messages that did it. */
 export const whatsappSessionsDef = defineTable(
   "whatsapp_sessions",
   {
     ...c.base("wss"),
     waUserId: c.string("wa_user_id", 255).notNull(),
     openUntil: c.time("open_until").notNull(),
+    openedAt: c.time("opened_at").notNull(),
+    closedAt: c.time("closed_at"),
   },
   (t) => [
     unique("whatsapp_sessions_wa_user_uq").on(t.waUserId),

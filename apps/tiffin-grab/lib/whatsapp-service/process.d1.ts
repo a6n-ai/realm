@@ -9,9 +9,9 @@ import * as s from "@/db/d1/schema";
 import { publicOrigin } from "@/lib/routing/apex";
 import { markDisconnected, serviceState, type ServiceState } from "./config.d1";
 import { asksForMenu, parseWebhook, type Incoming } from "./incoming";
-import { sendReply } from "./meta-api";
+import { sendReply, WhatsAppSendError } from "./meta-api";
 import { unconfirmedReply, websitePointer, withMenuButton, type Reply } from "./replies";
-import { closing, isOpen, onTeamReply, openMenu, personIds, withPerson } from "./session.d1";
+import { closing, forgetting, onTeamReply, openMenu, personIds, readMenu, withPerson } from "./session.d1";
 
 const DAY_MS = 86_400_000;
 const KEEP_MS = 30 * DAY_MS;
@@ -28,26 +28,32 @@ export type ProcessDeps = { handle: Handler; send(to: string, r: Reply): Promise
 
 type StoredReply = { reply: Reply; end: boolean };
 
-async function look(db: Db, m: Incoming, off: boolean, now: number) {
+async function look(db: Db, m: Incoming, at: number, off: boolean, now: number) {
   const [row] = await db
     .select({ status: s.whatsappMessages.status, reply: s.whatsappMessages.reply })
     .from(s.whatsappMessages)
     .where(eq(s.whatsappMessages.messageId, m.messageId))
     .limit(1);
   // A recorded message is always finished, even if the menu closed since.
-  return { row, wanted: !!row || asksForMenu(m, now) || (!off && (await isOpen(db, personIds(m), now))) };
+  if (row) return { row, wanted: true };
+  // Meta can deliver late and out of order, so what counts is when it was written: a start message must not undo a later
+  // closing, and nothing written before the menu opened belongs to it.
+  const menu = await readMenu(db, personIds(m), now);
+  return { row, wanted: asksForMenu(m, now) ? at >= menu.closedAt : !off && menu.open && at >= menu.openedAt };
 }
 
 export async function processMessage(db: Db, m: Incoming, d: ProcessDeps): Promise<"done" | "duplicate" | "capped" | "ignored"> {
   const now = d.now ?? Date.now();
   // Meta retries for days, but a reply is only allowed within 24 hours.
   if (now - m.at > DAY_MS) return "ignored";
+  // A time from the future would make every later team reply look old.
+  const at = Math.min(m.at, now);
   // Decided once before the lease, because taking a lease writes a row with the person's identifier.
-  const before = await look(db, m, d.off, now);
+  const before = await look(db, m, at, d.off, now);
   if (!before.wanted) return "ignored";
   if (before.row?.status === "done") return "duplicate";
   return withPerson(m, async (still) => {
-    const { row, wanted } = await look(db, m, d.off, now);
+    const { row, wanted } = await look(db, m, at, d.off, now);
     if (!wanted) return "ignored";
     if (row?.status === "done") return "duplicate";
 
@@ -59,14 +65,14 @@ export async function processMessage(db: Db, m: Incoming, d: ProcessDeps): Promi
         .where(and(inArray(s.whatsappMessages.waUserId, personIds(m)), gt(s.whatsappMessages.receivedAt, now - DAY_MS)));
       pointer = d.off || recent.length >= REPLIES_A_DAY;
       if (pointer && recent.some((r) => r.kind === POINTER)) return "capped";
-      if (!d.off) await openMenu(db, personIds(m), now);
+      if (!d.off) await openMenu(db, personIds(m), now, at);
       await record(db, m, pointer, now);
     }
 
     const stored = row?.status === "applied" ? (row.reply as StoredReply) : await answer(db, m, d.handle, { pointer, interrupted: row?.status === "applying", still, now });
     const { sentId } = await d.send(m.phone ?? m.waUserId, stored.reply);
     const done = db.update(s.whatsappMessages).set({ status: "done", sentId, reply: null }).where(eq(s.whatsappMessages.messageId, m.messageId));
-    if (stored.end) await db.batch([done, closing(db, personIds(m), now)]);
+    if (stored.end) await db.batch([done, closing(db, personIds(m), at)]);
     else await done;
     return "done";
   });
@@ -84,7 +90,7 @@ async function record(db: Db, m: Incoming, pointer: boolean, now: number): Promi
       receivedAt: now,
     }),
     db.delete(s.whatsappMessages).where(lt(s.whatsappMessages.receivedAt, old)),
-    db.delete(s.whatsappSessions).where(and(lt(s.whatsappSessions.openUntil, old), lt(s.whatsappSessions.createdAt, old))),
+    ...forgetting(db, old, now),
   ]);
 }
 
@@ -136,12 +142,13 @@ async function answer(
   return stored;
 }
 
-/** Logs a failure by name only. */
+/** Logs a failure by name only, plus the two numbers a failed send carries. */
 async function step<T>(name: string, run: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false }> {
   try {
     return { ok: true, value: await run() };
   } catch (e) {
-    log.error({ step: name, error: e instanceof Error ? e.name : "unknown" }, "whatsapp webhook step failed");
+    const send = e instanceof WhatsAppSendError ? { status: e.status, code: e.code } : {};
+    log.error({ step: name, error: e instanceof Error ? e.name : "unknown", ...send }, "whatsapp webhook step failed");
     return { ok: false };
   }
 }
@@ -169,9 +176,12 @@ export async function handleWhatsAppWebhook(
   const { messages, teamReplies, disconnected } = parseWebhook(body, state.phoneNumberId);
   const deps: ProcessDeps = { handle, send: (to, reply) => sendReply(state, to, reply, f), off: state.state === "off" || !!disconnected, now };
   let ok = true;
-  // One at a time and in order. A failure is retried by Meta, and what already finished is then a duplicate.
+  // One at a time, in the order they were written. In the same second, or without a time, a team reply comes last. A failure is retried by Meta, and what already finished is then a duplicate.
   if (disconnected) ok = (await step("disconnect", () => markDisconnected(appDb, disconnected))).ok && ok;
-  for (const m of messages) ok = (await step("message", () => processMessage(appDb, m, deps))).ok && ok;
-  for (const r of teamReplies) ok = (await step("team reply", () => onTeamReply(appDb, r, now))).ok && ok;
+  const events = [
+    ...messages.map((m) => ({ at: m.at, name: "message", run: (): Promise<unknown> => processMessage(appDb, m, deps) })),
+    ...teamReplies.map((r) => ({ at: r.at || Number.MAX_SAFE_INTEGER, name: "team reply", run: (): Promise<unknown> => onTeamReply(appDb, r, now) })),
+  ].sort((a, b) => a.at - b.at);
+  for (const e of events) ok = (await step(e.name, e.run)).ok && ok;
   return { status: ok ? 200 : 500 };
 }

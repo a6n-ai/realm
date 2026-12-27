@@ -8,7 +8,8 @@ export type Incoming = { messageId: string; waUserId: string; phone: string | nu
   | { kind: "form"; token: string; days: string[] }
   | { kind: "other" }
 );
-export type TeamReply = { waUserId: string; phone?: string | null; messageId: string };
+/** `at` is 0 when Meta sent no usable time. */
+export type TeamReply = { waUserId: string; phone?: string | null; messageId: string; at: number };
 
 const DAY_MS = 86_400_000;
 const DISCONNECTS = ["PARTNER_REMOVED", "ACCOUNT_OFFBOARDED"];
@@ -17,6 +18,9 @@ type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === "object" ? (v as Json) : {});
 const list = (v: unknown): Json[] => (Array.isArray(v) ? v.map(obj) : []);
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** Meta sends Unix seconds, as a string. */
+const time = (v: unknown): number => (Number(v) || 0) * 1000;
 
 /** Meta writes phone numbers with and without "+". */
 function person(userId: unknown, number: unknown): { waUserId: string; phone: string | null } | null {
@@ -39,7 +43,7 @@ function readMessage(m: Json): Incoming | null {
   const messageId = str(m.id);
   // "system" is WhatsApp's own notice (a changed number), not something the person said.
   if (!who || !messageId || m.type === "system") return null;
-  const base = { messageId, ...who, at: (Number(m.timestamp) || 0) * 1000 };
+  const base = { messageId, ...who, at: time(m.timestamp) };
   if (m.type === "text") return { ...base, kind: "text", text: str(obj(m.text).body) };
   if (m.type === "interactive") {
     const interactive = obj(m.interactive);
@@ -68,7 +72,7 @@ export function parseWebhook(body: unknown, phoneNumberId: string): { messages: 
       for (const echo of list(value.message_echoes)) {
         const who = person(echo.to_user_id, echo.to);
         const messageId = str(echo.id);
-        if (who && messageId) teamReplies.push({ ...who, messageId });
+        if (who && messageId) teamReplies.push({ ...who, messageId, at: time(echo.timestamp) });
       }
     }
   }
