@@ -5,7 +5,7 @@ import { createFileRoute, getRouteApi, Link, redirect, useRouter } from "@tansta
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import summaryPlate from "../../assets/plates/summary-balanced.webp";
 import { PLANS } from "../../components/home/content";
-import { CARD, Pill, Plate, SplitTitle } from "../../components/home/parts";
+import { CARD, Pill, Plate, RoundPicture, SplitTitle } from "../../components/home/parts";
 import { Photo } from "../../components/photo";
 import { Finish, FINISH_TITLES, useAccount } from "../../components/subscribe/finish";
 import type { Ordered } from "../../components/subscribe/review";
@@ -150,7 +150,8 @@ function PlanStepper() {
   // More plans than fit one phone screen at full size get smaller pictures, so there is less to scroll.
   const many = planKeys.length > 4;
   const written = PLANS.find((p) => p.id === c.plan);
-  const art = pictureOf(offer, c.plan ?? "") ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
+  const uploaded = pictureOf(offer, c.plan ?? "");
+  const art = uploaded ?? (written?.id === "balanced" ? summaryPlate : written?.plate);
   const labels = new Map(size.times.map((t) => [t.key, t.label]));
   const mealNames = pickLabel(labels, c.meals!);
   const line = `${mealNames}, ${size.sizeName} portion`;
@@ -223,6 +224,8 @@ function PlanStepper() {
                 const here = sizeForPlan(offer.sizes, c, key);
                 const kcal = kcalText(here);
                 const on = c.plan === key;
+                const picture = pictureOf(offer, key);
+                const pictureClass = cn(many ? "size-16" : "size-28", "transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105");
                 return (
                   <button
                     key={key}
@@ -237,7 +240,7 @@ function PlanStepper() {
                       on ? "border-ink bg-ink text-cream" : "border-border bg-card hover:border-ink/40",
                     )}
                   >
-                    {pictureOf(offer, key) ?? written?.small ? <Photo src={pictureOf(offer, key) ?? written?.small} alt="" width={120} height={120} className={cn(many ? "size-16" : "size-28", "transition-[scale] duration-300 ease-(--ease-soft) motion-reduce:transition-none sm:size-32", on && "scale-105")} /> : null}
+                    {picture ? <RoundPicture src={picture} className={pictureClass} /> : written?.small ? <Photo src={written.small} alt="" width={120} height={120} className={pictureClass} /> : null}
                     <span className="type-title font-semibold">{sizes[0].planName}</span>
                     <PlanBadge plan={offer.plans.find((x) => x.key === key) ?? { tagLabel: null, tagColor: null }} />
                     {kcal ? <span className={cn("type-caption", on ? "text-on-dark-soft" : "text-muted-foreground")}>{kcal} kcal a day</span> : null}
@@ -253,7 +256,8 @@ function PlanStepper() {
               <Section title="How big should each meal be?">
                 <PortionPlates
                   value={c.portion!}
-                  tile={written?.tile ?? pictureOf(offer, c.plan!)}
+                  tile={written?.tile}
+                  picture={uploaded}
                   options={planSizes.map((s) => ({ id: s.tier, label: s.sizeName, scale: s.scale, kcal: kcalText(sizeFor(offer.sizes, { ...c, portion: s.tier })) ?? "" }))}
                   onChange={(portion) => pick({ portion })}
                 />
@@ -309,7 +313,7 @@ function PlanStepper() {
           art ? (
             <div data-carry-summary className="self-center">
               {/* shortcut: Figma has a summary photo for Balanced only; the other plans reuse their card plate. */}
-              <Plate eager src={art} className="-mt-14 w-55" />
+              {uploaded ? <RoundPicture eager src={uploaded} className="-mt-14 w-55" /> : <Plate eager src={art} className="-mt-14 w-55" />}
             </div>
           ) : undefined
         }

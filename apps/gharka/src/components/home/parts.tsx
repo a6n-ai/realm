@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@foundry/ui/button";
 import { cn } from "@foundry/ui/cn";
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import dietNonVeg from "../../assets/icons/diet-nonveg.svg";
 import dietVeg from "../../assets/icons/diet-veg.svg";
 import { Photo } from "../photo";
@@ -29,6 +29,11 @@ export function carryPlate(plate: Element | null | undefined) {
   plate?.setAttribute("data-carry", "");
 }
 
+/** A picture staff uploaded: any shape or background, cropped to a round plate. Never give one to Plate, which is for our own cutouts. */
+export function RoundPicture({ src, alt = "", eager, className, style }: { src: string; alt?: string; eager?: boolean; className?: string; style?: CSSProperties }) {
+  return <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} width={448} height={448} style={style} className={cn("aspect-square h-auto shrink-0 rounded-full object-cover shadow-plate", className)} />;
+}
+
 // Card plates are 130-224px wide with their shadow; only dense screens need the full file.
 const PLATE_SIZES = "(min-width: 640px) 224px, 136px";
 
@@ -48,7 +53,7 @@ export function PlanCard({ plan }: { plan: PlanCardData }) {
   return (
     <li data-card className={cn(CARD, "relative mt-10 flex min-w-0 flex-col gap-2 rounded-2xl px-3 pb-4 sm:mt-18 sm:gap-3 sm:rounded-[1.75rem] sm:px-6 sm:pb-6")}>
       {plan.image ? (
-        <img src={plan.image} alt="" loading="lazy" width={448} height={448} className="-mt-10 aspect-square w-28 shrink-0 self-center rounded-full object-cover shadow-plate sm:-mt-16 sm:mb-2.5 sm:w-44" />
+        <RoundPicture src={plan.image} className="-mt-10 w-28 self-center sm:-mt-16 sm:mb-2.5 sm:w-44" />
       ) : (
         <Plate src={plan.plate} srcSet={plan.small ? `${plan.small} 240w, ${plan.plate} 448w` : undefined} sizes={plan.small ? PLATE_SIZES : undefined} className="-mt-10 w-28 self-center sm:-mt-16 sm:mb-2.5 sm:w-44" />
       )}
