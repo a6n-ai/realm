@@ -260,6 +260,13 @@
       "when": 1797975210360,
       "tag": "0036_young_stardust",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1798353576213,
+      "tag": "0037_closed_the_hunter",
+      "breakpoints": true
     }
   ]
 }

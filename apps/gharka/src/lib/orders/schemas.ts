@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { typedCode } from "../coupons/schemas";
 import { WEEKDAY_CODES } from "../rules";
+import { PAY_BY } from "./pay-by";
 
 export const ORDER_TABS = ["active", "pending", "upcoming", "ended", "cancelled", "all"] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
@@ -24,6 +25,8 @@ export const createOrderSchema = z.object({
   addressId: z.string().min(1).optional(),
   // Set when the order converts a lead; the lead is marked converted with it.
   inquiryId: z.string().min(1).optional(),
+  // Prepaid waits for its money; cash on delivery, or absent, starts now.
+  payBy: z.enum(PAY_BY).optional(),
   notes: z.string().trim().max(2000).transform((v) => v || undefined).optional(),
   // Spend as many of the customer's coins as the kitchen allows; absent means no.
   useCoins: z.boolean().optional(),

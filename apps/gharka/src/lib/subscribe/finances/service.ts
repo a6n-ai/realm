@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { CrmDb } from "../../../db/client";
+import { awaitsPayment } from "../../orders/pay-by";
 import { vatText } from "../../vat";
 import { monthOf } from "./month";
 
@@ -8,6 +9,8 @@ export type Bill = {
   planName: string;
   status: string;
   paymentStatus: string;
+  /** Pay-first and not paid in full yet. */
+  payFirst: boolean;
   startDate: string;
   lastDate: string | null;
   createdAt: number;
@@ -24,7 +27,7 @@ export type Bill = {
 export type Transaction = { id: string; kind: "payment" | "refund"; orderId: string; planName: string; method: string; amountAed: number; at: number };
 export type Finances = { spentAed: number; savedAed: number; bills: Bill[]; transactions: Transaction[] };
 
-type BillRow = Omit<Bill, "totalAed" | "paidAed" | "discountAed" | "coinDiscountAed" | "couponDiscountAed" | "vat" | "monthPaidAed"> & { total: number; paid: number; discount: number; coinDiscount: number; couponDiscount: number; vatBps: number };
+type BillRow = Omit<Bill, "totalAed" | "paidAed" | "discountAed" | "coinDiscountAed" | "couponDiscountAed" | "vat" | "monthPaidAed" | "payFirst"> & { payBy: string | null; total: number; paid: number; discount: number; coinDiscount: number; couponDiscount: number; vatBps: number };
 type PaymentRow = Pick<Transaction, "id" | "orderId" | "planName" | "method"> & { amount: number; refunded: number; paidAt: number; updatedAt: number };
 
 /**
@@ -33,7 +36,7 @@ type PaymentRow = Pick<Transaction, "id" | "orderId" | "planName" | "method"> & 
  */
 export async function myFinances(db: CrmDb, org: string, customerId: string): Promise<Finances> {
   const [orders, payments] = await Promise.all([
-    db.all<BillRow>(sql`SELECT o.id, coalesce(pl.name, o.plan_key) AS planName, o.status, o.payment_status AS paymentStatus, o.start_date AS startDate,
+    db.all<BillRow>(sql`SELECT o.id, coalesce(pl.name, o.plan_key) AS planName, o.status, o.payment_status AS paymentStatus, o.pay_by AS payBy, o.start_date AS startDate,
         o.created_at AS createdAt, o.total, o.discount, o.coin_discount AS coinDiscount, o.coupon_code AS couponCode, o.coupon_discount AS couponDiscount, o.vat_bps AS vatBps,
         (SELECT max(date) FROM deliveries WHERE order_id = o.id AND organization_id = ${org} AND status = 'scheduled') AS lastDate,
         (SELECT coalesce(sum(amount - refunded), 0) FROM payments WHERE order_id = o.id AND organization_id = ${org} AND status = 'paid') AS paid
@@ -54,13 +57,14 @@ export async function myFinances(db: CrmDb, org: string, customerId: string): Pr
     spentAed: sum(orders.map((o) => o.paid)),
     // A discount counts as saved once money is down on a plan that still stands.
     savedAed: sum(orders.filter((o) => o.status !== "cancelled" && (o.paymentStatus === "paid" || o.paymentStatus === "partial")).map((o) => o.discount + o.couponDiscount + o.coinDiscount)),
-    bills: orders.map(({ total, paid, discount, coinDiscount, couponDiscount, vatBps, ...o }) => ({
+    bills: orders.map(({ total, paid, discount, coinDiscount, couponDiscount, vatBps, payBy, ...o }) => ({
       ...o,
       totalAed: total / 100,
       paidAed: paid / 100,
       discountAed: discount / 100,
       coinDiscountAed: coinDiscount / 100,
       couponDiscountAed: couponDiscount / 100,
+      payFirst: awaitsPayment({ status: o.status, payBy, paymentStatus: o.paymentStatus, total }),
       vat: vatText(total / 100, vatBps),
       monthPaidAed: (monthPaid.get(monthOf(o.createdAt)) ?? 0) / 100,
     })),

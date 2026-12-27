@@ -402,6 +402,21 @@ test("a card payment in full starts the order once, with no approval", async () 
   expect(await count("deliveries")).toBe(6);
 });
 
+test("an order to be paid by card cannot be approved before it is paid in full; cash on delivery can", async () => {
+  const id = await ready();
+  const orders = createOrderService(db(), TEST_ORG, () => NOW);
+  const made = (await placeOrder(db(), TEST_ORG, id, asha, { ...pick, payBy: "card" }, () => NOW, true)) as { id: string };
+  expect((await myPlans(db(), TEST_ORG, id, () => NOW))[0]).toMatchObject({ payFirst: true });
+  expect(await orders.start(made.id, staff)).toEqual({ ok: false, code: "awaits_payment" });
+  await (await payByCard(made.id, "evt_some", 100))();
+  expect(await orders.start(made.id, staff)).toEqual({ ok: false, code: "awaits_payment" });
+  expect(await count("deliveries")).toBe(0);
+  const cash = (await place(id)) as { id: string };
+  expect((await myPlans(db(), TEST_ORG, id, () => NOW)).find((p) => p.id === cash.id)).toMatchObject({ payFirst: false });
+  expect(await orders.start(cash.id, staff)).toMatchObject({ ok: true });
+  expect(await count("deliveries")).toBe(6);
+});
+
 test("a part payment by card leaves the order waiting", async () => {
   const id = await ready();
   const made = (await place(id)) as { id: string };

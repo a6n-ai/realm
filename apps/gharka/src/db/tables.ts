@@ -628,6 +628,8 @@ const orders = defineTable(
     // pending (not started) | active | cancelled | completed. Paid-ness lives on payment_status.
     status: c.string("status", 16).notNull().default("active"),
     paymentStatus: c.string("payment_status", 16).notNull().default("unpaid"),
+    // cash (on delivery) | prepaid (starts once paid in full). Null on orders from before this was saved.
+    payBy: c.string("pay_by", 16),
     addressId: c.ref("address_id").references(() => customerAddresses.columns.id),
     // What the driver gets, frozen at order time; editing the saved address does not move it.
     addressText: c.text("address_text"),

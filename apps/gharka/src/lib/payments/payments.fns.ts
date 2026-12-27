@@ -10,6 +10,7 @@ import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
 import { cardApprovalSchema, codSchema, connectStripeSchema, paymentIdSchema, paymentListSchema, recordPaymentSchema, refundSchema, stripeLinkSchema } from "./schemas";
 import { createPaymentService } from "./service";
+import { startPaid } from "./settle";
 import { checkoutMaker, refunder, sessionExpirer, stripeDepsFor, stripeStatus, webhookUrl } from "./stripe";
 
 const svc = (org: string) => createPaymentService(depsFor(env).db, org);
@@ -50,7 +51,13 @@ export const orderPaymentsFn = createServerFn({ method: "GET" })
 
 export const recordPaymentFn = createServerFn({ method: "POST" })
   .validator(validate(recordPaymentSchema))
-  .handler(({ data }) => refusing(WRITE("payment:create"), (actor) => svc(actor.organizationId).record(data, actor)));
+  .handler(({ data }) => 
+    refusing(WRITE("payment:create"), async (actor) => {
+      const res = await svc(actor.organizationId).record(data, actor);
+      if (res.ok) await startPaid(depsFor(env).db, actor.organizationId, data.orderId, actor);
+      return res;
+    }),
+  );
 
 export const stripeLinkFn = createServerFn({ method: "POST" })
   .validator(validate(stripeLinkSchema))
