@@ -6,11 +6,16 @@ import { createLogger } from "@foundry/commons/logger";
 import { verifyLeadgenSignature } from "@foundry/meta-pixel";
 import { db as appDb, type Db } from "@/db/d1/client";
 import * as s from "@/db/d1/schema";
+import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { publicOrigin } from "@/lib/routing/apex";
+import { getSupportHoursD1 } from "@/lib/settings/config.d1";
+import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
+import { publicHoursText } from "@/lib/support/support-hours";
 import { markDisconnected, serviceState, type ServiceState } from "./config.d1";
 import { asksForMenu, parseWebhook, type Incoming } from "./incoming";
 import { sendReply, WhatsAppSendError } from "./meta-api";
 import { unconfirmedReply, websitePointer, withMenuButton, type Reply } from "./replies";
+import { route } from "./router.d1";
 import { closing, forgetting, onTeamReply, openMenu, personIds, readMenu, withPerson } from "./session.d1";
 
 const DAY_MS = 86_400_000;
@@ -153,10 +158,17 @@ async function step<T>(name: string, run: () => Promise<T>): Promise<{ ok: true;
   }
 }
 
+/** The menu itself. Its settings are read here, so an ignored chat costs nothing more. */
+const menuHandler = (now?: number): Handler => async (m, h) => {
+  const [{ timezone }, hours] = await Promise.all([getAppSettingsD1(appDb, now), getSupportHoursD1(appDb)]);
+  const calendar = { ...d1CalendarDeps(appDb), source: "whatsapp" as const };
+  return route(appDb, m, h, { calendar, siteUrl: publicOrigin(), timezone, hours: publicHoursText(hours, timezone), now });
+};
+
 export async function handleWhatsAppWebhook(
   raw: string,
   signature: string | null,
-  handle: Handler = async () => pointerReply().reply,
+  handle?: Handler,
   f: typeof fetch = fetch,
   now?: number,
 ): Promise<{ status: 200 | 400 | 401 | 500 | 503 }> {
@@ -174,7 +186,7 @@ export async function handleWhatsAppWebhook(
   }
 
   const { messages, teamReplies, disconnected } = parseWebhook(body, state.phoneNumberId);
-  const deps: ProcessDeps = { handle, send: (to, reply) => sendReply(state, to, reply, f), off: state.state === "off" || !!disconnected, now };
+  const deps: ProcessDeps = { handle: handle ?? menuHandler(now), send: (to, reply) => sendReply(state, to, reply, f), off: state.state === "off" || !!disconnected, now };
   let ok = true;
   // One at a time, in the order they were written. In the same second, or without a time, a team reply comes last. A failure is retried by Meta, and what already finished is then a duplicate.
   if (disconnected) ok = (await step("disconnect", () => markDisconnected(appDb, disconnected))).ok && ok;

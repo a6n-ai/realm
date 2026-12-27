@@ -447,7 +447,7 @@ describe("the webhook", () => {
     await expectNoTrace();
     expect(logged).toEqual([]);
     expect(await post(texts(incoming("Manage my tiffins")), undefined, f)).toEqual({ status: 200 });
-    expect(JSON.parse(f.mock.calls[0]![1]!.body as string)).toMatchObject({ to: PHONE, type: "text", text: { body: expect.stringContaining("/me/deliveries") } });
+    expect(JSON.parse(f.mock.calls[0]![1]!.body as string)).toMatchObject({ to: PHONE, type: "interactive", interactive: { body: { text: expect.stringContaining("connect your account") } } });
     expect(await post(echo(), undefined, f)).toEqual({ status: 200 });
     expect(await isOpen(h.db, [ID, PHONE])).toBe(false);
   });
