@@ -216,21 +216,24 @@ async function resume(turn: Turn, { plan, label, userId }: About, days: string[]
 /**
  * Which tiffin, to which day, the question, the change: each tap carries what was chosen so far, and counts only while it is still offered.
  * `version` stops an old Move button: on a day with two tiffins, the same choice is offered again after the first one moved.
+ * The question is asked again when the tiffin would now arrive differently than it said.
  */
 async function move(turn: Turn, { plan, label, userId }: About, step: "move" | "from" | "to" | "confirm", extra: string): Promise<say.Reply> {
   const { db, where } = turn;
   const c = { orderId: plan.orderId, planName: label, now: where.now };
   const moves = await loadMoves(db, userId, plan.orderId, where.now);
   if (step === "move") return say.sourcesReply(moves.sources, extra, c);
-  const { deliveryId, from, to, page, version } = say.readMoveChoice(extra);
+  const { deliveryId, from, rest } = say.readMoveChoice(extra);
   const source = moves.sources.find((x) => x.deliveryId === deliveryId && x.date === from);
   if (!source) return say.goneReply(null, c);
   const targets = moves.targets(source);
-  if (step === "from") return say.targetsReply(source, targets, page, c);
+  if (step === "from") return say.targetsReply(source, targets, rest[0], c);
+  const [to, version, ...arrival] = rest;
   const target = targets.find((x) => x.date === to);
   if (!target) return say.goneReply(source, c);
   if (step === "to") return say.moveQuestion(source, target, c);
-  if (version !== source.version) return say.goneReply(null, c);
+  if (version !== source.version) return say.planChangedReply(c);
+  if (arrival.join() !== say.arrivalFacts(target).join()) return say.moveQuestion(source, target, c);
   return apply(
     turn,
     (message) => say.moveRefusedReply(message, c),

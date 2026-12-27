@@ -152,6 +152,7 @@ describe("moving", () => {
     ["This delivery has already been rescheduled", "already moved"],
     ["That day's cutoff has already passed", "Choose another day"],
     ["Kitchen is closed on Fri, Jan 11: Founders Day", "Our kitchen is closed on that day"],
+    ["The kitchen is closed that day. Remove the holiday to bring this delivery back.", "Our kitchen is closed that day. Please check your plan."],
     ["Your earlier plan already delivers on Fri, Jan 11. Pick another day.", "Another plan of yours"],
     ["A delivery can carry at most 3 tiffins.", "is full"],
     ["A tiffin can be moved up to Fri, Feb 8.", "too far ahead"],

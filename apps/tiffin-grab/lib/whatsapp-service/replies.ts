@@ -410,7 +410,7 @@ const MOVE_REFUSALS: [starts: string, said: string][] = [
   ["This delivery has already been rescheduled", "That tiffin was already moved."],
   ["That day isn't part of this trip anymore", "That tiffin was already moved."],
   ["This tiffin is already back in the plan's pool", "That tiffin was already moved."],
-  ["The kitchen is closed that day", "Our kitchen is closed that day, so our team will find another day for that tiffin."],
+  ["The kitchen is closed that day", "Our kitchen is closed that day. Please check your plan."],
   ["That day's cutoff has already passed", "It's too late to choose that day. Choose another day."],
   ["Reschedule date cannot be in the past", "It's too late to choose that day. Choose another day."],
   ["Kitchen is closed on", "Our kitchen is closed on that day. Choose another day."],
@@ -431,12 +431,14 @@ export function moveRefusedReply(message: string, c: MoveContext): Reply {
   return buttons(moveBody(c, `Nothing was changed. ${why}`), ...moveButtons(c));
 }
 
-/** What the taps of a move carry: "<delivery>+<its day>", then a page (from), the new day (to), or the new day and the version (confirm). */
+/** What the taps of a move carry: "<delivery>+<its day>", then a page (from), the new day (to), or the new day and what the question was based on (confirm). */
 const moveChoice = (s: MoveSource, ...rest: (string | number)[]) => [s.deliveryId, s.date, ...rest].join("+");
 export function readMoveChoice(extra: string) {
-  const [deliveryId, from, third, version] = extra.split("+");
-  return { deliveryId, from, to: third, page: third, version };
+  const [deliveryId, from, ...rest] = extra.split("+");
+  return { deliveryId, from, rest };
 }
+/** What the question says about the arrival, as its Move button carries it. */
+export const arrivalFacts = (t: MoveTarget) => [t.carriedOn, t.joins ? "1" : "0"];
 
 /** A list holds 10 rows. */
 const LIST_MAX = 10;
@@ -488,7 +490,7 @@ export function moveQuestion(s: MoveSource, t: MoveTarget, c: MoveContext): Repl
   const some = s.tiffins > s.each ? `This moves ${s.each} of the ${s.tiffins} tiffins for ${day}.` : s.each > 1 ? `This moves all ${s.each} tiffins for ${day}.` : null;
   return buttons(
     moveBody(c, `Move ${day} to ${plainDay(t.date)}?`, some, `${arrival(s, t) ?? "It arrives that day"}, with ${fullDayName(t.date)}'s menu.`),
-    { id: actionId("confirm", c.orderId, c.now, moveChoice(s, t.date, s.version)), label: "Move" },
+    { id: actionId("confirm", c.orderId, c.now, moveChoice(s, t.date, s.version, ...arrivalFacts(t))), label: "Move" },
     button("menu", "Cancel", c.now, c.orderId),
   );
 }
@@ -507,3 +509,6 @@ export function goneReply(source: MoveSource | null, c: MoveContext): Reply {
   const again = source ? { id: actionId("from", c.orderId, c.now, moveChoice(source)), label: "Another day" } : button("move", "Move a tiffin", c.now, c.orderId);
   return buttons(moveBody(c, "Nothing was changed. That choice is no longer available."), again, button("menu", "Menu", c.now, c.orderId));
 }
+
+/** A tap on Move after its delivery changed. It may have been an earlier tap that changed it, so this speaks only for this one. */
+export const planChangedReply = (c: MoveContext): Reply => buttons(moveBody(c, "Your plan has changed since I asked, so this tap changed nothing. Please choose again."), ...moveButtons(c));

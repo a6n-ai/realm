@@ -20,6 +20,7 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const SITE = "https://example.test";
 const GONE = "Nothing was changed. That choice is no longer available.";
+const CHANGED = "Your plan has changed since I asked, so this tap changed nothing. Please choose again.";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => {
@@ -31,7 +32,7 @@ beforeAll(async () => {
 afterAll(async () => { bindDbForTests(null); await h.close(); });
 beforeEach(async () => {
   for (const t of [s.whatsappLinks, s.whatsappMessages, s.whatsappSessions, s.payments, s.subscriptionPauses, s.orderActivities, s.deliveryMoves, s.deliveryExtraTiffins, s.deliveries, s.holidays, s.foodCategories, s.mealSizeItems, s.orders, s.users]) await h.db.delete(t);
-  await h.db.update(s.app).set({ moveWindowDays: 7 });
+  await h.db.update(s.app).set({ moveWindowDays: 7, timezone: "UTC", cutoffHour: 18 });
 });
 
 const deps = (over: Partial<RouterDeps> = {}): RouterDeps => ({ calendar: { ...d1CalendarDeps(h.db), source: "whatsapp" }, siteUrl: SITE, timezone: "UTC", hours: null, now: NOW, ...over });
@@ -178,6 +179,22 @@ describe("moveTargets", () => {
     expect(all.find((t) => t.date === "2030-02-02")).toEqual({ date: "2030-02-02", carriedOn: "2030-02-01", joins: true });
   });
 
+  it("goes by the restaurant's midnight, not UTC's", async () => {
+    // A day closes at the start of the day before it, so the first open day changes at local midnight.
+    await h.db.update(s.app).set({ timezone: "America/Toronto", cutoffHour: 0 });
+    const m = await customer([{ date: "2029-12-30", status: "skipped" }, { date: "2029-12-31", status: "skipped" }, { date: "2030-01-15" }]);
+    const midnight = Date.UTC(2030, 0, 7, 5);
+    const over = (now: number) => ({ timezone: "America/Toronto", now });
+
+    expect(await sources(m, midnight - 1)).toEqual(["2029-12-30", "2029-12-31", "2030-01-15"]);
+    expect((await targets(m, "2029-12-31", midnight - 1))[0]!.date).toBe("2030-01-08");
+    expect(labels(await send(tapOf("move", m.id, "", midnight - 1), over(midnight - 1)))[0]).toBe("Sun 30 Dec");
+
+    expect(await sources(m, midnight + 1)).toEqual(["2029-12-31", "2030-01-15"]);
+    expect((await targets(m, "2029-12-31", midnight + 1))[0]!.date).toBe("2030-01-09");
+    expect(labels(await send(tapOf("move", m.id, "", midnight + 1), over(midnight + 1)))[0]).toBe("Mon 31 Dec");
+  });
+
   it("offers nothing for a tiffin that is not offered itself", async () => {
     const m = await customer();
     const [first] = await rows(m.id);
@@ -278,7 +295,7 @@ describe("moving", () => {
     expect(question.body).toBe("Move Wed 9 Jan to Sat 12 Jan?\nIt arrives Fri 11 Jan, with Saturday's menu.");
     expect(labels(question)).toEqual(["Move", "Cancel"]);
     const confirm = press(question, "Move");
-    expect(confirm.kind === "tap" && confirm.id.length).toBeLessThan(100);
+    expect(confirm.kind === "tap" && confirm.id.length).toBeLessThan(110);
 
     expect((await expectUntouched(press(question, "Cancel"))).body).toContain("Your next tiffin is");
     const hk = hooks();
@@ -300,6 +317,29 @@ describe("moving", () => {
     expect(question.body).toContain("It arrives Fri 11 Jan together with another delivery");
     expect((await send(press(question, "Move"))).body).toBe("Moved Tue 8 Jan to Sat 12 Jan.\nIt arrives Fri 11 Jan together with another delivery.");
     expect((await ask(m, "Wed 9 Jan", "Fri 11 Jan")).body).toContain("It arrives together with another delivery");
+  });
+
+  it("asks again when the tiffin would now join a delivery the question did not mention", async () => {
+    const m = await customer();
+    const first = await ask(m, "Tue 8 Jan", "Thu 10 Jan");
+    const second = await ask(m, "Wed 9 Jan", "Thu 10 Jan");
+    for (const q of [first, second]) expect(q.body).toContain("It arrives that day");
+    await send(press(first, "Move"), { now: NOW + 1 });
+
+    const again = await expectUntouched(press(second, "Move"), { now: NOW + 2 });
+    expect(again.body).toBe("Move Wed 9 Jan to Thu 10 Jan?\nIt arrives together with another delivery, with Thursday's menu.");
+    expect(labels(again)).toEqual(["Move", "Cancel"]);
+    expect((await send(press(again, "Move"), { now: NOW + 3 })).body).toBe("Moved Wed 9 Jan to Thu 10 Jan.\nIt arrives together with another delivery.");
+    expect(await going(m.id)).toEqual({ "2030-01-07": "2030-01-07", "2030-01-10": "2030-01-10" });
+  });
+
+  it("asks again when the tiffin would now arrive on another day", async () => {
+    const m = await customer();
+    const question = await ask(m, "Wed 9 Jan", "Sat 12 Jan");
+    const { extra } = readActionId((press(question, "Move") as { id: string }).id)!;
+    expect(extra).toContain("2030-01-11");
+    const again = await expectUntouched(tapOf("confirm", m.id, extra.replace("2030-01-11", "2030-01-10")));
+    expect(again.body).toBe(question.body);
   });
 
   it("claims no other delivery on a day whose own tiffin had left, or on its own delivery", async () => {
@@ -325,7 +365,7 @@ describe("moving", () => {
     expect(await sources(m)).toContain("2030-01-09");
     for (const old of [question, rival]) {
       const again = await expectUntouched(press(old, "Move"));
-      expect(again.body).toBe(GONE);
+      expect(again.body).toBe(CHANGED);
       expect(labels(again)).toEqual(["Move a tiffin", "Menu"]);
     }
     const last = await ask(m, "Wed 9 Jan", "Thu 10 Jan");
@@ -402,7 +442,7 @@ describe("refusals and untrusted taps", () => {
       ["from", `${theirs.id}+2030-01-09`], ["to", `${own.id}+2030-01-08+2030-01-10`], ["confirm", `${theirs.id}+2030-01-09+2030-01-10`],
       ["to", `${own.id}+2030-01-09`], ["to", `${own.id}+2030-01-09+2030-01-09`], ["confirm", `${own.id}+2030-01-09+2031-01-10`],
     ] as const) expect((await expectUntouched(tapOf(action, m.id, extra))).body, `${action} ${extra}`).toBe(GONE);
-    expect((await expectUntouched(tapOf("confirm", m.id, `${own.id}+2030-01-09+2030-01-10`))).body).toBe(GONE);
+    expect((await expectUntouched(tapOf("confirm", m.id, `${own.id}+2030-01-09+2030-01-10`))).body).toBe(CHANGED);
     expect((await expectUntouched(tapOf("confirm", stranger.order.id, `${theirs.id}+2030-01-09+2030-01-10`))).body).toContain("Hi");
     const question = await ask(m, "Wed 9 Jan", "Thu 10 Jan");
     const confirm = readActionId((press(question, "Move") as { id: string }).id)!;
@@ -429,7 +469,7 @@ describe("a repeated message", () => {
     expect(handle).toHaveBeenCalledTimes(1);
     expect(out.mock.calls[1]![1].body).toBe("Moved Wed 9 Jan to Thu 10 Jan.");
     expect(await run({ ...tap, messageId: "wamid.second-tap" })).toBe("done");
-    expect(out.mock.calls[2]![1].body).toBe(GONE);
+    expect(out.mock.calls[2]![1].body).toBe(CHANGED);
     expect(await everything()).toBe(after);
     expect(await h.db.select().from(s.deliveryMoves)).toHaveLength(1);
   });
