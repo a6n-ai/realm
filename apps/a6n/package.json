@@ -3,15 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "CLOUDFLARE_ENV=dev vite dev --port 3003",
+    "dev": "vite dev --port 3003",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply a6n --local",
-    "db:migrate:remote": "wrangler d1 migrations apply a6n --remote",
-    "deploy": "node scripts/deploy.ts",
-    "deploy:apply": "node scripts/deploy.ts --apply"
+    "db:migrate:local": "wrangler d1 migrations apply a6n --local"
   },
   "dependencies": {
     "@blocknote/core": "0.57.0",

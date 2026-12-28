@@ -17,14 +17,14 @@ The repo-level ReUI block does not apply: the UI uses `@foundry/ui` (ui-sdk) and
 
 ## Secrets
 
-Production secrets live in the account Secrets Store (`secrets_store_secrets` in `wrangler.jsonc`, names `A6N_*`), set by an owner in the dashboard; no script or agent sets them. Read every secret through `readSecret()` (`src/lib/secrets.ts`), never `env.X` directly: in production the binding is a store object (`await .get()`), in tests and local dev a plain string. `env.dev` (`pnpm dev`) and `env.test` (vitest) bind no store, so `.dev.vars` and the vitest bindings supply readable test values of 32+ characters.
+Production secrets are bound outside this repo and set by an owner; no script or agent sets them. Read every secret through `readSecret()` (`src/lib/secrets.ts`), never `env.X` directly: in production the binding is a store object (`await .get()`), in tests and local dev a plain string. `.dev.vars` and the vitest bindings supply readable test values of 32+ characters. `wrangler.jsonc` here is a test stub: a new binding also goes into the private production config, before the change that needs it.
 
 ## Organisations, roles and the super admin
 
-Better Auth's organization plugin holds organisations, members (with their role: `owner`, `admin`, `member` or a custom role), custom roles (`organization_roles`) and teams; every business row carries `organization_id` and every service is bound to the actor's organisation. The admin plugin's `users.role` is only the platform role: `user`, or `super_admin` for the `/admin` organisations page. `super_admin` is never granted by the app or any API; an owner grants it with one statement, run by hand:
+Better Auth's organization plugin holds organisations, members (with their role: `owner`, `admin`, `member` or a custom role), custom roles (`organization_roles`) and teams; every business row carries `organization_id` and every service is bound to the actor's organisation. The admin plugin's `users.role` is only the platform role: `user`, or `super_admin` for the `/admin` organisations page. `super_admin` is never granted by the app or any API; an owner grants it with one statement, run by hand in the D1 console:
 
-```bash
-pnpm --filter a6n exec wrangler d1 execute a6n --remote --command="UPDATE users SET role = 'super_admin' WHERE email = 'person@example.com'"
+```sql
+UPDATE users SET role = 'super_admin' WHERE email = 'person@example.com';
 ```
 
 ## Data
@@ -35,6 +35,6 @@ One database, D1. Migrations are for D1 only (`drizzle/`).
 
 `optimizeDeps.exclude: ["@foundry/ui"]` in `vite.config.ts` (set for both the browser and the Worker) works around a dev-only duplicated router context (`ConsoleRouterProvider is missing`) seen when Vite pre-bundled the admin kit. Kept after the move to the git dependency: excluding a source-only package from pre-bundling costs nothing.
 
-## Scripts
+## Deployment
 
-Run the deploy scripts as `pnpm run deploy` / `pnpm run deploy:apply` (`pnpm deploy` is a builtin). Agents never run `--apply` or remote wrangler.
+Private: a green `ci` run on main deploys. Agents never run remote wrangler.
