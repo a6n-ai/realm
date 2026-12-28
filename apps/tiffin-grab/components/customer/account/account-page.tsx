@@ -11,7 +11,7 @@ import type { SavedAddress } from "@foundry/address";
 import { AddressBook } from "./address-book";
 import { SavedCards, type SavedCardView } from "./saved-cards";
 import type { DropOffCatalog, DropOffValue } from "@/lib/catalog/drop-off";
-import { ContactForm, DietaryForm, NotificationsForm, ProfileForm, SecurityPanel } from "./forms";
+import { ContactForm, DietaryForm, NotificationsForm, ProfileForm, SecurityPanel, type WhatsAppState } from "./forms";
 import { accountSectionHref, sectionsForRole, type AccountSection, type AccountSectionKey } from "./sections.config";
 
 export type AccountUser = {
@@ -34,12 +34,12 @@ export type AccountUser = {
   hasPin: boolean;
 };
 
-function SectionBody({ k, user, role, addresses, cards, dropOff, dropOffs, google }: { k: AccountSectionKey; cards: SavedCardView[]; user: AccountUser; role: RoleValue; addresses: SavedAddress[]; dropOff?: DropOffCatalog; dropOffs: Record<string, DropOffValue>; google: { connected: boolean } | null }) {
+function SectionBody({ k, user, role, addresses, cards, dropOff, dropOffs, google, whatsapp }: { k: AccountSectionKey; cards: SavedCardView[]; user: AccountUser; role: RoleValue; addresses: SavedAddress[]; dropOff?: DropOffCatalog; dropOffs: Record<string, DropOffValue>; google: { connected: boolean } | null; whatsapp: WhatsAppState | null }) {
   switch (k) {
     case "profile":
       return <ProfileForm image={user.image} name={user.name ?? ""} username={user.username ?? ""} />;
     case "contact":
-      return <ContactForm phone={user.phone ?? ""} email={user.email} emailVerified={user.emailVerified} phoneVerified={user.phoneVerified} />;
+      return <ContactForm phone={user.phone ?? ""} email={user.email} emailVerified={user.emailVerified} phoneVerified={user.phoneVerified} whatsapp={whatsapp} />;
     case "address":
       return <AddressBook initial={addresses} dropOff={dropOff} initialDropOffs={dropOffs} />;
     case "payment-methods":
@@ -130,6 +130,7 @@ export function AccountPage({
   dropOff,
   dropOffs = {},
   google = null,
+  whatsapp = null,
 }: {
   user: AccountUser;
   role: RoleValue;
@@ -141,6 +142,8 @@ export function AccountPage({
   dropOffs?: Record<string, DropOffValue>;
   /** Null when Google is off or another section is open. */
   google?: { connected: boolean } | null;
+  /** Null when another section is open. */
+  whatsapp?: WhatsAppState | null;
 }) {
   const sections = sectionsForRole(role, { cards: cardsOn });
   const shown = active ?? sections[0];
@@ -214,7 +217,7 @@ export function AccountPage({
               <p aria-hidden className="text-subhead font-semibold">{shown.label}</p>
             </div>
           )}
-          <SectionBody k={shown.key} user={user} role={role} addresses={addresses} cards={cards} dropOff={dropOff} dropOffs={dropOffs} google={google} />
+          <SectionBody k={shown.key} user={user} role={role} addresses={addresses} cards={cards} dropOff={dropOff} dropOffs={dropOffs} google={google} whatsapp={whatsapp} />
         </section>
       </div>
     </div>

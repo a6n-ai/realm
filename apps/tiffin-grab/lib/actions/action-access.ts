@@ -11,6 +11,7 @@ export const SELF_CHECKED_ACTIONS: Record<string, { via: string; why: string }> 
   "lib/account/actions.ts#deleteMyAccount": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id; needs their password" },
   "lib/account/avatar-actions.ts#updateMyAvatar": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id" },
   "lib/account/avatar-actions.ts#removeMyAvatar": { via: "requireCustomer", why: "acts only on the id of the signed-in customer; takes no record id" },
+  "lib/whatsapp-service/customer-actions.ts#disconnectMyWhatsApp": { via: "requireCustomer", why: "removes only the signed-in customer's own link; takes no input" },
   "lib/payments/pay-actions.ts#submitCardPayment": { via: "payByCard", why: "charges only a payment of the signed-in customer (userPublicId is checked)" },
   "lib/payments/pay-actions.ts#abandonCard": { via: "abandonCardAttempt", why: "loads the attempt only for the signed-in customer" },
   "app/(auth)/accept-invitation/actions.ts#acceptInvitationAction": { via: "signInEmailOTP", why: "the emailed one-time code is the credential" },

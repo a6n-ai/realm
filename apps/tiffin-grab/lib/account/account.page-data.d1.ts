@@ -7,11 +7,14 @@ import { dropOffCatalog } from "@/lib/catalog/drop-off";
 import { loadCatalogSnapshotCachedD1 } from "@/lib/catalog/load.d1";
 import { toClientCatalog } from "@/lib/catalog/types";
 import { dropOffsFor } from "@/lib/deliveries/address-drop-off.service.d1";
+import { currentModeD1 } from "@/lib/mode/current-mode.d1";
 import { listSavedCards } from "@/lib/payments/payment-stripe.d1";
 import { stripeRuntime } from "@/lib/payments/stripe.d1";
+import { isCustomerRole } from "@/lib/roles";
 import { addressScopeFor, createAddressServiceD1 } from "@/lib/services/addresses.service.d1";
 import { hasPin } from "@/lib/services/users.service.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
+import { accountWhatsApp } from "@/lib/whatsapp-service/customer.d1";
 import { shapeAccount } from "./account.shape";
 
 type User = Parameters<typeof shapeAccount>[0]["user"] & { id: string };
@@ -27,8 +30,9 @@ export async function accountPageDataD1(db: Db, user: User, role: RoleValue, sec
     : [{}, null];
   const cards = active?.key === "payment-methods" ? await listSavedCards(user.id) : [];
   const google = active?.key === "security" && googleSignInEnabled() ? { connected: await hasGoogleLinked(db, user.id) } : null;
+  const whatsapp = active?.key === "contact" && isCustomerRole(role) ? await accountWhatsApp(db, user.id, () => currentModeD1(db, user.id)) : null;
   const dropOff = catalog ? dropOffCatalog(toClientCatalog(catalog).deliveryCharges, catalog.waivers) : undefined;
-  return shapeAccount({ role, activeKey: active?.key ?? null, addresses, cardsOn, cards, dropOff, dropOffs, user, hasPin: await hasPin(db, user.id), google });
+  return shapeAccount({ role, activeKey: active?.key ?? null, addresses, cardsOn, cards, dropOff, dropOffs, user, hasPin: await hasPin(db, user.id), google, whatsapp });
 }
 
 export type AccountPageData = Awaited<ReturnType<typeof accountPageDataD1>>;

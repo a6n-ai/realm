@@ -1,12 +1,14 @@
 "use client";
 
+import { ValidationError } from "@foundry/commons/errors";
 import { GENERIC_CLIENT_ERROR } from "@foundry/commons/util/client-error";
 import dynamic from "@/lib/web/dynamic";
 import { useRouter } from "@/lib/web/navigation";
-import { useCallback, useRef, useState, useTransition, type ComponentType, type FormEvent, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, useTransition, type ComponentType, type FormEvent, type ReactNode } from "react";
 import type { Area, CropperProps } from "react-easy-crop";
 import { BellIcon, KeyRoundIcon, LockIcon, MailIcon, Trash2Icon } from "lucide-react";
 import { Button, Field, IconTile, ListGroup, ListRow, Notice, Pill, Sheet, Textarea, Toggle, type IconTint } from "@/components/kit";
+import { ManageOnWhatsApp } from "@/components/customer/manage-on-whatsapp";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { getCroppedBlob } from "@foundry/design-system/image-crop";
 import {
@@ -19,9 +21,11 @@ import { ChangeEmailForm } from "@/components/account/leaves/change-email-form";
 import { ChangePasswordForm } from "@/components/account/leaves/change-password-form";
 import { DeleteAccountForm } from "@/components/account/leaves/delete-account-form";
 import { PinForm } from "@foundry/auth-ui";
+import { WhatsAppGlyph } from "@foundry/whatsapp/client";
 import { GoogleConnectionField } from "@/components/account/leaves/google-connection-field";
 import { setMyPin, removeMyPin } from "@/lib/account/actions";
-import { unwrapAction } from "@/lib/actions/unwrap";
+import { ActionError, unwrapAction } from "@/lib/actions/unwrap";
+import { disconnectMyWhatsApp } from "@/lib/whatsapp-service/customer-actions";
 import { kitAuthUi } from "./auth-ui-kit";
 import { SettingsBlock } from "./settings-block";
 import { Avatar } from "./avatar";
@@ -208,20 +212,106 @@ export function ProfileForm({ image, name, username }: { image: string | null; n
   );
 }
 
-export function ContactForm({ phone, email, emailVerified, phoneVerified }: { phone: string; email: string; emailVerified: boolean; phoneVerified: boolean }) {
+function SettingsItem({ tint, icon, tile, title, footer, children }: { tint?: IconTint; icon?: ReactNode; tile?: ReactNode; title: string; footer: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-3 px-4 py-4">
+      <div className="flex items-center gap-3">
+        {tile ?? <IconTile tint={tint ?? "gray"}>{icon}</IconTile>}
+        <div className="min-w-0">
+          <h2 className="text-subhead font-semibold">{title}</h2>
+          <p className="text-footnote text-muted-foreground">{footer}</p>
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export type WhatsAppState = { href: string | null; connected: boolean };
+
+// The scroll margin keeps what takes the focus above the phone's tab bar.
+const FOCUSED = "scroll-mb-32 outline-none lg:scroll-mb-0";
+
+function WhatsAppItem({ href, connected }: WhatsAppState) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [step, setStep] = useState<"idle" | "confirm" | "kept" | "done">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
+  const [was, setWas] = useState(connected);
+  if (was !== connected) {
+    setWas(connected);
+    // Connected again from the chat since the disconnect here.
+    if (connected) setStep("idle");
+  }
+  // The control that had the focus is gone by then.
+  const focusOnMount = useCallback((el: HTMLDivElement | null) => el?.focus(), []);
+
+  const disconnect = () => {
+    setError(null);
+    start(async () => {
+      try {
+        await unwrapAction(disconnectMyWhatsApp());
+        setStep("done");
+        router.refresh();
+      } catch (e) {
+        setError(e instanceof ActionError || e instanceof ValidationError ? e.message : "Could not disconnect WhatsApp. Try again.");
+      }
+    });
+  };
+
+  const on = connected && step !== "done";
+  if (!on && !href && step !== "done") return null;
+  return (
+    <ListGroup>
+      <SettingsItem
+        tint="green"
+        icon={<WhatsAppGlyph />}
+        title={on ? "WhatsApp connected" : "WhatsApp"}
+        footer={on ? "Your WhatsApp is connected to this account." : href ? "See your next delivery, and pause or move days, in a chat." : "Not connected to this account."}
+      >
+        {step === "done" && (
+          <div ref={focusOnMount} tabIndex={-1} className={FOCUSED}>
+            <Notice>WhatsApp is disconnected. Your plan hasn&apos;t changed.</Notice>
+          </div>
+        )}
+        {on && step === "confirm" ? (
+          <div ref={focusOnMount} tabIndex={-1} role="group" aria-label="Disconnect WhatsApp?" className={cn("grid gap-3", FOCUSED)}>
+            <p className="text-sm">Disconnect WhatsApp? It will no longer be able to see or change your tiffins. Your plan stays the same, and you can connect again later.</p>
+            {error && <Notice id={errorId} tone="error">{error}</Notice>}
+            <div className="flex flex-wrap gap-2">
+              <Button variant="danger" pending={pending} aria-describedby={error ? errorId : undefined} onClick={disconnect}>Disconnect</Button>
+              <Button variant="quiet" disabled={pending} onClick={() => { setError(null); setStep("kept"); }}>Keep connected</Button>
+            </div>
+          </div>
+        ) : (href || on) && (
+          <div className="flex flex-wrap gap-2">
+            {href && <ManageOnWhatsApp href={href} />}
+            {on && <Button variant="quiet" autoFocus={step === "kept"} onClick={() => setStep("confirm")}>Disconnect WhatsApp</Button>}
+          </div>
+        )}
+      </SettingsItem>
+    </ListGroup>
+  );
+}
+
+export function ContactForm({ phone, email, emailVerified, phoneVerified, whatsapp }: { phone: string; email: string; emailVerified: boolean; phoneVerified: boolean; whatsapp: WhatsAppState | null }) {
   const [v, setV] = useState(phone);
   const [saved, setSaved] = useState(phone);
   const s = useSave();
   return (
-    <Block title="Phone" subtitle="We text you when your tiffin is out for delivery.">
-      <form onSubmit={submit(() => s.run(() => unwrapAction(updateMyContact({ phone: v })), "Phone saved.", () => setSaved(v)))} className="grid max-w-md gap-4">
-        <Field label="Phone number" type="tel" inputMode="tel" autoComplete="tel" value={v} onChange={(e) => setV(e.target.value)} hint={phone ? (phoneVerified ? "Verified" : "Not verified yet") : undefined} />
-        <SaveBar pending={s.pending} dirty={v !== saved} status={s.status} label="Save phone" />
-      </form>
-      <ListGroup>
-        <ListRow icon={<MailIcon />} tint="teal" label="Email" sublabel={`${email}. Change it under Security`} value={<Pill tone={emailVerified ? "ok" : "neutral"}>{emailVerified ? "Verified" : "Unverified"}</Pill>} />
-      </ListGroup>
-    </Block>
+    <div className="space-y-6">
+      <Block title="Phone" subtitle="We text you when your tiffin is out for delivery.">
+        <form onSubmit={submit(() => s.run(() => unwrapAction(updateMyContact({ phone: v })), "Phone saved.", () => setSaved(v)))} className="grid max-w-md gap-4">
+          <Field label="Phone number" type="tel" inputMode="tel" autoComplete="tel" value={v} onChange={(e) => setV(e.target.value)} hint={phone ? (phoneVerified ? "Verified" : "Not verified yet") : undefined} />
+          <SaveBar pending={s.pending} dirty={v !== saved} status={s.status} label="Save phone" />
+        </form>
+        <ListGroup>
+          <ListRow icon={<MailIcon />} tint="teal" label="Email" sublabel={`${email}. Change it under Security`} value={<Pill tone={emailVerified ? "ok" : "neutral"}>{emailVerified ? "Verified" : "Unverified"}</Pill>} />
+        </ListGroup>
+      </Block>
+      {whatsapp && <WhatsAppItem {...whatsapp} />}
+    </div>
   );
 }
 
@@ -290,21 +380,6 @@ export function NotificationsForm({ notifyEmail }: { notifyEmail: boolean }) {
   );
 }
 
-function SecurityItem({ tint, icon, tile, title, footer, children }: { tint?: IconTint; icon?: ReactNode; tile?: ReactNode; title: string; footer: string; children: ReactNode }) {
-  return (
-    <section className="grid gap-3 px-4 py-4">
-      <div className="flex items-center gap-3">
-        {tile ?? <IconTile tint={tint ?? "gray"}>{icon}</IconTile>}
-        <div className="min-w-0">
-          <h2 className="text-subhead font-semibold">{title}</h2>
-          <p className="text-footnote text-muted-foreground">{footer}</p>
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-}
-
 export function SecurityPanel({
   email,
   staffPin,
@@ -318,26 +393,26 @@ export function SecurityPanel({
     <div className="space-y-6">
       <ListGroup>
         {staffPin && (
-          <SecurityItem tint="indigo" icon={<LockIcon />} title="PIN" footer="Unlocks the console after idle.">
+          <SettingsItem tint="indigo" icon={<LockIcon />} title="PIN" footer="Unlocks the console after idle.">
             <PinForm hasPin={staffPin.hasPin} onSetPin={setMyPin} onRemovePin={removeMyPin} ui={kitAuthUi} />
-          </SecurityItem>
+          </SettingsItem>
         )}
-        <SecurityItem tint="blue" icon={<MailIcon />} title="Email address" footer="Used for sign-in and account notices. We verify your current and new address.">
+        <SettingsItem tint="blue" icon={<MailIcon />} title="Email address" footer="Used for sign-in and account notices. We verify your current and new address.">
           <ChangeEmailForm currentEmail={email} ui={kitAuthUi} />
-        </SecurityItem>
+        </SettingsItem>
         {google ? (
-          <SecurityItem tile={<GoogleTile />} title="Google" footer="Sign in with your Google account instead of a code.">
+          <SettingsItem tile={<GoogleTile />} title="Google" footer="Sign in with your Google account instead of a code.">
             <GoogleConnectionField connected={google.connected} callbackURL="/me/account?section=security" ui={kitAuthUi} />
-          </SecurityItem>
+          </SettingsItem>
         ) : null}
-        <SecurityItem tint="green" icon={<KeyRoundIcon />} title="Password" footer="Change your password. Other devices are signed out.">
+        <SettingsItem tint="green" icon={<KeyRoundIcon />} title="Password" footer="Change your password. Other devices are signed out.">
           <ChangePasswordForm ui={kitAuthUi} />
-        </SecurityItem>
+        </SettingsItem>
       </ListGroup>
       <ListGroup>
-        <SecurityItem tint="red" icon={<Trash2Icon />} title="Delete account" footer="Permanently close your account. This can't be undone.">
+        <SettingsItem tint="red" icon={<Trash2Icon />} title="Delete account" footer="Permanently close your account. This can't be undone.">
           <DeleteAccountForm ui={kitAuthUi} />
-        </SecurityItem>
+        </SettingsItem>
       </ListGroup>
     </div>
   );

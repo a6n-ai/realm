@@ -7,7 +7,7 @@ type AccountUser = {
   notifySms: boolean | null;
 };
 
-export function shapeAccount<A, C, D, K>(i: { role: RoleValue; activeKey: string | null; addresses: A[]; cardsOn: boolean; cards: C[]; dropOff: D | undefined; dropOffs: K; user: AccountUser; hasPin: boolean; google: { connected: boolean } | null }) {
+export function shapeAccount<A, C, D, K>(i: { role: RoleValue; activeKey: string | null; addresses: A[]; cardsOn: boolean; cards: C[]; dropOff: D | undefined; dropOffs: K; user: AccountUser; hasPin: boolean; google: { connected: boolean } | null; whatsapp: { href: string | null; connected: boolean } | null }) {
   const { user, role } = i;
   return {
     role,
@@ -38,5 +38,6 @@ export function shapeAccount<A, C, D, K>(i: { role: RoleValue; activeKey: string
       hasPin: i.hasPin,
     },
     google: i.google,
+    whatsapp: i.whatsapp,
   };
 }

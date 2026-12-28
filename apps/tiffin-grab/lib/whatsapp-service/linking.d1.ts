@@ -56,6 +56,14 @@ export function findLink(db: Db, waUserId: string, _now?: number): Promise<Link 
   });
 }
 
+/** Whether any WhatsApp user is connected to this account. */
+export function isLinked(db: Db, userId: string): Promise<boolean> {
+  return guarded("read link", async () => {
+    const [row] = await db.select({ id: links.id }).from(links).where(eq(links.userId, userId)).limit(1);
+    return !!row;
+  });
+}
+
 /** The one active customer this address or number belongs to. */
 async function findAccount(db: Db, who: Asker): Promise<{ id: string; email: string } | null> {
   const columns = { id: s.users.id, email: s.users.email, phone: s.users.phone };

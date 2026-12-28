@@ -32,6 +32,7 @@ import { getClaimPaymentContextForOrder } from "@/lib/payments/claim.d1";
 import { getPaymentConfig } from "@/lib/payments/payment-config.d1";
 import { createAddressServiceD1 } from "@/lib/services/addresses.d1";
 import { getAppSettingsD1 } from "@/lib/settings/settings.d1";
+import { planWhatsApp } from "@/lib/whatsapp-service/customer.d1";
 import { buildPlanContext, dropOffCategory, toCalendarInputs, type PlanView } from "./adapter";
 import { buildTrips } from "./index";
 import { publicDay, publicSubscription } from "./public-day";
@@ -107,7 +108,7 @@ export async function loadCustomerDeliveriesD1(
   const until = addDaysIso(weekStart, 6);
   const addresses = createAddressServiceD1(db, { zoneFor: async () => null, now: () => now });
 
-  const [locked, rows, catalog, calendar, counts, pause, makeupSources, categoryRows, swapCategories, holidays, startChange, savedAddresses] = await Promise.all([
+  const [locked, rows, catalog, calendar, counts, pause, makeupSources, categoryRows, swapCategories, holidays, startChange, savedAddresses, whatsapp] = await Promise.all([
     orderPaymentLocked(db, sub.publicId),
     myDeliveries(db, userId, from, until),
     loadCatalogSnapshotCachedD1(db, settings, out.orgId, now),
@@ -120,6 +121,7 @@ export async function loadCustomerDeliveriesD1(
     holidayNamesForUser(db, userId, today),
     customerStartChange(db, { ...out.orders, now }, userId, sub.publicId),
     addresses.list({ userId, orgId: out.orgId }),
+    planWhatsApp(db, sub.planType),
   ]);
   const days = calendar.map(publicDay as never) as unknown as PgDays;
   // Payment-review plans hide the calendar and show the claim form instead.
@@ -181,5 +183,6 @@ export async function loadCustomerDeliveriesD1(
     currency,
     initialTrip,
     initialAction: actionParam ?? null,
+    whatsapp,
   };
 }

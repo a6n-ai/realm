@@ -62,6 +62,26 @@ const agenda1 = agendaOf(dot("o1", "2026-09-21", ["2026-09-21", "2026-09-22"], 2
 const multi = (over: Partial<React.ComponentProps<typeof DeliveriesView>> = {}) =>
   render(<DeliveriesView currency="CAD" plan={p1} subs={[p1.sub, p2.sub]} windows={win} trips={plan1Trips} agenda={agenda1} weekStart="2026-09-21" firstWeek="2026-09-21" lastWeek="2026-10-05" now={NOW} initialTrip={null} {...over} />);
 
+describe("Manage on WhatsApp", () => {
+  const HREF = "https://wa.me/16472449813?text=Manage%20my%20tiffins";
+  const link = () => screen.queryByRole("link", { name: /Manage on WhatsApp/ });
+  it("sits with the plan's actions and opens safely in a new tab", () => {
+    view(undefined, trips, plan, { whatsapp: { href: HREF } });
+    expect(within(screen.getByTestId("plan-actions")).getByRole("link", { name: /Manage on WhatsApp/ })).toBe(link());
+    expect(link()).toHaveAttribute("href", HREF);
+    expect(link()).toHaveAttribute("target", "_blank");
+    expect(link()).toHaveAttribute("rel", "noopener noreferrer");
+  });
+  it("is there for a trial, which has no other actions", () => {
+    view(undefined, trips, { ...plan, sub: { ...plan.sub, trial: true } } as PlanView, { whatsapp: { href: HREF } });
+    expect(link()).toBeInTheDocument();
+  });
+  it("is absent without a link", () => {
+    view(undefined, trips, plan, { whatsapp: { href: null } });
+    expect(link()).toBeNull();
+  });
+});
+
 describe("DeliveriesView (one plan)", () => {
   it("header: greets by name, bold meal-size title, one summary line (status · plan · tiffins left), renew under it", () => {
     view(undefined, trips, plan, { customerName: "Hrithik Raj" });

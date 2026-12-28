@@ -3,6 +3,7 @@ import { useRouter } from "@/lib/web/navigation";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import Link from "@/lib/web/link";
 import { Button, Card, Notice, Toast } from "@/components/kit";
+import { ManageOnWhatsApp } from "@/components/customer/manage-on-whatsapp";
 import { ClaimPayment } from "@/components/customer/wallet/claim-payment";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { humanDate, unitOf, type Trip, type TripAction } from "@/lib/deliveries/view";
@@ -49,6 +50,8 @@ interface Props {
   currency: string;
   initialTrip: string | null;
   initialAction?: string | null;
+  /** A null href hides the link: self-service is off, or this is a HealthGrab plan. */
+  whatsapp?: { href: string | null };
 }
 
 function PlanTab({ selected, className, ...rest }: React.ComponentProps<"button"> & { selected: boolean }) {
@@ -56,7 +59,7 @@ function PlanTab({ selected, className, ...rest }: React.ComponentProps<"button"
 }
 const rank = (t: Trip) => (t.status === "upcoming" ? 0 : t.status === "failed" ? 1 : 2);
 
-export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, trips, agenda, weekStart, firstWeek, lastWeek, now, customerName, locked = false, claimPayment = null, cardAvailable = false, currency, initialTrip, initialAction }: Props) {
+export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, trips, agenda, weekStart, firstWeek, lastWeek, now, customerName, locked = false, claimPayment = null, cardAvailable = false, currency, initialTrip, initialAction, whatsapp }: Props) {
   const router = useRouter();
   const [navigating, startNav] = useTransition();
 
@@ -201,7 +204,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
             })}
           </nav>
         )}
-        actions={(!locked && !plan.sub.trial) || plan.startChange ? (
+        actions={(!locked && !plan.sub.trial) || plan.startChange || whatsapp?.href ? (
           <>
             {!locked && !plan.sub.trial && <Button className="min-h-11 whitespace-nowrap" onClick={() => setPauseOpen(true)}>{PAUSE_OR_RESUME_LABEL}</Button>}
             {plan.startChange && (
@@ -214,6 +217,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
                 Change start date
               </Button>
             )}
+            {whatsapp?.href && <ManageOnWhatsApp href={whatsapp.href} variant="ghost" className="whitespace-nowrap text-[var(--muted-foreground)]" />}
           </>
         ) : undefined}
       />
