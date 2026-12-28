@@ -4,9 +4,9 @@ import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition, type ReactElement } from "react";
 import { EyeIcon, EyeOffIcon, PencilIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
-import { Button } from "@foundry/ui/button";
-import { Label } from "@foundry/ui/label";
-import { Textarea } from "@foundry/ui/textarea";
+import { Button } from "@foundry/ui/admin/button";
+import { Label } from "@foundry/ui/admin/label";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { ResponsiveDialog } from "@/components/ds";
 import { setLookOutAction } from "./actions";
 
@@ -21,7 +21,7 @@ export function LookOutControl({ orderId, flaggedNote }: { orderId: string; flag
       <NoteDialog
         orderId={orderId}
         on
-        trigger={<Button size="sm" variant="outline"><EyeIcon data-icon="inline-start" />Look out for</Button>}
+        trigger={<Button size="small" variant="secondary" prefix={<EyeIcon />}>Look out for</Button>}
         title="Look out for this order"
         description="It joins the Look out for tab on Orders, where every team member sees it until someone unmarks it."
         submit="Mark look out for"
@@ -35,7 +35,7 @@ export function LookOutControl({ orderId, flaggedNote }: { orderId: string; flag
         orderId={orderId}
         on
         initial={flaggedNote}
-        trigger={<Button size="sm" variant="outline"><PencilIcon data-icon="inline-start" />Edit note</Button>}
+        trigger={<Button size="small" variant="secondary" prefix={<PencilIcon />}>Edit note</Button>}
         title="Edit look out note"
         description="Saving marks it again under your name with the new note."
         submit="Save note"
@@ -44,7 +44,7 @@ export function LookOutControl({ orderId, flaggedNote }: { orderId: string; flag
       <NoteDialog
         orderId={orderId}
         on={false}
-        trigger={<Button size="sm" variant="outline"><EyeOffIcon data-icon="inline-start" />Unmark</Button>}
+        trigger={<Button size="small" variant="secondary" prefix={<EyeOffIcon />}>Unmark</Button>}
         title="Unmark this order"
         description="It leaves the Look out for tab. Your note is kept in the order's activity."
         label="Why is it being unmarked?"
@@ -109,7 +109,7 @@ function NoteDialog({
       description={description}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
           <Button disabled={pending || !note.trim()} onClick={save}>{pending ? "Saving…" : submit}</Button>
         </div>
       }

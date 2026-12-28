@@ -2,15 +2,15 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@foundry/ui/button";
-import { Label } from "@foundry/ui/label";
+import { Button } from "@foundry/ui/admin/button";
+import { Label } from "@foundry/ui/admin/label";
 import { TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
 import { ResponsiveDialog } from "@/components/ds";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { changeStartDateAction } from "./actions";
-import { DateInput } from "@/components/dashboard/date-fields";
+import { Input } from "@foundry/ui/admin/input";
 import { showError } from "@foundry/ui/toast";
 
 const dayName = (d: string) => d.charAt(0).toUpperCase() + d.slice(1);
@@ -54,7 +54,7 @@ export function StartDateControl({
       <Tooltip>
         {/* aria-disabled, not disabled: a disabled button gets no hover, so the reason would never show. */}
         <TooltipTrigger render={
-          <Button size="sm" variant="ghost" aria-disabled className="text-muted-foreground -my-1 h-7 cursor-not-allowed px-2 opacity-50" onClick={(e) => e.preventDefault()}>
+          <Button size="small" variant="tertiary" aria-disabled className="text-muted-foreground -my-1 h-7 cursor-not-allowed px-2 opacity-50" onClick={(e) => e.preventDefault()}>
             Edit
           </Button>
         } />
@@ -81,7 +81,7 @@ export function StartDateControl({
         setOpen(o);
         if (o) { setValue(startDate); setForce(false); }
       }}
-      trigger={<Button size="sm" variant="ghost" className="-my-1 h-7 px-2">Edit</Button>}
+      trigger={<Button size="small" variant="tertiary" className="-my-1 h-7 px-2">Edit</Button>}
       title="Change start date"
       description={pastCutoff
         ? "The first delivery is past its cutoff but not on a route yet, so the deliveries can still be rescheduled from the new date."
@@ -92,16 +92,16 @@ export function StartDateControl({
         <div className="flex justify-end gap-2">
           {force ? (
             <>
-              <Button variant="outline" disabled={pending} onClick={() => setForce(false)}>Back</Button>
-              <Button variant="destructive" disabled={pending || !value || value === startDate} onClick={save}>
+              <Button variant="secondary" disabled={pending} onClick={() => setForce(false)}>Back</Button>
+              <Button variant="error" disabled={pending || !value || value === startDate} onClick={save}>
                 {pending ? "Saving…" : "Confirm force change"}
               </Button>
             </>
           ) : (
             <>
-              <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button variant="destructive" onClick={() => { setForce(true); }}>Force change</Button>
-              <Button variant={resetReason ? "destructive" : undefined} disabled={pending || !value || value === startDate} onClick={save}>
+              <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button variant="error" onClick={() => { setForce(true); }}>Force change</Button>
+              <Button variant={resetReason ? "error" : "default"} disabled={pending || !value || value === startDate} onClick={save}>
                 {pending ? "Saving…" : resetReason ? "Reset changes and save" : "Save"}
               </Button>
             </>
@@ -111,7 +111,7 @@ export function StartDateControl({
     >
       <div className="grid gap-2">
         <Label htmlFor="order-start-date">Start date</Label>
-        <DateInput id="order-start-date" min={earliest} value={value} onChange={setValue} className="w-48" />
+        <Input id="order-start-date" type="date" min={earliest} value={value} onChange={(e) => setValue(e.target.value)} className="w-48" />
         <p className="text-muted-foreground text-xs">Earliest {earliest} · starts on {allowedDays.map(dayName).join(", ")}</p>
         {resetReason && (
           <Alert variant="warning">
@@ -145,7 +145,7 @@ export function StartDateControl({
         {otherPlanEnd && otherPlanEnd > minDate ? (
           <p className="text-muted-foreground text-xs text-pretty">
             This customer has another plan running; its first free day is {otherPlanEnd}. A start that overlaps it is refused.{" "}
-            <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setValue(otherPlanEnd)}>
+            <Button type="button" variant="link" size="small" className="h-auto p-0 text-xs" onClick={() => setValue(otherPlanEnd)}>
               Start {otherPlanEnd}
             </Button>
           </p>
