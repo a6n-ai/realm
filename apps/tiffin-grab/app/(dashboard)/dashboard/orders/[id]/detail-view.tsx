@@ -9,7 +9,7 @@ import { PageTitle } from "@foundry/ui/admin/page-header";
 import { StatCards } from "@foundry/ui/admin/stat-cards";
 import { BreadcrumbLabel } from "@/components/dashboard/app-breadcrumbs";
 import { ReassignControl } from "@/components/dashboard/reassign/reassign-control";
-import { AdminScreen } from "@/components/dashboard/console-router";
+import { AdminScreen } from "@/components/dashboard/admin-screen";
 import { ORDER_STATUS_LABEL, SectionCard } from "@/components/ds";
 import { humanDate } from "@/lib/deliveries/view";
 import { formatEpoch } from "@/lib/format/datetime";

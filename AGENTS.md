@@ -211,7 +211,7 @@ Managed by the ReUI installer. Edits between the markers are replaced on the nex
 
 ## TiffinGrab admin
 
-Overrides the ReUI block above for TiffinGrab admin screens as they move: they use the Foundry admin UI (`@foundry/ui/admin/*`), wrapped in `AdminScreen` (`components/dashboard/console-router.tsx`). Moved so far: the top and Overview of order details.
+Overrides the ReUI block above for TiffinGrab admin screens as they move: they use the Foundry admin UI (`@foundry/ui/admin/*`), wrapped in `AdminScreen` (`components/dashboard/admin-screen.tsx`). Moved so far: the top and Overview of order details.
 
 ## Issues
 
