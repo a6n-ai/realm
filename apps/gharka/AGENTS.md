@@ -42,6 +42,6 @@ The repo-level ReUI block does not apply: the UI uses `@foundry/ui` (ui-sdk) onl
 
 ## Secrets
 
-Production secrets live in the account Secrets Store (`secrets_store_secrets` in `wrangler.jsonc`, names `GHARKA_*`), set by an owner in the dashboard; no script or agent sets them. Read every secret through `readSecret()` (`src/lib/secrets.ts`). `env.dev` and `env.test` bind no store, so `.dev.vars` and the vitest bindings supply readable test values.
+Production secrets are bound outside this repo and set by an owner; no script or agent sets them. Read every secret through `readSecret()` (`src/lib/secrets.ts`). The vitest bindings supply test values. `wrangler.jsonc` here is a test stub: a new binding also goes into the private production config, before the change that needs it.
 
 Agents never run remote wrangler.
