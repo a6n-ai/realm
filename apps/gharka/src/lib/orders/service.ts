@@ -298,6 +298,8 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const midnight = (iso: string) => cutoffMsFor(toIso(addDays(fromIso(iso), 1)), 0, timeZone);
       const member = sql`EXISTS (SELECT 1 FROM members m WHERE m.user_id = a.created_by AND m.organization_id = ${org})`;
       const kind = sql`CASE WHEN a.created_by IS NULL THEN 'system' WHEN ${member} THEN 'staff' ELSE 'customer' END`;
+      // Someone who is not staff is a customer, so their email is contact detail too.
+      const email = hideContact ? sql`CASE WHEN ${member} THEN coalesce(u.email, '') ELSE '' END` : sql`coalesce(u.email, '')`;
       const [at, row] = q.cursor?.split(":").map(Number) ?? [];
       const found = await db.all<Raw>(sql`SELECT a.rowid AS n, a.id, a.type, a.created_at, a.data, u.name AS actor_name, ${kind} AS actor_kind
         FROM order_activity a LEFT JOIN users u ON u.id = a.created_by
@@ -305,7 +307,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           ${q.type ? sql`AND a.type = ${q.type}` : sql``}
           ${seePayments ? sql`` : sql`AND a.type NOT IN ${PAYMENT_ACTIVITY}`}
           ${q.by ? sql`AND ${kind} = ${q.by}` : sql``}
-          ${q.q ? sql`AND instr(lower(a.type || ' ' || ${searched} || ' ' || coalesce(u.name, '') || ' ' || coalesce(u.email, '')), ${q.q.toLowerCase()}) > 0` : sql``}
+          ${q.q ? sql`AND instr(lower(a.type || ' ' || ${searched} || ' ' || coalesce(u.name, '') || ' ' || ${email}), ${q.q.toLowerCase()}) > 0` : sql``}
           ${q.from ? sql`AND a.created_at >= ${midnight(q.from)}` : sql``}
           ${q.to ? sql`AND a.created_at < ${midnight(toIso(addDays(fromIso(q.to), 1)))}` : sql``}
           ${at !== undefined && row !== undefined ? sql`AND (a.created_at < ${at} OR (a.created_at = ${at} AND a.rowid < ${row}))` : sql``}

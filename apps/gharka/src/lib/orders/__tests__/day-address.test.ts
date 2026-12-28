@@ -110,6 +110,19 @@ test("someone who may not see customers gets no phone, email or address", async 
   expect((await svc().activityPage(id, { q: "villa" })).rows.length).toBeGreaterThan(0);
 });
 
+test("the log search does not confirm a customer's email, but still finds staff by theirs", async () => {
+  await env.DB.batch([
+    env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_c', 'Asha', 'asha@x.io', 'active', ?, ?)").bind(NOW, NOW),
+    env.DB.prepare("insert into members (id, organization_id, user_id, role, created_at) values ('mem_o', ?, 'usr_o', 'owner', ?)").bind(TEST_ORG, NOW),
+    env.DB.prepare("insert into order_activity (id, created_at, created_by, organization_id, order_id, type) values ('act_c', ?, 'usr_c', ?, ?, 'paused')").bind(NOW, TEST_ORG, id),
+  ]);
+  const found = async (q: string, hide: boolean) => (await svc().activityPage(id, { q }, false, hide)).rows.length;
+  expect(await found("asha@x.io", false)).toBe(1);
+  expect(await found("asha@x.io", true)).toBe(0);
+  expect(await found("o@x.io", true)).toBeGreaterThan(0);
+  await env.DB.prepare("delete from members where id = 'mem_o'").run();
+});
+
 test("removing a saved address sends its days still to be cooked back to the order's address", async () => {
   await svc().setDayAddress(id, "2026-12-11", "cad_b", owner);
   expect(await removeAddress(getDb(env), TEST_ORG, "cus_a", "usr_o", "cad_b", NOW)).toEqual({ ok: true });
