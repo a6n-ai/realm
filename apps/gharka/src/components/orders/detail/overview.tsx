@@ -1,3 +1,5 @@
+import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { Panel } from "@foundry/ui/admin/panel";
 import { ConsoleLink } from "@foundry/ui/admin/router";
 import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
@@ -13,7 +15,7 @@ import { Choice } from "../../customers/forms";
 import { STAGE_LABEL } from "../../inquiries/forms";
 import { PaymentStatus, shortDate } from "../format";
 import { Address, Notes, Owner } from "./edit";
-import { Card, type OrderData, Row } from "./parts";
+import type { OrderData } from "./parts";
 import { StartDate } from "./start-date";
 
 const NO_SLOT = "none";
@@ -41,15 +43,14 @@ export function Overview({ data }: { data: OrderData }) {
 
   return (
     <div className="grid content-start gap-4 lg:grid-cols-3">
-      <Card title="Plan and schedule">
-        <dl>
-          <Row label="Plan">{[o.planName, o.sizeName].filter(Boolean).join(", ")}</Row>
-          <Row label="Meals">{o.mealsLabel}</Row>
-          {o.items.length ? <Row label="Items">{o.items.map((i) => `${i.count} × ${i.name}`).join(", ")}</Row> : null}
-          {o.deliveryWeekdays ? <Row label="Delivers">{deliveryDaysLabel({ ...DEFAULT_RULES, deliveryDays: dayNumbers(o.deliveryWeekdays) })}</Row> : null}
+      <Panel flush title="Plan and schedule">
+        <DescriptionList layout="rows">
+          <Description title="Plan" content={[o.planName, o.sizeName].filter(Boolean).join(", ")} />
+          <Description title="Meals" content={o.mealsLabel} />
+          {o.items.length ? <Description title="Items" content={o.items.map((i) => `${i.count} × ${i.name}`).join(", ")} /> : null}
+          {o.deliveryWeekdays ? <Description title="Delivers" content={deliveryDaysLabel({ ...DEFAULT_RULES, deliveryDays: dayNumbers(o.deliveryWeekdays) })} /> : null}
           {data.slots.length || o.deliverySlot ? (
-            <Row label="Delivery time">
-              {data.canUpdate && open ? (
+            <Description title="Delivery time" content={data.canUpdate && open ? (
                 <Choice
                   id="ord-slot"
                   value={o.deliverySlot ?? NO_SLOT}
@@ -60,69 +61,66 @@ export function Overview({ data }: { data: OrderData }) {
                 />
               ) : (
                 (o.deliverySlot?.replace("-", " – ") ?? "No slot")
-              )}
-            </Row>
+              )} />
           ) : null}
-          <Row label="Dates">
-            {`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`} <StartDate data={data} />
-          </Row>
-        </dl>
-      </Card>
-      <Card title="Customer and delivery">
-        <dl>
-          <Row label="Customer">
+          <Description title="Dates" content={<>{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`} <StartDate data={data} /></>} />
+        </DescriptionList>
+      </Panel>
+      <Panel flush title="Customer and delivery">
+        <DescriptionList layout="rows">
+          <Description title="Customer" content={<>
             <ConsoleLink to={`/app/staff/customers/${o.customerId}`} className="underline-offset-4 hover:underline">
               {o.customerName}
             </ConsoleLink>
-          </Row>
-          <Row label="Phone">{o.customerPhone ? <a href={`tel:${o.customerPhone}`} className="font-mono underline-offset-4 hover:underline">{o.customerPhone}</a> : null}</Row>
-          <Row label="Email">{o.customerEmail ? <a href={`mailto:${o.customerEmail}`} className="underline-offset-4 hover:underline">{o.customerEmail}</a> : null}</Row>
-          <Row label="Deliver to">
+          </>} />
+          <Description title="Phone" content={o.customerPhone ? <a href={`tel:${o.customerPhone}`} className="font-mono underline-offset-4 hover:underline">{o.customerPhone}</a> : null} />
+          <Description title="Email" content={o.customerEmail ? <a href={`mailto:${o.customerEmail}`} className="underline-offset-4 hover:underline">{o.customerEmail}</a> : null} />
+          <Description title="Deliver to" content={<>
             <Address data={data} />
-          </Row>
-          <Row label="Owner">
+          </>} />
+          <Description title="Owner" content={<>
             <Owner data={data} />
-          </Row>
-          <Row label="Notes">
+          </>} />
+          <Description title="Notes" content={<>
             <Notes data={data} />
-          </Row>
-          <Row label="Order ID">
+          </>} />
+          <Description title="Order ID" content={<>
             <span className="font-mono text-xs">{o.id}</span>
-          </Row>
-          <Row label="Created">{stamp(o.createdAt, data.timeZone)}</Row>
-          <Row label="Updated">{stamp(o.updatedAt, data.timeZone)}</Row>
-        </dl>
-      </Card>
+          </>} />
+          <Description title="Created" content={stamp(o.createdAt, data.timeZone)} />
+          <Description title="Updated" content={stamp(o.updatedAt, data.timeZone)} />
+        </DescriptionList>
+      </Panel>
       {o.inquiry ? (
-        <Card title="Inquiry">
-          <dl>
-            <Row label="Person">
+        <Panel flush title="Inquiry">
+          <DescriptionList layout="rows">
+            <Description title="Person" content={<>
               <ConsoleLink to={`/app/staff/inquiries/${o.inquiry.id}`} className="underline-offset-4 hover:underline">
                 {o.inquiry.name}
               </ConsoleLink>
-            </Row>
-            <Row label="Stage">{STAGE_LABEL[o.inquiry.stage as Stage] ?? o.inquiry.stage}</Row>
-            <Row label="Owner">{o.inquiry.ownerName}</Row>
-            <Row label="Follow up">{o.inquiry.followUpAt ? stamp(o.inquiry.followUpAt, data.timeZone) : null}</Row>
-          </dl>
-        </Card>
+            </>} />
+            <Description title="Stage" content={STAGE_LABEL[o.inquiry.stage as Stage] ?? o.inquiry.stage} />
+            <Description title="Owner" content={o.inquiry.ownerName} />
+            <Description title="Follow up" content={o.inquiry.followUpAt ? stamp(o.inquiry.followUpAt, data.timeZone) : null} />
+          </DescriptionList>
+        </Panel>
       ) : null}
-      <Card title="Pricing">
-        <dl>
-          <Row label="Price">{`${formatAed(o.pricePerDayAed)} a day × ${o.days}`}</Row>
-          {o.discountAed > 0 ? <Row label="Discount">{`${pctText(o.discountPct)} · −${formatAed(o.discountAed)}`}</Row> : null}
-          {o.couponCode ? <Row label="Coupon">{`${o.couponCode} · −${formatAed(o.couponDiscountAed)}`}</Row> : null}
-          {o.coinDiscountAed > 0 ? <Row label="Coins">{`${o.coinsUsed} used · −${formatAed(o.coinDiscountAed)}`}</Row> : null}
-          <Row label="Total">
+      <Panel flush title="Pricing">
+        <DescriptionList layout="rows">
+          <Description title="Price" content={`${formatAed(o.pricePerDayAed)} a day × ${o.days}`} />
+          {o.discountAed > 0 ? <Description title="Discount" content={`${pctText(o.discountPct)} · −${formatAed(o.discountAed)}`} /> : null}
+          {o.couponCode ? <Description title="Coupon" content={`${o.couponCode} · −${formatAed(o.couponDiscountAed)}`} /> : null}
+          {o.coinDiscountAed > 0 ? <Description title="Coins" content={`${o.coinsUsed} used · −${formatAed(o.coinDiscountAed)}`} /> : null}
+          <Description title="Total" content={<>
             <span className="font-mono tabular-nums">{formatAed(o.totalAed)}</span>
             {o.vatBps ? <span className="block text-xs text-muted-foreground">{vatText(o.totalAed, o.vatBps)}</span> : null}
-          </Row>
-          <Row label="Payment">
+          </>} />
+          <Description title="Payment" content={<>
             <PaymentStatus status={o.paymentStatus} />
             {o.earnCoins > 0 ? <span className="block text-xs text-muted-foreground">{`Earns ${o.earnCoins} ${o.earnCoins === 1 ? "coin" : "coins"} when paid`}</span> : null}
-          </Row>
-        </dl>
-      </Card>
+          </>} />
+        </DescriptionList>
+      </Panel>
     </div>
   );
 }
