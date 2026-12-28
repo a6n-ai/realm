@@ -89,8 +89,15 @@ describe("WhatsApp self-service settings actions", () => {
 
   it("keeps the saved secret when a secret field is blank", async () => {
     await saveWhatsAppService(FULL);
-    expect(await saveWhatsAppService({ ...FULL, ...BLANK, formId: "1234" })).toEqual({ ok: true });
+    expect(await saveWhatsAppService({ ...FULL, ...BLANK, formId: "1234" })).toEqual({ ok: true, turnedOff: false });
     expect(await serviceState(h.db)).toMatchObject({ ...SECRETS, formId: "1234" });
+  });
+
+  it("changes only the fields that were sent", async () => {
+    await saveWhatsAppService(FULL);
+    await setWhatsAppServiceOn(true);
+    expect(await saveWhatsAppService({ appSecret: "another-app-secret" })).toEqual({ ok: true, turnedOff: false });
+    expect(await serviceState(h.db)).toMatchObject({ state: "on", formId: "778899", appSecret: "another-app-secret" });
   });
 
   it("audits the names of the fields that really changed, never a value", async () => {
@@ -103,18 +110,18 @@ describe("WhatsApp self-service settings actions", () => {
     ]);
   });
 
-  it("audits turning on and off, also when a save turns it off", async () => {
+  it("audits each real turn on and off, also when a save turns it off", async () => {
     await saveWhatsAppService(FULL);
     await h.db.delete(s.auditLog);
     expect(await setWhatsAppServiceOn(true)).toEqual({ ok: true });
     expect((await serviceStatus(h.db)).on).toBe(true);
-    await saveWhatsAppService({ ...FULL, phoneNumberId: "222" });
+    expect(await setWhatsAppServiceOn(true)).toEqual({ ok: true });
+    expect(await saveWhatsAppService({ phoneNumberId: "222" })).toEqual({ ok: true, turnedOff: true });
     expect((await serviceStatus(h.db)).on).toBe(false);
-    await setWhatsAppServiceOn(false);
+    expect(await setWhatsAppServiceOn(false)).toEqual({ ok: true });
     expect(await changes()).toEqual([
       { _action: "whatsapp_service_switch", on: true },
       { _action: "whatsapp_service_settings", changed: ["phoneNumberId"] },
-      { _action: "whatsapp_service_switch", on: false },
       { _action: "whatsapp_service_switch", on: false },
     ]);
   });
@@ -126,7 +133,7 @@ describe("WhatsApp self-service settings actions", () => {
     expect(await setWhatsAppServiceOn(true)).toMatchObject({ error: "The form is not published. Publish it in WhatsApp Manager." });
     expect((await serviceStatus(h.db)).on).toBe(false);
     expect(await audits()).toEqual([]);
-    expect(await checkWhatsAppService()).toEqual({ ok: false, reason: "The form is not published. Publish it in WhatsApp Manager." });
+    expect(await checkWhatsAppService()).toEqual({ ok: true, passed: false, reason: "The form is not published. Publish it in WhatsApp Manager." });
   });
 
   it("refuses a phone number ID of another number", async () => {
@@ -135,12 +142,12 @@ describe("WhatsApp self-service settings actions", () => {
   });
 
   it("checks the settings saved at that moment, and asks for them first when some are missing", async () => {
-    expect(await checkWhatsAppService()).toMatchObject({ ok: false, reason: expect.stringContaining("Save") });
+    expect(await checkWhatsAppService()).toMatchObject({ ok: true, passed: false, reason: expect.stringContaining("Save") });
     await saveWhatsAppService({ ...FULL, formId: "" });
-    expect(await checkWhatsAppService()).toMatchObject({ ok: false, reason: expect.stringContaining("Save") });
+    expect(await checkWhatsAppService()).toMatchObject({ ok: true, passed: false, reason: expect.stringContaining("Save") });
     expect(meta).not.toHaveBeenCalled();
     await saveWhatsAppService({ ...FULL, formId: "999" });
-    expect(await checkWhatsAppService()).toEqual({ ok: true });
+    expect(await checkWhatsAppService()).toEqual({ ok: true, passed: true });
     expect(String(meta.mock.calls.at(-1)![0])).toContain("/999?");
     expect((await serviceStatus(h.db)).on).toBe(false);
   });
@@ -159,9 +166,12 @@ describe("WhatsApp self-service settings actions", () => {
     ["e164", "12"],
     ["accessToken", "EAAG with space"],
     ["verifyToken", "two words"],
+    ["phoneNumberId", "EAAG-access-token"],
+    ["formId", "77 88"],
   ])("names the field an error belongs to (%s)", async (field, value) => {
     const res = await saveWhatsAppService({ ...FULL, [field]: value });
     expect(res).toMatchObject({ error: expect.any(String), errorCode: field });
+    expect(JSON.stringify(res)).not.toContain(value);
     expect(await serviceState(h.db)).toEqual({ state: "unset" });
   });
 

@@ -23,23 +23,26 @@ async function checkSaved(): Promise<{ ok: true } | { ok: false; reason: string 
   return checkConnection(saved);
 }
 
-/** A blank token or secret keeps the saved one. */
-export async function saveWhatsAppService(input: Record<ServiceField, string>): Promise<ActionResult> {
+/** Send only what was edited: a field left out, or a blank token or secret, keeps the saved value. */
+export async function saveWhatsAppService(input: Partial<Record<ServiceField, string>>): Promise<ActionResult<{ turnedOff: boolean }>> {
   return staffAction(OPTS, async () => {
     const { changed, turnedOff } = await saveService(db, input);
     if (changed.length > 0) await audit({ _action: "whatsapp_service_settings", changed });
     if (turnedOff) await audit({ _action: "whatsapp_service_switch", on: false });
+    return { turnedOff };
   });
 }
 
 export async function setWhatsAppServiceOn(on: boolean): Promise<ActionResult> {
   return staffAction(OPTS, async () => {
-    await setServiceOn(db, on, checkSaved);
-    await audit({ _action: "whatsapp_service_switch", on });
+    if (await setServiceOn(db, on, checkSaved)) await audit({ _action: "whatsapp_service_switch", on });
   });
 }
 
 /** A failed check is an answer, not an error: `reason` is set only then. */
-export async function checkWhatsAppService(): Promise<ActionResult<{ ok: boolean; reason?: string }>> {
-  return staffAction(OPTS, checkSaved);
+export async function checkWhatsAppService(): Promise<ActionResult<{ passed: boolean; reason?: string }>> {
+  return staffAction(OPTS, async () => {
+    const result = await checkSaved();
+    return result.ok ? { passed: true } : { passed: false, reason: result.reason };
+  });
 }

@@ -151,7 +151,10 @@ export async function saveService(
   }
   for (const key of ["phoneNumberId", "formId"] as const) {
     const value = patch[key]?.trim();
-    if (value !== undefined && value !== cfg[key]) next[key] = value;
+    if (value === undefined || value === cfg[key]) continue;
+    // These are stored and shown unsealed, so a token pasted here must not get in. The message must not repeat the value.
+    if (/\D/.test(value)) throw new FieldError(key, "This ID has digits only. Copy it again.");
+    next[key] = value;
   }
   for (const key of SECRET_KEYS) {
     const plain = patch[key]?.trim();
@@ -168,12 +171,14 @@ export async function saveService(
   return { changed, turnedOff: cfg.on && next.on === false };
 }
 
-export async function setServiceOn(db: Db, on: boolean, check: () => Promise<{ ok: true } | { ok: false; reason: string }>): Promise<void> {
-  if (!on) {
-    await write(db, { on: false });
-    return;
-  }
+/** Returns whether the switch really changed. */
+export async function setServiceOn(db: Db, on: boolean, check: () => Promise<{ ok: true } | { ok: false; reason: string }>): Promise<boolean> {
   const { cfg, complete, whatsappInstalled } = await load(db);
+  if (!on) {
+    // Written even when already off: the new `rev` stops a turn-on whose check is still running.
+    await write(db, { on: false });
+    return cfg.on;
+  }
   if (!whatsappInstalled) throw new ValidationError("WhatsApp is not installed. Add it in Settings > Integrations.");
   if (!complete) throw new ValidationError("Save the number, phone number ID, form ID, access token, app secret and verify token first");
   const result = await check();
@@ -182,6 +187,7 @@ export async function setServiceOn(db: Db, on: boolean, check: () => Promise<{ o
   if (!(await write(db, { on: true, disconnected: null }, cfg.rev))) {
     throw new ValidationError("The settings changed or WhatsApp disconnected while checking. Review them and try again.");
   }
+  return !cfg.on;
 }
 
 export async function manageHref(db: Db): Promise<string | null> {

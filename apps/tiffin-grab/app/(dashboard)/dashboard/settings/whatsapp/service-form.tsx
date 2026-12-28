@@ -36,41 +36,46 @@ type Problem = { at: Action | ServiceField; message: string };
 const SECRETS = [
   { key: "accessToken", label: "Access token", help: "Lets us send replies. In Meta Business Settings, open System users and generate a token for your app. Pick one that never expires." },
   { key: "appSecret", label: "App secret", help: "Proves that a message really came from Meta. In Meta for Developers, open your app, then App settings → Basic." },
-  { key: "verifyToken", label: "Verify token", help: "You make this one up: a long word with no spaces. Save it here, then paste the same one into Meta next to the webhook address." },
+  { key: "verifyToken", label: "Verify token", help: "You make this one up: a long word with no spaces. Save it here together with the access token and app secret, then paste the same one into Meta next to the webhook address." },
 ] as const;
-const NO_SECRETS = { accessToken: "", appSecret: "", verifyToken: "" };
-const FIELDS: readonly string[] = ["e164", "phoneNumberId", "formId", ...SECRETS.map((s) => s.key)];
+const FIELDS: readonly ServiceField[] = ["e164", "phoneNumberId", "formId", "accessToken", "appSecret", "verifyToken"];
+/** What the connection check reads: saving a change to one of these turns self-service off. */
+const CHECKED: readonly ServiceField[] = ["e164", "phoneNumberId", "formId", "accessToken"];
 const digits = (v: string) => v.replace(/\D/g, "");
+const clean = (key: ServiceField, v: string) => (key === "e164" ? digits(v) : v.trim());
+
+type Refused = Extract<ActionResult, { error: string }>;
+type Values = Record<ServiceField, string>;
 
 export function ServiceSection({ service, installed, chatNumber }: { service: ServiceView; installed: boolean; chatNumber: string }) {
   const router = useRouter();
-  const [values, setValues] = useState(() => {
-    const number = service.e164 || chatNumber;
-    return { e164: number ? `+${number}` : "", phoneNumberId: service.phoneNumberId, formId: service.formId, ...NO_SECRETS };
-  });
+  // Only what was typed here. The rest follows the server, so a save cannot undo a colleague's newer value.
+  const [edits, setEdits] = useState<Partial<Values>>({});
   const [busy, setBusy] = useState<Action | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [passed, setPassed] = useState(false);
-  const [savedWhileOn, setSavedWhileOn] = useState(false);
+  const [turnedOff, setTurnedOff] = useState(false);
 
+  const number = service.e164 || chatNumber;
+  const saved: Values = { e164: service.e164, phoneNumberId: service.phoneNumberId, formId: service.formId, accessToken: "", appSecret: "", verifyToken: "" };
+  const shown: Values = { ...saved, e164: number ? `+${number}` : "" };
+  const values: Values = { ...shown, ...edits };
+  // Includes the number taken from the chat button, which is shown but not saved yet.
+  const changed = FIELDS.filter((key) => clean(key, values[key]) !== clean(key, saved[key]));
   const filled = Boolean(digits(values.e164) && values.phoneNumberId.trim() && values.formId.trim()) && SECRETS.every((s) => values[s.key].trim() || service.saved[s.key]);
-  const dirty =
-    digits(values.e164) !== service.e164 ||
-    values.phoneNumberId.trim() !== service.phoneNumberId ||
-    values.formId.trim() !== service.formId ||
-    SECRETS.some((s) => values[s.key].trim());
-  const saveFirst = !filled ? "Fill in and save every field first." : dirty ? "Save your changes first." : null;
-  const turnedOffBySave = savedWhileOn && !service.on && !service.disconnected;
+  const saveFirst = !filled ? "Fill in and save every field first." : changed.length > 0 ? "Save your changes first." : null;
+  const savingTurnsOff = service.on && changed.some((key) => CHECKED.includes(key));
+  const turnedOffBySave = turnedOff && !service.on && !service.disconnected;
 
   const set = (key: ServiceField) => (value: string) => {
-    setValues((v) => ({ ...v, [key]: value }));
+    setEdits(({ [key]: _old, ...rest }) => (value === shown[key] ? rest : { ...rest, [key]: value }));
     setPassed(false);
     setProblem((p) => (p?.at === key || p?.at === "check" ? null : p));
   };
   const errorAt = (at: Problem["at"]) => (problem?.at === at ? problem.message : undefined);
 
   // Buttons stay enabled while busy, so the keyboard focus is not lost; a second press does nothing.
-  async function run(action: Action, call: () => Promise<ActionResult<{ reason?: string }> | ActionResult>, done: () => void) {
+  async function run<T extends { ok: true }>(action: Action, call: () => Promise<Refused | T>, done: (result: T) => void) {
     if (busy) return;
     setBusy(action);
     setProblem(null);
@@ -81,8 +86,8 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
       const res = await call();
       if ("error" in res) {
         error = res.error;
-        if (res.errorCode && FIELDS.includes(res.errorCode)) at = res.errorCode as ServiceField;
-      } else if ("reason" in res) error = res.reason;
+        at = FIELDS.find((key) => key === res.errorCode) ?? action;
+      } else done(res);
     } catch {
       error = "That did not go through. Check your internet connection and try again.";
     }
@@ -90,27 +95,35 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
       setProblem({ at, message: error });
       // A successful action reloads the page's data by itself. After a refusal the switch may have changed too.
       router.refresh();
-    } else done();
+    }
     setBusy(null);
   }
 
-  const save = () =>
-    run("save", () => saveWhatsAppService(values), () => {
-      setValues((v) => ({ ...v, ...NO_SECRETS }));
-      setSavedWhileOn(service.on);
+  const save = () => {
+    const sent = Object.fromEntries(changed.map((key) => [key, values[key]])) as Partial<Values>;
+    return run("save", () => saveWhatsAppService(sent), (result) => {
+      // Anything typed while saving stays.
+      setEdits((now) => Object.fromEntries(Object.entries(now).filter(([key, value]) => value !== edits[key as ServiceField])));
+      if (result.turnedOff) setTurnedOff(true);
       toast.success("Self-service settings saved");
     });
+  };
   const turn = (on: boolean) =>
     run("switch", () => setWhatsAppServiceOn(on), () => {
-      setSavedWhileOn(false);
-      toast.success(on ? "Self-service is on" : "Self-service is off");
+      setTurnedOff(false);
+      if (on) toast.success("Self-service is on", { description: "Send “manage” from your own phone to test it." });
+      else toast.success("Self-service is off");
     });
-  const check = () => run("check", checkWhatsAppService, () => setPassed(true));
+  const check = () =>
+    run("check", checkWhatsAppService, (result) => {
+      if (result.passed) setPassed(true);
+      else setProblem({ at: "check", message: result.reason ?? "Try again." });
+    });
 
   return (
     <SectionCard
       title="Customer self-service"
-      subtitle="Customers send “manage” on WhatsApp to see their tiffins, pause days or move a delivery. Your team still gets every other message."
+      subtitle="Customers send “manage” on WhatsApp to see their tiffins, pause days or move a delivery. Your team still sees the whole chat and can reply at any time."
       action={<StatusBadge service={service} />}
     >
       <div className="flex flex-col gap-6">
@@ -131,7 +144,7 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
                 {busy === "switch"
                   ? "Checking with Meta…"
                   : service.on
-                    ? "On. Turn it off any time; customers are then sent to the website."
+                    ? "On. To test it, send “manage” from your own phone. When you turn it off, customers are sent to the website instead."
                     : !installed
                       ? "Off. Install WhatsApp to turn it on."
                       : (saveFirst ?? "Off. We check the connection with Meta before turning it on.")}
@@ -188,6 +201,7 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
                 {saveFirst ? `To check the connection: ${saveFirst.toLowerCase()}` : "Checks what is saved. Nothing is sent to customers."}
               </p>
             </div>
+            {savingTurnsOff ? <p className="text-sm">Saving this turns self-service off until you turn it on again.</p> : null}
             <FieldError>{errorAt("save")}</FieldError>
             {errorAt("check") ? (
               <Alert variant="destructive">
@@ -197,7 +211,10 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
             ) : null}
             {passed ? (
               <Alert variant="success" role="status">
-                <AlertDescription>{service.on ? "The connection works." : "The connection works. You can turn self-service on."}</AlertDescription>
+                <AlertTitle>Check passed</AlertTitle>
+                <AlertDescription>
+                  Meta accepts the number, form and access token. This does not test the app secret or the webhook. {service.on ? "To test those, send" : "After you turn self-service on, send"} “manage” from your own phone.
+                </AlertDescription>
               </Alert>
             ) : null}
             {turnedOffBySave ? (
@@ -221,7 +238,7 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
           id="wa-service-webhook"
           label="Webhook address"
           value={service.webhookUrl}
-          help="Where Meta sends new messages. Save first, then in Meta for Developers open WhatsApp → Configuration and paste this as the callback URL, with your verify token. Subscribe to messages, smb_message_echoes and account_update."
+          help="Where Meta sends new messages. Save the access token, app secret and verify token first. Then in Meta for Developers open WhatsApp → Configuration and paste this as the callback URL, with your verify token. Subscribe to messages, smb_message_echoes and account_update."
         />
         {service.on && service.manageLink ? (
           <CopyField
@@ -249,8 +266,8 @@ function DisconnectedAlert({ code }: { code: string }) {
       <AlertTitle>Meta disconnected this number</AlertTitle>
       <AlertDescription>
         <p>
-          Self-service was turned off, so customers cannot manage tiffins in WhatsApp. This happens when the number is unlinked in the WhatsApp Business app or in Meta. Connect the number again, then
-          turn self-service on here.
+          Self-service was turned off, so customers cannot manage tiffins in WhatsApp. This happens when the number is unlinked in the WhatsApp Business app or in Meta, or when
+          the app was not opened on the phone for about 14 days. Connect the number again, then turn self-service on here.
         </p>
         <p className="text-xs">For support, Meta&apos;s code is {code}</p>
       </AlertDescription>

@@ -60,10 +60,44 @@ describe("WhatsApp self-service section", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it("keeps a colleague's newer values, and sends only what was edited here", async () => {
+    vi.mocked(saveWhatsAppService).mockResolvedValue({ ok: true, turnedOff: false });
+    const view = render(section(SAVED));
+    await userEvent.type(screen.getByLabelText("App secret"), "test-secret");
+    view.rerender(section({ ...ON, formId: "333" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Form ID").value).toBe("333");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(saveWhatsAppService).toHaveBeenCalledWith({ appSecret: "test-secret" });
+  });
+
+  it("drops an edit that was typed back to the saved value", async () => {
+    const view = render(section(SAVED));
+    await userEvent.type(screen.getByLabelText("Form ID"), "9{Backspace}");
+    view.rerender(section({ ...SAVED, formId: "333" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Form ID").value).toBe("333");
+  });
+
+  it("saves the number taken from the chat button, though nobody typed it", async () => {
+    vi.mocked(saveWhatsAppService).mockResolvedValue({ ok: true, turnedOff: false });
+    render(section(EMPTY, { chatNumber: "14165550100" }));
+    await userEvent.type(screen.getByLabelText("Form ID"), "222");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(saveWhatsAppService).toHaveBeenCalledWith({ e164: "+14165550100", formId: "222" });
+  });
+
+  it("warns while on that saving a checked value turns it off, but not for the other secrets", async () => {
+    render(section(ON));
+    await userEvent.type(screen.getByLabelText("App secret"), "x");
+    expect(screen.queryByText(/saving this turns self-service off/i)).toBeNull();
+    await userEvent.type(screen.getByLabelText("Form ID"), "9");
+    expect(screen.getByText(/saving this turns self-service off/i)).toBeTruthy();
+  });
+
   it("after a save turned it off, says so and offers to turn it on again", async () => {
-    vi.mocked(saveWhatsAppService).mockResolvedValue(OK);
+    vi.mocked(saveWhatsAppService).mockResolvedValue({ ok: true, turnedOff: true });
     vi.mocked(setWhatsAppServiceOn).mockResolvedValue(OK);
-    const view = render(section(ON));
+    // The page did not know yet that a colleague had turned it on.
+    const view = render(section(SAVED));
     await userEvent.type(screen.getByLabelText("Phone number ID"), "9");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     view.rerender(section({ ...SAVED, phoneNumberId: "1119" }));
@@ -74,12 +108,12 @@ describe("WhatsApp self-service section", () => {
   });
 
   it("sends typed secrets once, then forgets them", async () => {
-    vi.mocked(saveWhatsAppService).mockResolvedValue(OK);
+    vi.mocked(saveWhatsAppService).mockResolvedValue({ ok: true, turnedOff: false });
     render(section(SAVED));
     const token = screen.getByLabelText<HTMLInputElement>("Access token");
     await userEvent.type(token, "test-token");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(saveWhatsAppService).toHaveBeenCalledWith({ e164: "+16472449813", phoneNumberId: "111", formId: "222", accessToken: "test-token", appSecret: "", verifyToken: "" });
+    expect(saveWhatsAppService).toHaveBeenCalledWith({ accessToken: "test-token" });
     await waitFor(() => expect(token.value).toBe(""));
   });
 
@@ -93,12 +127,14 @@ describe("WhatsApp self-service section", () => {
   });
 
   it("shows the result of the check", async () => {
-    vi.mocked(checkWhatsAppService).mockResolvedValueOnce({ ok: false, reason: "Could not reach Meta." } as never).mockResolvedValueOnce(OK);
+    vi.mocked(checkWhatsAppService).mockResolvedValueOnce({ ok: true, passed: false, reason: "Could not reach Meta." }).mockResolvedValueOnce({ ok: true, passed: true });
     render(section(SAVED));
     await userEvent.click(check());
     expect((await screen.findByRole("alert")).textContent).toContain("Could not reach Meta.");
     await userEvent.click(check());
-    expect((await screen.findByRole("status")).textContent).toContain("connection works");
+    const status = (await screen.findByRole("status")).textContent;
+    expect(status).toContain("does not test the app secret or the webhook");
+    expect(status).toContain("from your own phone");
   });
 
   it("explains a disconnect in words, and shows the manage link only while on", () => {
@@ -106,6 +142,7 @@ describe("WhatsApp self-service section", () => {
     expect(screen.getByRole("alert").textContent).toContain("Meta disconnected this number");
     expect(screen.queryByLabelText("Manage link")).toBeNull();
     view.rerender(section(ON));
+    expect(screen.getByText(/send “manage” from your own phone/i)).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>("Manage link").value).toBe(ON.manageLink);
   });
 });
