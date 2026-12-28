@@ -9,7 +9,6 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply gharka --local",
-    "db:migrate:remote": "wrangler d1 migrations apply gharka --remote",
     "images:migrate": "node scripts/migrate-images.ts"
   },
   "dependencies": {
