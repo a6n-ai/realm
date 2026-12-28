@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import Link from "@/lib/web/link";
-import { EyeIcon, FileDownIcon, PackageIcon } from "lucide-react";
+import { EyeIcon, FileDownIcon } from "lucide-react";
 import { formatMoney as fmt } from "@foundry/commons";
-import { Button } from "@foundry/ui/button";
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
+import { Note } from "@foundry/ui/admin/note";
+import { PageTitle } from "@foundry/ui/admin/page-header";
+import { StatCards } from "@foundry/ui/admin/stat-cards";
 import { BreadcrumbLabel } from "@/components/dashboard/app-breadcrumbs";
 import { ReassignControl } from "@/components/dashboard/reassign/reassign-control";
-import { StatCards } from "@/components/dashboard/stat-cards";
-import { ORDER_STATUS_LABEL, PageHeader, SectionCard } from "@/components/ds";
+import { AdminScreen } from "@/components/dashboard/admin-screen";
+import { ORDER_STATUS_LABEL, SectionCard } from "@/components/ds";
 import { humanDate } from "@/lib/deliveries/view";
 import { formatEpoch } from "@/lib/format/datetime";
 import type { OrderDetailPageData } from "@/lib/orders/order-detail.page-data.d1";
@@ -53,10 +56,9 @@ export function OrderDetailBody({ data, inquiryCard }: { data: OrderDetailPageDa
         )}
       </span>
       {data.trial && <TrialPill className="self-center" />}
-      <Button variant="outline" size="sm" render={<a href={data.receiptHref} download />}>
-          <FileDownIcon />
-          Receipt
-        </Button>
+      <Button variant="secondary" size="small" prefix={<FileDownIcon />} render={<a href={data.receiptHref} download />}>
+        Receipt
+      </Button>
       {data.lookOut == null && <LookOutControl orderId={data.publicId} />}
       {data.unpaidRenewal && (
         <Badge variant="outline" render={<Link href={`/dashboard/orders/${data.unpaidRenewal.publicId}`} />}>Renewal {data.unpaidRenewal.deploymentId} waiting for payment</Badge>
@@ -68,16 +70,13 @@ export function OrderDetailBody({ data, inquiryCard }: { data: OrderDetailPageDa
   );
 
   return (
-    <>
+    <AdminScreen>
       <BreadcrumbLabel segment={data.publicId} label={`${data.deploymentId} · ${data.fullName}`} />
-      <PageHeader
-        icon={PackageIcon}
+      <PageTitle
         title={data.fullName}
-        subtitle={`Order ${data.deploymentId} · ${data.planName} · ${data.mealSizeName}`}
-        actions={<div className="hidden flex-wrap items-center justify-end gap-2 sm:flex">{headerActions}</div>}
+        description={`Order ${data.deploymentId} · ${data.planName} · ${data.mealSizeName}`}
+        actions={headerActions}
       />
-      {/* Phones: actions get their own row so the name keeps the full width. */}
-      <div className="-mt-2 flex flex-wrap gap-2 sm:hidden">{headerActions}</div>
 
       <StatCards items={stats} />
 
@@ -94,25 +93,26 @@ export function OrderDetailBody({ data, inquiryCard }: { data: OrderDetailPageDa
       )}
 
       {lookOut && (
-        <div role="status" data-testid="look-out-banner" className="border-warn/40 bg-warn/10 flex flex-wrap items-start gap-3 rounded-xl border px-4 py-3 text-sm">
-          <EyeIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">Look out for this order</p>
-            <p data-testid="look-out-note" className={lookOut.note ? "text-foreground my-1 whitespace-pre-line text-base text-pretty" : "text-muted-foreground"}>
-              {lookOut.note ?? "No note was added."}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              Marked{lookOut.byName ? ` by ${lookOut.byName}` : ""} on {formatEpoch(lookOut.at, { mode: "date", timeZone: data.timezone })}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <LookOutControl orderId={data.publicId} flaggedNote={lookOut.note ?? ""} />
-          </div>
-        </div>
+        <Note
+          variant="warning"
+          fill
+          role="status"
+          data-testid="look-out-banner"
+          icon={<EyeIcon />}
+          action={<div className="flex flex-wrap gap-2"><LookOutControl orderId={data.publicId} flaggedNote={lookOut.note ?? ""} /></div>}
+        >
+          <p className="font-medium">Look out for this order</p>
+          <p data-testid="look-out-note" className={lookOut.note ? "my-1 whitespace-pre-line text-base text-pretty" : "text-muted-foreground"}>
+            {lookOut.note ?? "No note was added."}
+          </p>
+          <p className="text-muted-foreground text-xs">
+            Marked{lookOut.byName ? ` by ${lookOut.byName}` : ""} on {formatEpoch(lookOut.at, { mode: "date", timeZone: data.timezone })}
+          </p>
+        </Note>
       )}
 
       {migration && (
-        <div role="status" className="border-primary/40 bg-primary/5 rounded-xl border px-4 py-3 text-sm">
+        <Note role="status">
           <p className="font-medium">
             Imported from WordPress{migration.wordpress ? ` order #${migration.wordpress.orderId}` : ""}. Waiting to be started.
           </p>
@@ -124,27 +124,29 @@ export function OrderDetailBody({ data, inquiryCard }: { data: OrderDetailPageDa
             {projectedEnd ? ` · ends ${humanDate(projectedEnd)}` : ""}
             {migration.wordpress ? ` · balance as of ${humanDate(migration.wordpress.refreshedOn)}` : ""}
           </p>
-        </div>
+        </Note>
       )}
 
       {pendingPay && (
-        <div role="status" className="border-warn/40 bg-warn/10 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
-          <div className="min-w-0 text-sm">
-            <p className="font-medium">Payment awaiting approval</p>
-            <p className="text-muted-foreground">
-              {fmt(Number(pendingPay.amount), data.currency)}
-              {pendingPay.method === "etransfer" ? " by e-Transfer" : ""}
-              {pendingPay.reference ? ` · ref ${pendingPay.reference}` : ""}
-              {pendingPay.hasProof ? " · screenshot attached" : ""}
-            </p>
-          </div>
-          <Button size="sm" render={<Link href={`/dashboard/orders/${data.publicId}?tab=payments`} scroll={false} />}>Review payment</Button>
-        </div>
+        <Note
+          variant="warning"
+          fill
+          role="status"
+          action={<Button size="small" render={<Link href={`/dashboard/orders/${data.publicId}?tab=payments`} scroll={false} />}>Review payment</Button>}
+        >
+          <p className="font-medium">Payment awaiting approval</p>
+          <p className="text-muted-foreground">
+            {fmt(Number(pendingPay.amount), data.currency)}
+            {pendingPay.method === "etransfer" ? " by e-Transfer" : ""}
+            {pendingPay.reference ? ` · ref ${pendingPay.reference}` : ""}
+            {pendingPay.hasProof ? " · screenshot attached" : ""}
+          </p>
+        </Note>
       )}
 
       <OrderTabs
         hidden={data.payments ? [] : ["payments"]}
-        badges={toReview ? { payments: <Badge variant="secondary" className="h-5 px-1.5 tabular-nums">{toReview}</Badge> } : undefined}
+        counts={toReview ? { payments: toReview } : undefined}
         panels={{
           overview: (
             <OrderOverview
@@ -165,6 +167,6 @@ export function OrderDetailBody({ data, inquiryCard }: { data: OrderDetailPageDa
           ),
         }}
       />
-    </>
+    </AdminScreen>
   );
 }

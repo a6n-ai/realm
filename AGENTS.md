@@ -209,6 +209,10 @@ This project uses an existing design system: ReUI on shadcn/ui. Keep its look. G
 Managed by the ReUI installer. Edits between the markers are replaced on the next run.
 <!-- END:reui-agent-rules -->
 
+## TiffinGrab admin
+
+Overrides the ReUI block above for TiffinGrab admin screens as they move: they use the Foundry admin UI (`@foundry/ui/admin/*`), wrapped in `AdminScreen` (`components/dashboard/admin-screen.tsx`). Moved so far: the top and Overview of order details.
+
 ## Issues
 
 Local markdown under `.scratch/<feature>/`.

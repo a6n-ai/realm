@@ -2,15 +2,15 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Button } from "@foundry/ui/button";
-import { Label } from "@foundry/ui/label";
+import { Button } from "@foundry/ui/admin/button";
+import { Label } from "@foundry/ui/admin/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { Switch } from "@foundry/ui/switch";
-import { Textarea } from "@foundry/ui/textarea";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { ResponsiveDialog } from "@/components/ds";
 import { unwrapAction } from "@/lib/actions/unwrap";
 import { grantComplimentaryAction } from "./actions";
-import { DateInput } from "@/components/dashboard/date-fields";
+import { Input } from "@foundry/ui/admin/input";
 import { showError } from "@foundry/ui/toast";
 
 const dayName = (d: string) => d.charAt(0).toUpperCase() + d.slice(1);
@@ -43,7 +43,6 @@ export function ComplimentaryControl({
   const preset = initialForId && missed.some((m) => m.publicId === initialForId) ? initialForId : null;
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  // The order header renders this control twice (desktop and mobile layouts): only the visible one opens.
   useEffect(() => {
     if (preset && triggerRef.current?.offsetParent) setOpen(true);
   }, [preset]);
@@ -71,22 +70,22 @@ export function ComplimentaryControl({
         setOpen(o);
         if (o) { setDate(""); setNote(""); setNotify(true); setForId(preset ?? NONE); }
       }}
-      trigger={<Button ref={triggerRef} size="sm" variant="outline">Give free tiffin</Button>}
+      trigger={<Button ref={triggerRef} size="small" variant="secondary">Give free tiffin</Button>}
       title="Give a complimentary tiffin"
       description={ended
         ? "This plan is over. Adding a free tiffin reopens it until that day is delivered."
         : "One free tiffin on the day you pick. It is not billed."}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button disabled={pending || !date || !note.trim()} onClick={save}>{pending ? "Adding…" : "Add free tiffin"}</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button disabled={pending || !date || date < minDate || !note.trim()} onClick={save}>{pending ? "Adding…" : "Add free tiffin"}</Button>
         </div>
       }
     >
       <div className="grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor="comp-date">Delivery date</Label>
-          <DateInput id="comp-date" min={minDate} value={date} onChange={setDate} className="w-48" />
+          <Input id="comp-date" type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} className="w-48" />
           <p className="text-muted-foreground text-xs">
             Earliest {minDate}{allowedDays.length ? ` · delivers on ${allowedDays.map(dayName).join(", ")}` : ""}
           </p>

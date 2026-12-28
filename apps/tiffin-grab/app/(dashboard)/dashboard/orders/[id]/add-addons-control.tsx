@@ -5,7 +5,8 @@ import { useState, useTransition } from "react";
 import { useDebouncedAsync } from "@foundry/ui/use-debounced-async";
 import { showError, toast } from "@foundry/ui/toast";
 import { formatMoney } from "@foundry/commons";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
+import { Input } from "@foundry/ui/admin/input";
 import { makeImageThumbnail, ResponsiveDialog } from "@/components/ds";
 import type { AddonLinkShare, AddonQuote } from "@/lib/orders/order-addons.service.types";
 import { DialogActions } from "@/components/ds/dialog-actions";
@@ -126,7 +127,7 @@ export function AddAddonsControl({
         description="Send it to the customer. Nothing is charged or added until they pay."
         footer={
           <DialogActions>
-            <Button variant="outline" onClick={() => setLink(null)}>
+            <Button variant="secondary" onClick={() => setLink(null)}>
               Done
             </Button>
           </DialogActions>
@@ -144,7 +145,7 @@ export function AddAddonsControl({
       open={open}
       onOpenChange={(next) => (next ? setOpen(true) : close())}
       trigger={
-        <Button size="sm" variant="outline">
+        <Button size="small" variant="secondary">
           Add-ons
         </Button>
       }
@@ -152,7 +153,7 @@ export function AddAddonsControl({
       description="Charged for the tiffins not yet past cutoff. A tiffin already past cutoff that the kitchen has not packed yet will also get the extras, at no charge."
       footer={
         <DialogActions>
-          <Button variant="outline" onClick={close} disabled={saving}>
+          <Button variant="secondary" onClick={close} disabled={saving}>
             Cancel
           </Button>
           <Button onClick={save} disabled={saving || !quote}>
@@ -176,13 +177,13 @@ export function AddAddonsControl({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button size="sm" variant="outline" aria-label={`Fewer ${o.name}`} disabled={value === 0} onClick={() => step(o, -1)}>
+                  <Button size="small" variant="secondary" aria-label={`Fewer ${o.name}`} disabled={value === 0} onClick={() => step(o, -1)}>
                     −
                   </Button>
                   <span className="w-6 text-center tabular-nums" aria-label={`${o.name} quantity`}>
                     {value}
                   </span>
-                  <Button size="sm" variant="outline" aria-label={`More ${o.name}`} disabled={value >= room} onClick={() => step(o, 1)}>
+                  <Button size="small" variant="secondary" aria-label={`More ${o.name}`} disabled={value >= room} onClick={() => step(o, 1)}>
                     +
                   </Button>
                 </div>
@@ -216,7 +217,7 @@ export function AddAddonsControl({
 
             <label className="grid gap-1">
               <span className="font-medium">Reference (optional)</span>
-              <input className="w-full rounded-md border px-3 py-2" value={reference} onChange={(e) => setReference(e.target.value)} />
+              <Input value={reference} onChange={(e) => setReference(e.target.value)} />
             </label>
           </>
         )}
