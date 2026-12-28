@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const disconnect = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/whatsapp-service/customer-actions", () => ({ disconnectMyWhatsApp: disconnect }));
+const read = vi.hoisted(() => vi.fn());
+vi.mock("@/src/lib/customer-pages.fns", () => ({ loadMyWhatsApp: read }));
 vi.mock("@/lib/account/actions", () => ({}));
 vi.mock("@/lib/account/avatar-actions", () => ({}));
 const refresh = vi.hoisted(() => vi.fn());
@@ -23,6 +25,7 @@ const button = (name: string) => screen.getByRole("button", { name });
 beforeEach(() => {
   disconnect.mockReset().mockResolvedValue({ ok: true });
   refresh.mockClear();
+  read.mockReset();
   showError.mockClear();
 });
 afterEach(cleanup);
@@ -130,31 +133,68 @@ describe("WhatsApp in the account's Phone section", () => {
       vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
       fireEvent(document, new Event("visibilitychange"));
     };
+    /** Returns to the page; the read answers when the test says so. */
+    const comeBack = () => {
+      const answer = Promise.withResolvers<WhatsApp>();
+      read.mockReturnValueOnce(answer.promise);
+      show("visible");
+      return { answer: (a: WhatsApp) => act(async () => answer.resolve(a)), fail: () => act(async () => answer.reject(new TypeError("Failed to fetch"))) };
+    };
+    const typed = () => screen.getByLabelText("Phone number");
+    const type = () => fireEvent.change(typed(), { target: { value: "6475550199" } });
+    const connected = () => screen.queryByText("WhatsApp connected");
     afterEach(() => void vi.restoreAllMocks());
 
-    it("refreshes once it is visible again, keeping typed text", () => {
-      const view = render(ui({ href: HREF, connected: false }));
-      fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "6475550199" } });
+    it("shows a new connection from a read of its own, never by reloading the page", async () => {
+      render(ui({ href: HREF, connected: false }));
+      type();
       show("hidden");
-      expect(refresh).not.toHaveBeenCalled();
-      show("visible");
-      expect(refresh).toHaveBeenCalledTimes(1);
-      view.rerender(ui({ href: HREF, connected: true }));
+      expect(read).not.toHaveBeenCalled();
+      await comeBack().answer({ href: HREF, connected: true });
       expect(button("Disconnect WhatsApp")).toBeInTheDocument();
-      expect(screen.getByLabelText("Phone number")).toHaveValue("6475550199");
+      expect(typed()).toHaveValue("6475550199");
+      expect(refresh).not.toHaveBeenCalled();
     });
 
-    it("does not refresh while offline", () => {
-      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-      render(ui({ href: HREF, connected: false }));
-      show("visible");
-      expect(refresh).not.toHaveBeenCalled();
+    it.each(["fail", "answer"] as const)("keeps the card and the typed text, silently, when the read gives nothing (%s)", async (how) => {
+      render(ui({ href: HREF, connected: true }));
+      type();
+      await comeBack()[how](null);
+      expect(connected()).toBeInTheDocument();
+      expect(link()).toBeInTheDocument();
+      expect(typed()).toHaveValue("6475550199");
+      expect(showError).not.toHaveBeenCalled();
+    });
+
+    it("ignores an answer that arrives after a disconnect it was asked before", async () => {
+      render(ui({ href: HREF, connected: true }));
+      const early = comeBack();
+      fireEvent.click(button("Disconnect WhatsApp"));
+      fireEvent.click(button("Disconnect"));
+      await screen.findByText(/WhatsApp is disconnected/);
+      await early.answer({ href: HREF, connected: true });
+      expect(connected()).toBeNull();
+      expect(screen.getByText(/WhatsApp is disconnected/)).toBeInTheDocument();
+      await comeBack().answer({ href: HREF, connected: true });
+      expect(connected()).toBeInTheDocument();
+    });
+
+    it("ignores an answer older than what is shown, from another read or from the page", async () => {
+      const view = render(ui({ href: HREF, connected: false }));
+      const [first, second] = [comeBack(), comeBack()];
+      await second.answer({ href: HREF, connected: true });
+      await first.answer({ href: HREF, connected: false });
+      expect(connected()).toBeInTheDocument();
+      const third = comeBack();
+      view.rerender(ui({ href: HREF, connected: false }));
+      await third.answer({ href: HREF, connected: true });
+      expect(connected()).toBeNull();
     });
 
     it("leaves no listener behind", () => {
       render(ui({ href: HREF, connected: false })).unmount();
       show("visible");
-      expect(refresh).not.toHaveBeenCalled();
+      expect(read).not.toHaveBeenCalled();
     });
   });
 });

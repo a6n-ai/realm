@@ -10,6 +10,7 @@ import { stripeRuntime } from "@/lib/payments/stripe.d1";
 import { renewPageDataD1 } from "@/lib/renewals/renew.page-data.d1";
 import { loadSupportHoursViewD1 } from "@/lib/support/support-hours.page-data.d1";
 import { supportListDataD1, supportOrderOptionsD1, supportThreadDataD1 } from "@/lib/support/support.page-data.d1";
+import { accountWhatsApp } from "@/lib/whatsapp-service/customer.d1";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { walletPageDataD1 } from "@/lib/wallet/wallet.page-data.d1";
 import { bindDb } from "./bind-db";
@@ -29,6 +30,7 @@ export const supportListData = bindDb(supportListDataD1);
 export const supportOrderOptions = supportOrderOptionsD1;
 export const supportThreadData = bindDb(supportThreadDataD1);
 export const currentMode = bindDb(currentModeD1);
+export const myWhatsApp = (userId: string) => accountWhatsApp(db, userId, () => currentMode(userId));
 export const renewPageData = (...a: Parameters<ReturnType<typeof renewPageDataD1>>) => renewPageDataD1(db)(...a);
 
 export const loadCustomerDeliveries = async (...a: [Parameters<typeof loadCustomerDeliveriesD1>[2], Parameters<typeof loadCustomerDeliveriesD1>[3], Parameters<typeof loadCustomerDeliveriesD1>[4]?, Parameters<typeof loadCustomerDeliveriesD1>[5]?]) =>

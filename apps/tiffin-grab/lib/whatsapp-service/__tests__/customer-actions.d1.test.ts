@@ -10,6 +10,11 @@ import { APP_DEFAULTS } from "@/db/schema/app-defaults";
 let current: unknown = null;
 const host = vi.hoisted(() => ({ value: "app.tiffingrab.ca" }));
 const logged = vi.hoisted(() => [] as unknown[]);
+// Outside a Start request a server function cannot be called, so this runs its real handler directly.
+vi.mock("@tanstack/react-start", async (original) => {
+  const handler = (run: (ctx: { data: unknown }) => unknown) => (o?: { data: unknown }) => run({ data: o?.data });
+  return { ...(await original<object>()), createServerFn: () => ({ handler, validator: () => ({ handler }) }) };
+});
 vi.mock("@/lib/auth/session.d1", () => ({ getSession: async () => current }));
 vi.mock("@/lib/web/headers", () => ({ headers: async () => new Headers({ host: host.value }), cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/lib/payments/stripe.d1", () => ({ stripeRuntime: async () => null, stripeMethodAvailable: async () => false, customerStore: {}, clearStripeCustomer: async () => {} }));
@@ -25,6 +30,7 @@ vi.mock("../config.d1", async (original) => {
 import { accountPageDataD1 } from "@/lib/account/account.page-data.d1";
 import { NOW_2029, testDeps } from "@/lib/deliveries/__tests__/calendar-fixture";
 import { loadCustomerDeliveriesD1, type CustomerPlanOutside } from "@/lib/deliveries/view/customer-plan.service.d1";
+import { loadMyWhatsApp } from "@/src/lib/customer-pages.fns";
 import { manageHref, saveService } from "../config.d1";
 import { disconnectMyWhatsApp } from "../customer-actions";
 
@@ -184,6 +190,27 @@ describe("the account page", () => {
     expect(data.user.email).toBe(m.user.email);
     expect(JSON.stringify(logged)).toContain("TypeError");
     expect(JSON.stringify(logged)).not.toContain(LINKED_PHONE);
+  });
+});
+
+describe("the card's own read", () => {
+  it("sends the signed-in customer only the link and whether WhatsApp is connected", async () => {
+    const [a, b] = [await customer(), await customer()];
+    await connect(a.user.id);
+    signIn(a.user.id);
+    expect(await loadMyWhatsApp()).toEqual({ href: HREF, connected: true });
+    signIn(b.user.id);
+    expect(await loadMyWhatsApp()).toEqual({ href: HREF, connected: false });
+  });
+
+  it("sends nothing to staff or to someone signed out", async () => {
+    const m = await customer();
+    await connect(m.user.id);
+    for (const [who, to] of [[null, "/login"], [{ user: { id: m.user.id, role: "admin" }, session: {} }, "/dashboard"]] as const) {
+      current = who;
+      await expect(loadMyWhatsApp()).rejects.toMatchObject({ options: { href: to } });
+    }
+    expect(manageHref).not.toHaveBeenCalled();
   });
 });
 

@@ -4,7 +4,7 @@ import { notFound } from "@/lib/web/navigation";
 import { after } from "@/lib/web/server";
 import { z } from "zod";
 import { readUserRow } from "@/lib/account/current-user.d1";
-import { accountPageData, currentMode, expireUnpaidStripeOrders, loadCustomerDeliveries, loadSupportHoursView, menuPageData, payPageData, referPageData, renewPageData, supportListData, supportOrderOptions, supportThreadData, walletPageData } from "@/lib/wire/customer-pages.d1";
+import { accountPageData, currentMode, expireUnpaidStripeOrders, loadCustomerDeliveries, loadSupportHoursView, menuPageData, myWhatsApp, payPageData, referPageData, renewPageData, supportListData, supportOrderOptions, supportThreadData, walletPageData } from "@/lib/wire/customer-pages.d1";
 import { resolveRequestOrg } from "@/lib/tenant/resolve-request-org";
 import { customerSession } from "./guarded";
 
@@ -16,6 +16,12 @@ export const loadAccountPage = createServerFn({ method: "GET" })
     const { session, user } = await customerSession();
     return accountPageData(user, session.user.role as RoleValue, data.section);
   });
+
+/** What the account's WhatsApp card reads when the customer returns to the page. Null when it could not be read. */
+export const loadMyWhatsApp = createServerFn({ method: "GET" }).handler(async () => {
+  const { user } = await customerSession();
+  return myWhatsApp(user.id);
+});
 
 export const loadReferPage = createServerFn({ method: "GET" }).handler(async () => {
   const { user } = await customerSession();

@@ -26,6 +26,7 @@ import { GoogleConnectionField } from "@/components/account/leaves/google-connec
 import { setMyPin, removeMyPin } from "@/lib/account/actions";
 import { ActionError, unwrapAction } from "@/lib/actions/unwrap";
 import { disconnectMyWhatsApp } from "@/lib/whatsapp-service/customer-actions";
+import { loadMyWhatsApp } from "@/src/lib/customer-pages.fns";
 import { kitAuthUi } from "./auth-ui-kit";
 import { SettingsBlock } from "./settings-block";
 import { Avatar } from "./avatar";
@@ -233,32 +234,40 @@ export type WhatsAppState = { href: string | null; connected: boolean };
 const FOCUSED = "scroll-mb-32 outline-none lg:scroll-mb-0";
 
 function WhatsAppItem({ whatsapp }: { whatsapp: WhatsAppState }) {
-  const { href } = whatsapp;
-  const router = useRouter();
   const s = useSave();
   const [step, setStep] = useState<"idle" | "confirm" | "kept">("idle");
-  // The data on screen when a disconnect succeeds says connected until the refresh. Anything newer is right, even if it says connected.
-  const [outdated, setOutdated] = useState<WhatsAppState | null>(null);
-  const latest = useRef(whatsapp);
-  // A refresh can land while the disconnect is running, so the data to ignore is not the data at the click.
-  useLayoutEffect(() => {
-    latest.current = whatsapp;
-  });
   const textId = useId();
-  const on = whatsapp.connected && whatsapp !== outdated;
+  // The newest of the page's data, this card's own reads and a disconnect made here.
+  const [{ href, connected: on }, setShown] = useState(whatsapp);
+  const [loaded, setLoaded] = useState(whatsapp);
+  if (loaded !== whatsapp) {
+    setLoaded(whatsapp);
+    setShown(whatsapp);
+  }
+  // Reads are numbered. One up to `settled` is older than what is shown, and its answer is dropped.
+  const asked = useRef(0);
+  const settled = useRef(0);
+  useLayoutEffect(() => {
+    settled.current = asked.current;
+  }, [whatsapp]);
   // A later change from the chat must not bring back an old question or message.
   if (on && s.status) s.clear();
   if (!on && step !== "idle") setStep("idle");
 
-  // Connecting happens in the chat, usually in another tab.
+  // Connecting happens in the chat, usually in another tab. Not router.refresh(): if that fails, the page becomes its error
+  // screen and typed text is lost.
   useEffect(() => {
-    const refresh = () => {
-      // A failed refresh replaces the page with its error screen, and what was typed is lost.
-      if (document.visibilityState === "visible" && navigator.onLine) router.refresh();
+    const read = async () => {
+      if (document.visibilityState !== "visible") return;
+      const mine = ++asked.current;
+      const now = await loadMyWhatsApp().catch(() => null);
+      if (!now || mine <= settled.current) return;
+      settled.current = mine;
+      setShown(now);
     };
-    document.addEventListener("visibilitychange", refresh);
-    return () => document.removeEventListener("visibilitychange", refresh);
-  }, [router]);
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, []);
   // The control that had the focus is gone by then.
   const focusOnMount = useCallback((el: HTMLDivElement | null) => el?.focus(), []);
 
@@ -269,7 +278,10 @@ function WhatsAppItem({ whatsapp }: { whatsapp: WhatsAppState }) {
           throw e instanceof ActionError || e instanceof ValidationError ? e : new Error("Could not disconnect WhatsApp. Try again.");
         }),
       "WhatsApp is disconnected. Your plan hasn't changed.",
-      () => setOutdated(latest.current),
+      () => {
+        settled.current = asked.current;
+        setShown((shown) => ({ ...shown, connected: false }));
+      },
     );
 
   if (!on && !href && !s.status) return null;
