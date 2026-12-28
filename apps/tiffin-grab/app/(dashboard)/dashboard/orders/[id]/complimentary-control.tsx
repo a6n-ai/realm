@@ -78,7 +78,7 @@ export function ComplimentaryControl({
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button disabled={pending || !date || !note.trim()} onClick={save}>{pending ? "Adding…" : "Add free tiffin"}</Button>
+          <Button disabled={pending || !date || date < minDate || !note.trim()} onClick={save}>{pending ? "Adding…" : "Add free tiffin"}</Button>
         </div>
       }
     >
