@@ -1,3 +1,4 @@
+import { runInBackground } from "@foundry/cloud/background";
 import { verifyLeadgenChallenge } from "@foundry/meta-pixel";
 import { db } from "@/db/d1/client";
 import { serviceState } from "@/lib/whatsapp-service/config.d1";
@@ -26,6 +27,10 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const { status } = await handleWhatsAppWebhook(await req.text(), req.headers.get("x-hub-signature-256"));
+  const work = handleWhatsAppWebhook(await req.text(), req.headers.get("x-hub-signature-256"));
+  // Cloudflare can cancel a request once Meta stops waiting, which could cut a change off halfway; registered work goes on. The error is
+  // dropped only here, because the helper would log it whole; the response still gets it below.
+  runInBackground(() => work.catch(() => {}), "whatsapp webhook");
+  const { status } = await work;
   return new Response(null, { status });
 }

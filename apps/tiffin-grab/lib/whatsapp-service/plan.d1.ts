@@ -236,11 +236,3 @@ async function readMoves(db: Db, userId: string, orderId: string, now: number): 
     },
   };
 }
-
-export async function moveSources(db: Db, userId: string, orderId: string, now = Date.now()): Promise<MoveSource[]> {
-  return (await loadMoves(db, userId, orderId, now)).sources;
-}
-
-export async function moveTargets(db: Db, userId: string, orderId: string, source: { deliveryId: string; date: string }, now = Date.now()): Promise<MoveTarget[]> {
-  return (await loadMoves(db, userId, orderId, now)).targets(source);
-}

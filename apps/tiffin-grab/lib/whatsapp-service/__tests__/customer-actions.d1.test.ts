@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { generateKeyB64 } from "@foundry/commons/secret-box";
@@ -189,7 +190,7 @@ describe("the account page", () => {
     expect(data.whatsapp).toBeNull();
     expect(data.user.email).toBe(m.user.email);
     expect(JSON.stringify(logged)).toContain("TypeError");
-    expect(JSON.stringify(logged)).not.toContain(LINKED_PHONE);
+    expect(inspect(logged, { depth: null })).not.toContain(LINKED_PHONE);
   });
 });
 
@@ -241,6 +242,6 @@ describe("the deliveries page", () => {
     vi.mocked(manageHref).mockRejectedValueOnce(new TypeError(`params: ${LINKED_PHONE}`));
     expect(await deliveries(m)).toMatchObject({ kind: "plan", whatsapp: { href: null } });
     expect(JSON.stringify(logged)).toContain("TypeError");
-    expect(JSON.stringify(logged)).not.toContain(LINKED_PHONE);
+    expect(inspect(logged, { depth: null })).not.toContain(LINKED_PHONE);
   });
 });

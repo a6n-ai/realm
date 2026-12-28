@@ -44,7 +44,7 @@ async function guarded<T>(what: string, run: () => Promise<T>): Promise<T> {
   }
 }
 
-export function findLink(db: Db, waUserId: string, _now?: number): Promise<Link | null> {
+export function findLink(db: Db, waUserId: string): Promise<Link | null> {
   return guarded("read link", async () => {
     const [row] = await db
       .select({ userId: links.userId, name: s.users.name, orderId: links.orderId })

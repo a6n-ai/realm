@@ -1,5 +1,6 @@
 // Handing the shared number back to the team, through the real webhook and menu: only Meta is faked.
 import { createHmac } from "node:crypto";
+import { inspect } from "node:util";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateKeyB64 } from "@foundry/commons/secret-box";
@@ -146,7 +147,7 @@ describe("Talk to us", () => {
     expect(await messageRows()).toHaveLength(rows);
   });
 
-  it("not linked: the same, without an account being looked up", async () => {
+  it("not linked: the same, and no code step is started", async () => {
     const hello = await says("manage");
     const reply = await says(tapped(hello, "Talk to us"));
     expect(reply!.body).toBe(HANDOVER);
@@ -202,7 +203,7 @@ describe("a team reply while a code is awaited", () => {
     expect(await messageRows()).toEqual(rows);
     expect(await h.db.select().from(s.whatsappLinks)).toEqual([]);
     expect(JSON.stringify(rows)).not.toContain(code);
-    expect(JSON.stringify(logged)).not.toContain(code);
+    expect(inspect(logged, { depth: null })).not.toContain(code);
   });
 
   it('"manage" returns to the code step, and the code still works', async () => {
@@ -263,6 +264,6 @@ it("creates no ticket, and logs no message text, number or code", async () => {
   expect(await h.db.select().from(s.ticketMessages)).toEqual([]);
   // The two failed sends are logged, so the capture works.
   expect(logged).toHaveLength(2);
-  const log = JSON.stringify(logged);
+  const log = inspect(logged, { depth: null });
   for (const secret of [PRIVATE, PHONE, ID, code, wrong, "Our team", "wamid"]) expect(log, secret).not.toContain(secret);
 });

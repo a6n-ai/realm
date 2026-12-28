@@ -26,7 +26,7 @@ const POINTER = "pointer";
 
 const log = createLogger("whatsapp-service");
 
-/** `endMenu`: close once this reply is sent. */
+/** `endMenu`: this reply is the last one, so the menu closes as soon as it is stored, even if sending it fails. */
 export type Hooks = { applying(): Promise<void>; endMenu(): void };
 export type Handler = (m: Incoming, h: Hooks) => Promise<Reply>;
 export type ProcessDeps = { handle: Handler; send(to: string, r: Reply): Promise<{ sentId: string }>; off: boolean; now?: number };
@@ -74,11 +74,9 @@ export async function processMessage(db: Db, m: Incoming, d: ProcessDeps): Promi
       await record(db, m, pointer, now);
     }
 
-    const stored = row?.status === "applied" ? (row.reply as StoredReply) : await answer(db, m, d.handle, { pointer, interrupted: row?.status === "applying", still, now });
+    const stored = row?.status === "applied" ? (row.reply as StoredReply) : await answer(db, m, d.handle, { pointer, interrupted: row?.status === "applying", still, now, at });
     const { sentId } = await d.send(m.phone ?? m.waUserId, stored.reply);
-    const done = db.update(s.whatsappMessages).set({ status: "done", sentId, reply: null }).where(eq(s.whatsappMessages.messageId, m.messageId));
-    if (stored.end) await db.batch([done, closing(db, personIds(m), at)]);
-    else await done;
+    await db.update(s.whatsappMessages).set({ status: "done", sentId, reply: null }).where(eq(s.whatsappMessages.messageId, m.messageId));
     return "done";
   });
 }
@@ -106,7 +104,7 @@ async function answer(
   db: Db,
   m: Incoming,
   handle: Handler,
-  c: { pointer: boolean; interrupted: boolean; still: () => Promise<boolean>; now: number },
+  c: { pointer: boolean; interrupted: boolean; still: () => Promise<boolean>; now: number; at: number },
 ): Promise<StoredReply> {
   const mine = eq(s.whatsappMessages.messageId, m.messageId);
   let applying = false;
@@ -140,10 +138,13 @@ async function answer(
     }
   }
   if (!(await c.still())) throw new Error("Another run is handling this WhatsApp message");
-  await db
+  const keep = db
     .update(s.whatsappMessages)
     .set({ status: "applied", reply: stored, ...(c.pointer && !c.interrupted ? { kind: POINTER } : {}) })
     .where(mine);
+  // Closed here rather than after sending: if that fails, the customer's next words are already for the team.
+  if (stored.end) await db.batch([keep, closing(db, personIds(m), c.at)]);
+  else await keep;
   return stored;
 }
 

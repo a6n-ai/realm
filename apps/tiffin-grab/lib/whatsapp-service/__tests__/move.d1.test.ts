@@ -8,7 +8,7 @@ import { d1CalendarDeps } from "@/lib/deliveries/calendar/deps.d1";
 import { moveTiffinFor } from "@/lib/deliveries/customer-changes.d1";
 import type { Incoming } from "../incoming";
 import { toMetaMessage } from "../meta-api";
-import { loadChatPlans, moveSources, moveTargets } from "../plan.d1";
+import { loadChatPlans, loadMoves } from "../plan.d1";
 import { processMessage } from "../process.d1";
 import { actionId, readActionId, type Action, type Reply } from "../replies";
 import { route, type RouterDeps } from "../router.d1";
@@ -80,10 +80,10 @@ const pausedOn = (order: { id: string; organizationId: string | null }, dates: s
   h.db.insert(s.subscriptionPauses).values({ orderId: order.id, organizationId: order.organizationId, fromDate: dates[0], untilDate: dates.at(-1), deliveryDates: dates, releasedDates: [], isIndefinite: false, resumedAt: new Date(NOW) } as never);
 const holiday = (organizationId: string | null, date: string) => h.db.insert(s.holidays).values({ organizationId, date, name: "Founders Day" } as never);
 
-const sources = async (m: { userId: string; id: string }, now = NOW) => (await moveSources(h.db, m.userId, m.id, now)).map((x) => x.date);
+const sources = async (m: { userId: string; id: string }, now = NOW) => (await loadMoves(h.db, m.userId, m.id, now)).sources.map((x) => x.date);
 const targets = async (m: { userId: string; id: string }, date: string, now = NOW) => {
-  const from = (await moveSources(h.db, m.userId, m.id, now)).find((x) => x.date === date)!;
-  return moveTargets(h.db, m.userId, m.id, from, now);
+  const moves = await loadMoves(h.db, m.userId, m.id, now);
+  return moves.targets(moves.sources.find((x) => x.date === date)!);
 };
 /** Nothing is written and the change never starts. */
 async function expectUntouched(m: Incoming, over: Partial<RouterDeps> = {}): Promise<Reply> {
@@ -100,7 +100,7 @@ async function ask(m: { id: string }, from: string, to: string, over: Partial<Ro
   return expectUntouched(press(await expectUntouched(press(which, from), over), to), over);
 }
 
-describe("moveSources", () => {
+describe("the days that can be moved", () => {
   it("offers upcoming and paused days, and paused days past their cutoff however old", async () => {
     const m = await customer([
       { date: "2029-12-10", status: "skipped" }, { date: "2030-01-04", status: "paused" }, { date: "2030-01-07" }, { date: "2030-01-09", status: "paused" }, WEEKEND,
@@ -125,11 +125,11 @@ describe("moveSources", () => {
   it("offers nothing of another customer's plan", async () => {
     const m = await customer();
     const other = await seedPlan(h.db, WEEK, "Ravi");
-    await expect(moveSources(h.db, other.userId, m.id, NOW)).rejects.toThrow("Could not read");
+    await expect(loadMoves(h.db, other.userId, m.id, NOW)).rejects.toThrow("Could not read");
   });
 });
 
-describe("moveTargets", () => {
+describe("the days to move to", () => {
   it("every offered day is accepted by the server", async () => {
     const m = await customer([{ date: "2030-01-03", status: "skipped" }, { date: "2030-01-07" }, { date: "2030-01-09", status: "paused" }, { ...WEEKEND, covers: [...WEEKEND.covers, "2030-01-13"] }, { date: "2030-01-14" }]);
     await pausedOn(m.order, ["2030-01-03", "2030-01-09"]);
@@ -140,8 +140,9 @@ describe("moveTargets", () => {
     const tables = [s.orderActivities, s.deliveryMoves, s.deliveryExtraTiffins, s.deliveries] as const;
     const kept = await Promise.all(tables.map((t) => h.db.select().from(t)));
     let tried = 0;
-    for (const from of await moveSources(h.db, m.userId, m.id, NOW)) {
-      for (const to of await moveTargets(h.db, m.userId, m.id, from, NOW)) {
+    const moves = await loadMoves(h.db, m.userId, m.id, NOW);
+    for (const from of moves.sources) {
+      for (const to of moves.targets(from)) {
         const done = await moveTiffinFor(h.db, { caller: { userId: m.userId, staff: null }, deps: deps().calendar, now: NOW }, from.deliveryId, to.date, { from: from.date, count: 1 });
         expect(done.carriedOn, `${from.date} to ${to.date}`).toBe(to.carriedOn);
         tried++;
@@ -198,8 +199,9 @@ describe("moveTargets", () => {
   it("offers nothing for a tiffin that is not offered itself", async () => {
     const m = await customer();
     const [first] = await rows(m.id);
-    expect(await moveTargets(h.db, m.userId, m.id, { deliveryId: first!.id, date: "2030-01-08" }, NOW)).toEqual([]);
-    expect(await moveTargets(h.db, m.userId, m.id, { deliveryId: "dlv_nope", date: "2030-01-07" }, NOW)).toEqual([]);
+    const moves = await loadMoves(h.db, m.userId, m.id, NOW);
+    expect(moves.targets({ deliveryId: first!.id, date: "2030-01-08" })).toEqual([]);
+    expect(moves.targets({ deliveryId: "dlv_nope", date: "2030-01-07" })).toEqual([]);
   });
 });
 

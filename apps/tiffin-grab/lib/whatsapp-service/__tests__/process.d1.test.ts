@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { inspect } from "node:util";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError, ValidationError } from "@foundry/commons";
 import { generateKeyB64 } from "@foundry/commons/secret-box";
@@ -118,14 +119,14 @@ describe("silence", () => {
     }
   });
 
-  it("endMenu closes it only after the reply is sent", async () => {
+  it("endMenu closes it before the reply is sent", async () => {
     let openWhileSending: boolean | undefined;
     const d = deps({
       handle: async (_m, hooks) => { hooks.endMenu(); return MENU; },
       send: async () => { openWhileSending = await isOpen(h.db, ID); return { sentId: "wamid.end" }; },
     });
     await processMessage(h.db, message("manage"), d);
-    expect(openWhileSending).toBe(true);
+    expect(openWhileSending).toBe(false);
     expect(await isOpen(h.db, ID)).toBe(false);
   });
 
@@ -222,13 +223,16 @@ describe("once", () => {
     expect(d.handle).toHaveBeenCalledTimes(1);
   });
 
-  it("a failed reply is resent without redoing the change, and still closes the menu", async () => {
+  it("a failed last reply has already closed the menu, and is resent without redoing the change", async () => {
     const d = deps({ handle: vi.fn<Handler>(async (_m, hooks) => { await hooks.applying(); hooks.endMenu(); return MENU; }) });
     d.send.mockRejectedValueOnce(new Error("Meta is down"));
     const m = message("manage");
     await expect(processMessage(h.db, m, d)).rejects.toThrow("Meta is down");
     expect(await rows()).toMatchObject([{ status: "applied" }]);
-    expect(await isOpen(h.db, ID)).toBe(true);
+    expect(await isOpen(h.db, ID)).toBe(false);
+    // What the customer writes to the team meanwhile is not ours.
+    expect(await processMessage(h.db, message("is my tiffin late?"), d)).toBe("ignored");
+    expect(await rows()).toHaveLength(1);
     expect(await processMessage(h.db, m, d)).toBe("done");
     expect(d.send.mock.calls).toEqual([[PHONE, MENU], [PHONE, MENU]]);
     expect(d.handle).toHaveBeenCalledTimes(1);
@@ -465,7 +469,7 @@ describe("the webhook", () => {
     expect(await post(raw, handle)).toEqual({ status: 500 });
     expect(handle).toHaveBeenCalledTimes(2);
     expect(logged).toHaveLength(1);
-    for (const secret of [PRIVATE, "CA.bad", PHONE, "wamid", ...Object.values(SECRETS)]) expect(JSON.stringify(logged)).not.toContain(secret);
+    for (const secret of [PRIVATE, "CA.bad", PHONE, "wamid", ...Object.values(SECRETS)]) expect(inspect(logged, { depth: null })).not.toContain(secret);
     broken = false;
     expect(await post(raw, handle)).toEqual({ status: 200 });
     expect(handle.mock.calls.map(([m]) => m.messageId)).toEqual(["wamid.bad", "wamid.good", "wamid.bad"]);
