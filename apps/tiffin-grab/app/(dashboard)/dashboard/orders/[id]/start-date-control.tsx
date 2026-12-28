@@ -48,6 +48,8 @@ export function StartDateControl({
   const [force, setForce] = useState(false);
   const [pending, start] = useTransition();
   const earliest = force ? forceMinDate : minDate;
+  // A native date field lets an earlier day be typed.
+  const unsavable = !value || value === startDate || value < earliest;
 
   if (blockedReason) {
     return (
@@ -93,7 +95,7 @@ export function StartDateControl({
           {force ? (
             <>
               <Button variant="secondary" disabled={pending} onClick={() => setForce(false)}>Back</Button>
-              <Button variant="error" disabled={pending || !value || value === startDate} onClick={save}>
+              <Button variant="error" disabled={pending || unsavable} onClick={save}>
                 {pending ? "Saving…" : "Confirm force change"}
               </Button>
             </>
@@ -101,7 +103,7 @@ export function StartDateControl({
             <>
               <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
               <Button variant="error" onClick={() => { setForce(true); }}>Force change</Button>
-              <Button variant={resetReason ? "error" : "default"} disabled={pending || !value || value === startDate} onClick={save}>
+              <Button variant={resetReason ? "error" : "default"} disabled={pending || unsavable} onClick={save}>
                 {pending ? "Saving…" : resetReason ? "Reset changes and save" : "Save"}
               </Button>
             </>
