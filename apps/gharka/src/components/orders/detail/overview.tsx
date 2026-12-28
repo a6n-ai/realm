@@ -14,7 +14,7 @@ import type { Stage } from "../../../lib/inquiries/schemas";
 import { Choice } from "../../customers/forms";
 import { STAGE_LABEL } from "../../inquiries/forms";
 import { PaymentStatus, shortDate } from "../format";
-import { Address, Notes, Owner } from "./edit";
+import { Address, Notes } from "./edit";
 import type { OrderData } from "./parts";
 import { StartDate } from "./start-date";
 
@@ -42,13 +42,14 @@ export function Overview({ data }: { data: OrderData }) {
   }
 
   return (
-    <div className="grid content-start gap-4 lg:grid-cols-3">
-      <Panel flush title="Plan and schedule">
+    <div className="grid content-start gap-4 lg:grid-cols-2">
+      <Panel flush title="Plan & schedule">
         <DescriptionList layout="rows">
-          <Description title="Plan" content={[o.planName, o.sizeName].filter(Boolean).join(", ")} />
-          <Description title="Meals" content={o.mealsLabel} />
+          <Description title="Plan" content={o.planName} />
+          <Description title="Meal size" content={o.sizeName} />
+          <Description title="Meal slots" content={o.mealsLabel} />
           {o.items.length ? <Description title="Items" content={o.items.map((i) => `${i.count} × ${i.name}`).join(", ")} /> : null}
-          {o.deliveryWeekdays ? <Description title="Delivers" content={deliveryDaysLabel({ ...DEFAULT_RULES, deliveryDays: dayNumbers(o.deliveryWeekdays) })} /> : null}
+          {o.deliveryWeekdays ? <Description title="Delivery days" content={deliveryDaysLabel({ ...DEFAULT_RULES, deliveryDays: dayNumbers(o.deliveryWeekdays) })} /> : null}
           {data.slots.length || o.deliverySlot ? (
             <Description title="Delivery time" content={data.canUpdate && open ? (
                 <Choice
@@ -63,23 +64,24 @@ export function Overview({ data }: { data: OrderData }) {
                 (o.deliverySlot?.replace("-", " – ") ?? "No slot")
               )} />
           ) : null}
-          <Description title="Dates" content={<>{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`} <StartDate data={data} /></>} />
+          <Description title="Start" content={<>{`${shortDate(o.startDate)} – ${shortDate(o.lastDate)}`} <StartDate data={data} /></>} />
         </DescriptionList>
       </Panel>
-      <Panel flush title="Customer and delivery">
+      <Panel
+        flush
+        title="Customer & delivery"
+        action={
+          <ConsoleLink to={`/app/staff/customers/${o.customerId}`} className="text-sm underline-offset-4 hover:underline">
+            Customer profile
+          </ConsoleLink>
+        }
+      >
         <DescriptionList layout="rows">
-          <Description title="Customer" content={<>
-            <ConsoleLink to={`/app/staff/customers/${o.customerId}`} className="underline-offset-4 hover:underline">
-              {o.customerName}
-            </ConsoleLink>
-          </>} />
+          <Description title="Name" content={o.customerName} />
           <Description title="Phone" content={o.customerPhone ? <a href={`tel:${o.customerPhone}`} className="font-mono underline-offset-4 hover:underline">{o.customerPhone}</a> : null} />
           <Description title="Email" content={o.customerEmail ? <a href={`mailto:${o.customerEmail}`} className="underline-offset-4 hover:underline">{o.customerEmail}</a> : null} />
-          <Description title="Deliver to" content={<>
+          <Description title="Address" content={<>
             <Address data={data} />
-          </>} />
-          <Description title="Owner" content={<>
-            <Owner data={data} />
           </>} />
           <Description title="Notes" content={<>
             <Notes data={data} />
@@ -105,7 +107,7 @@ export function Overview({ data }: { data: OrderData }) {
           </DescriptionList>
         </Panel>
       ) : null}
-      <Panel flush title="Pricing">
+      <Panel flush title="Pricing" description="Snapshot taken at checkout.">
         <DescriptionList layout="rows">
           <Description title="Price" content={`${formatAed(o.pricePerDayAed)} a day × ${o.days}`} />
           {o.discountAed > 0 ? <Description title="Discount" content={`${pctText(o.discountPct)} · −${formatAed(o.discountAed)}`} /> : null}

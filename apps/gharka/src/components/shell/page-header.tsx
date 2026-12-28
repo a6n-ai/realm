@@ -19,6 +19,7 @@ export function PageHeader({
   title: titleOverride,
   heading,
   badge,
+  description,
   actions,
 }: {
   crumbs: Crumb[];
@@ -26,6 +27,8 @@ export function PageHeader({
   /** Replaces the big title, e.g. with a field that renames it. It must carry its own h1. */
   heading?: ReactNode;
   badge?: ReactNode;
+  /** A line under the title about this record; list pages take theirs from PAGE_LINES. */
+  description?: ReactNode;
   actions?: ReactNode;
 }) {
   const router = useConsoleRouter();
@@ -97,9 +100,9 @@ export function PageHeader({
               {heading ?? <h1 className="truncate text-3xl font-semibold tracking-tight">{title}</h1>}
               {badge}
             </div>
-            {line ? <p className="max-w-prose text-base text-muted-foreground">{line}</p> : null}
+            {description ?? line ? <p className="max-w-prose text-base text-muted-foreground">{description ?? line}</p> : null}
           </div>
-          {actions ? <div className="flex shrink-0 items-center gap-2 self-start">{actions}</div> : null}
+          {actions ? <div className="flex flex-wrap items-center gap-2 self-start">{actions}</div> : null}
         </div>
       ) : null}
     </>

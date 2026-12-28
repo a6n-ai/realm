@@ -11,11 +11,12 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { Activity } from "../../../../components/orders/detail/activity";
 import { Deliveries } from "../../../../components/orders/detail/deliveries";
-import { Lookout } from "../../../../components/orders/detail/lookout";
+import { Owner } from "../../../../components/orders/detail/edit";
+import { LookoutBanner, LookoutButton } from "../../../../components/orders/detail/lookout";
 import { Overview } from "../../../../components/orders/detail/overview";
 import { Receipt } from "../../../../components/orders/detail/receipt";
 import { Card, type OrderData } from "../../../../components/orders/detail/parts";
-import { OrderStatus, shortDate } from "../../../../components/orders/format";
+import { shortDate } from "../../../../components/orders/format";
 import { OrderPayments } from "../../../../components/payments/order-payments";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
@@ -72,19 +73,19 @@ function OrderPage() {
   return (
     <>
       <PageHeader
-        title={`${o.customerName} · ${o.planName}`}
         crumbs={[{ label: "Orders", to: "/app/staff/orders" }, { label: o.customerName }]}
-        badge={
-          <>
-            <OrderStatus status={o.status} awaitsPayment={o.awaitsPayment} startDate={o.startDate} lastDate={o.lastDate} today={data.today} />
-            {o.others.some((x) => x.later && x.status !== "cancelled" && x.paymentStatus === "unpaid") ? <Badge variant="destructive">Unpaid renewal</Badge> : null}
-          </>
-        }
+        title={o.customerName}
+        description={["Order " + o.id, o.planName, o.sizeName].filter(Boolean).join(" \u00b7 ")}
+        badge={o.others.some((x) => x.later && x.status !== "cancelled" && x.paymentStatus === "unpaid") ? <Badge variant="destructive">Unpaid renewal</Badge> : null}
         actions={
           <>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Owner</span>
+              <Owner data={view} />
+            </div>
             {money && money.paidAed > 0 ? (
               <Button variant="outline" onClick={() => window.print()}>
-                Download receipt
+                Receipt
               </Button>
             ) : null}
             {waiting && !o.awaitsPayment && data.canUpdate ? (
@@ -92,6 +93,7 @@ function OrderPage() {
                 Approve order
               </Button>
             ) : null}
+            <LookoutButton data={view} />
             {(live || waiting) && data.canCancel ? (
               <Button variant="outline" onClick={() => setCancelling(true)}>
                 Cancel order
@@ -102,7 +104,6 @@ function OrderPage() {
       />
       {money && money.paidAed > 0 ? <Receipt data={view} money={money} /> : null}
       <div className="grid gap-4 px-4 pb-8">
-        <Lookout data={view} />
         <StatCards items={orderSummary(o, money ?? null, data.today)} />
         {o.others.length ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -114,6 +115,7 @@ function OrderPage() {
             ))}
           </p>
         ) : null}
+        <LookoutBanner data={view} />
         <div className="-mx-3 min-w-0">
           <SearchTabs param="tab" tabs={tabs.map((t) => ({ value: t, label: TITLES[t] }))} />
         </div>
