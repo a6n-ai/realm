@@ -24,8 +24,8 @@ test("order record: tabs switch without reloading the order, a dialog opens and 
   const loads: string[] = [];
   // The order's own loader names it in its address; the sign-in gate also runs on a URL change and does not.
   page.on("request", (r) => { if (r.url().includes("/_serverFn/") && r.url().includes(row!.id)) loads.push(r.url()); });
-  for (const [tab, url, text] of [["Deliveries", /tab=deliveries/, /Pick a day to edit its meal/], ["Payments", /tab=payments/, /Verify or reject claims/], ["Activity", /tab=activity/, /Every change on this order/], ["Overview", /orders\/[^?]+$/, /Snapshot taken at checkout/]] as const) {
-    await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).filter({ visible: true }).first().click();
+  for (const [tab, url, text] of [["Deliveries", /tab=deliveries/, /Pick a day to edit its meal/], ["Payments", /tab=payments/, /Verify or reject claims/], ["Activity", /tab=activity/, /Every change on this order/], ["Overview", /tab=overview/, /Snapshot taken at checkout/]] as const) {
+    await page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: new RegExp(`^${tab}`) }).filter({ visible: true }).first().click();
     await expect(page).toHaveURL(url, { timeout: 30_000 });
     await expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
     await expect(title).toBeVisible();

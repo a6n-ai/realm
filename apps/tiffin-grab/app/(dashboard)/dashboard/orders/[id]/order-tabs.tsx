@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useSearchParams } from "@/lib/web/navigation";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ds";
+import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 
 export const ORDER_TABS = ["overview", "deliveries", "payments", "activity"] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
@@ -14,55 +14,26 @@ const LABEL: Record<OrderTab, string> = {
   activity: "Activity",
 };
 
-/**
- * `?tab=` keeps the open tab across refreshes and shareable links. replaceState (not the router)
- * so switching tabs never refetches the page; Next syncs it into useSearchParams.
- */
+/** `?tab=` keeps the open tab across refreshes and shareable links; the loader does not depend on it. */
 export function OrderTabs({
   panels,
-  badges,
+  counts,
   hidden = [],
 }: {
   panels: Record<OrderTab, ReactNode>;
-  badges?: Partial<Record<OrderTab, ReactNode>>;
+  counts?: Partial<Record<OrderTab, number>>;
   /** Tabs the viewer can't open (their permission is missing); they are not rendered. */
   hidden?: readonly OrderTab[];
 }) {
   const tabs = ORDER_TABS.filter((t) => !hidden.includes(t));
-  const params = useSearchParams();
-  const raw = params.get("tab");
+  const raw = useSearchParams().get("tab");
   const value: OrderTab = (tabs as readonly string[]).includes(raw ?? "") ? (raw as OrderTab) : "overview";
 
-  const select = (next: string) => {
-    const sp = new URLSearchParams(params.toString());
-    if (next === "overview") sp.delete("tab");
-    else sp.set("tab", next);
-    // The activity log's page/size belong to its own table, not the other tabs.
-    if (next !== "activity") {
-      sp.delete("page");
-      sp.delete("size");
-    }
-    const qs = sp.toString();
-    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
-  };
-
   return (
-    <Tabs value={value} onValueChange={(next) => next && select(next)} className="gap-4">
-      <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <TabsList>
-          {tabs.map((t) => (
-            <TabsTrigger key={t} value={t} className="gap-1.5">
-              {LABEL[t]}
-              {badges?.[t]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
-      {tabs.map((t) => (
-        <TabsContent key={t} value={t} className="space-y-4">
-          {panels[t]}
-        </TabsContent>
-      ))}
-    </Tabs>
+    <div className="min-w-0">
+      {/* The activity log's page and size belong to its own table, not the other tabs. */}
+      <SearchTabs param="tab" reset={["page", "size"]} replace tabs={tabs.map((t) => ({ value: t, label: LABEL[t], count: counts?.[t] }))} />
+      <div className="space-y-4">{panels[value]}</div>
+    </div>
   );
 }
