@@ -180,23 +180,3 @@
     align-self: center;
   }
 }
-
-/* Screens drawn with Foundry admin UI take its shape and sizes in TiffinGrab's colours: the screen itself, and the
-   dialogs and menus drawn beside the app on <body>. The frame around the screen is not touched. */
-[data-admin-screen],
-body:has([data-admin-screen]) > :not(:has([data-admin-screen])) {
-  --radius: 0.75rem;
-  --ui-radius-control: 9999px;
-  --ui-radius-control-sm: 9999px;
-  --ui-radius-control-xs: 9999px;
-  --ui-radius-card: 1rem;
-  --ui-card-title-size: 1.25rem;
-  --ui-card-title-weight: 600;
-  --ui-card-description-size: 0.875rem;
-  --ui-tabs-size: 0.875rem;
-}
-/* A pill would cut into the first and last lines of typed text. */
-[data-admin-screen] [data-slot="textarea"],
-body:has([data-admin-screen]) > :not(:has([data-admin-screen])) [data-slot="textarea"] {
-  border-radius: var(--radius);
-}
