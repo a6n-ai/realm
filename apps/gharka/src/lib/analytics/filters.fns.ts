@@ -18,7 +18,7 @@ export const analyticsShellFn = createServerFn({ method: "GET" })
       if (!tabs.length) return null;
       const { db } = depsFor(env);
       const org = actor.organizationId;
-      const scope = parseScope(data, Date.now());
+      const scope = parseScope(data, Date.now(), actor.permissions);
       // Areas come from customers' addresses, so only for a viewer who may see those.
       const [plans, sizes, areas, categories] = await Promise.all([
         db.all<{ value: string; label: string }>(sql`SELECT key AS value, name AS label FROM plans WHERE organization_id = ${org} ORDER BY sort_order, name`),

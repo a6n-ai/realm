@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { builtInPermissions } from "../../auth/permissions";
 import { parseScope } from "../scope";
 import { allowedTabs } from "../tabs";
@@ -30,4 +30,10 @@ describe("analytics access", () => {
     expect(allowedTabs(["analytics:read", "ticket:read"])).toEqual(["complaints"]);
     expect(allowedTabs(["payment:read", "order:read"])).toEqual([]);
   });
+});
+
+test("the area filter is dropped without customer:read", () => {
+  const search = { area: "Dubai|marina" };
+  expect(parseScope(search, Date.now()).area).toBeUndefined();
+  expect(parseScope(search, Date.now(), ["customer:read"]).area).toBe("Dubai|marina");
 });

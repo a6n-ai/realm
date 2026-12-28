@@ -2,8 +2,8 @@ import type { Permission } from "../auth/permissions";
 
 /** Each tab needs analytics:read and the permissions of the data it shows. */
 export const TABS = [
-  { key: "overview", label: "Overview", needs: ["payment:read", "order:read", "customer:read", "ticket:read"] },
-  { key: "leads", label: "Leads", needs: ["inquiry:read"] },
+  { key: "overview", label: "Overview", needs: ["payment:read", "order:read", "customer:read", "ticket:read", "kitchen:read"] },
+  { key: "leads", label: "Leads", needs: ["inquiry:read", "order:read"] },
   { key: "revenue", label: "Revenue", needs: ["payment:read"] },
   { key: "profitability", label: "Profitability", needs: ["payment:read", "order:read", "kitchen:read"] },
   { key: "products", label: "Products & Menu", needs: ["order:read"] },
