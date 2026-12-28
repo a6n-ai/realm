@@ -1,6 +1,7 @@
 import { addDaysIso, daysBetween } from "@foundry/commons/util/dates";
 import { sql, type SQL } from "drizzle-orm";
 import type { AnalyticsSearch } from "./schemas";
+import type { Permission } from "../auth/permissions";
 
 /** What a tab reads: whole Dubai days, both ends included, plus the filters from the URL. */
 export type Scope = {
@@ -66,11 +67,13 @@ const isDay = (v: string | undefined): v is string => !!v && /^\d{4}-\d{2}-\d{2}
 // Three years: the day-by-day series stay a bounded size.
 const MAX_DAYS = 1096;
 
-export function parseScope(search: AnalyticsSearch, now: number): Scope {
+/** The area filter narrows by customers' addresses, so without customer:read it is dropped: deny by default. */
+export function parseScope(search: AnalyticsSearch, now: number, permissions: readonly Permission[] = []): Scope {
   const { from: a, to: b, range, ...filters } = search;
   const today = isoDay(now);
   const custom = isDay(a) && isDay(b) && a <= b && daysBetween(a, b) < MAX_DAYS;
   const days = custom ? { from: a, to: b } : presetDays(range, today);
+  if (!permissions.includes("customer:read")) delete filters.area;
   return { ...filters, ...days, today, fromMs: dayStartMs(days.from), toMs: dayStartMs(addDaysIso(days.to, 1)) - 1 };
 }
 

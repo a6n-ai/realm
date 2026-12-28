@@ -13,7 +13,7 @@ export const profitabilityAnalyticsFn = createServerFn({ method: "GET" })
   .validator(validate(analyticsSearchSchema))
   .handler(({ data }) =>
     readTab("profitability", async (db, org, actor) => {
-      const scope = parseScope(data, Date.now());
+      const scope = parseScope(data, Date.now(), actor.permissions);
       const can = (p: (typeof actor.permissions)[number]) => actor.permissions.includes(p);
       return {
         from: scope.from,

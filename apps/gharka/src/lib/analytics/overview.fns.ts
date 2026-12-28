@@ -8,8 +8,8 @@ import { parseScope } from "./scope";
 export const overviewAnalyticsFn = createServerFn({ method: "GET" })
   .validator(validate(analyticsSearchSchema))
   .handler(({ data }) =>
-    readTab("overview", async (db, org) => {
-      const scope = parseScope(data, Date.now());
+    readTab("overview", async (db, org, actor) => {
+      const scope = parseScope(data, Date.now(), actor.permissions);
       return { from: scope.from, to: scope.to, today: scope.today, ...(await overviewReport(db, org, scope)) };
     }),
   );

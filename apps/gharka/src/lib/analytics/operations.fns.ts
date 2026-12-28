@@ -9,7 +9,7 @@ export const operationsAnalyticsFn = createServerFn({ method: "GET" })
   .validator(validate(analyticsSearchSchema))
   .handler(({ data }) =>
     readTab("operations", async (db, org, actor) => {
-      const scope = parseScope(data, Date.now());
+      const scope = parseScope(data, Date.now(), actor.permissions);
       return { from: scope.from, to: scope.to, today: scope.today, ...(await operationsReport(db, org, scope, actor.permissions)) };
     }),
   );
