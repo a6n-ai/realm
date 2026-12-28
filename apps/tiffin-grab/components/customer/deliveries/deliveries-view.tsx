@@ -3,7 +3,7 @@ import { useRouter } from "@/lib/web/navigation";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import Link from "@/lib/web/link";
 import { Button, Card, Notice, Toast } from "@/components/kit";
-import { ManageOnWhatsApp } from "@/components/customer/manage-on-whatsapp";
+import { ManageOnWhatsapp } from "@/components/customer/manage-on-whatsapp";
 import { ClaimPayment } from "@/components/customer/wallet/claim-payment";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { humanDate, unitOf, type Trip, type TripAction } from "@/lib/deliveries/view";
@@ -217,7 +217,7 @@ export function DeliveriesView({ plan, subs, waitingRenewal = false, windows, tr
                 Change start date
               </Button>
             )}
-            {whatsapp?.href && <ManageOnWhatsApp href={whatsapp.href} variant="ghost" className="whitespace-nowrap text-[var(--muted-foreground)]" />}
+            {whatsapp?.href && <ManageOnWhatsapp href={whatsapp.href} variant="ghost" className="whitespace-nowrap text-[var(--muted-foreground)]" />}
           </>
         ) : undefined}
       />

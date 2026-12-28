@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useTr
 import type { Area, CropperProps } from "react-easy-crop";
 import { BellIcon, KeyRoundIcon, LockIcon, MailIcon, Trash2Icon } from "lucide-react";
 import { Button, Field, IconTile, ListGroup, ListRow, Notice, Pill, Sheet, Textarea, Toggle, type IconTint } from "@/components/kit";
-import { ManageOnWhatsApp } from "@/components/customer/manage-on-whatsapp";
+import { ManageOnWhatsapp } from "@/components/customer/manage-on-whatsapp";
 import { cn, FONT, FOCUS } from "@/components/kit/cn";
 import { getCroppedBlob } from "@foundry/design-system/image-crop";
 import {
@@ -312,7 +312,7 @@ function WhatsAppItem({ whatsapp }: { whatsapp: WhatsAppState }) {
           </div>
         ) : (href || on) && (
           <div className="flex flex-wrap gap-2">
-            {href && <ManageOnWhatsApp href={href} />}
+            {href && <ManageOnWhatsapp href={href} />}
             {on && <Button variant="quiet" autoFocus={step === "kept"} onClick={() => setStep("confirm")}>Disconnect WhatsApp</Button>}
           </div>
         )}
