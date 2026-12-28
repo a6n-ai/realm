@@ -7,8 +7,9 @@ import { campaignBrand as campaignBrandD1 } from "@/lib/relay/campaign-brand.d1"
 import { campaignPage } from "@/lib/relay/campaign-page";
 import { relayFailure } from "@/lib/relay/campaign-errors";
 import { campaignFilter } from "@/lib/relay/campaign-list";
-import { relayRpc } from "@/lib/relay/client";
+import { relayRpc, type RelayCampaignDesign } from "@/lib/relay/client";
 import { RUN_PERMISSION } from "@/lib/relay/run-permission";
+import { emptyDesign } from "@/lib/relay/empty-design";
 import { campaignsMode } from "@/lib/relay/embed-mode";
 import { cfEnv } from "@/lib/runtime/cf-env";
 import { guard } from "./guarded";
@@ -57,22 +58,29 @@ export const loadRelayCampaignEditor = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await guard({ notification: ["read"] });
     const mode = campaignsMode(data.site, cfEnv());
-    if (!mode.onRelay) return { mode, campaign: null, lists: [], audiences: { lists: [], groups: [] }, senders: [], footer: undefined, missing: false };
+    if (!mode.onRelay) return { mode, campaign: null, design: emptyDesign, templates: [], lists: [], audiences: { lists: [], groups: [] }, senders: [], footer: undefined, missing: false };
     const relay = relayRpc(mode.brand);
-    const [lists, audiences, senders, footer, campaign] = await Promise.all([
+    const [lists, audiences, senders, footer, templates, opened] = await Promise.all([
       relay.listSegments(),
       audienceOptionsD1(db),
       // Without them the editor asks for the address, which still works.
       relay.campaignSenders().catch(() => [] as string[]),
       relay.campaignFooter().catch(() => undefined),
+      // Without them the editor still offers its own ready-made ones. One tied to an automatic email is not a whole email.
+      relay.listTemplates().then(
+        ({ rows }) => rows.filter((t) => t.event === null).map(({ id, name, subject }) => ({ id, name, subject })),
+        () => [],
+      ),
       data.id
-        ? relay.getCampaign(data.id).catch((e: unknown) => {
+        ? relay.openCampaignEditor(data.id).catch((e: unknown) => {
             if (e instanceof Error && e.message === "not found") return null;
             throw e;
           })
         : null,
     ]);
-    return { mode, campaign, lists, audiences, senders, footer, missing: Boolean(data.id) && campaign === null };
+    const design: RelayCampaignDesign = opened ? { value: opened.value, rev: opened.rev, canUndo: opened.canUndo, imported: opened.imported } : emptyDesign;
+    const campaign = opened?.campaign ?? null;
+    return { mode, campaign, design, templates, lists, audiences, senders, footer, missing: Boolean(data.id) && campaign === null };
   });
 
 /** How many people the audience step's choice reaches. */
@@ -92,7 +100,7 @@ const draftFields = {
   subject: z.string().max(1000).optional(),
   html: z.string().max(2_000_000).optional(),
   text: z.string().max(2_000_000).optional(),
-  audienceKind: z.enum(["lists", "hook"]).optional(),
+  audienceKind: z.enum(["segments", "hook"]).optional(),
   audienceQuery: z.string().max(1000).nullable().optional(),
 };
 

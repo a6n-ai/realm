@@ -42,6 +42,7 @@
     "@foundry/delivery": "github:a6n-ai/foundry#path:packages/delivery",
     "@foundry/design-system": "github:a6n-ai/foundry#path:packages/design-system",
     "@foundry/discounts": "github:a6n-ai/foundry#path:packages/discounts",
+    "@foundry/editor": "github:a6n-ai/foundry#path:packages/editor",
     "@foundry/google-analytics": "github:a6n-ai/foundry#path:packages/google-analytics",
     "@foundry/google-reviews": "github:a6n-ai/foundry#path:packages/google-reviews",
     "@foundry/meta-pixel": "github:a6n-ai/foundry#path:packages/meta-pixel",

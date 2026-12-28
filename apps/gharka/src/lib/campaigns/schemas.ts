@@ -13,8 +13,8 @@ export const campaignPatchSchema = z.object({
   subject: z.string().max(1000).optional(),
   html: z.string().max(2_000_000).optional(),
   text: z.string().max(2_000_000).optional(),
-  listIds: z.array(z.string().max(100)).max(200).optional(),
-  audienceKind: z.enum(["lists", "hook"]).optional(),
+  segmentIds: z.array(z.string().max(100)).max(200).optional(),
+  audienceKind: z.enum(["segments", "hook"]).optional(),
   audienceQuery: z.string().max(1000).nullable().optional(),
 });
 export const updateCampaignSchema = z.object({ id, patch: campaignPatchSchema });
