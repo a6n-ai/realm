@@ -3,14 +3,14 @@
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "@foundry/ui/toast";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { ResponsiveDialog } from "@/components/ds";
 import { humanDate } from "@/lib/deliveries/view";
 import type { DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import { projectedEndDate, tripsFor } from "@/lib/orders/bounded-deliveries";
 import { CANCEL_ORDER_COPY } from "../cancel-order-dialog";
 import { activate, cancel, startMigrated } from "./actions";
-import { DateInput } from "@/components/dashboard/date-fields";
+import { Input } from "@foundry/ui/admin/input";
 
 export type MigrationProjection = {
   frequencyKey: string;
@@ -62,7 +62,7 @@ export function ActivateCancelControls({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {(status === "waitlisted" || (status === "pending" && paidPending)) && (
-        <Button size="sm" disabled={pending} onClick={() =>
+        <Button size="small" disabled={pending} onClick={() =>
             run(async () => {
               const res = await activate(orderId);
               if ("error" in res) toast.error(res.error);
@@ -75,12 +75,12 @@ export function ActivateCancelControls({
         <ResponsiveDialog
           open={startOpen}
           onOpenChange={setStartOpen}
-          trigger={<Button size="sm" disabled={pending}>Start migrated plan</Button>}
+          trigger={<Button size="small" disabled={pending}>Start migrated plan</Button>}
           title="Start this plan here"
           description="Schedules the tiffins left from WordPress, starting on this date. Stop the customer on WordPress the same day so they don't get two deliveries."
           footer={
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setStartOpen(false)}>
+              <Button variant="secondary" onClick={() => setStartOpen(false)}>
                 Not yet
               </Button>
               <Button
@@ -104,7 +104,7 @@ export function ActivateCancelControls({
           }
         >
           <div className="space-y-2">
-            <DateInput aria-label="First delivery date" value={startDate} onChange={setStartDate} />
+            <Input type="date" aria-label="First delivery date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             {migration && (
               <p className="text-muted-foreground text-sm">
                 {migration.tiffinCount} tiffins{end ? `, last delivery ${humanDate(end)}` : ""}
@@ -117,7 +117,7 @@ export function ActivateCancelControls({
         open={confirmCancel}
         onOpenChange={setConfirmCancel}
         trigger={
-          <Button size="sm" variant="destructive" disabled={pending}>
+          <Button size="small" variant="error" disabled={pending}>
             Cancel order
           </Button>
         }
@@ -125,11 +125,11 @@ export function ActivateCancelControls({
         description={CANCEL_ORDER_COPY.description}
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setConfirmCancel(false)}>
+            <Button variant="secondary" onClick={() => setConfirmCancel(false)}>
               {CANCEL_ORDER_COPY.keep}
             </Button>
             <Button
-              variant="destructive"
+              variant="error"
               disabled={pending}
               onClick={() => {
                 setConfirmCancel(false);

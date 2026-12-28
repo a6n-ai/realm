@@ -12,9 +12,13 @@ export class OrderDetailPage {
     return this.section(title).locator("xpath=ancestor::*[contains(@class,'rounded')][1]");
   }
 
+  tab(name: string): Locator {
+    return this.page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: new RegExp(`^${name}`) });
+  }
+
   /** Tabs mount their panel only while selected, so open the tab before reading it. */
   async openTab(name: "Overview" | "Deliveries" | "Payments" | "Activity") {
-    await this.page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
+    await this.tab(name).click();
   }
 
   summaryCard(): Locator {
@@ -26,19 +30,19 @@ export class OrderDetailPage {
   }
 
   activitySection(): Locator {
-    return this.page.getByRole("tabpanel", { name: "Activity" });
+    return this.page.getByRole("region", { name: "Activity", exact: true });
   }
 
   async expectRevampLayout() {
     for (const tab of ["Overview", "Deliveries", "Payments", "Activity"]) {
-      await expect(this.page.getByRole("tab", { name: new RegExp(`^${tab}`) })).toBeVisible();
+      await expect(this.tab(tab)).toBeVisible();
     }
     await expect(this.section("Plan & schedule")).toBeVisible();
     await expect(this.section("Customer & delivery")).toBeVisible();
     await expect(this.section("Pricing")).toBeVisible();
     await this.openTab("Deliveries");
     await expect(this.section("Deliveries")).toBeVisible();
-    await expect(this.page.getByRole("tab", { name: /^Meals/ })).toHaveCount(0);
+    await expect(this.tab("Meals")).toHaveCount(0);
     await this.openTab("Payments");
     await expect(this.section("Payments")).toBeVisible();
     await this.openTab("Activity");
@@ -54,7 +58,7 @@ export class OrderDetailPage {
 
   async expectDeliveriesCalendar() {
     await this.openTab("Deliveries");
-    await expect(this.page.getByRole("tabpanel", { name: "Deliveries" }).getByRole("grid")).toBeVisible();
+    await expect(this.page.getByRole("region", { name: "Deliveries", exact: true }).getByRole("grid")).toBeVisible();
   }
 
   async expectActivityFilters() {

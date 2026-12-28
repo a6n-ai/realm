@@ -1,22 +1,13 @@
 import Link from "@/lib/web/link";
 import type { ReactNode } from "react";
 import { formatMoney as fmt } from "@foundry/commons";
-import { SectionCard } from "@/components/ds";
+import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { Panel } from "@foundry/ui/admin/panel";
 import { OrderPricingBreakdown } from "@/app/(dashboard)/dashboard/_order/order-pricing-breakdown";
 import { formatEpoch } from "@/lib/format/datetime";
 import { planDeliveryDays, planWeek, type DayOfWeek } from "@/lib/deliveries/schedule/delivery-days";
 import type { OverviewOrder } from "@/lib/orders/order-detail.page-data.d1";
 import { isQuantityOrder, splitLabel, weeklyUnitsOf } from "@/lib/orders/ordering";
-
-// Both overview cards use this one row shape so their label columns line up side by side.
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-0.5 border-b py-2.5 first:pt-0 last:border-0 last:pb-0 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-3">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="min-w-0 text-sm break-words">{children}</dd>
-    </div>
-  );
-}
 
 const cap = (d: string) => d[0].toUpperCase() + d.slice(1);
 const dash = <span className="text-muted-foreground">—</span>;
@@ -68,63 +59,48 @@ export function OrderOverview({
   return (
     <>
       <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard title="Plan & schedule">
-          <dl>
-            <DetailRow label="Plan">{order.planName}</DetailRow>
-            <DetailRow label="Meal size">{order.mealSizeName}</DetailRow>
+        <Panel flush title="Plan & schedule">
+          <DescriptionList layout="rows">
+            <Description title="Plan" content={order.planName} />
+            <Description title="Meal size" content={order.mealSizeName} />
             {!quantity && (
-              <DetailRow label="Items">
-                {categoryEntries.length > 0
+              <Description title="Items" content={categoryEntries.length > 0
                   ? categoryEntries.map(([key, qty]) => `${qty}× ${categoryLabels[key] ?? key}`).join(", ")
-                  : dash}
-              </DetailRow>
+                  : dash} />
             )}
             {order.addons.length > 0 && (
-              <DetailRow label="Add-ons">
-                {order.addons
+              <Description title="Add-ons" content={order.addons
                   .map((a) => `${a.qty}× ${a.name} · ${fmt(Number(a.pricePerTiffin), currency)}/tiffin`)
-                  .join(", ")}
-              </DetailRow>
+                  .join(", ")} />
             )}
-            {!quantity && <DetailRow label="Persons">{order.persons}</DetailRow>}
-            <DetailRow label="Meal slots">{order.mealSlots.map((m) => cap(m.replaceAll("_", " "))).join(", ")}</DetailRow>
-            <DetailRow label="Frequency">{order.frequencyName}</DetailRow>
-            <DetailRow label="Delivery days">{deliveryDays.map(cap).join(", ")}</DetailRow>
+            {!quantity && <Description title="Persons" content={order.persons} />}
+            <Description title="Meal slots" content={order.mealSlots.map((m) => cap(m.replaceAll("_", " "))).join(", ")} />
+            <Description title="Frequency" content={order.frequencyName} />
+            <Description title="Delivery days" content={deliveryDays.map(cap).join(", ")} />
             {quantity ? (
               <>
-                <DetailRow label="Meals per week"><span className="tabular-nums">{weeklyUnitsOf(order.unitsPerDelivery)}</span></DetailRow>
-                <DetailRow label="Split"><span className="tabular-nums">{splitLabel(order.unitsPerDelivery ?? [], deliveryDays)}</span></DetailRow>
+                <Description title="Meals per week" content={<><span className="tabular-nums">{weeklyUnitsOf(order.unitsPerDelivery)}</span></>} />
+                <Description title="Split" content={<><span className="tabular-nums">{splitLabel(order.unitsPerDelivery ?? [], deliveryDays)}</span></>} />
               </>
             ) : (
-              <DetailRow label="Eating days">
-                <span className="flex items-center justify-between gap-2">
-                  <span>{(eatingDays ?? deliveryDays).map(cap).join(", ")}</span>
-                  {eatingAction}
-                </span>
-              </DetailRow>
+              <Description title="Eating days" content={(eatingDays ?? deliveryDays).map(cap).join(", ")} action={eatingAction} />
             )}
             {/* A trip is one truck run. Only worth a row when a run carries more than one eating day. */}
             {trips?.some((t) => t.units > 1) && (
-              <DetailRow label="Combined trips">
-                {trips.filter((t) => t.units > 1).map((t) => `${cap(t.day)} brings ${t.days.map(cap).join(" + ")}`).join(" · ")}
-              </DetailRow>
+              <Description title="Combined trips" content={trips.filter((t) => t.units > 1).map((t) => `${cap(t.day)} brings ${t.days.map(cap).join(" + ")}`).join(" · ")} />
             )}
-            <DetailRow label="Start">
-              <span className="flex items-center justify-between gap-2">
-                <span>{order.startDate} · {order.durationWeeks} week{order.durationWeeks === 1 ? "" : "s"}</span>
-                {startAction}
-              </span>
-            </DetailRow>
-            <DetailRow label={quantity ? "Meals" : "Tiffins"}>
+            <Description title="Start" content={`${order.startDate} · ${order.durationWeeks} week${order.durationWeeks === 1 ? "" : "s"}`} action={startAction} />
+            <Description title={quantity ? "Meals" : "Tiffins"} content={<>
               <span className="tabular-nums">
                 {order.tiffinCount} total
                 {order.pooledTiffinCount > 0 ? ` · ${order.pooledTiffinCount} in pool` : ""}
               </span>
-            </DetailRow>
-          </dl>
-        </SectionCard>
+            </>} />
+          </DescriptionList>
+        </Panel>
 
-        <SectionCard
+        <Panel
+          flush
           title="Customer & delivery"
           action={
             customer ? (
@@ -137,15 +113,11 @@ export function OrderOverview({
             ) : undefined
           }
         >
-          <dl>
-            <DetailRow label="Name">{order.fullName}</DetailRow>
-            <DetailRow label="Email">
-              {customer?.email ? <a className="hover:underline" href={`mailto:${customer.email}`}>{customer.email}</a> : dash}
-            </DetailRow>
-            <DetailRow label="Phone">
-              {customer?.phone ? <a className="tabular-nums hover:underline" href={`tel:${customer.phone}`}>{customer.phone}</a> : dash}
-            </DetailRow>
-            <DetailRow label="Address">
+          <DescriptionList layout="rows">
+            <Description title="Name" content={order.fullName} />
+            <Description title="Email" content={customer?.email ? <a className="hover:underline" href={`mailto:${customer.email}`}>{customer.email}</a> : dash} />
+            <Description title="Phone" content={customer?.phone ? <a className="tabular-nums hover:underline" href={`tel:${customer.phone}`}>{customer.phone}</a> : dash} />
+            <Description title="Address" content={<>
               {order.addressLine}
               {order.addressUnit ? `, Unit ${order.addressUnit}` : ""}
               <br />
@@ -158,24 +130,24 @@ export function OrderOverview({
                   Change address or notes
                 </Link>
               ) : null}
-            </DetailRow>
-            <DetailRow label="Zone">{zoneName ?? dash}</DetailRow>
-            <DetailRow label="Drop-off">{details || dash}</DetailRow>
-            <DetailRow label="Instructions">{order.deliveryInstructions || dash}</DetailRow>
-            <DetailRow label="Order ref">
+            </>} />
+            <Description title="Zone" content={zoneName ?? dash} />
+            <Description title="Drop-off" content={details || dash} />
+            <Description title="Instructions" content={order.deliveryInstructions || dash} />
+            <Description title="Order ref" content={<>
               <span className="font-mono text-xs">{order.deploymentId}</span>
-            </DetailRow>
-            <DetailRow label="Internal ID">
+            </>} />
+            <Description title="Internal ID" content={<>
               <span className="text-muted-foreground font-mono text-xs">{order.publicId}</span>
-            </DetailRow>
-            <DetailRow label="Created">{formatEpoch(order.createdAt, { mode: "datetime", timeZone: timezone })}</DetailRow>
-            <DetailRow label="Updated">{formatEpoch(order.updatedAt, { mode: "datetime", timeZone: timezone })}</DetailRow>
-          </dl>
-        </SectionCard>
+            </>} />
+            <Description title="Created" content={formatEpoch(order.createdAt, { mode: "datetime", timeZone: timezone })} />
+            <Description title="Updated" content={formatEpoch(order.updatedAt, { mode: "datetime", timeZone: timezone })} />
+          </DescriptionList>
+        </Panel>
 
         {inquiryCard}
 
-        <SectionCard title="Pricing" subtitle="Snapshot taken at checkout. Totals are computed server-side.">
+        <Panel flush title="Pricing" description="Snapshot taken at checkout. Totals are computed server-side.">
         {snap ? (
           <OrderPricingBreakdown result={snap} currency={currency} />
         ) : (
@@ -189,7 +161,7 @@ export function OrderOverview({
             </p>
           </div>
         )}
-        </SectionCard>
+        </Panel>
       </div>
     </>
   );

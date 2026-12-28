@@ -1,5 +1,5 @@
 import { ActivityIcon, CalendarCheckIcon, CalendarClockIcon, PackageIcon, PauseIcon, ReceiptIcon, RefreshCwIcon, TruckIcon } from "lucide-react";
-import type { StatCardItem } from "@/components/dashboard/stat-cards";
+import type { StatItem } from "@foundry/ui/admin/stat-cards";
 import { daysBetween } from "@foundry/commons/util/dates";
 import type { Unit } from "@/lib/deliveries/view";
 
@@ -46,12 +46,12 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 type StageMoney = { paid: number; total: number; due: number; refunded: number; toReview: number };
 const NO_MONEY: StageMoney = { paid: 0, total: 0, due: 0, refunded: 0, toReview: 0 };
 
-export function stageCards(i: StageInput): StatCardItem[] {
+export function stageCards(i: StageInput): StatItem[] {
   if (i.money) return cardsFor(i, i.money);
   return cardsFor(i, NO_MONEY).filter((c) => c.label !== "Balance due" && c.label !== "Paid");
 }
 
-function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
+function cardsFor(i: StageInput, money: StageMoney): StatItem[] {
   const unit = i.unit ?? "tiffin";
   const lastOne = unit === "meal" ? "delivery" : "tiffin";
   const lastLabel = `Last ${lastOne}`;
@@ -60,8 +60,8 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
     i.complimentaryTiffins > 0 ? `${i.complimentaryTiffins} free` : null,
     i.persons > 1 ? `${i.persons} people, ${i.persons} tiffins a day` : null,
   ].filter(Boolean);
-  const status = (hint: string): StatCardItem => ({ label: "Status", value: i.statusLabel, icon: ActivityIcon, hint });
-  const balance: StatCardItem = {
+  const status = (hint: string): StatItem => ({ label: "Status", value: i.statusLabel, icon: ActivityIcon, hint });
+  const balance: StatItem = {
     label: "Balance due",
     value: i.fmt(money.due),
     icon: ReceiptIcon,
@@ -70,11 +70,11 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
       ? `${plural(money.toReview, "payment")} to review`
       : `${i.fmt(money.paid)} paid of ${i.fmt(money.total)}`,
   };
-  const renewed: StatCardItem = i.renewal
+  const renewed: StatItem = i.renewal
     ? { label: "Renewed", value: "Yes", icon: RefreshCwIcon, tone: "ok", hint: `${i.renewal.deploymentId} starts ${i.day(i.renewal.startDate)}` }
     : { label: "Renewed", value: "Not yet", icon: RefreshCwIcon, hint: "No next plan booked" };
   // Always "left / total", even before the first drop, so staff read every stage the same way.
-  const left: StatCardItem = {
+  const left: StatItem = {
     label: unit === "meal" ? "Meals left" : "Tiffins left",
     value: `${i.counts?.remaining ?? total} / ${total}`,
     icon: PackageIcon,
@@ -86,7 +86,7 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
       ...extras,
     ].filter(Boolean).join(" · "),
   };
-  const delivered: StatCardItem = {
+  const delivered: StatItem = {
     label: "Delivered",
     value: `${i.counts?.delivered ?? 0} / ${total}`,
     icon: PackageIcon,
@@ -109,7 +109,7 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
   }
 
   if (i.status === "completed") {
-    const last: StatCardItem = { label: lastLabel, value: i.lastTiffin ? i.day(i.lastTiffin) : "None", icon: CalendarCheckIcon, hint: `Started ${i.day(i.startDate)}` };
+    const last: StatItem = { label: lastLabel, value: i.lastTiffin ? i.day(i.lastTiffin) : "None", icon: CalendarCheckIcon, hint: `Started ${i.day(i.startDate)}` };
     return i.unconfirmed.units > 0
       ? [
           status(i.lastTiffin ? `${lastLabel} ${i.day(i.lastTiffin)}` : "Plan over"),
@@ -161,7 +161,7 @@ function cardsFor(i: StageInput, money: StageMoney): StatCardItem[] {
 
   const endsIn = i.lastTiffin ? daysBetween(i.today, i.lastTiffin) : null;
   const ending = endsIn != null && endsIn <= 2;
-  const cards: StatCardItem[] = [
+  const cards: StatItem[] = [
     status(i.fullyPaused ? "All upcoming days paused" : money.due > 0 ? `${i.fmt(money.due)} still due` : i.frequencyName),
     left,
     { label: "Next delivery", value: i.next ? i.day(i.next.date) : "None", icon: TruckIcon, hint: i.next?.driver ?? (i.next ? "No driver yet" : "Nothing scheduled") },
