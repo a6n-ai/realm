@@ -15,23 +15,25 @@ const list = (n: number, over: Partial<{ open: string; title: string; note: stri
   open: over.open ?? "Options",
   rows: Array.from({ length: n }, (_, i) => ({ id: `r${i}`, title: over.title ?? `Row ${i}`, note: over.note })),
 });
+/** The `interactive` part, as Meta would read it. */
+const interactive = (reply: Reply) =>
+  toMetaMessage(TO, reply, S.formId).interactive as { type: string; action: { parameters: { flow_action_payload: { screen: string; data: string } }; buttons: unknown[] } };
 const long = (n: number) => "x".repeat(n);
 
 describe("toMetaMessage", () => {
   it("sends days as a flow with the choices in the first screen's data", () => {
-    const m = toMetaMessage(TO, dayReply(), S.formId) as any;
-    expect(m).toMatchObject({ messaging_product: "whatsapp", recipient_type: "individual", to: TO, type: "interactive" });
-    expect(m.interactive.type).toBe("flow");
-    const p = m.interactive.action.parameters;
+    expect(toMetaMessage(TO, dayReply(), S.formId)).toMatchObject({ messaging_product: "whatsapp", recipient_type: "individual", to: TO, type: "interactive" });
+    const { type, action } = interactive(dayReply());
+    expect(type).toBe("flow");
+    const p = action.parameters;
     expect(p).toMatchObject({ flow_message_version: "3", flow_id: "778899", flow_token: "pause:abc", flow_cta: "Choose days", flow_action: "navigate" });
     expect(p.flow_action_payload.screen).toBe(DAY_SCREEN);
     expect(JSON.parse(p.flow_action_payload.data)).toEqual({ days: days(2), submit: "Pause days" });
   });
 
   it("sends buttons, lists and text", () => {
-    expect((toMetaMessage(TO, buttons(3), S.formId) as any).interactive.action.buttons[2]).toEqual({ type: "reply", reply: { id: "b2", title: "Go" } });
-    const l = (toMetaMessage(TO, list(1, { note: "Note" }), S.formId) as any).interactive;
-    expect(l.action).toEqual({ button: "Options", sections: [{ title: "Options", rows: [{ id: "r0", title: "Row 0", description: "Note" }] }] });
+    expect(interactive(buttons(3)).action.buttons[2]).toEqual({ type: "reply", reply: { id: "b2", title: "Go" } });
+    expect(interactive(list(1, { note: "Note" })).action).toEqual({ button: "Options", sections: [{ title: "Options", rows: [{ id: "r0", title: "Row 0", description: "Note" }] }] });
     expect(toMetaMessage(TO, { kind: "text", body: "Done" }, S.formId)).toMatchObject({ type: "text", text: { body: "Done" } });
   });
 
@@ -67,7 +69,7 @@ describe("day-form.json", () => {
   const screen = dayForm.screens[0]!;
 
   it("opens on the screen the sender names and declares exactly the data it sends", () => {
-    const { screen: opened, data } = (toMetaMessage(TO, dayReply(), S.formId) as { interactive: { action: { parameters: { flow_action_payload: { screen: string; data: string } } } } }).interactive.action.parameters.flow_action_payload;
+    const { screen: opened, data } = interactive(dayReply()).action.parameters.flow_action_payload;
     const sent = JSON.parse(data);
     expect(dayForm.screens.map((s) => s.id)).toEqual([DAY_SCREEN]);
     expect(opened).toBe(screen.id);
