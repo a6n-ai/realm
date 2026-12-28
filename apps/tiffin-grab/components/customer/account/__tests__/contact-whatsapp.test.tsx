@@ -111,6 +111,20 @@ describe("WhatsApp in the account's Phone section", () => {
     expect(screen.queryByText(/WhatsApp is disconnected/)).toBeNull();
   });
 
+  it.each([HREF, null])("keeps the confirmation when a refresh lands while disconnecting (href %s)", async (href) => {
+    let finish = (_: { ok: true }) => {};
+    disconnect.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const view = render(ui({ href, connected: true }));
+    fireEvent.click(button("Disconnect WhatsApp"));
+    fireEvent.click(button("Disconnect"));
+    view.rerender(ui({ href, connected: true }));
+    finish({ ok: true });
+    expect(await screen.findByText(/WhatsApp is disconnected/)).toBeInTheDocument();
+    expect(screen.queryByText("WhatsApp connected")).toBeNull();
+    view.rerender(ui({ href, connected: false }));
+    expect(screen.getByText(/WhatsApp is disconnected/)).toBeInTheDocument();
+  });
+
   describe("coming back to the page", () => {
     const show = (state: "visible" | "hidden") => {
       vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
@@ -128,6 +142,13 @@ describe("WhatsApp in the account's Phone section", () => {
       view.rerender(ui({ href: HREF, connected: true }));
       expect(button("Disconnect WhatsApp")).toBeInTheDocument();
       expect(screen.getByLabelText("Phone number")).toHaveValue("6475550199");
+    });
+
+    it("does not refresh while offline", () => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      render(ui({ href: HREF, connected: false }));
+      show("visible");
+      expect(refresh).not.toHaveBeenCalled();
     });
 
     it("leaves no listener behind", () => {

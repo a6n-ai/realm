@@ -4,7 +4,7 @@ import { ValidationError } from "@foundry/commons/errors";
 import { GENERIC_CLIENT_ERROR } from "@foundry/commons/util/client-error";
 import dynamic from "@/lib/web/dynamic";
 import { useRouter } from "@/lib/web/navigation";
-import { useCallback, useEffect, useId, useRef, useState, useTransition, type ComponentType, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type ComponentType, type FormEvent, type ReactNode } from "react";
 import type { Area, CropperProps } from "react-easy-crop";
 import { BellIcon, KeyRoundIcon, LockIcon, MailIcon, Trash2Icon } from "lucide-react";
 import { Button, Field, IconTile, ListGroup, ListRow, Notice, Pill, Sheet, Textarea, Toggle, type IconTint } from "@/components/kit";
@@ -237,8 +237,13 @@ function WhatsAppItem({ whatsapp }: { whatsapp: WhatsAppState }) {
   const router = useRouter();
   const s = useSave();
   const [step, setStep] = useState<"idle" | "confirm" | "kept">("idle");
-  // The data a disconnect was made from says connected until the refresh. Anything newer is right, even if it says connected.
+  // The data on screen when a disconnect succeeds says connected until the refresh. Anything newer is right, even if it says connected.
   const [outdated, setOutdated] = useState<WhatsAppState | null>(null);
+  const latest = useRef(whatsapp);
+  // A refresh can land while the disconnect is running, so the data to ignore is not the data at the click.
+  useLayoutEffect(() => {
+    latest.current = whatsapp;
+  });
   const textId = useId();
   const on = whatsapp.connected && whatsapp !== outdated;
   // A later change from the chat must not bring back an old question or message.
@@ -248,7 +253,8 @@ function WhatsAppItem({ whatsapp }: { whatsapp: WhatsAppState }) {
   // Connecting happens in the chat, usually in another tab.
   useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState === "visible") router.refresh();
+      // A failed refresh replaces the page with its error screen, and what was typed is lost.
+      if (document.visibilityState === "visible" && navigator.onLine) router.refresh();
     };
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
@@ -263,7 +269,7 @@ function WhatsAppItem({ whatsapp }: { whatsapp: WhatsAppState }) {
           throw e instanceof ActionError || e instanceof ValidationError ? e : new Error("Could not disconnect WhatsApp. Try again.");
         }),
       "WhatsApp is disconnected. Your plan hasn't changed.",
-      () => setOutdated(whatsapp),
+      () => setOutdated(latest.current),
     );
 
   if (!on && !href && !s.status) return null;
