@@ -4,7 +4,7 @@ import { openD1 } from "@/db/d1/spike/harness";
 import { bindDbForTests } from "@/db/d1/client";
 import { seedOrder } from "@/db/d1/spike/seed";
 import * as s from "@/db/d1/schema";
-import { ContactTakenError, hasPassword, markPasswordUnset, setOwnPassword, setPin, setStatus, softDelete, updateContact, updatePreferences, updateProfile, updateUser, verifyPin, type StaffActor, type UserDeps } from "../users.service.d1";
+import { ContactTakenError, hasPassword, markPasswordUnset, setOwnPassword, setPin, setStatus, softDelete, softDeleteSelf, updateContact, updatePreferences, updateProfile, updateUser, verifyPin, type StaffActor, type UserDeps } from "../users.service.d1";
 
 let h: Awaited<ReturnType<typeof openD1>>;
 beforeAll(async () => { h = await openD1(); bindDbForTests(h.db); });
@@ -52,6 +52,42 @@ describe("admin writes", () => {
     await softDelete(h.db, deps, staffOf(m.org.id), m.user.id);
     expect(await user(m.user.id)).toMatchObject({ status: "deleted", email: `deleted-${m.user.id}@deleted.invalid`, phone: null });
     expect(await sessions(m.user.id)).toHaveLength(0);
+  });
+});
+
+describe("the WhatsApp connection of an account", () => {
+  const connect = async (userId: string) => {
+    await h.db.insert(s.whatsappLinks).values({ waUserId: `CA.${userId}`, userId, phone: "16475550142" });
+    await h.db.insert(s.whatsappCodes).values({ waUserId: `CA.new.${userId}`, userId, codeHash: "hash", waitingFor: "code", expiresAt: Date.now() + 1e6 });
+  };
+  const connection = async (userId: string) => [
+    (await h.db.select().from(s.whatsappLinks).where(eq(s.whatsappLinks.userId, userId))).length,
+    (await h.db.select().from(s.whatsappCodes).where(eq(s.whatsappCodes.userId, userId))).length,
+  ];
+
+  it("goes when staff delete the account, and only that account's", async () => {
+    const [m, other] = [await seedOrder(h.db, "active"), await seedOrder(h.db, "active")];
+    await connect(m.user.id);
+    await connect(other.user.id);
+    await softDelete(h.db, deps, staffOf(m.org.id), m.user.id);
+    expect(await connection(m.user.id)).toEqual([0, 0]);
+    expect(await connection(other.user.id)).toEqual([1, 1]);
+  });
+
+  it("goes when the customer deletes their own account, and only that account's", async () => {
+    const [m, other] = [await seedOrder(h.db, "active"), await seedOrder(h.db, "active")];
+    await connect(m.user.id);
+    await connect(other.user.id);
+    await softDeleteSelf(h.db, deps, m.user.id);
+    expect(await connection(m.user.id)).toEqual([0, 0]);
+    expect(await connection(other.user.id)).toEqual([1, 1]);
+  });
+
+  it("stays while an account is suspended", async () => {
+    const m = await seedOrder(h.db, "active");
+    await connect(m.user.id);
+    await setStatus(h.db, deps, staffOf(m.org.id), m.user.id, "suspended");
+    expect(await connection(m.user.id)).toEqual([1, 1]);
   });
 });
 

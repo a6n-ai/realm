@@ -115,21 +115,28 @@ export async function revokeSessions(db: Db, actor: StaffActor, id: string): Pro
   await db.delete(s.session).where(eq(s.session.userId, id));
 }
 
+/** What signs someone in or acts for them without a password: a deleted account keeps none of it, so making it active again revives nothing. */
+const accessOf = (db: Db, id: string): Stmt[] => [
+  db.delete(s.session).where(eq(s.session.userId, id)),
+  db.delete(s.whatsappCodes).where(eq(s.whatsappCodes.userId, id)),
+  db.delete(s.whatsappLinks).where(eq(s.whatsappLinks.userId, id)),
+];
+
 /**
- * Soft delete: sessions revoked, status `deleted` and the contact tombstoned in one batch (the email is NOT NULL, so it becomes a unique
- * `.invalid` address that frees the real one). Business rows are kept.
+ * Soft delete: sessions and the WhatsApp connection revoked, status `deleted` and the contact tombstoned in one batch (the email is
+ * NOT NULL, so it becomes a unique `.invalid` address that frees the real one). Business rows are kept.
  */
 export async function softDelete(db: Db, d: UserDeps, actor: StaffActor, id: string) {
   await manageableUser(db, actor, id);
-  const row = await write(db, d, id, { status: "deleted", email: `deleted-${id}@deleted.invalid`, phone: null, updatedBy: actor.userId }, [db.delete(s.session).where(eq(s.session.userId, id))]);
+  const row = await write(db, d, id, { status: "deleted", email: `deleted-${id}@deleted.invalid`, phone: null, updatedBy: actor.userId }, accessOf(db, id));
   await safely(d, "groups", () => d.syncGroups?.(id));
   await safely(d, "staff", d.staffChanged);
   return row;
 }
 
-/** The signed-in user closes their own account. `extra` (the confirmation notice) rides the same batch as the tombstone and the session revoke. */
+/** The signed-in user closes their own account. `extra` (the confirmation notice) rides the same batch as the tombstone and the revokes. */
 export async function softDeleteSelf(db: Db, d: UserDeps, self: string, extra: Stmt[] = []) {
-  const row = await write(db, d, self, { status: "deleted", email: `deleted-${self}@deleted.invalid`, phone: null, updatedBy: self }, [db.delete(s.session).where(eq(s.session.userId, self)), ...extra]);
+  const row = await write(db, d, self, { status: "deleted", email: `deleted-${self}@deleted.invalid`, phone: null, updatedBy: self }, [...accessOf(db, self), ...extra]);
   await safely(d, "groups", () => d.syncGroups?.(self));
   return row;
 }
