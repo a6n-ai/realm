@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 // Warm-up pings hit this; touching Postgres would wake Neon each time.
-vi.mock("@/db/client", () => {
+vi.mock("@/db/d1/client", () => {
   throw new Error("health route must not import the database");
 });
 

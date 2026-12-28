@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { inArray, like, or } from "drizzle-orm";
 
 // Local dev DB.
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { friendsService } = await import("../friends.service");
 
 const MARK = "friends-it";
-type U = { id: bigint; publicId: string };
+type U = { id: string; publicId: string };
 let a: U, b: U, c: U, staff: U;
 
 async function mk(name: string, role: "user" | "admin", username: string | null): Promise<U> {

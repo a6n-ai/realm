@@ -38,16 +38,15 @@ copy its shape.
    is the only runtime check; `trustedIpHeaders()` gives Better Auth exactly one client-IP
    header per runtime; `runInBackground()` replaces every un-awaited promise (Workers cancel
    them when the response ends).
-2. **DB client.** Follow `apps/xplorers/db/client.ts`: plain singleton on Node, a `Proxy`
-   resolving a one-connection client per request on Workers (Hyperdrive pools). Never share
-   an in-flight query promise across requests (see the org snapshot in `apps/xplorers/proxy.ts`).
+2. **DB client.** Follow `apps/xplorers/db/d1/client.ts` (D1: a `Proxy` over the `DB` binding). Never share
+   an in-flight query promise across requests (see the org snapshot in `apps/xplorers/lib/routing/front-door.ts`).
 3. **Auth.** `rateLimit: { storage: "database" }` plus the `rate_limit` table (generate with
    `/new-migration`), and `ipAddress: { ipAddressHeaders: trustedIpHeaders() }`.
 4. **Build config.** `open-next.config.ts` (`defineCloudflareConfig()`), `wrangler.jsonc`
    (top level = production, `env.preview` = staging host), scripts `cf:build`, `cf:preview`,
    `cf:deploy`, and `@opennextjs/cloudflare` + `wrangler` pinned exactly.
-5. **Deploy.** A small caller workflow like `deploy-xplorers-workers.yml` that uses
-   `.github/workflows/deploy-worker.yml` (inputs `app`, `site-url`, `wrangler-env`).
+5. **Deploy.** A workflow like `deploy-xplorers-workers.yml` (D1 migrations, build, deploy) with its own
+   repo secrets.
 6. **AWS from a Worker.** No instance role: deploy `worker-iam.yaml` once per app (stack
    `<app>-workers-iam`; parameters app, region, files bucket, SES identity + config set).
    It stores the key in Secrets Manager at `/<app>/workers/aws-access-key`; copy it into
@@ -155,11 +154,11 @@ Read these before porting tiffin-grab or copper-cloves.
 |---|---|---|
 | Worker | `xplorers` (`xplorers-preview` and `next.xplorers.a6n.ai` deleted 2026-11-05) | `tiffin-grab` (live 2026-11-03); `tiffin-grab-preview` and `next.tiffingrab.ca` deleted 2026-11-05 with all its resources |
 | Hosts | `xplorers.a6n.ai` | `tiffingrab.ca`, `www.`, `app.`; realtime `rt.tiffingrab.ca` |
-| Database | Neon `aged-dust-56644803` (aws-ap-southeast-1), branch `production` | RDS `realm-tiffin-grab-prod-db` (us-east-1, public via `sg-0b4566246ed7528e5`, 5432 only, `rds.force_ssl=1`) |
+| Database | D1 `xplorers` (Asia-Pacific). The old Neon `aged-dust-56644803` stays until the owner drops it | RDS `realm-tiffin-grab-prod-db` (us-east-1, public via `sg-0b4566246ed7528e5`, 5432 only, `rds.force_ssl=1`) |
 | DB roles | owner | Worker connects as `tiffin_app` (DML only, conn limit 40, default privileges for new tables); migrations run as `postgres` |
-| Hyperdrive | `xplorers-prod` (direct endpoint) | none: tiffin-grab moved to D1 on 2026-12-21 and its Hyperdrive config was deleted on 2026-12-22 |
+| Hyperdrive | `xplorers-prod`, unused since the D1 move; kept for rollback | none: tiffin-grab moved to D1 on 2026-12-21 and its Hyperdrive config was deleted on 2026-12-22 |
 | KV / Queues | none | `tiffin-grab-cache`; `tiffin-outbox` |
-| GitHub secrets | `XPLORERS_DIRECT_DATABASE_URL` | `TIFFIN_GRAB_DIRECT_DATABASE_URL`; `TIFFIN_GRAB_CRON_SECRET` (GitHub cron workflow) |
+| GitHub secrets | `XPLORERS_D1_DATABASE_ID` | `TIFFIN_GRAB_DIRECT_DATABASE_URL`; `TIFFIN_GRAB_CRON_SECRET` (GitHub cron workflow) |
 | Wrangler secrets | `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `REALTIME_SECRET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `FILES_S3_ACCESS_KEY_ID`, `FILES_S3_SECRET_ACCESS_KEY` | 26: SSM `/tiffin-grab/prod` values (same auth/unsubscribe/integrations/cron secrets as EC2) + `REALTIME_SECRET` + AWS keys; preview has its own fresh auth/cron/encryption secrets |
 | IAM stack | `xplorers-workers-iam` (us-east-1): `ResourceRegion=ap-southeast-1`, `FilesBucketName=xplorers-files-947042607945-ap-southeast-1-an`, `SesIdentity=xplorers.a6n.ai`, `SesConfigurationSet=xplorers-prod` | `tiffin-grab-workers-iam` (us-east-1), `EnableAwsLocation=true`, extra SES config set, `SesExtraIdentity=tiffingrab.ca` (campaigns send from info@) |
 
@@ -186,5 +185,4 @@ tiffin-grab (OpenNext era only): detach the Worker's custom domain and recreate 
 `pnpm start:deploy` (`wrangler deploy -c dist/server/wrangler.json`). `wrangler.start.jsonc` configures local runs and e2e
 (`pnpm start:dev`, `pnpm start:build`, `pnpm start:preview` on :8788). Its Durable Object migrations v1 and v2 stay, so a
 `wrangler rollback` to a version from the OpenNext era is not refused. Always pass the config explicitly to wrangler
-commands (`-c dist/server/wrangler.json` after a build). `.github/workflows/deploy-worker.yml` accepts
-`apps/<app>/wrangler.production.jsonc` in place of `wrangler.jsonc`.
+commands (`-c dist/server/wrangler.json` after a build).

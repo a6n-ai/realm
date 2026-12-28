@@ -2,8 +2,8 @@ import { ValidationError } from "@foundry/commons";
 import { parsePaymentConfig, type PaymentConfig } from "@foundry/payments";
 import { mergePaymentCatalog } from "@foundry/payments/providers";
 import { UpdatableRepository } from "@foundry/database";
-import { db } from "@/db/client";
-import { app, type DiscountSettings } from "@/db/schema";
+import { db, type Db } from "@/db/d1/client";
+import { app, type DiscountSettings } from "@/db/d1/schema";
 import { CURRENCIES, isIanaTimeZone } from "@/lib/app-clock";
 import { DEFAULT_PRICE_TABLE } from "@/lib/pricing/defaults";
 import type { PriceTable } from "@/lib/pricing/types";
@@ -17,7 +17,7 @@ const DEFAULT_CURRENCY = "CAD";
 class AppSettingsService extends SessionUpdatableService<typeof app> {}
 
 const appSettingsEntity = new AppSettingsService(
-  new UpdatableRepository(db, app, app.publicId, app.id),
+  new UpdatableRepository<typeof app, Db, string>(db, app, app.publicId, app.id),
 );
 
 export async function getAppClock(): Promise<AppClock> {

@@ -9,7 +9,7 @@ import { Textarea } from "@foundry/ui/textarea";
 import { PriceTableEditor } from "@/components/dashboard/price-table-editor";
 import { colorVar } from "@/lib/sessions/calendar-events";
 import { ATTENDANCE_LABELS, CATEGORY_LABELS, CLASS_COLORS } from "@/lib/sessions/format";
-import { ATTENDANCE_MODES, SESSION_CATEGORIES } from "@/db/schema/studio";
+import { ATTENDANCE_MODES, SESSION_CATEGORIES } from "@/db/d1/schema/studio";
 import { offeredLengths } from "@/lib/pricing/resolve";
 import type { ClassPricing, NamedOption, PriceCell, PriceTable } from "@/lib/pricing/types";
 import { maxWindowMinutes, type RepeatPattern } from "@/lib/sessions/pattern";

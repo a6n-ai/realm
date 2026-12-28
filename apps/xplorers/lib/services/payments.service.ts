@@ -1,4 +1,5 @@
 import { ValidationError } from "@foundry/commons";
+import { centsToAmount } from "@/db/d1/money";
 import { createLogger } from "@foundry/commons/logger";
 import {
   canClaim,
@@ -8,16 +9,17 @@ import {
   type PaymentMethodConfig,
 } from "@foundry/payments";
 import { PAYMENTS_PLUGIN_ID } from "@foundry/payments/plugin";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 import type { Condition } from "@foundry/commons/model/condition";
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { columnResolver, conditionToSql, pageOrder, UpdatableRepository } from "@foundry/database";
 import type { SortState } from "@foundry/design-system/list-sort";
-import { db } from "@/db/client";
-import { bookings, payments, studioSessionOccurrences, users, type BookingPricing } from "@/db/schema";
+import { db, type Db } from "@/db/d1/client";
+import { atomic, guard, retryOnConflict, type Write } from "@/db/d1/atomic";
+import { bookings, payments, studioSessionOccurrences, users, type BookingPricing } from "@/db/d1/schema";
 import { getIntegrationsConfig, getPaymentConfig } from "./app-settings.service";
 import { ledgerService } from "./ledger.service";
-import { recollectLapsedCoins, settleBookingCoins, walletService } from "./wallet.service";
+import { settleBookingCoins, walletService } from "./wallet.service";
 import { currentUserId, recordAudit, SessionUpdatableService } from "./session-service";
 
 const log = createLogger("payments");
@@ -48,7 +50,7 @@ const paymentColumns = columnResolver({
   reference: payments.reference,
   name: users.name,
   email: users.email,
-});
+}, "sqlite");
 
 class PaymentsService extends SessionUpdatableService<typeof payments> {
   protected sensitive = true;
@@ -86,6 +88,28 @@ class PaymentsService extends SessionUpdatableService<typeof payments> {
     return { ...row, methodConfig, bookingPublicId: booking.publicId, pricing: booking.pricing };
   }
 
+  /**
+   * Changes a payment only while it is still in `from` (and `also` holds), so a slower request
+   * cannot overwrite what a faster one decided.
+   */
+  private async move(publicId: string, from: PaymentRow["status"], patch: Partial<PaymentRow>, also: SQL = sql`1`): Promise<PaymentRow> {
+    const actorId = await currentUserId();
+    const [row] = await db
+      .update(payments)
+      .set({ ...patch, updatedBy: actorId, updatedAt: Date.now() })
+      .where(and(eq(payments.publicId, publicId), eq(payments.status, from), also))
+      .returning();
+    if (!row) throw new ValidationError("This payment changed. Refresh and try again.");
+    await recordAudit({
+      entity: "payments",
+      entityPublicId: publicId,
+      operation: "update",
+      changes: { status: { from, to: row.status } },
+      createdBy: actorId,
+    });
+    return row;
+  }
+
   async claim(publicId: string, userPublicId: string, reference: string): Promise<PaymentRow> {
     const row = await this.readForFamily(publicId, userPublicId);
     const [booking] = await db.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, row.bookingId)).limit(1);
@@ -93,67 +117,57 @@ class PaymentsService extends SessionUpdatableService<typeof payments> {
     if (!canClaim(row.status)) throw new ValidationError("This payment cannot be claimed.");
     const trimmed = reference.trim();
     if (!trimmed) throw new ValidationError("Add the transfer reference.");
-    return this.update(publicId, {
-      status: "pending_verification",
-      reference: trimmed,
-      claimedAt: Date.now(),
-    });
+    return this.move(
+      publicId,
+      row.status,
+      { status: "pending_verification", reference: trimmed, claimedAt: Date.now() },
+      sql`not exists (select 1 from ${bookings} where ${and(eq(bookings.id, row.bookingId), eq(bookings.status, "cancelled"))})`,
+    );
   }
 
   async verify(publicId: string): Promise<PaymentRow> {
     const row = await this.read(publicId);
-    if (!canVerify(row.status)) throw new ValidationError("This payment is not waiting on verification.");
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, row.bookingId)).limit(1);
     if (!booking) throw new ValidationError("Booking not found.");
+    const actorId = await currentUserId();
 
-    type Lapsed = { coins: number; collected: number; notCollected: number };
-    let lapsed: Lapsed | null = null;
-    await db.transaction(async (tx) => {
-      // Claim the payment first: the status guard makes a second, concurrent
-      // verify of the same payment stop here before touching coins or ledgers.
-      const [claimed] = await tx
-        .update(payments)
-        .set({ status: "paid", capturedAt: Date.now() })
-        .where(and(eq(payments.id, row.id), eq(payments.status, "pending_verification")))
-        .returning({ id: payments.id });
-      if (!claimed) throw new ValidationError("This payment is not waiting on verification.");
+    const lapsed = await retryOnConflict(async () => {
+      const [current] = await db.select({ status: payments.status }).from(payments).where(eq(payments.id, row.id)).limit(1);
+      if (!current || !canVerify(current.status)) throw new ValidationError("This payment is not waiting on verification.");
 
       // Coins held at booking become spent. If the hold lapsed first, take the
       // coins again so they can't fund a second booking; never block the payment.
-      const settled = await settleBookingCoins(tx, { userId: row.userId, bookingId: booking.id });
-      if (settled.status === "expired") {
-        const r = await recollectLapsedCoins(tx, {
+      const coins = await settleBookingCoins({ userId: row.userId, bookingId: booking.id, bookingPublicId: booking.publicId });
+      const writes: Write[] = [
+        // The status guard makes a second, concurrent verify stop here before coins or ledgers move.
+        guard(sql`exists (select 1 from ${payments} where ${and(eq(payments.id, row.id), eq(payments.status, current.status))})`),
+        db.update(payments).set({ status: "paid", capturedAt: Date.now(), updatedBy: actorId }).where(eq(payments.id, row.id)),
+        ...coins.writes,
+        db.update(bookings).set({ status: "confirmed" }).where(eq(bookings.id, booking.id)),
+        ledgerService.record({
           userId: row.userId,
           bookingId: booking.id,
-          bookingPublicId: booking.publicId,
-          coins: settled.coins,
-        });
-        lapsed = { coins: settled.coins, ...r };
-      }
-      await tx.update(bookings).set({ status: "confirmed" }).where(eq(bookings.id, booking.id));
-      await ledgerService.record(tx, {
-        userId: row.userId,
-        bookingId: booking.id,
-        paymentId: row.id,
-        direction: "credit",
-        type: "payment",
-        amount: row.amount,
-        currency: row.currency,
-        memo: `booking ${booking.publicId}`,
-        providerEventId: row.providerEventId,
-      });
+          paymentId: row.id,
+          direction: "credit",
+          type: "payment",
+          amount: row.amount,
+          currency: row.currency,
+          memo: `booking ${booking.publicId}`,
+          providerEventId: row.providerEventId,
+        }),
+      ];
+      await atomic(writes);
+      return coins.lapsed;
     });
 
-    // Assigned inside the transaction callback, which TS cannot see.
-    const lapsedCoins = lapsed as Lapsed | null;
-    if (lapsedCoins) {
-      log.warn({ bookingPublicId: booking.publicId, ...lapsedCoins }, "coin hold expired before payment verification");
+    if (lapsed) {
+      log.warn({ bookingPublicId: booking.publicId, ...lapsed }, "coin hold expired before payment verification");
       await recordAudit({
         entity: "bookings",
         entityPublicId: booking.publicId,
         operation: "update",
-        changes: { coinHoldExpired: lapsedCoins },
-        createdBy: await currentUserId(),
+        changes: { coinHoldExpired: lapsed },
+        createdBy: actorId,
       });
     }
     await walletService.awardBookingEvents(booking.id);
@@ -163,7 +177,7 @@ class PaymentsService extends SessionUpdatableService<typeof payments> {
   async reject(publicId: string, note?: string): Promise<PaymentRow> {
     const row = await this.read(publicId);
     if (!canVerify(row.status)) throw new ValidationError("This payment is not waiting on verification.");
-    return this.update(publicId, { status: "rejected", note: note?.trim() || null });
+    return this.move(publicId, row.status, { status: "rejected", note: note?.trim() || null });
   }
 
   async listForOccurrence(
@@ -227,16 +241,16 @@ class PaymentsService extends SessionUpdatableService<typeof payments> {
     const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
     const [row] = await db
       .select({
-        paidTotal: sql<string>`coalesce(sum(${payments.amount}) filter (where ${payments.status} = 'paid'), 0)::numeric(10,2)::text`,
+        paidTotal: sql<number>`coalesce(sum(${payments.amount}) filter (where ${payments.status} = 'paid'), 0)`,
         pending: sql<number>`cast(count(*) filter (where ${payments.status} = 'pending_verification') as int)`,
         rejected: sql<number>`cast(count(*) filter (where ${payments.status} = 'rejected') as int)`,
         thisWeek: sql<number>`cast(count(*) filter (where ${payments.createdAt} >= ${weekAgo}) as int)`,
       })
       .from(payments);
-    return row!;
+    return { ...row!, paidTotal: centsToAmount(row!.paidTotal) };
   }
 
 }
 
-export const paymentsRepository = new UpdatableRepository(db, payments, payments.publicId, payments.id);
+export const paymentsRepository = new UpdatableRepository<typeof payments, Db, string>(db, payments, payments.publicId, payments.id);
 export const paymentsService = new PaymentsService(paymentsRepository);

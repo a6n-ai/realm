@@ -18,20 +18,20 @@ vi.mock("@/lib/services/payments.service", async (orig) => {
   return mod;
 });
 
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { bookingsService } = await import("../bookings.service");
 const { paymentsService } = await import("../payments.service");
 const { walletService } = await import("../wallet.service");
 
 const MARK = "wallet-bk-it";
-let userId: bigint;
+let userId: string;
 let userPublicId: string;
 let childPublicId: string;
-let classIds: bigint[] = [];
-let rateIds: bigint[] = [];
-let parkedDiscountIds: bigint[] = [];
-let parkedRates: { id: bigint }[] = [];
+let classIds: string[] = [];
+let rateIds: string[] = [];
+let parkedDiscountIds: string[] = [];
+let parkedRates: { id: string }[] = [];
 let parkedPayouts: { eventType: string; enabled: boolean }[] = [];
 
 async function occurrence(price: string, days: number) {

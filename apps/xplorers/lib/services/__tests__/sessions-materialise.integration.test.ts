@@ -1,3 +1,4 @@
+import { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { TEST_PRICING } from "./test-fixtures";
@@ -7,17 +8,17 @@ vi.mock("@/lib/services/app-settings.service", async (orig) => ({
   getAppClock: async () => ({ timezone: "America/Toronto", currency: "CAD" }),
 }));
 
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { studioSessionsService } = await import("../studio-sessions.service");
 const { dayKey, addDayKey } = await import("@/lib/sessions/timezone");
 
 const MARK = "materialise-it";
 const today = dayKey(new Date(), "America/Toronto");
 const occ = schema.studioSessionOccurrences;
-let classId: bigint;
+let classId: string;
 let classPublicId: string;
-let userId: bigint;
+let userId: string;
 
 const pattern = (weekdays: number[]) => ({
   weekdays,
@@ -113,7 +114,7 @@ describe("session materialisation", () => {
 
   it("the all-classes sweep skips classes already filled to the horizon", async () => {
     await studioSessionsService.ensureHorizon();
-    const spy = vi.spyOn(db, "insert");
+    const spy = vi.spyOn(BaseSQLiteDatabase.prototype, "insert");
     await studioSessionsService.ensureHorizon();
     const inserts = spy.mock.calls.filter(([t]) => t === occ).length;
     spy.mockRestore();

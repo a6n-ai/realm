@@ -6,4 +6,10 @@ TanStack Start on Cloudflare Workers (Vite), one Worker `xplorers` configured by
 
 Pages live in `src/routes` (file routes) and load through `lib/**/*.page-data.ts` and `src/lib/*.fns.ts` (every `createServerFn` handler starts with a guard). The `app/` folder is not a Next app: it holds the shared views, server actions, error screens and `route.ts` handlers that the routes import. `src/__tests__/no-next-pages.test.ts` fails if a `page`/`layout`/`loading`/`error` file or an async server component comes back. The front door (org header, redirects, `no-store`) is `lib/routing/front-door.ts`, run from `src/start.ts`.
 
-Preview sign-in: `.dev.vars.example` has the recipe (set `BETTER_AUTH_URL=http://localhost:8789` in `dist/server/.dev.vars`; `start:preview` already passes `--local-upstream localhost:8789`, without which Better Auth answers `INVALID_ORIGIN`). Point `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` at a disposable Postgres.
+Preview sign-in: `.dev.vars.example` has the recipe (set `BETTER_AUTH_URL=http://localhost:8789` in `dist/server/.dev.vars`; `start:preview` already passes `--local-upstream localhost:8789`, without which Better Auth answers `INVALID_ORIGIN`). The preview uses the local D1 in `.wrangler/state`.
+
+## Database (D1)
+
+Schema `db/d1/schema`, migrations `db/d1/migrations` (`pnpm db:generate`, `pnpm db:migrate` for local). Money is integer cents (strings in code), timestamps integer ms, ids are the text public ids.
+
+D1 has no row locks or interactive transactions. A write that depends on a read goes through `db/d1/atomic.ts`: read, then one batch whose `guard`s re-check what was read, retried on conflict. Any write to a class or session day bumps its `version`. D1 takes 100 bound parameters per statement: use `inList` and `chunk`. `db.run` cannot go in a batch.

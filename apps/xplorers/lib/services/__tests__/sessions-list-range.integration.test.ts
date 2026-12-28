@@ -7,16 +7,16 @@ vi.mock("@/lib/services/app-settings.service", async (orig) => ({
   getAppClock: async () => ({ timezone: "America/Toronto", currency: "CAD" }),
 }));
 
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { studioSessionsService } = await import("../studio-sessions.service");
 const { dayKey, addDayKey } = await import("@/lib/sessions/timezone");
 
 const MARK = "list-range-it";
 const today = dayKey(new Date(), "America/Toronto");
 const occ = schema.studioSessionOccurrences;
-const classIds: bigint[] = [];
-const classPublicIds = new Map<bigint, string>();
+const classIds: string[] = [];
+const classPublicIds = new Map<string, string>();
 
 const pattern = {
   weekdays: [1, 2, 3, 4, 5, 6, 7],
@@ -63,7 +63,7 @@ describe("studioSessionsService.listRange", () => {
     await db.update(occ).set({ status: "cancelled" }).where(eq(occ.id, victim!.id));
 
     const adminAfter = await studioSessionsService.listRange(today, to, { publicOnly: false });
-    const ofClass = (rows: typeof adminAfter, id: bigint) => rows.filter((r) => r.classPublicId === classPublicIds.get(id));
+    const ofClass = (rows: typeof adminAfter, id: string) => rows.filter((r) => r.classPublicId === classPublicIds.get(id));
 
     expect(ofClass(adminAfter, shown).length).toBe(3);
     expect(ofClass(adminAfter, shown)[0]).toMatchObject({ color: "sky", status: "scheduled" });

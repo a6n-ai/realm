@@ -17,17 +17,17 @@ vi.mock("@/lib/services/payments.service", async (orig) => {
   return mod;
 });
 
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { bookingsService } = await import("../bookings.service");
 const { getDefaultPrices } = await import("../app-settings.service");
 const { dayTypeOf } = await import("@/lib/pricing/resolve");
 
 const MARK = "bk-new-it";
-let fams: { id: bigint; publicId: string }[];
+let fams: { id: string; publicId: string }[];
 let kids: string[][];
-let classIds: bigint[] = [];
-let parkedDiscountIds: bigint[] = [];
+let classIds: string[] = [];
+let parkedDiscountIds: string[] = [];
 
 async function makeOccurrence(opts: {
   capacity?: number;

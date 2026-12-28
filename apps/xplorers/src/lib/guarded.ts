@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { Role } from "@foundry/commons";
-import { db } from "@/db/client";
-import { users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { users } from "@/db/d1/schema";
 import { requireAdmin, requirePermission } from "@/lib/auth/guards";
 import { landingPathFor } from "@/lib/auth/landing";
 import { getSession } from "@/lib/auth/session";

@@ -3,14 +3,14 @@ import { eq } from "drizzle-orm";
 import { bookingWindow, occurrenceWindow, TEST_PRICING } from "./test-fixtures";
 
 // Local dev DB.
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { listCustomersPage, customerStats, getCustomer360 } = await import("../customers.service");
 
 const MARK = "cust-it";
 const byMark = { type: "filter", field: "email", operator: "like", value: `%${MARK}%` } as const;
-let userId: bigint;
-let sessionId: bigint;
+let userId: string;
+let sessionId: string;
 
 beforeEach(async () => {
   const [u] = await db

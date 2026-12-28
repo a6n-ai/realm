@@ -136,7 +136,7 @@ below comes from an incident (2026-09-24/25).
    next `db:generate` diffs against the latest snapshot, and without it re-creates every
    table). Never commit a stray `.sql`/snapshot, and never edit or delete a shipped one.
    `.githooks/pre-push` and CI enforce this with `scripts/check-migration-journal.mjs`.
-D1 (`apps/a6n` and `apps/gharka`, migrations in each app's `drizzle`): applied with `wrangler d1 migrations apply`,
+D1 (`apps/a6n` and `apps/gharka`, migrations in each app's `drizzle`; `apps/xplorers` in `db/d1/migrations`): applied with `wrangler d1 migrations apply`,
 which tracks files by name in `d1_migrations` and ignores `when`. The filename rule replaces
 rule 4's ordering concern: `.sql` filenames strictly increase, and a shipped file is never
 renamed, edited or deleted (`scripts/check-migration-journal.mjs` enforces it). Rule 10's
@@ -187,7 +187,7 @@ verify step is the deploy plan's `verify` step.
   `requireAdmin`), so it lands on `/no-access` until that audit happens.
   The `users.role` column defaults to `user` (migration `0017`) — deliberately
   fail-closed, since `user` is the role with no console permissions.
-- Xplorers (`apps/xplorers`, port 3002) is the Science Explorers Club client, TanStack Start on Cloudflare Workers (Vite, Postgres through Hyperdrive; deploy is `start:build` + `start:deploy`). Pages are file routes in `src/routes` that load through `lib/**/*.page-data.ts` and `src/lib/*.fns.ts`; `app/` holds the shared views, server actions and `route.ts` handlers, not Next pages. Areas: public marketing (xplorers.life copy, classes, What's On), Better Auth (`user` families at `/me` via OTP or password; `admin`/`member` staff at `/dashboard` via password), the CRM shell with user invites, the family portal at `/me`, and the staff dashboard (classes, sessions, customers, payments, wallet, discounts, settings, tickets). No Clover, cart or orders.
+- Xplorers (`apps/xplorers`, port 3002) is the Science Explorers Club client, TanStack Start on Cloudflare Workers (Vite, D1; deploy is `start:build` + `start:deploy`). Pages are file routes in `src/routes` that load through `lib/**/*.page-data.ts` and `src/lib/*.fns.ts`; `app/` holds the shared views, server actions and `route.ts` handlers, not Next pages. Areas: public marketing (xplorers.life copy, classes, What's On), Better Auth (`user` families at `/me` via OTP or password; `admin`/`member` staff at `/dashboard` via password), the CRM shell with user invites, the family portal at `/me`, and the staff dashboard (classes, sessions, customers, payments, wallet, discounts, settings, tickets). No Clover, cart or orders.
 - TiffinGrab analytics numbers come from `apps/tiffin-grab/lib/services/analytics/metrics/*` (`scope.ts`, `money.ts`, `orders.ts`); pages never write their own money or count SQL. Revenue = settled payments × (1 − tax/total) minus ledger refunds, dated by capture (refunds by ledger date), and cancelled-but-paid orders still count. Order and customer counts use `ordersListWhere`, so they equal the Orders listing. Scope clients through `orders.organization_id`, never `ledger_entries.organization_id`. Profitability and the Products "paid by" splits reuse the same money expressions, so they reconcile with the Revenue tab.
 
 ## Admin component look (overrides "keep its look" below for admin)

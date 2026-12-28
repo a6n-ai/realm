@@ -1,11 +1,11 @@
 import { desc, eq, sql } from "drizzle-orm";
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
-import { db } from "@/db/client";
-import { bookings, ledgerEntries, payments, studioSessions } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { bookings, ledgerEntries, payments, studioSessions } from "@/db/d1/schema";
 
 export type CustomerPaymentRow = {
   publicId: string;
-  status: (typeof payments.status.enumValues)[number];
+  status: (typeof payments.$inferSelect)["status"];
   method: string;
   amount: string;
   currency: string;
@@ -17,8 +17,8 @@ export type CustomerPaymentRow = {
 
 export type MoneyLedgerTx = {
   publicId: string;
-  type: (typeof ledgerEntries.type.enumValues)[number];
-  direction: (typeof ledgerEntries.direction.enumValues)[number];
+  type: (typeof ledgerEntries.$inferSelect)["type"];
+  direction: (typeof ledgerEntries.$inferSelect)["direction"];
   amount: string;
   currency: string;
   memo: string | null;
@@ -27,7 +27,7 @@ export type MoneyLedgerTx = {
 };
 
 /** Paginated payments for the signed-in customer (IDOR-gated by userId). */
-export async function myPaymentsPage(userId: bigint, page: PageRequest): Promise<Page<CustomerPaymentRow>> {
+export async function myPaymentsPage(userId: string, page: PageRequest): Promise<Page<CustomerPaymentRow>> {
   const where = eq(payments.userId, userId);
   const [rows, [{ count }]] = await Promise.all([
     db
@@ -56,7 +56,7 @@ export async function myPaymentsPage(userId: bigint, page: PageRequest): Promise
 }
 
 /** Paginated money ledger for the signed-in customer (IDOR-gated by userId). */
-export async function myMoneyLedgerPage(userId: bigint, page: PageRequest): Promise<Page<MoneyLedgerTx>> {
+export async function myMoneyLedgerPage(userId: string, page: PageRequest): Promise<Page<MoneyLedgerTx>> {
   const where = eq(ledgerEntries.userId, userId);
   const [rows, [{ count }]] = await Promise.all([
     db

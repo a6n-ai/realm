@@ -9,7 +9,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "wrangler d1 migrations apply DB --local -c wrangler.production.jsonc",
     "start:dev": "vite dev --port 3002",
     "start:build": "vite build && node scripts/check-client-bundle.mjs dist/client && rm -f .wrangler/deploy/config.json",
     "start:preview": "wrangler dev -c dist/server/wrangler.json --port 8789 --local-upstream localhost:8789",

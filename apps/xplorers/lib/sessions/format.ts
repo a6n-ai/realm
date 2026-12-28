@@ -1,6 +1,6 @@
-import type { AttendanceMode, SessionCategory } from "@/db/schema/studio";
+import type { AttendanceMode, SessionCategory } from "@/db/d1/schema/studio";
 import type { PublicSession } from "@/lib/services/studio-sessions.service";
-import type { ClassBookingType } from "@/db/schema/studio";
+import type { ClassBookingType } from "@/db/d1/schema/studio";
 import { priceLine } from "@/lib/pricing/price-line";
 import type { PriceTable } from "@/lib/pricing/types";
 import { dayKey } from "./timezone";

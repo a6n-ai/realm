@@ -1,7 +1,7 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { parseFilterState } from "@foundry/design-system";
-import { db } from "@/db/client";
-import { bookings, coinRate, eventPayout, users, walletLedger } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { bookings, coinRate, eventPayout, users, walletLedger } from "@/db/d1/schema";
 import { formatAppWhen } from "@/lib/app-clock";
 import type { ListSearch } from "@/lib/list-search";
 import { getAppClock, getMaxWalletBalance } from "@/lib/services/app-settings.service";

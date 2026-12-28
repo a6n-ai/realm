@@ -13,7 +13,7 @@ export type WalletData =
 const PAGE = { page: 0, size: 50 };
 
 /** Only the open tab's data is read. */
-export async function walletPageData(userPublicId: string, userId: bigint, rawTab: string | undefined): Promise<WalletData> {
+export async function walletPageData(userPublicId: string, userId: string, rawTab: string | undefined): Promise<WalletData> {
   const tab = parseFinancesTab(rawTab);
   const { timezone } = await getAppClock();
   if (tab === "coins") return { tab, timezone, coins: await walletService.coinsForFamily(userPublicId, 40) };

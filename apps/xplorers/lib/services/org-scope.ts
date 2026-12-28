@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { organization } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { organization } from "@/db/d1/schema";
 import { getSession } from "@/lib/auth/session";
 
 export async function resolveActingOrgId(): Promise<string | null> {

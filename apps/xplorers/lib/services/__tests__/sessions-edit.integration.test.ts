@@ -8,8 +8,8 @@ vi.mock("@/lib/services/app-settings.service", async (orig) => ({
 }));
 vi.mock("@/lib/notifications/broadcast", () => ({ broadcastNotification: async () => {} }));
 
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { studioSessionsService } = await import("../studio-sessions.service");
 const { bookingsService } = await import("../bookings.service");
 const { addDayKey, dayKey } = await import("@/lib/sessions/timezone");
@@ -18,10 +18,10 @@ const MARK = "sessions-edit-it";
 const occ = schema.studioSessionOccurrences;
 const today = dayKey(new Date(), "America/Toronto");
 const day = addDayKey(today, 20);
-let classId: bigint;
-let userId: bigint;
-let otherId: bigint;
-let occId: bigint;
+let classId: string;
+let userId: string;
+let otherId: string;
+let occId: string;
 let occPublicId: string;
 
 const book = (seats: number) =>

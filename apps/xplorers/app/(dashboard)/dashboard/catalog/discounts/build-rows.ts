@@ -1,4 +1,4 @@
-import type { DiscountScope, SessionCategory } from "@/db/schema";
+import type { DiscountScope, SessionCategory } from "@/db/d1/schema";
 import { CATEGORY_LABELS } from "@/lib/sessions/format";
 
 export type DiscountStatus = "active" | "inactive" | "scheduled" | "expired";

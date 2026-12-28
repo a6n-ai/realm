@@ -1,20 +1,9 @@
-import { formatMoney } from "@foundry/commons";
+import { formatMoney, ValidationError } from "@foundry/commons";
 import { createLogger } from "@foundry/commons/logger";
+import { and, desc, eq, gt, ne, sql, type SQL } from "drizzle-orm";
+import { db } from "@/db/d1/client";
+import { atomic, guard, isGuardFailure, retryOnConflict, type Write } from "@/db/d1/atomic";
 import {
-  commitRedemption,
-  createWalletService,
-  reserveRedemption,
-  reverseAward,
-  reverseRedemption,
-  settleReservation,
-  unexpired,
-  type WalletDeps,
-} from "@foundry/wallet";
-import { ValidationError } from "@foundry/commons";
-import { and, eq, gt, ne, sql } from "drizzle-orm";
-import { db } from "@/db/client";
-import {
-  APP_EVENTS,
   bookings,
   coinRate,
   eventPayout,
@@ -24,41 +13,42 @@ import {
   users,
   walletLedger,
   type AppEvent,
-} from "@/db/schema";
+} from "@/db/d1/schema";
 import { getAppClock, getMaxWalletBalance } from "./app-settings.service";
 
 const log = createLogger("wallet");
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 /** How long coins stay held for a booking whose payment is still pending. */
 export const COIN_HOLD_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** Writes xplorers' own money-ledger row for coins spent on a booking. */
-export const recordRedemptionDiscount: WalletDeps<AppEvent>["recordRedemptionDiscount"] = async (tx, args) => {
-  const { currency } = await getAppClock();
-  await tx.insert(ledgerEntries).values({
-    userId: args.userId,
-    bookingId: args.orderId,
-    direction: "credit",
-    type: "discount",
-    amount: args.amount,
-    currency,
-    memo: args.memo,
-  });
-};
-
-const base = createWalletService<AppEvent>({
-  db,
-  tables: { walletLedger, eventPayout, coinRate },
-  orders: bookings,
-  users,
-  recordRedemptionDiscount,
-  maxBalance: () => getMaxWalletBalance(),
-});
-
 /** Events staff can attach coins to (manual_adjustment is staff grants; notify-only events are not payouts). */
 export const PAYOUT_EVENTS = ["booking_paid", "first_booking", "birthday_booking"] as const satisfies readonly AppEvent[];
+
+const signed = sql<number>`coalesce(sum(case when ${walletLedger.direction} = 'credit' then ${walletLedger.coins} else -${walletLedger.coins} end), 0)`;
+
+/** Live holds count against the balance; lapsed ones do not. */
+const spendable = (userId: string, now: number) =>
+  and(eq(walletLedger.userId, userId), sql`(${walletLedger.reservedUntil} is null or ${walletLedger.reservedUntil} > ${now})`)!;
+
+const balanceSql = (userId: string, now: number): SQL => sql`(select ${signed} from ${walletLedger} where ${spendable(userId, now)})`;
+
+/** Guard: the family still has at least `coins` to spend. */
+export const coinsAtLeast = (userId: string, coins: number, now: number): Write => guard(sql`${balanceSql(userId, now)} >= ${coins}`);
+
+/** True when no wallet row matches. */
+const none = (where: SQL) => sql`not exists (select 1 from ${walletLedger} where ${where})`;
+
+const rowFor = (sourceType: string, sourceId: string, eventType?: string) =>
+  and(
+    eq(walletLedger.sourceType, sourceType),
+    eq(walletLedger.sourceId, sourceId),
+    eventType ? eq(walletLedger.eventType, eventType as AppEvent) : undefined,
+  )!;
+
+async function balance(userId: string, now = Date.now()): Promise<number> {
+  const [row] = await db.select({ n: signed }).from(walletLedger).where(spendable(userId, now));
+  return row?.n ?? 0;
+}
 
 /** One row per payout event so the admin grid always lists them; new rows start off. */
 async function ensurePayoutRows(): Promise<void> {
@@ -66,6 +56,33 @@ async function ensurePayoutRows(): Promise<void> {
     .insert(eventPayout)
     .values(PAYOUT_EVENTS.map((eventType) => ({ eventType, enabled: false, coins: 0 })))
     .onConflictDoNothing({ target: eventPayout.eventType });
+}
+
+/** Pays the configured coins for an event, once per (source, event). Over the wallet cap pays nothing. */
+async function award(
+  userId: string,
+  eventType: AppEvent,
+  source: { type: string; id: string },
+  stillEarned: SQL = sql`1`,
+): Promise<boolean> {
+  const [cfg] = await db.select().from(eventPayout).where(eq(eventPayout.eventType, eventType)).limit(1);
+  if (!cfg?.enabled || cfg.coins <= 0) return false;
+  const cap = await getMaxWalletBalance();
+  const writes: Write[] = [guard(stillEarned)];
+  if (cap !== null) writes.push(guard(sql`${balanceSql(userId, Date.now())} + ${cfg.coins} <= ${cap}`));
+  const insert = db
+    .insert(walletLedger)
+    .values({ userId, direction: "credit", eventType, sourceType: source.type, sourceId: source.id, coins: cfg.coins })
+    .onConflictDoNothing({ target: [walletLedger.sourceType, walletLedger.sourceId, walletLedger.eventType] })
+    .returning({ id: walletLedger.id });
+  try {
+    const results = await db.batch([...writes, insert] as unknown as [Write, ...Write[]]);
+    return (results.at(-1) as unknown[]).length > 0;
+  } catch (err) {
+    // A guard failed: the booking was cancelled meanwhile, or the wallet is full.
+    if (isGuardFailure(err)) return false;
+    throw err;
+  }
 }
 
 /**
@@ -76,7 +93,7 @@ async function ensurePayoutRows(): Promise<void> {
  * Each award is once-only per booking through the ledger's earn index, so a
  * retry or a second caller pays nothing extra. Never throws into the caller.
  */
-async function awardBookingEvents(bookingId: bigint): Promise<void> {
+async function awardBookingEvents(bookingId: string): Promise<void> {
   try {
     const [row] = await db
       .select({
@@ -92,36 +109,81 @@ async function awardBookingEvents(bookingId: bigint): Promise<void> {
       .limit(1);
     if (!row) return;
     const source = { type: "booking", id: row.publicId };
-    await base.award(row.userId, "booking_paid", source);
+    // Re-checked in the award's own batch, so a cancel in between cannot leave coins behind.
+    const confirmed = sql`exists (select 1 from ${bookings} where ${and(eq(bookings.id, bookingId), eq(bookings.status, "confirmed"))})`;
+    await award(row.userId, "booking_paid", source, confirmed);
     // Keyed per family, so the earn index pays it exactly once even when two
     // bookings are verified at the same moment.
-    await base.award(row.userId, "first_booking", { type: "user", id: row.userPublicId });
-    if (row.category === "birthday") await base.award(row.userId, "birthday_booking", source);
+    await award(row.userId, "first_booking", { type: "user", id: row.userPublicId }, confirmed);
+    if (row.category === "birthday") await award(row.userId, "birthday_booking", source, confirmed);
   } catch (err) {
-    log.error({ err, bookingId: bookingId.toString() }, "booking coin award failed");
+    log.error({ err, bookingId }, "booking coin award failed");
   }
+}
+
+/** Staff give (+) or take (−) coins. The balance bounds are checked in the same batch as the write. */
+async function adjust(input: { userId: string; coins: number; memo: string; actorId: string | null }): Promise<{ balance: number }> {
+  const { userId, coins, actorId } = input;
+  const memo = input.memo.trim();
+  if (!Number.isInteger(coins) || coins === 0) throw new ValidationError("Coins must be a whole number other than 0.");
+  if (!memo) throw new ValidationError("Add a reason.");
+  const cap = await getMaxWalletBalance();
+  return retryOnConflict(async () => {
+    const now = Date.now();
+    const next = (await balance(userId, now)) + coins;
+    if (next < 0) throw new ValidationError("That would take the balance below zero.");
+    if (coins > 0 && cap !== null && next > cap) throw new ValidationError("That would go over the wallet cap.");
+    const bounds = [coinsAtLeast(userId, -coins, now)];
+    if (coins > 0 && cap !== null) bounds.push(guard(sql`${balanceSql(userId, now)} + ${coins} <= ${cap}`));
+    await atomic([
+      ...bounds,
+      db.insert(walletLedger).values({
+        userId,
+        direction: coins > 0 ? "credit" : "debit",
+        eventType: "manual_adjustment",
+        // A fresh source id per grant, so the earn-idempotency index never blocks a second one.
+        sourceType: "adjustment",
+        sourceId: `${userId}:${now}:${Math.random().toString(36).slice(2, 10)}`,
+        coins: Math.abs(coins),
+        memo,
+        createdBy: actorId,
+      }),
+    ]);
+    return { balance: await balance(userId) };
+  });
 }
 
 /** Current coin value in the app currency, or null when no rate is set (wallet off). */
 async function walletRate(): Promise<number | null> {
   const { currency } = await getAppClock();
-  try {
-    return await base.activeRate(currency);
-  } catch {
-    return null;
-  }
+  const [row] = await db
+    .select({ v: coinRate.valuePerCoin })
+    .from(coinRate)
+    .where(eq(coinRate.currency, currency))
+    .orderBy(desc(coinRate.createdAt))
+    .limit(1);
+  return row ? Number(row.v) : null;
 }
 
-async function heldCoins(userId: bigint): Promise<number> {
+async function recentTransactions(userId: string, limit: number) {
+  return db
+    .select()
+    .from(walletLedger)
+    .where(spendable(userId, Date.now()))
+    .orderBy(desc(walletLedger.createdAt))
+    .limit(limit);
+}
+
+async function heldCoins(userId: string): Promise<number> {
   const [row] = await db
-    .select({ n: sql<number>`coalesce(sum(${walletLedger.coins}), 0)::int` })
+    .select({ n: sql<number>`coalesce(sum(${walletLedger.coins}), 0)` })
     .from(walletLedger)
     .where(and(eq(walletLedger.userId, userId), gt(walletLedger.reservedUntil, Date.now())));
   return row?.n ?? 0;
 }
 
 /** Internal id of a family (role user). Staff wallets are not adjustable from the console. */
-async function familyUserId(publicId: string): Promise<bigint> {
+async function familyUserId(publicId: string): Promise<string> {
   const [row] = await db
     .select({ id: users.id })
     .from(users)
@@ -160,93 +222,186 @@ async function coinsForFamily(userPublicId: string, recent = 0): Promise<FamilyW
   if (rate === null) return null;
   const [user] = await db.select({ id: users.id }).from(users).where(eq(users.publicId, userPublicId)).limit(1);
   if (!user) return null;
-  const [balance, held, { currency }, rows] = await Promise.all([
-    base.balance(user.id),
+  const [coins, held, { currency }, rows] = await Promise.all([
+    balance(user.id),
     heldCoins(user.id),
     getAppClock(),
-    recent > 0 ? base.recentTransactions(user.id, recent) : Promise.resolve([]),
+    recent > 0 ? recentTransactions(user.id, recent) : Promise.resolve([]),
   ]);
   return {
-    balance,
+    balance: coins,
     held,
-    value: formatMoney(balance * rate, currency),
+    value: formatMoney(coins * rate, currency),
     recent: rows.map((r) => ({
       publicId: r.publicId,
       when: r.createdAt,
       coins: r.coins,
       credit: r.direction === "credit",
-      label: r.memo ?? (r.eventType ? EVENT_LABELS[r.eventType] : r.sourceType === "redemption" ? "Used on a booking" : "Wallet"),
+      label: r.memo ?? (r.eventType ? EVENT_LABELS[r.eventType as AppEvent] : r.sourceType === "redemption" ? "Used on a booking" : "Wallet"),
     })),
   };
 }
 
-export const walletService = { ...base, ensurePayoutRows, awardBookingEvents, walletRate, coinsForFamily, familyUserId };
+export const walletService = {
+  balance,
+  award,
+  adjust,
+  recentTransactions,
+  ensurePayoutRows,
+  awardBookingEvents,
+  walletRate,
+  coinsForFamily,
+  familyUserId,
+};
 
 /**
- * Spendable balance under the family's row lock, so a second booking in
- * flight waits and then sees what this one took. Lock order (user first) is
- * the package's, so this never deadlocks against redemption code.
+ * Writes for coins spent on a booking: held while payment is pending, spent now when nothing is due.
+ * One redemption per booking, and never more than the family holds.
  */
-export async function lockedBalance(tx: Tx, userId: bigint): Promise<number> {
-  await tx.execute(sql`SELECT id FROM ${users} WHERE id = ${userId} FOR UPDATE`);
-  const [row] = await tx
-    .select({
-      bal: sql<number>`coalesce(sum(case when ${walletLedger.direction} = 'credit' then ${walletLedger.coins} else -${walletLedger.coins} end), 0)::int`,
-    })
-    .from(walletLedger)
-    .where(and(eq(walletLedger.userId, userId), unexpired(walletLedger, Date.now())));
-  return row?.bal ?? 0;
-}
-
-/** Holds coins for a booking awaiting payment, or spends them now when nothing is due. */
-export async function spendBookingCoins(
-  tx: Tx,
-  args: { userId: bigint; bookingId: bigint; coins: number; amount: number; hold: boolean },
-): Promise<void> {
-  const common = {
-    userId: args.userId,
-    coins: args.coins,
-    currencyValue: args.amount,
-    orderId: args.bookingId,
-    memo: "Wallet coins",
-    walletLedger,
-    orders: bookings,
-    users,
-    recordRedemptionDiscount,
-  };
-  if (args.hold) await reserveRedemption(tx, { ...common, ttlMs: COIN_HOLD_TTL_MS });
-  else await commitRedemption(tx, common);
-}
-
-/** Turns a booking's coin hold into a spend when its payment is verified. */
-export function settleBookingCoins(tx: Tx, args: { userId: bigint; bookingId: bigint }) {
-  return settleReservation(tx, { userId: args.userId, orderId: args.bookingId, walletLedger, orders: bookings, users });
-}
-
-/**
- * A booking's coin hold lapsed before its payment was verified, so the coins
- * went back to the wallet while the booking kept the coin-reduced price.
- * Take them again now (as many as the family still has) so lapsing a hold
- * can't be used to spend the same coins twice; the rest is reported for staff.
- */
-export async function recollectLapsedCoins(
-  tx: Tx,
-  args: { userId: bigint; bookingId: bigint; bookingPublicId: string; coins: number },
-): Promise<{ collected: number; notCollected: number }> {
-  const balance = await lockedBalance(tx, args.userId);
-  const collected = Math.max(0, Math.min(balance, args.coins));
-  if (collected > 0) {
-    await tx.insert(walletLedger).values({
+export async function spendBookingCoins(args: {
+  userId: string;
+  bookingId: string;
+  coins: number;
+  amount: number;
+  hold: boolean;
+}): Promise<Write[]> {
+  const { currency } = await getAppClock();
+  const now = Date.now();
+  return [
+    guard(none(rowFor("redemption", args.bookingId))),
+    coinsAtLeast(args.userId, args.coins, now),
+    db.insert(walletLedger).values({
       userId: args.userId,
       direction: "debit",
-      sourceType: "redemption_late",
-      sourceId: args.bookingPublicId,
+      sourceType: "redemption",
+      sourceId: args.bookingId,
       orderId: args.bookingId,
-      coins: collected,
-      memo: "Wallet coins (hold lapsed before payment)",
-    });
+      coins: args.coins,
+      memo: "Wallet coins",
+      reservedUntil: args.hold ? now + COIN_HOLD_TTL_MS : null,
+    }),
+    db.insert(ledgerEntries).values({
+      userId: args.userId,
+      bookingId: args.bookingId,
+      direction: "credit",
+      type: "discount",
+      amount: args.amount.toFixed(2),
+      currency,
+      memo: "coin redemption",
+    }),
+  ];
+}
+
+const redemptionOf = async (userId: string, bookingId: string) => {
+  const [row] = await db
+    .select({ id: walletLedger.id, coins: walletLedger.coins, reservedUntil: walletLedger.reservedUntil })
+    .from(walletLedger)
+    .where(and(eq(walletLedger.userId, userId), rowFor("redemption", bookingId)))
+    .limit(1);
+  return row;
+};
+
+/**
+ * A booking's coin hold at payment time. Live: becomes a spend. Lapsed: the coins went back to the
+ * wallet while the booking kept the coin-reduced price, so take them again (as many as the family still
+ * has), or lapsing a hold could spend the same coins twice; the rest is reported for staff.
+ */
+export async function settleBookingCoins(args: {
+  userId: string;
+  bookingId: string;
+  bookingPublicId: string;
+}): Promise<{ writes: Write[]; lapsed: { coins: number; collected: number; notCollected: number } | null }> {
+  const row = await redemptionOf(args.userId, args.bookingId);
+  if (!row || row.reservedUntil == null) return { writes: [], lapsed: null };
+  const now = Date.now();
+  if (row.reservedUntil > now) {
+    return {
+      writes: [
+        guard(sql`exists (select 1 from ${walletLedger} where ${and(eq(walletLedger.id, row.id), gt(walletLedger.reservedUntil, now))})`),
+        db.update(walletLedger).set({ reservedUntil: null }).where(eq(walletLedger.id, row.id)),
+      ],
+      lapsed: null,
+    };
   }
-  return { collected, notCollected: args.coins - collected };
+  const collected = Math.max(0, Math.min(await balance(args.userId, now), row.coins));
+  const writes: Write[] = [guard(none(rowFor("redemption_late", args.bookingPublicId)))];
+  if (collected > 0) {
+    writes.push(
+      coinsAtLeast(args.userId, collected, now),
+      db.insert(walletLedger).values({
+        userId: args.userId,
+        direction: "debit",
+        sourceType: "redemption_late",
+        sourceId: args.bookingPublicId,
+        orderId: args.bookingId,
+        coins: collected,
+        memo: "Wallet coins (hold lapsed before payment)",
+      }),
+    );
+  }
+  return { writes, lapsed: { coins: row.coins, collected, notCollected: row.coins - collected } };
+}
+
+/** Writes that undo an award, or none when it was never made or is already undone. */
+async function reverseAward(userId: string, eventType: AppEvent, source: { type: string; id: string }): Promise<Write[]> {
+  const [credit] = await db
+    .select({ coins: walletLedger.coins })
+    .from(walletLedger)
+    .where(and(eq(walletLedger.userId, userId), rowFor(source.type, source.id, eventType)))
+    .limit(1);
+  if (!credit) return [];
+  const reversal = `${source.type}_reversal`;
+  const [done] = await db
+    .select({ id: walletLedger.id })
+    .from(walletLedger)
+    .where(and(eq(walletLedger.userId, userId), rowFor(reversal, source.id, eventType)))
+    .limit(1);
+  if (done) return [];
+  return [
+    db
+      .insert(walletLedger)
+      .values({
+        userId,
+        direction: "debit",
+        sourceType: reversal,
+        sourceId: source.id,
+        eventType,
+        coins: credit.coins,
+        memo: `reverses award (${eventType}) for ${source.type} ${source.id}`,
+      })
+      .onConflictDoNothing(),
+  ];
+}
+
+/** Writes that hand back an unpaid booking's coins: a live hold ends, a spend (or a late re-collection) is credited. */
+async function reverseRedemption(userId: string, bookingId: string): Promise<Write[]> {
+  const debit = await redemptionOf(userId, bookingId);
+  if (!debit) return [];
+  let spent = debit.coins;
+  if (debit.reservedUntil != null) {
+    const now = Date.now();
+    if (debit.reservedUntil > now) return [db.update(walletLedger).set({ reservedUntil: now }).where(eq(walletLedger.id, debit.id))];
+    const [late] = await db
+      .select({ coins: sql<number>`coalesce(sum(${walletLedger.coins}), 0)` })
+      .from(walletLedger)
+      .where(and(eq(walletLedger.userId, userId), eq(walletLedger.sourceType, "redemption_late"), eq(walletLedger.orderId, bookingId)));
+    spent = late?.coins ?? 0;
+    if (!spent) return [];
+  }
+  const [done] = await db.select({ id: walletLedger.id }).from(walletLedger).where(rowFor("redemption_reversal", bookingId)).limit(1);
+  if (done) return [];
+  return [
+    guard(none(rowFor("redemption_reversal", bookingId))),
+    db.insert(walletLedger).values({
+      userId,
+      direction: "credit",
+      sourceType: "redemption_reversal",
+      sourceId: bookingId,
+      orderId: bookingId,
+      coins: spent,
+      memo: `reverses redemption for order ${bookingId}`,
+    }),
+  ];
 }
 
 /**
@@ -255,27 +410,24 @@ export async function recollectLapsedCoins(
  * paid, coins held for it go straight back; a paid booking's spent coins stay
  * spent, since giving money back is a separate step.
  */
-export async function takeBackBookingCoins(
-  tx: Tx,
-  args: { userId: bigint; userPublicId: string; bookingId: bigint; bookingPublicId: string; paid: boolean },
-): Promise<void> {
+export async function takeBackBookingCoins(args: {
+  userId: string;
+  userPublicId: string;
+  bookingId: string;
+  bookingPublicId: string;
+  paid: boolean;
+}): Promise<Write[]> {
   const booking = { type: "booking", id: args.bookingPublicId };
-  for (const eventType of ["booking_paid", "birthday_booking"] as const) {
-    await reverseAward(tx, { userId: args.userId, eventType, source: booking, walletLedger, users });
+  const writes = [
+    ...(await reverseAward(args.userId, "booking_paid", booking)),
+    ...(await reverseAward(args.userId, "birthday_booking", booking)),
+  ];
+  const otherPaid = and(eq(payments.userId, args.userId), eq(payments.status, "paid"), ne(payments.bookingId, args.bookingId));
+  const [other] = await db.select({ id: payments.id }).from(payments).where(otherPaid).limit(1);
+  if (!other) {
+    const welcome = await reverseAward(args.userId, "first_booking", { type: "user", id: args.userPublicId });
+    if (welcome.length) writes.push(guard(sql`not exists (select 1 from ${payments} where ${otherPaid})`), ...welcome);
   }
-  const [otherPaid] = await tx
-    .select({ id: payments.id })
-    .from(payments)
-    .where(and(eq(payments.userId, args.userId), eq(payments.status, "paid"), ne(payments.bookingId, args.bookingId)))
-    .limit(1);
-  if (!otherPaid) {
-    await reverseAward(tx, {
-      userId: args.userId,
-      eventType: "first_booking",
-      source: { type: "user", id: args.userPublicId },
-      walletLedger,
-      users,
-    });
-  }
-  if (!args.paid) await reverseRedemption(tx, { userId: args.userId, orderId: args.bookingId, walletLedger, orders: bookings, users });
+  if (!args.paid) writes.push(...(await reverseRedemption(args.userId, args.bookingId)));
+  return writes;
 }

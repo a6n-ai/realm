@@ -137,3 +137,4 @@ apps/tiffin-grab/cloudflare/dist-raw
 # playwright e2e (xplorers)
 apps/xplorers/e2e/test-results/
 apps/xplorers/e2e/playwright-report/
+apps/xplorers/e2e/.d1/

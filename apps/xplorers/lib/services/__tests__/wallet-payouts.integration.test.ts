@@ -18,19 +18,19 @@ vi.mock("@/lib/services/payments.service", async (orig) => {
   return mod;
 });
 
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { bookingsService } = await import("../bookings.service");
 const { paymentsService } = await import("../payments.service");
 const { walletService } = await import("../wallet.service");
 
 const MARK = "wallet-it";
-let userId: bigint;
+let userId: string;
 let userPublicId: string;
 let kid: string;
-let classIds: bigint[] = [];
+let classIds: string[] = [];
 let parkedPayouts: { eventType: string; enabled: boolean; coins: number }[] = [];
-let parkedDiscountIds: bigint[] = [];
+let parkedDiscountIds: string[] = [];
 
 async function priceClass(category: "birthday" | "kids", price: string, days: number): Promise<TestOccurrence> {
   const startsAt = new Date(Date.now() + days * 86_400_000);

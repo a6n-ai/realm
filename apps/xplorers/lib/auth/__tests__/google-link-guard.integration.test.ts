@@ -6,8 +6,8 @@ vi.mock("@/lib/auth/security-events", () => ({
   sendStaffInvitation: async () => {},
 }));
 
-const { db } = await import("@/db/client");
-const { account, users } = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const { account, users } = await import("@/db/d1/schema");
 const { auth } = await import("@/lib/auth");
 
 const MARK = "google-link-guard";
@@ -23,7 +23,7 @@ async function seed(emailVerified: boolean) {
   return u.id;
 }
 
-const credentialCount = async (userId: bigint) =>
+const credentialCount = async (userId: string) =>
   (await db.select({ id: account.id }).from(account).where(and(eq(account.userId, userId), eq(account.providerId, "credential")))).length;
 
 afterEach(async () => {

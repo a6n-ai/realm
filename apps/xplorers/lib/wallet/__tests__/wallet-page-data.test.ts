@@ -5,7 +5,7 @@ const rows = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/services/app-settings.service", () => ({ getAppClock: async () => ({ timezone: "Asia/Singapore", currency: "SGD" }), getMaxWalletBalance: async () => null }));
 vi.mock("@/lib/services/wallet.service", () => ({ EVENT_LABELS: { first_booking: "First booking" }, PAYOUT_EVENTS: [], walletService: {} }));
-vi.mock("@/db/client", () => {
+vi.mock("@/db/d1/client", () => {
   const chain = (result: unknown) => {
     const c: Record<string, unknown> = {};
     for (const k of ["from", "leftJoin", "orderBy", "limit", "offset", "where"]) c[k] = () => c;
