@@ -6,7 +6,7 @@ import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Switch } from "@foundry/ui/switch";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { SectionCard } from "@/components/ds";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
@@ -31,7 +31,8 @@ export type ServiceView = Awaited<ReturnType<typeof serviceStatus>> & {
 };
 
 type Action = "save" | "switch" | "check";
-type Problem = { at: Action | ServiceField; message: string };
+/** What is shown in place: a field's own note, or the result of the connection check. Every other error is a toast. */
+type Problem = { at: "check" | ServiceField; message: string };
 
 const SECRETS = [
   { key: "accessToken", label: "Access token", help: "Lets us send replies. In Meta Business Settings, open System users and generate a token for your app. Pick one that never expires." },
@@ -81,7 +82,7 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
     setProblem(null);
     setPassed(false);
     let error: string | undefined;
-    let at: Problem["at"] = action;
+    let at: Action | ServiceField = action;
     try {
       const res = await call();
       if ("error" in res) {
@@ -92,7 +93,8 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
       error = "That did not go through. Check your internet connection and try again.";
     }
     if (error) {
-      setProblem({ at, message: error });
+      if (at === "save" || at === "switch") showError(error);
+      else setProblem({ at, message: error });
       // A successful action reloads the page's data by itself. After a refusal the switch may have changed too.
       router.refresh();
     }
@@ -129,29 +131,26 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
       <div className="flex flex-col gap-6">
         {service.disconnected ? <DisconnectedAlert code={service.disconnected} /> : null}
 
-        <div className="flex flex-col gap-2">
-          <div className="flex items-start gap-2">
-            <Switch
-              id="wa-service-on"
-              aria-describedby="wa-service-on-help"
-              checked={service.on}
-              disabled={!service.on && (!installed || saveFirst !== null)}
-              onCheckedChange={(on) => void turn(on)}
-            />
-            <div className="grid min-w-0 gap-1">
-              <Label htmlFor="wa-service-on">Let customers manage tiffins in WhatsApp</Label>
-              <p id="wa-service-on-help" className="text-muted-foreground text-sm">
-                {busy === "switch"
-                  ? "Checking with Meta…"
-                  : service.on
-                    ? "On. To test it, send “manage” from your own phone. When you turn it off, customers are sent to the website instead."
-                    : !installed
-                      ? "Off. Install WhatsApp to turn it on."
-                      : (saveFirst ?? "Off. We check the connection with Meta before turning it on.")}
-              </p>
-            </div>
+        <div className="flex items-start gap-2">
+          <Switch
+            id="wa-service-on"
+            aria-describedby="wa-service-on-help"
+            checked={service.on}
+            disabled={!service.on && (!installed || saveFirst !== null)}
+            onCheckedChange={(on) => void turn(on)}
+          />
+          <div className="grid min-w-0 gap-1">
+            <Label htmlFor="wa-service-on">Let customers manage tiffins in WhatsApp</Label>
+            <p id="wa-service-on-help" className="text-muted-foreground text-sm">
+              {busy === "switch"
+                ? "Checking with Meta…"
+                : service.on
+                  ? "On. To test it, send “manage” from your own phone. When you turn it off, customers are sent to the website instead."
+                  : !installed
+                    ? "Off. Install WhatsApp to turn it on."
+                    : (saveFirst ?? "Off. We check the connection with Meta before turning it on.")}
+            </p>
           </div>
-          {turnedOffBySave ? null : <FieldError>{errorAt("switch")}</FieldError>}
         </div>
 
         <form
@@ -202,7 +201,6 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
               </p>
             </div>
             {savingTurnsOff ? <p className="text-sm">Saving this turns self-service off until you turn it on again.</p> : null}
-            <FieldError>{errorAt("save")}</FieldError>
             {errorAt("check") ? (
               <Alert variant="destructive">
                 <AlertTitle>The connection does not work yet</AlertTitle>
@@ -220,10 +218,7 @@ export function ServiceSection({ service, installed, chatNumber }: { service: Se
             {turnedOffBySave ? (
               <Alert variant="warning">
                 <AlertTitle>Self-service is now off</AlertTitle>
-                <AlertDescription>
-                  You changed the number, an ID or the access token, so it has to be checked again.
-                  <FieldError>{errorAt("switch")}</FieldError>
-                </AlertDescription>
+                <AlertDescription>You changed the number, an ID or the access token, so it has to be checked again.</AlertDescription>
                 <AlertAction>
                   <Button type="button" size="sm" variant="outline" disabled={!installed || saveFirst !== null} onClick={() => void turn(true)}>
                     {busy === "switch" ? "Checking…" : "Turn on again"}

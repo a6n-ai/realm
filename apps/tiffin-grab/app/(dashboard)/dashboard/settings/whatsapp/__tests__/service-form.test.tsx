@@ -2,13 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { showError } from "@foundry/ui/toast";
 import { ServiceSection, type ServiceView } from "../service-form";
 import { checkWhatsAppService, saveWhatsAppService, setWhatsAppServiceOn } from "../service-actions";
 
 const OK = { ok: true } as never;
 const refresh = vi.fn();
 vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh }) }));
-vi.mock("@foundry/ui/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@foundry/ui/toast", () => ({ showError: vi.fn(), toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/web/dynamic", () => ({
   default: () => ({ value, onChange, defaultCountry: _d, ...rest }: { value: string; onChange: (v: string) => void; defaultCountry: string }) => <input value={value} onChange={(e) => onChange(e.target.value)} {...rest} />,
 }));
@@ -51,11 +52,12 @@ describe("WhatsApp self-service section", () => {
     expect(isOff(theSwitch())).toBe(true);
   });
 
-  it("shows on only when the server says so, and says why turning on failed", async () => {
+  it("shows on only when the server says so, and says why turning on failed in a toast", async () => {
     vi.mocked(setWhatsAppServiceOn).mockResolvedValue({ error: "The form is not published." });
     render(section(SAVED));
     await userEvent.click(theSwitch());
-    expect((await screen.findByRole("alert")).textContent).toContain("The form is not published.");
+    await waitFor(() => expect(showError).toHaveBeenCalledWith("The form is not published."));
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(theSwitch().getAttribute("aria-checked")).toBe("false");
     expect(refresh).toHaveBeenCalled();
   });
@@ -124,6 +126,31 @@ describe("WhatsApp self-service section", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.getByLabelText("App secret").getAttribute("aria-invalid")).toBe("true"));
     expect(screen.getByRole("alert").textContent).toBe("It has spaces in it.");
+    expect(showError).not.toHaveBeenCalled();
+  });
+
+  it("says in a toast that a save failed, and keeps what was typed", async () => {
+    vi.mocked(saveWhatsAppService).mockResolvedValueOnce({ error: "Someone else just saved." }).mockRejectedValueOnce(new Error("offline"));
+    render(section(SAVED));
+    await userEvent.type(screen.getByLabelText("App secret"), "test-secret");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(showError).toHaveBeenLastCalledWith("Someone else just saved."));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(showError).toHaveBeenLastCalledWith("That did not go through. Check your internet connection and try again."));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("App secret").value).toBe("test-secret");
+  });
+
+  it("says in a toast that turning on again failed", async () => {
+    vi.mocked(saveWhatsAppService).mockResolvedValue({ ok: true, turnedOff: true });
+    vi.mocked(setWhatsAppServiceOn).mockResolvedValue({ error: "The form is not published." });
+    const view = render(section(SAVED));
+    await userEvent.type(screen.getByLabelText("Phone number ID"), "9");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    view.rerender(section({ ...SAVED, phoneNumberId: "1119" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Turn on again" }));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith("The form is not published."));
+    expect(screen.getByRole("alert").textContent).not.toContain("The form is not published.");
   });
 
   it("shows the result of the check", async () => {
@@ -131,6 +158,7 @@ describe("WhatsApp self-service section", () => {
     render(section(SAVED));
     await userEvent.click(check());
     expect((await screen.findByRole("alert")).textContent).toContain("Could not reach Meta.");
+    expect(showError).not.toHaveBeenCalled();
     await userEvent.click(check());
     const status = (await screen.findByRole("status")).textContent;
     expect(status).toContain("does not test the app secret or the webhook");
