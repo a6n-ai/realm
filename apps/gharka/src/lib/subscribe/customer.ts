@@ -195,7 +195,9 @@ export async function overlaps(db: CrmDb, org: string, customerId: string, dates
   return Boolean(clash);
 }
 
-export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean; movedTo: string | null; cutoffAt: number; moveTo?: string[] };
+export type MyDelivery = { date: string; status: string; canPause: boolean; canResume: boolean; closed: boolean; makeup: boolean; movedTo: string | null; cutoffAt: number; moveTo?: string[];
+  /** Set only when this one day goes somewhere other than the plan's address. */
+  address?: string };
 export type MyDeliveries = { id: string; planName: string; status: string; deliveries: MyDelivery[]; moveTo: string[]; today: string; timeZone: string; limits: PauseLimits };
 
 export const ownedOrder = async (db: CrmDb, org: string, customerId: string, orderId: string) => {
@@ -241,8 +243,8 @@ export async function placeOrder(db: CrmDb, org: string, customerId: string, use
 export async function myDeliveries(db: CrmDb, org: string, customerId: string, orderId: string, now: () => number = Date.now): Promise<MyDeliveries | null> {
   const o = await ownedOrder(db, org, customerId, orderId);
   if (!o) return null;
-  const rows = await db.all<{ id: string; date: string; status: string; cutoff_at: number; makeup_for: string | null; holiday_id: string | null }>(
-    sql`SELECT id, date, status, cutoff_at, makeup_for, holiday_id FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`,
+  const rows = await db.all<{ id: string; date: string; status: string; cutoff_at: number; makeup_for: string | null; holiday_id: string | null; address_text: string | null }>(
+    sql`SELECT id, date, status, cutoff_at, makeup_for, holiday_id, address_text FROM deliveries WHERE order_id = ${orderId} AND organization_id = ${org} AND status <> 'cancelled' ORDER BY date`,
   );
   const at = now();
   const orders = createOrderService(db, org, now);
@@ -269,6 +271,7 @@ export async function myDeliveries(db: CrmDb, org: string, customerId: string, o
         makeup: Boolean(d.makeup_for),
         movedTo: rows.find((r) => r.makeup_for === d.id)?.date ?? null,
         cutoffAt: d.cutoff_at,
+        ...(d.address_text ? { address: d.address_text } : {}),
       };
     }),
   };

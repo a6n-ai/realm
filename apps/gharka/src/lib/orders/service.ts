@@ -78,6 +78,23 @@ export type OrderResult = { ok: true; id: string } | { ok: false; code: "invalid
 
 type Raw = Record<string, string | number | null>;
 
+const ADDRESS_ACTIVITY = ["address_changed", "day_address_changed"];
+const withoutAddresses = (a: ActivityRow): ActivityRow => {
+  if (!a.data || !ADDRESS_ACTIVITY.includes(a.type)) return a;
+  const { from: _from, to: _to, ...data } = a.data;
+  return { ...a, data };
+};
+
+/** For a viewer without `customer:read`. Address ids stay: they say a day is different, not where it goes. */
+export const withoutContact = (o: OrderDetail): OrderDetail => ({
+  ...o,
+  customerPhone: null,
+  customerEmail: null,
+  addressText: null,
+  deliveries: o.deliveries.map((d) => ({ ...d, addressText: null })),
+  activity: o.activity.map(withoutAddresses),
+});
+
 // What a tab means, given today in Dubai. "Ended" is an active order whose last day has passed.
 function tabWhere(tab: OrderTab, today: string): SQL {
   switch (tab) {
@@ -273,7 +290,9 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
     },
 
     /** Newest first. The cursor is the last row's time and rowid, so rows written in one instant are neither skipped nor repeated. */
-    async activityPage(orderId: string, q: ActivityQuery, seePayments = false): Promise<{ rows: ActivityRow[]; next: string | null }> {
+    async activityPage(orderId: string, q: ActivityQuery, seePayments = false, hideContact = false): Promise<{ rows: ActivityRow[]; next: string | null }> {
+      // Left out of the search too, or a matching row would confirm a guessed address.
+      const searched = hideContact ? sql`CASE WHEN a.type IN ('address_changed', 'day_address_changed') THEN '' ELSE coalesce(a.data, '') END` : sql`coalesce(a.data, '')`;
       const { timeZone } = await rulesNow();
       // `cutoffMsFor` gives an hour on the day before, so midnight starting a date is asked for by the next one.
       const midnight = (iso: string) => cutoffMsFor(toIso(addDays(fromIso(iso), 1)), 0, timeZone);
@@ -286,7 +305,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
           ${q.type ? sql`AND a.type = ${q.type}` : sql``}
           ${seePayments ? sql`` : sql`AND a.type NOT IN ${PAYMENT_ACTIVITY}`}
           ${q.by ? sql`AND ${kind} = ${q.by}` : sql``}
-          ${q.q ? sql`AND instr(lower(a.type || ' ' || coalesce(a.data, '') || ' ' || coalesce(u.name, '') || ' ' || coalesce(u.email, '')), ${q.q.toLowerCase()}) > 0` : sql``}
+          ${q.q ? sql`AND instr(lower(a.type || ' ' || ${searched} || ' ' || coalesce(u.name, '') || ' ' || coalesce(u.email, '')), ${q.q.toLowerCase()}) > 0` : sql``}
           ${q.from ? sql`AND a.created_at >= ${midnight(q.from)}` : sql``}
           ${q.to ? sql`AND a.created_at < ${midnight(toIso(addDays(fromIso(q.to), 1)))}` : sql``}
           ${at !== undefined && row !== undefined ? sql`AND (a.created_at < ${at} OR (a.created_at = ${at} AND a.rowid < ${row}))` : sql``}
@@ -294,7 +313,7 @@ export function createOrderService(db: CrmDb, org: string, now: () => number = D
       const page = found.slice(0, ACTIVITY_PAGE);
       const last = page.at(-1);
       return {
-        rows: page.map((a) => ({ id: a.id as string, type: a.type as string, createdAt: a.created_at as number, actorName: a.actor_name as string | null, actorKind: a.actor_kind as ActorKind, data: a.data ? (JSON.parse(a.data as string) as ActivityData) : null })),
+        rows: page.map((a) => ({ id: a.id as string, type: a.type as string, createdAt: a.created_at as number, actorName: a.actor_name as string | null, actorKind: a.actor_kind as ActorKind, data: a.data ? (JSON.parse(a.data as string) as ActivityData) : null })).map((a) => (hideContact ? withoutAddresses(a) : a)),
         next: found.length > ACTIVITY_PAGE && last ? `${last.created_at}:${last.n}` : null,
       };
     },

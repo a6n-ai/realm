@@ -18,7 +18,7 @@ export function StartDate({ data }: { data: OrderData }) {
   const started = o.deliveries.some((d) => data.now >= d.cutoffAt);
   if (!data.canUpdate || (o.status !== "active" && o.status !== "pending")) return null;
   if (started) return <span className="block text-xs text-muted-foreground">Cooking has started, so the start date is fixed.</span>;
-  const resets = o.deliveries.some((d) => d.status === "paused" || d.addressText);
+  const resets = o.deliveries.some((d) => d.status === "paused" || d.addressText || d.addressId);
 
   async function save() {
     setBusy(true);

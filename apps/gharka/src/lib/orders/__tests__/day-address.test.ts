@@ -5,7 +5,8 @@ import { applyMigrations } from "../../../../test/migrate";
 import { getDb } from "../../../db/client";
 import { createDispatchService } from "../../dispatch/service";
 import { removeAddress } from "../../subscribe/account/service";
-import { createOrderService } from "../service";
+import { myDeliveries } from "../../subscribe/customer";
+import { createOrderService, withoutContact } from "../service";
 
 // Tue 8 Dec 2026, 10:00 in Dubai. Six days from Wed 9: 9, 10, 11, 12, 14, 15.
 const NOW = Date.parse("2026-12-08T06:00:00Z");
@@ -85,6 +86,28 @@ test("a cooked day with typed text keeps it and takes no area from the new addre
   await env.DB.prepare("update orders set address_id = null, address_text = 'Typed flat 9' where id = ?").bind(id).run();
   await svc(LATER).setAddress(id, "cad_b", owner);
   expect(await stopsOn("2026-12-10")).toEqual([{ area: "No area", address: "Typed flat 9" }]);
+});
+
+test("the customer sees where a day sent elsewhere will go", async () => {
+  await svc().setDayAddress(id, "2026-12-11", "cad_b", owner);
+  const mine = (await myDeliveries(getDb(env), TEST_ORG, "cus_a", id, () => NOW))!.deliveries;
+  expect(mine.find((d) => d.date === "2026-12-11")!.address).toBe(OFFICE);
+  expect(mine.find((d) => d.date === "2026-12-12")).not.toHaveProperty("address");
+});
+
+test("someone who may not see customers gets no phone, email or address", async () => {
+  await env.DB.prepare("update customers set email = 'asha@x.io' where id = 'cus_a'").run();
+  await svc().setAddress(id, "cad_b", owner);
+  await svc().setDayAddress(id, "2026-12-11", "cad_a", owner);
+  const full = (await svc().get(id))!;
+  const order = withoutContact(full);
+  const sent = JSON.stringify([order, (await svc().activityPage(id, {}, false, true)).rows]);
+  for (const secret of ["0501234567", "asha@x.io", "Villa 12", "Tower 1"]) expect(sent).not.toContain(secret);
+  expect(order.deliveries.find((d) => d.date === "2026-12-11")!.addressId).toBe("cad_a");
+  expect(order.activity.find((a) => a.type === "day_address_changed")!.data).toEqual({ date: "2026-12-11" });
+  // Searching the log must not confirm a guessed address either.
+  expect((await svc().activityPage(id, { q: "villa" }, false, true)).rows).toEqual([]);
+  expect((await svc().activityPage(id, { q: "villa" })).rows.length).toBeGreaterThan(0);
 });
 
 test("removing a saved address sends its days still to be cooked back to the order's address", async () => {

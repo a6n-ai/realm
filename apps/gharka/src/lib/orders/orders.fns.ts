@@ -12,7 +12,7 @@ import { createMenuService } from "../menu/service";
 import { changeDaysSchema, chooseDishSchema, myDaySchema, quoteSchema } from "../subscribe/schemas";
 import { createOrderSchema, dayActionSchema, moveDaySchema, orderIdSchema, orderListSchema, orderSlotSchema, orderStartSchema, orderNotesSchema, orderAddressSchema, orderOwnerSchema, activitySchema, dayAddressSchema, lookoutSchema } from "./schemas";
 import { createOwnerService } from "../owners/service";
-import { createOrderService } from "./service";
+import { createOrderService, withoutContact } from "./service";
 
 const svc = (organizationId: string) => createOrderService(depsFor(env).db, organizationId);
 const rulesFor = (organizationId: string) => createSettingsService(depsFor(env).db, organizationId).rules();
@@ -34,10 +34,12 @@ export const orderFn = createServerFn({ method: "GET" })
     read("order:read", async (actor) => {
       const db = depsFor(env).db;
       const canUpdate = actor.permissions.includes("order:update");
-      const order = await svc(actor.organizationId).get(data.id, actor.permissions.includes("payment:read"), actor.permissions.includes("inquiry:read"));
+      const canSeeContact = actor.permissions.includes("customer:read");
+      const full = await svc(actor.organizationId).get(data.id, actor.permissions.includes("payment:read"), actor.permissions.includes("inquiry:read"));
+      const order = full && !canSeeContact ? withoutContact(full) : full;
       // What the edit controls pick from goes only to someone who may edit.
       const addresses =
-        canUpdate && order
+        canUpdate && canSeeContact && order
           ? await db.all<{ id: string; label: string; area: string }>(sql`SELECT id, label, area FROM customer_addresses
               WHERE customer_id = ${order.customerId} AND organization_id = ${actor.organizationId} ORDER BY is_default DESC, created_at`)
           : [];
@@ -48,7 +50,8 @@ export const orderFn = createServerFn({ method: "GET" })
         today: await todayFor(actor.organizationId),
         canUpdate,
         canCancel: actor.permissions.includes("order:cancel"),
-        canAddAddress: canUpdate && actor.permissions.includes("customer:update"),
+        canSeeContact,
+        canAddAddress: canUpdate && canSeeContact && actor.permissions.includes("customer:update"),
         slots: await createSettingsService(db, actor.organizationId).deliverySlots(),
         moveTo: canUpdate ? await svc(actor.organizationId).moveOptions(data.id) : {},
         addresses: addresses.map((a) => ({ id: a.id, label: `${a.label} · ${a.area}` })),
@@ -151,7 +154,7 @@ export const setOwnerFn = createServerFn({ method: "POST" })
 
 export const activityFn = createServerFn({ method: "GET" })
   .validator(validate(activitySchema))
-  .handler(({ data }) => read("order:read", (actor) => svc(actor.organizationId).activityPage(data.id, data, actor.permissions.includes("payment:read"))));
+  .handler(({ data }) => read("order:read", (actor) => svc(actor.organizationId).activityPage(data.id, data, actor.permissions.includes("payment:read"), !actor.permissions.includes("customer:read"))));
 
 export const cancelOrderFn = createServerFn({ method: "POST" })
   .validator(validate(orderIdSchema))
