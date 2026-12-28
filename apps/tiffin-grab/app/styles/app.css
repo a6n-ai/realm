@@ -112,6 +112,12 @@
   font-weight: 500;
 }
 
+/* Admin corners are 6px, as on Gharka. The body class covers menus and dialogs portaled outside the admin wrapper. */
+.admin-ui,
+body:has(.admin-ui) {
+  --radius: 0.375rem;
+}
+
 /* Geist badge roles in TiffinGrab colours: neutral/blue/green/amber/red from the status tokens, purple/pink/teal/blue from the categorical chart tokens. */
 .admin-ui {
   --pill-gray: var(--muted-foreground);
