@@ -11,6 +11,7 @@ import {
   InboxIcon,
   LayoutDashboardIcon,
   LifeBuoyIcon,
+  MapIcon,
   type LucideIcon,
   MegaphoneIcon,
   RefreshCwIcon,
@@ -49,6 +50,7 @@ export const NAV: NavGroup[] = [
     label: "Dispatch",
     items: [
       { label: "Routes", to: "/app/staff/dispatch", icon: RouteIcon, exact: true },
+      { label: "Delivery map", to: "/app/staff/dispatch/map", icon: MapIcon },
       { label: "Drivers", to: "/app/staff/dispatch/drivers", icon: UsersIcon },
     ],
   },

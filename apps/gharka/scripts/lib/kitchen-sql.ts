@@ -92,7 +92,7 @@ export function kitchenSql(sheets: Sheets, orgId: string, now: number): { statem
     if (key) settings[key] = r[1] instanceof Date ? cellDate(r[1]) : num(r[1]);
   }
   out.push(`INSERT INTO kitchen_settings (id, created_at, updated_at, organization_id, data) VALUES (${id("kst")}, ${stamp}, ${org}, ${quote(JSON.stringify(settings))})
-    ON CONFLICT(organization_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`);
+    ON CONFLICT(organization_id) DO UPDATE SET data = json_patch(kitchen_settings.data, excluded.data), updated_at = excluded.updated_at`);
 
   // Plans: blurbs from READ ME; the plan and tier rows of Daily Check say which sizes a plan ticks (its typed targets are not read), prices come from Costing & Pricing.
   const blurb = new Map((sheets["READ ME"] ?? []).filter((r) => r[0] && r[1]).map((r) => [String(r[0]).trim(), String(r[1]).trim()]));

@@ -48,9 +48,11 @@ test("a stranger, a customer and staff without the permission are refused, and n
 
 test("the admin reads the bell feed and the campaign list", async ({ playwright }) => {
   const ctx = await playwright.request.newContext({ baseURL: START_URL, storageState: auth("admin") });
-  for (const url of ["/api/notifications", "/api/notifications/campaigns", "/api/notifications/templates", "/api/notifications/contact-lists"]) {
+  for (const url of ["/api/notifications", "/api/notifications/campaigns", "/api/notifications/templates"]) {
     expect((await ctx.get(url)).status(), url).toBe(200);
   }
+  // Relay holds the lists, and this Worker has no Relay to ask: a clear refusal, not a crash.
+  expect((await ctx.get("/api/notifications/contact-lists")).status()).toBe(502);
   await ctx.dispose();
 });
 

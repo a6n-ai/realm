@@ -3,7 +3,7 @@ import { adminAc, defaultStatements, memberAc, ownerAc } from "better-auth/plugi
 // ---- Organisations (Better Auth organization plugin).
 
 /** The app's own resources, on top of Better Auth's default statements. */
-export const appStatement = { kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"], notification: ["read", "write", "send"], ticket: ["read", "create", "update"] } as const;
+export const appStatement = { kitchen: ["read", "update", "labels"], customer: ["read", "create", "update"], order: ["read", "create", "update", "cancel"], inquiry: ["read", "create", "update"], payment: ["read", "create", "refund", "settings"], discount: ["read", "update"], wallet: ["read", "adjust"], settings: ["read", "update"], notification: ["read", "write", "send"], ticket: ["read", "create", "update"], analytics: ["read"] } as const;
 
 export const orgStatement = { ...defaultStatements, ...appStatement } as const;
 export const orgAc = createAc(orgStatement);
@@ -56,6 +56,9 @@ export const canManageMembers = (p: readonly OrgPermission[]) =>
 
 /** Labels for the permission grid on the Roles page, grouped by resource. */
 export const PERMISSION_GROUPS: { resource: string; label: string; actions: { permission: OrgPermission; label: string }[] }[] = [
+  { resource: "analytics", label: "Analytics", actions: [
+    { permission: "analytics:read", label: "See analytics dashboards" },
+  ] },
   { resource: "inquiry", label: "Inquiries", actions: [
     { permission: "inquiry:read", label: "See leads" },
     { permission: "inquiry:create", label: "Add leads" },
@@ -92,7 +95,7 @@ export const PERMISSION_GROUPS: { resource: string; label: string; actions: { pe
   { resource: "order", label: "Orders", actions: [
     { permission: "order:read", label: "See orders and their deliveries" },
     { permission: "order:create", label: "Create orders" },
-    { permission: "order:update", label: "Pause and resume delivery days" },
+    { permission: "order:update", label: "Change delivery days and order details" },
     { permission: "order:cancel", label: "Cancel orders" },
   ] },
   { resource: "customer", label: "Customers", actions: [

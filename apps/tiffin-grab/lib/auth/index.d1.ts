@@ -211,8 +211,8 @@ export function createAuthD1(db: Db) {
           // Better Auth writes role changes (admin plugin) without going through usersService.
           await invalidateAssignableStaff();
           try {
-            const { syncGroupsForUser } = await import("@/lib/customer-groups/group-lists.d1");
-            await syncGroupsForUser(db, u.id);
+            const [{ syncGroupsForUser }, { relayRpc }] = await Promise.all([import("@/lib/customer-groups/group-lists.d1"), import("@/lib/relay/client")]);
+            await syncGroupsForUser(db, relayRpc, u.id);
           } catch (e) {
             log.error({ err: e }, "group list sync after user update failed");
           }

@@ -638,6 +638,10 @@ const orders = defineTable(
     mealSizeId: c.ref("meal_size_id").references(() => mealSizes.columns.id),
     // The delivery time slot picked at order time ("03:00-06:00"), copied so a settings change leaves it. Null = no slot.
     deliverySlot: c.string("delivery_slot", 32),
+    // "Look out for": staff flag an order to watch. Flagged while lookout_at is set.
+    lookoutNote: c.text("lookout_note"),
+    lookoutAt: c.int("lookout_at"),
+    lookoutBy: c.ref("lookout_by"),
   },
   (t) => [index("orders_org_status_idx").on(t.organizationId, t.status, t.createdAt), index("orders_customer_idx").on(t.customerId)],
 );
@@ -657,6 +661,9 @@ const deliveries = defineTable(
     makeupFor: c.ref("makeup_for"),
     // Set while the day is paused because the kitchen is closed; removing the holiday undoes it.
     holidayId: c.ref("holiday_id"),
+    // This day goes somewhere else than the order's address. Both null: it follows the order.
+    addressId: c.ref("address_id"),
+    addressText: c.text("address_text"),
   },
   (t) => [unique("deliveries_order_date_uq").on(t.orderId, t.date), index("deliveries_org_date_idx").on(t.organizationId, t.date)],
 );

@@ -9,10 +9,7 @@ import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { Panel } from "@foundry/ui/admin/panel";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { toast } from "@foundry/ui/admin/toast";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
-import { useUrlFilter } from "@foundry/ui/admin/use-url-filter";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { MailXIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -20,6 +17,7 @@ import { NotSetUp } from "../../../../components/campaigns/not-set-up";
 import { refusalText } from "../../../../components/campaigns/refusal-text";
 import { FormDialog } from "../../../../components/page/form-dialog";
 import { StatCards } from "../../../../components/page/stat";
+import { ListToolbar } from "../../../../components/page/list-toolbar";
 import { PageHeader } from "../../../../components/shell/page-header";
 import { errorText } from "../../../../lib/error-copy";
 import { addBlockFn, removeBlockFn, unsubscribedFn } from "../../../../lib/notify/notify.fns";
@@ -27,7 +25,7 @@ import { BLOCK_PAGE, type Block } from "../../../../lib/notify/suppressions";
 
 type Search = { q?: string; reason?: string; page?: number };
 const REASON_LABEL: Record<Block["reason"], string> = { unsubscribe: "Unsubscribed", bounce: "Bounced", complaint: "Marked as spam", manual: "Blocked by staff" };
-const TABS = [{ value: "all", label: "All" }, ...Object.entries(REASON_LABEL).map(([value, label]) => ({ value, label }))];
+const VIEWS = [{ value: "all", label: "All" }, ...Object.entries(REASON_LABEL).map(([value, label]) => ({ value, label }))];
 const crumbs = [{ label: "Notifications", to: "/app/staff/notifications" }, { label: "Unsubscribed" }];
 const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dubai" });
 
@@ -53,15 +51,9 @@ export const Route = createFileRoute("/app/staff/notifications/unsubscribed")({
   component: UnsubscribedPage,
 });
 
-// Also what shows while the list loads, so tabs and search never leave the page.
+// Also what shows while the list loads, so search and views never leave the page.
 function UnsubscribedHead({ counts }: { counts?: Record<string, number> }) {
-  const [q, setQ] = useUrlFilter("q", { reset: ["page"] });
-  return (
-    <>
-      <SearchTabs param="reason" reset={["page"]} tabs={TABS.map((t) => ({ ...t, count: counts?.[t.value] }))} />
-      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Search email address" />} />
-    </>
-  );
+  return <ListToolbar placeholder="Search email address" views={{ param: "reason", label: "Reason", options: VIEWS.map((v) => ({ ...v, count: counts?.[v.value] })) }} filterless />;
 }
 
 function BlockDialog({ onClose }: { onClose: () => void }) {

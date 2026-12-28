@@ -1,12 +1,11 @@
 "use client";
-import { Button, Card } from "@/components/kit";
+import { LoadFailed } from "@foundry/ui/load-failed";
+import { Card } from "@/components/kit";
 
 export default function DeliveriesError({ reset }: { error: Error; reset: () => void }) {
   return (
     <Card className="p-6">
-      <p className="text-body font-semibold">Couldn&apos;t load your deliveries.</p>
-      <p className="mb-4 mt-1 text-sm text-[var(--muted-foreground)]">Check your connection and try again.</p>
-      <Button variant="primary" onClick={reset}>Try again</Button>
+      <LoadFailed message="Couldn't load your deliveries. Check your connection and try again." onRetry={reset} />
     </Card>
   );
 }

@@ -38,9 +38,9 @@ test.afterAll(async () => {
   if (original !== undefined) await writeConfig(original);
 });
 
-test("stripe settings answer not found until the plugin is installed", async ({ page }) => {
-  await page.goto(`${S}/payments/stripe`);
-  await expect(page.getByText(notFoundText).first()).toBeVisible({ timeout: 30_000 });
+test("stripe settings ask for the keys until Stripe is connected", async ({ page }) => {
+  await open(page, `${S}/payments/stripe`, "Stripe");
+  await expect(page.getByRole("button", { name: "Connect Stripe" })).toBeVisible();
 });
 
 test("integrations: a plugin installs from the marketplace", async ({ page }) => {
@@ -76,10 +76,10 @@ test("integrations: a plugin installs from the marketplace", async ({ page }) =>
 });
 
 test("integrations: the old tab addresses lead on", async ({ page }) => {
-  await page.goto(`${S}/integrations/plugins`);
-  await expect(page).toHaveURL(new RegExp(`${S}/integrations$`), { timeout: 30_000 });
-  await page.goto(`${S}/integrations/payments`);
-  await expect(page).toHaveURL(new RegExp(`${S}/payments$`), { timeout: 30_000 });
+  for (const old of ["integrations/plugins", "integrations/payments", "payments", "payments/add"]) {
+    await page.goto(`${S}/${old}`);
+    await expect(page).toHaveURL(new RegExp(`${S}/integrations$`), { timeout: 30_000 });
+  }
 });
 
 test("google: an uploaded key file is saved", async ({ page }) => {
@@ -147,19 +147,17 @@ test("no settings page sends a stored secret to the browser", async ({ page, bas
     [`${S}/google-analytics`, "Google Analytics"],
     [`${S}/meta-pixel`, "Meta Pixel"],
     [`${S}/clover`, "Clover"],
-    [`${S}/payments`, "Payment"],
-    [`${S}/payments/stripe`, "Payment"],
-    [`${S}/payments/etransfer`, "Payment"],
-    [`${S}/payments/add`, "Payment"],
-    [`${S}/payments/checkout-rules`, "Payment"],
+    [`${S}/payments/stripe`, "Stripe"],
+    [`${S}/payments/etransfer`, "Interac e-Transfer"],
+    [`${S}/payments/checkout-rules`, "Taxes"],
     [`${S}/email-tracking`, "Email tracking"],
     [`${S}/email-tracking/tracked`, "Email tracking"],
     [`${S}/email-tracking/advanced`, "Email tracking"],
   ];
   for (const [path, heading] of pages) await open(page, path, heading);
   // Client-side navigation too: it fetches the data without a document.
-  await open(page, `${S}/payments`, "Payment");
-  await page.getByRole("link", { name: /Stripe/ }).first().click();
+  await open(page, `${S}/integrations`, "Plugin marketplace");
+  await page.getByRole("link", { name: /(Open|Set up) Stripe/ }).click();
   await expect(page.getByText("acct_e2e").first()).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
 
@@ -176,7 +174,7 @@ test("no settings page sends a stored secret to the browser", async ({ page, bas
 });
 
 test("payments: the e-Transfer payee is saved", async ({ page }) => {
-  await open(page, `${S}/payments/etransfer`, "Payment");
+  await open(page, `${S}/payments/etransfer`, "Interac e-Transfer");
   const payee = page.getByPlaceholder("pay@yourbrand.ca");
   const before = await payee.inputValue();
   const next = `e2e-${Date.now()}@example.com`;
@@ -186,21 +184,19 @@ test("payments: the e-Transfer payee is saved", async ({ page }) => {
     expect(answer.ok()).toBe(true);
   };
   await save(next);
-  await open(page, `${S}/payments/etransfer`, "Payment");
+  await open(page, `${S}/payments/etransfer`, "Interac e-Transfer");
   await expect(payee).toHaveValue(next);
   await save(before);
 });
 
-test("payments: an unknown method is not found, tax by province saves, add lists the providers", async ({ page }) => {
+test("payments: an unknown method is not found, tax by province saves", async ({ page }) => {
   await page.goto(`${S}/payments/nope`);
   await expect(page.getByText(notFoundText).first()).toBeVisible({ timeout: 30_000 });
-  await open(page, `${S}/payments/checkout-rules`, "Payment");
+  await open(page, `${S}/payments/checkout-rules`, "Taxes");
   await page.getByRole("button", { name: "Edit Ontario" }).filter({ visible: true }).first().click();
   // Saved unchanged: a changed rate would move the prices other specs expect.
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Ontario tax saved").first()).toBeVisible({ timeout: 30_000 });
-  await open(page, `${S}/payments/add`, "Payment");
-  await expect(page.getByRole("heading", { name: "Add a payment method" })).toBeVisible();
 });
 
 test("email tracking and clover: the tabs lead to each section", async ({ page }) => {
@@ -218,7 +214,7 @@ test("email tracking and clover: the tabs lead to each section", async ({ page }
 test("the stored config is put back", async ({ page }) => {
   await writeConfig(original);
   // The Worker caches settings; any settings save empties that cache, so later specs do not see the planted plugins.
-  await open(page, `${S}/payments/etransfer`, "Payment");
+  await open(page, `${S}/payments/etransfer`, "Interac e-Transfer");
   const [answer] = await Promise.all([page.waitForResponse(posted, { timeout: 30_000 }), page.getByRole("button", { name: /^Save / }).click()]);
   expect(answer.ok()).toBe(true);
 });

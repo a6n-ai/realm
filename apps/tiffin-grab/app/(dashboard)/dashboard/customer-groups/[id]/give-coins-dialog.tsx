@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
+import { showError } from "@foundry/ui/toast";
 import { ResponsiveDialog } from "@/components/ds";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { giveGroupCoinsAction } from "../actions";
@@ -54,7 +55,10 @@ export function GiveCoinsDialog({
       setMemo("");
       onDone?.();
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : "The request did not finish.");
+      const text = e instanceof Error ? e.message : "The request did not finish.";
+      showError(text);
+      // Stays in the dialog as well: some coins may already have been given.
+      setFailure(text);
     } finally {
       setSubmitting(false);
     }

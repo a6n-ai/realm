@@ -39,6 +39,35 @@ const create = async (over = {}) => {
   return res.id;
 };
 
+test("an order carries the customer's other plans, marked when bought after it, and the pause limits", async () => {
+  const first = await create();
+  const second = (await svc(NOW + 1000).create({ ...base, startDate: "2026-12-21" }, owner)) as { id: string };
+  const got = await svc().get(first);
+  expect(got?.others).toEqual([expect.objectContaining({ id: second.id, startDate: "2026-12-21", days: 6, status: "active", paymentStatus: "unpaid", later: true })]);
+  expect((await svc().get(second.id))?.others).toEqual([expect.objectContaining({ id: first, later: false })]);
+  expect(got?.pauseLimits).toEqual({ maxPauses: null, maxPauseDays: null, maxPauseStretch: null });
+});
+
+test("an order lists what its meal size holds, and its inquiry only for a viewer who may read inquiries", async () => {
+  const id = await create();
+  await env.DB.prepare("insert into inquiries (id, created_at, updated_at, organization_id, name, phone, source, stage, owner_id, order_id) values ('inq_a', ?, ?, ?, 'Asha', '0501234567', 'phone', 'converted', 'usr_o', ?)").bind(NOW, NOW, TEST_ORG, id).run();
+  const got = await svc().get(id, false, true);
+  expect(got?.items.length).toBeGreaterThan(0);
+  expect(got?.items[0]).toEqual({ name: expect.any(String), count: expect.any(Number) });
+  expect(got?.inquiry).toEqual({ id: "inq_a", name: "Asha", stage: "converted", ownerName: "Olive", followUpAt: null });
+  expect((await svc().get(id))?.inquiry).toBeNull();
+});
+
+test("activity is searched by its words and by who did it, and a wildcard is taken literally", async () => {
+  const id = await create();
+  await svc().setNotes(id, "gate code", owner);
+  const types = async (q: string) => (await svc().activityPage(id, { q })).rows.map((r) => r.type);
+  expect(await types("notes")).toEqual(["notes_changed"]);
+  expect((await types("olive")).length).toBe(2);
+  expect(await types("%")).toEqual([]);
+  expect(await types("nothing-like-this")).toEqual([]);
+});
+
 test("the server prices the order and writes Monday-to-Saturday deliveries", async () => {
   const o = await svc().get(await create());
   expect(o?.totalAed).toBe(540);
@@ -468,4 +497,200 @@ test("a time with two foods is not on sale while one of them has no dish", async
   expect(await offered()).toContain("dinner");
   await env.DB.prepare("update dishes set active = 0 where category = 'evening_snack'").run();
   expect(await offered()).not.toContain("dinner");
+});
+
+const statuses = async (id: string) => Object.fromEntries((await svc().get(id))!.deliveries.map((d) => [d.date, d.status]));
+
+test("staff move a day to a chosen date", async () => {
+  const id = await create();
+  expect(await svc().moveDay(id, "2026-12-10", "2026-12-17", owner)).toEqual({ ok: true, id });
+  expect(await statuses(id)).toMatchObject({ "2026-12-10": "paused", "2026-12-17": "scheduled" });
+});
+
+test("staff move a paused day again", async () => {
+  const id = await create();
+  await svc().moveDay(id, "2026-12-10", "2026-12-17", owner);
+  expect(await svc().moveDay(id, "2026-12-10", "2026-12-18", owner)).toEqual({ ok: true, id });
+  const now = await statuses(id);
+  expect(now["2026-12-17"]).toBeUndefined();
+  expect(now["2026-12-18"]).toBe("scheduled");
+});
+
+test("a day past its cut-off cannot be moved", async () => {
+  const id = await create();
+  expect(await svc(Date.parse("2026-12-10T06:00:00Z")).moveDay(id, "2026-12-10", "2026-12-17", owner)).toEqual({ ok: false, code: "too_late" });
+});
+
+test("bulk changes ignore customer pause limits and stop at the first refusal", async () => {
+  const id = await create();
+  await createSettingsService(getDb(env), TEST_ORG, () => NOW).savePauseLimits({ maxPauses: 1, maxPauseDays: 1, maxPauseStretch: 1 }, owner);
+  expect(await svc().changeDays(id, { pause: ["2026-12-10", "2026-12-11"], resume: [] }, owner)).toEqual({ ok: true, done: 2 });
+  expect(await svc().changeDays(id, { pause: ["2026-12-12", "2027-01-30"], resume: [] }, owner)).toEqual({ ok: false, code: "not_found", done: 1 });
+});
+
+test("offered dates cover scheduled and paused days", async () => {
+  const id = await create();
+  await svc().pauseDay(id, "2026-12-10", owner);
+  const options = await svc().moveOptions(id);
+  expect(options["2026-12-09"]).toContain("2026-12-18");
+  expect(options["2026-12-09"].every((d) => d > "2026-12-09")).toBe(true);
+  expect(options["2026-12-10"]).toContain("2026-12-18");
+});
+
+test("another organisation cannot change the days", async () => {
+  const id = await create();
+  const other = svc(NOW, "org_other");
+  expect(await other.moveDay(id, "2026-12-10", "2026-12-17", owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await other.changeDays(id, { pause: ["2026-12-10"], resume: [] }, owner)).toEqual({ ok: false, code: "not_found", done: 0 });
+});
+
+const datesOf = async (id: string) => (await svc().get(id))!.deliveries.map((d) => d.date);
+
+test("staff move the start of a plan that has not started, and the days follow", async () => {
+  const id = await create();
+  expect(await svc().setStartDate(id, "2026-12-16", owner)).toEqual({ ok: true, id });
+  expect(await datesOf(id)).toEqual(["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-21", "2026-12-22"]);
+  const o = await svc().get(id);
+  expect(o?.startDate).toBe("2026-12-16");
+  expect(o?.activity[0]).toMatchObject({ type: "start_changed", data: { from: "2026-12-09", to: "2026-12-16" } });
+});
+
+test("a waiting order only takes the new start date", async () => {
+  const id = await create({ payBy: "prepaid" });
+  expect(await svc().setStartDate(id, "2026-12-16", owner)).toEqual({ ok: true, id });
+  expect((await svc().get(id))?.startDate).toBe("2026-12-16");
+  expect(await datesOf(id)).toEqual([]);
+});
+
+test("a new start date resets paused days", async () => {
+  const id = await create();
+  await svc().pauseDay(id, "2026-12-10", owner);
+  await svc().setStartDate(id, "2026-12-16", owner);
+  expect(Object.values(await statuses(id))).toEqual(Array(6).fill("scheduled"));
+});
+
+test("a start date is refused once a cut-off has passed, or when the new date cannot be used", async () => {
+  const id = await create();
+  const before = await datesOf(id);
+  expect(await svc(Date.parse("2026-12-09T06:00:00Z")).setStartDate(id, "2026-12-16", owner)).toEqual({ ok: false, code: "too_late" });
+  expect(await svc().setStartDate(id, "2026-12-13", owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().setStartDate(id, "2026-12-08", owner)).toEqual({ ok: false, code: "start_too_soon" });
+  expect(await svc(NOW, "org_other").setStartDate(id, "2026-12-16", owner)).toEqual({ ok: false, code: "not_found" });
+  expect(await datesOf(id)).toEqual(before);
+});
+
+test("a start date cannot put two plans on one day", async () => {
+  const id = await create();
+  await create({ startDate: "2026-12-16" });
+  const before = await datesOf(id);
+  expect(await svc().setStartDate(id, "2026-12-16", owner)).toEqual({ ok: false, code: "overlap" });
+  expect(await datesOf(id)).toEqual(before);
+});
+
+const addressRow = (id: string, customer: string, building: string) =>
+  env.DB.prepare("insert into customer_addresses (id, created_at, updated_at, organization_id, customer_id, building, area) values (?, ?, ?, ?, ?, ?, 'Marina')").bind(id, NOW, NOW, TEST_ORG, customer, building).run();
+
+test("a new order address changes the saved link and the text together", async () => {
+  const id = await create();
+  await addressRow("cad_b", "cus_a", "Tower 3");
+  expect(await svc().setAddress(id, "cad_b", owner)).toEqual({ ok: true, id });
+  expect((await env.DB.prepare("select address_id, address_text from orders where id = ?").bind(id).first())).toEqual({ address_id: "cad_b", address_text: "Tower 3, Marina, Dubai" });
+  expect((await svc().get(id))?.activity[0]).toMatchObject({ type: "address_changed", data: { from: "Villa 12, Al Barsha, Dubai", to: "Tower 3, Marina, Dubai" } });
+});
+
+test("an address of someone else, a cancelled order or another organisation is refused", async () => {
+  const id = await create();
+  await env.DB.prepare("insert into customers (id, created_at, updated_at, organization_id, name, phone) values ('cus_b', ?, ?, ?, 'Bala', '0509999999')").bind(NOW, NOW, TEST_ORG).run();
+  await addressRow("cad_other", "cus_b", "Tower 9");
+  expect(await svc().setAddress(id, "cad_other", owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc(NOW, "org_other").setAddress(id, "cad_a", owner)).toEqual({ ok: false, code: "not_found" });
+  await svc().cancel(id, owner);
+  expect(await svc().setAddress(id, "cad_a", owner)).toEqual({ ok: false, code: "not_found" });
+});
+
+test("order notes are saved, cleared and logged", async () => {
+  const id = await create();
+  expect(await svc().setNotes(id, "Ring twice", owner)).toEqual({ ok: true, id });
+  expect((await svc().get(id))?.notes).toBe("Ring twice");
+  await svc().setNotes(id, null, owner);
+  const o = await svc().get(id);
+  expect(o?.notes).toBeNull();
+  expect(o?.activity.filter((a) => a.type === "notes_changed")).toHaveLength(2);
+  expect(await svc(NOW, "org_other").setNotes(id, "x", owner)).toEqual({ ok: false, code: "not_found" });
+});
+
+test("only staff who can sign in may own an order", async () => {
+  const id = await create();
+  await env.DB.batch([
+    env.DB.prepare("insert into users (id, name, email, status, password_set, created_at, updated_at) values ('usr_s', 'Sana', 's@x.io', 'active', 1, ?, ?)").bind(NOW, NOW),
+    env.DB.prepare("insert into members (id, organization_id, user_id, role, created_at) values ('mem_s', ?, 'usr_s', 'member', ?)").bind(TEST_ORG, NOW),
+  ]);
+  expect(await svc().setOwner(id, "usr_nobody", owner)).toEqual({ ok: false, code: "invalid" });
+  expect(await svc().setOwner(id, "usr_s", owner)).toEqual({ ok: true, id });
+  expect((await svc().get(id))?.ownerName).toBe("Sana");
+  expect(await svc().setOwner(id, null, owner)).toEqual({ ok: true, id });
+  expect((await svc().get(id))?.ownerId).toBeNull();
+  expect(await svc(NOW, "org_other").setOwner(id, "usr_s", owner)).toEqual({ ok: false, code: "not_found" });
+});
+
+const log = (orderId: string, n: number, over: { at?: number; by?: string | null; type?: string } = {}) =>
+  env.DB.batch(
+    Array.from({ length: n }, () =>
+      env.DB.prepare("insert into order_activity (id, created_at, created_by, organization_id, order_id, type, data) values (?, ?, ?, ?, ?, ?, '{}')")
+        .bind(`oac_t${seq++}`, over.at ?? NOW, over.by ?? null, TEST_ORG, orderId, over.type ?? "slot_changed"),
+    ),
+  );
+let seq = 0;
+const emptied = async () => {
+  const id = await create();
+  await env.DB.prepare("delete from order_activity").run();
+  return id;
+};
+
+test("activity comes fifty at a time, without repeats when the times are equal", async () => {
+  const id = await emptied();
+  await log(id, 60);
+  const first = await svc().activityPage(id, {});
+  expect(first.rows).toHaveLength(50);
+  expect((await svc().get(id))?.activityNext).toBe(first.next);
+  const rest = await svc().activityPage(id, { cursor: first.next! });
+  expect(rest.rows).toHaveLength(10);
+  expect(rest.next).toBeNull();
+  expect(new Set([...first.rows, ...rest.rows].map((r) => r.id)).size).toBe(60);
+  expect((await svc(NOW, "org_other").activityPage(id, {})).rows).toEqual([]);
+});
+
+test("activity filters by type and by who did it", async () => {
+  const id = await emptied();
+  await env.DB.batch([
+    env.DB.prepare("insert into users (id, name, email, status, created_at, updated_at) values ('usr_c', 'Cara', 'c@x.io', 'active', ?, ?)").bind(NOW, NOW),
+    env.DB.prepare("insert into members (id, organization_id, user_id, role, created_at) values ('mem_o', ?, 'usr_o', 'owner', ?)").bind(TEST_ORG, NOW),
+  ]);
+  await log(id, 1, { by: "usr_o", type: "paused" });
+  await log(id, 1, { by: "usr_c", type: "resumed" });
+  await log(id, 1, { by: null, type: "started" });
+  const types = async (q: Parameters<ReturnType<typeof svc>["activityPage"]>[1]) => (await svc().activityPage(id, q)).rows.map((r) => [r.type, r.actorKind]);
+  expect(await types({ by: "staff" })).toEqual([["paused", "staff"]]);
+  expect(await types({ by: "customer" })).toEqual([["resumed", "customer"]]);
+  expect(await types({ by: "system" })).toEqual([["started", "system"]]);
+  expect(await types({ type: "resumed" })).toEqual([["resumed", "customer"]]);
+});
+
+test("activity dates are whole days in the kitchen's time zone", async () => {
+  const id = await emptied();
+  // 23:30 on 8 Dec and 00:30 on 9 Dec in Dubai.
+  await log(id, 1, { at: Date.parse("2026-12-08T19:30:00Z"), type: "paused" });
+  await log(id, 1, { at: Date.parse("2026-12-08T20:30:00Z"), type: "resumed" });
+  expect((await svc().activityPage(id, { from: "2026-12-09", to: "2026-12-09" })).rows.map((r) => r.type)).toEqual(["resumed"]);
+  expect((await svc().activityPage(id, { to: "2026-12-08" })).rows.map((r) => r.type)).toEqual(["paused"]);
+});
+
+test("payment entries are left out unless the viewer may see payments", async () => {
+  const id = await emptied();
+  for (const type of ["paused", "payment", "payment_link", "payment_cancelled", "refund", "stripe_refund", "dispute", "reference_changed"]) await log(id, 1, { type });
+  expect((await svc().activityPage(id, {})).rows.map((r) => r.type)).toEqual(["paused"]);
+  expect((await svc().activityPage(id, { type: "payment" })).rows).toEqual([]);
+  expect((await svc().get(id))?.activity.map((r) => r.type)).toEqual(["paused"]);
+  expect((await svc().activityPage(id, {}, true)).rows).toHaveLength(8);
+  expect((await svc().get(id, true))?.activity).toHaveLength(8);
 });

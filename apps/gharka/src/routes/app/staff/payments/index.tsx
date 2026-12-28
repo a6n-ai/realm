@@ -3,7 +3,6 @@ import { DeniedState, ErrorState } from "@foundry/ui/admin/error-state";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { Pager } from "@foundry/ui/admin/pager";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { WalletCardsIcon } from "lucide-react";
 import { Panel } from "@foundry/ui/admin/panel";
@@ -43,12 +42,7 @@ export const Route = createFileRoute("/app/staff/payments/")({
 
 // Also what shows while the list loads, so tabs, search and filter never leave the page.
 function PaymentsHead({ facets }: { facets?: Facet[] }) {
-  return (
-    <>
-      <SearchTabs param="tab" reset={["page"]} tabs={PAYMENT_TABS.map((t) => ({ value: t, label: TAB_LABEL[t] }))} />
-      <ListToolbar placeholder="Search customer, order id or reference" facets={facets} />
-    </>
-  );
+  return <ListToolbar placeholder="Search customer, order id or reference" views={{ param: "tab", label: "Payment status", options: PAYMENT_TABS.map((t) => ({ value: t, label: TAB_LABEL[t] })) }} facets={facets} />;
 }
 
 function PaymentsPage() {

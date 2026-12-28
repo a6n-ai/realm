@@ -5,7 +5,6 @@ import { NewCampaignButtons } from "@/app/(dashboard)/dashboard/notifications/ca
 import { SesQuotaCards } from "@/app/(dashboard)/dashboard/notifications/campaigns/ses-quota-cards";
 import { SitePicker } from "@/app/(dashboard)/dashboard/settings/_components/site-picker";
 import { BackToCampaigns } from "@/components/campaigns/back-to-campaigns";
-import { EmailGroupNotice } from "@/components/campaigns/email-group-notice";
 import { RelayNotSetUpNotice } from "@/components/campaigns/relay-not-set-up-notice";
 import { RelayCampaignList } from "@/components/campaigns/relay-campaign-list";
 import { EarlierCampaignsLink } from "@/components/campaigns/relay-campaign-frame";
@@ -32,11 +31,9 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
   component: function CampaignsPage() {
     const data = Route.useLoaderData();
     const search = Route.useSearch();
-    const { emailGroup } = search;
     if (data.relay) {
       return (
         <div className="space-y-6">
-          {emailGroup ? <EmailGroupNotice /> : null}
           <SitePicker site={siteOfBrand(data.mode.brand)} href="/dashboard/notifications/campaigns" />
           <SectionCard title="Campaigns" subtitle="Marketing sends. Every message carries an unsubscribe link and the sender's postal address.">
             <RelayCampaignList key={`${search.q}|${search.status}`} brand={data.mode.brand} initial={data.list} query={search} />
@@ -45,7 +42,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
         </div>
       );
     }
-    const { mode, quota, table, buttons } = data;
+    const { mode, quota, table } = data;
     const closed = mode.gated && !mode.onRelay;
     return (
       <div className="space-y-6">
@@ -59,7 +56,7 @@ export const Route = createFileRoute("/dashboard/notifications/campaigns/")({
         <SectionCard
           title="Campaigns"
           subtitle="Marketing sends. Every message carries an unsubscribe link and the sender's postal address."
-          action={closed || mode.onRelay ? undefined : <NewCampaignButtons {...buttons} />}
+          action={closed || mode.onRelay ? undefined : <NewCampaignButtons />}
         >
           <CampaignsTable spec={CAMPAIGNS_SPEC} {...table} />
         </SectionCard>

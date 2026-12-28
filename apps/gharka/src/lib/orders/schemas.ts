@@ -3,7 +3,7 @@ import { typedCode } from "../coupons/schemas";
 import { WEEKDAY_CODES } from "../rules";
 import { PAY_BY } from "./pay-by";
 
-export const ORDER_TABS = ["active", "pending", "upcoming", "ended", "cancelled", "all"] as const;
+export const ORDER_TABS = ["active", "pending", "upcoming", "ended", "cancelled", "lookout", "all"] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
 export const PAYMENT_STATUSES = ["unpaid", "partial", "paid", "refunded"] as const;
 
@@ -50,3 +50,21 @@ export type OrderListInput = z.infer<typeof orderListSchema>;
 
 export const orderIdSchema = z.object({ id: z.string().min(1) });
 export const dayActionSchema = z.object({ orderId: z.string().min(1), date: isoDate });
+export const moveDaySchema = dayActionSchema.extend({ to: isoDate });
+export const orderStartSchema = z.object({ id: z.string().min(1).max(64), start: isoDate });
+export const orderNotesSchema = z.object({ id: z.string().min(1).max(64), notes: z.string().trim().max(2000).transform((v) => v || null) });
+export const orderAddressSchema = z.object({ id: z.string().min(1).max(64), addressId: z.string().min(1).max(64) });
+export const dayAddressSchema = z.object({ orderId: z.string().min(1).max(64), date: isoDate, addressId: z.string().min(1).max(64).nullable() });
+export const lookoutSchema = z.object({ id: z.string().min(1).max(64), flag: z.object({ note: z.string().trim().max(500).nullable() }).nullable() });
+export const orderOwnerSchema =z.object({ id: z.string().min(1).max(64), userId: z.string().max(64).nullable() });
+export const activitySchema = z.object({
+  id: z.string().min(1).max(64),
+  cursor: z.string().regex(/^\d+:\d+$/).optional(),
+  q: z.string().trim().max(80).optional(),
+  type: z.string().max(32).optional(),
+  by: z.enum(["staff", "customer", "system"]).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+});
+/** Entries that say what was paid; only for someone who may see payments. */
+export const PAYMENT_ACTIVITY = ["payment", "payment_link", "payment_cancelled", "refund", "stripe_refund", "dispute", "reference_changed", "payment_reminder"];

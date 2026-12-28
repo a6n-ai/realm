@@ -8,10 +8,10 @@ import { cardNeedsApproval, setCardNeedsApproval } from "./card-approval";
 import { codEnabled, setCod } from "./cod";
 import { read, refusing, WRITE } from "../guarded.fns";
 import { validate } from "../schemas";
-import { cardApprovalSchema, codSchema, connectStripeSchema, paymentIdSchema, paymentListSchema, recordPaymentSchema, refundSchema, stripeLinkSchema } from "./schemas";
+import { cardApprovalSchema, codSchema, connectStripeSchema, paymentIdSchema, paymentListSchema, recordPaymentSchema, referenceSchema, refundSchema, stripeLinkSchema } from "./schemas";
 import { createPaymentService } from "./service";
-import { startPaid } from "./settle";
-import { checkoutMaker, refunder, sessionExpirer, stripeDepsFor, stripeStatus, webhookUrl } from "./stripe";
+import { settleStripe, startPaid } from "./settle";
+import { checkoutMaker, paidSession, refunder, sessionExpirer, stripeDepsFor, stripeStatus, webhookUrl } from "./stripe";
 
 const svc = (org: string) => createPaymentService(depsFor(env).db, org);
 const stripeDeps = (org: string) => stripeDepsFor(env, depsFor(env).db, org);
@@ -22,7 +22,7 @@ async function stripeCall<T>(fn: () => Promise<T>): Promise<T | { ok: false; cod
     return await fn();
   } catch (err) {
     if (err instanceof ValidationError) return { ok: false, code: "stripe", message: err.message };
-    if (err instanceof StripeNotConfiguredError) return { ok: false, code: "stripe", message: "Connect Stripe in Settings → Integrations first." };
+    if (err instanceof StripeNotConfiguredError) return { ok: false, code: "stripe", message: "Connect Stripe in Settings → Plugin marketplace first." };
     const e = err as { type?: string; message?: string };
     if (e?.type?.startsWith("Stripe")) return { ok: false, code: "stripe", message: e.message ?? "Stripe refused the request." };
     throw err;
@@ -49,6 +49,10 @@ export const orderPaymentsFn = createServerFn({ method: "GET" })
     })),
   );
 
+export const setReferenceFn = createServerFn({ method: "POST" })
+  .validator(validate(referenceSchema))
+  .handler(({ data }) => refusing(WRITE("payment:create"), (actor) => svc(actor.organizationId).setReference(data.id, data.reference, actor)));
+
 export const recordPaymentFn = createServerFn({ method: "POST" })
   .validator(validate(recordPaymentSchema))
   .handler(({ data }) => 
@@ -65,6 +69,24 @@ export const stripeLinkFn = createServerFn({ method: "POST" })
     refusing(WRITE("payment:create"), async (actor: Actor) => {
       const deps = await stripeDeps(actor.organizationId);
       return stripeCall(() => svc(actor.organizationId).stripeLink(data.orderId, actor, checkoutMaker(deps, `${env.PUBLIC_URL.replace(/\/$/, "")}/?paid=1`)));
+    }),
+  );
+
+export const remindPaymentFn = createServerFn({ method: "POST" })
+  .validator(validate(stripeLinkSchema))
+  .handler(({ data }) => refusing(WRITE("payment:create"), (actor: Actor) => svc(actor.organizationId).remind(data.orderId, actor)));
+
+export const checkPaymentFn = createServerFn({ method: "POST" })
+  .validator(validate(paymentIdSchema))
+  .handler(({ data }) =>
+    refusing(WRITE("payment:create"), async (actor: Actor) => {
+      const sessionId = await svc(actor.organizationId).openSession(data.id);
+      if (!sessionId) return { ok: false as const, code: "not_found" as const };
+      return stripeCall(async () => {
+        const paid = await paidSession(await stripeDeps(actor.organizationId), sessionId, data.id);
+        if (paid) await settleStripe(depsFor(env).db, actor.organizationId, paid);
+        return { ok: true as const, paid: paid !== null };
+      });
     }),
   );
 

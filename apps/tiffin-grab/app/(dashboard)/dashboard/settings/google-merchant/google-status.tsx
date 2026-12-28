@@ -1,6 +1,6 @@
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { Badge } from "@foundry/ui/badge";
 import { Skeleton } from "@foundry/ui/skeleton";
-import { AdminNotice } from "@/components/ds/admin-notice";
 import type { MerchantStatus, ProductState, StatusIssue } from "@/lib/google/merchant/status";
 import { ClaimWebsiteButton } from "./merchant-forms";
 
@@ -83,11 +83,7 @@ function ListingStatus({ products }: { products: MerchantStatus["products"] }) {
 export function GoogleStatusView({ status }: { status: MerchantStatus | null }) {
   if (!status) return <p className="text-muted-foreground text-sm">Connect an account to see what Google says about it.</p>;
   if (status.error) {
-    return (
-      <AdminNotice tone="danger" title="Could not read from Google">
-        {status.error}
-      </AdminNotice>
-    );
+    return <LoadFailed message={`Could not read from Google: ${status.error}`} />;
   }
   return (
     <div className="flex flex-col gap-6">

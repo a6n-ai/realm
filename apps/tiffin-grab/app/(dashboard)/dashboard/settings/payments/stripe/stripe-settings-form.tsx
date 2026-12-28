@@ -198,7 +198,7 @@ export function StripeSettingsForm({ view }: { view: StripeView }) {
             <SettingRow
               id="taxOn"
               title="Use Stripe Tax"
-              description="Off: your app tax rates apply (Settings → Payment → Taxes & coins). On: Stripe calculates it, and the app rates still apply if Stripe can't be reached. Tax waivers are ignored."
+              description="Off: your app tax rates apply (Settings → Taxes). On: Stripe calculates it, and the app rates still apply if Stripe can't be reached. Tax waivers are ignored."
             >
               <Switch
                 id="taxOn"
@@ -319,7 +319,7 @@ export function StripeSettingsForm({ view }: { view: StripeView }) {
                     return;
                   }
                   toast.success("Stripe disconnected");
-                  router.push("/dashboard/settings/payments");
+                  router.push("/dashboard/settings/integrations");
                 })
               }
             >

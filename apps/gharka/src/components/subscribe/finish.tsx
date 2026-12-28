@@ -20,7 +20,7 @@ export function useAccount(enabled: boolean) {
   }, [enabled, me, reload]);
   const needsDetails = me?.state === "ok" && (!me.profile.phone || !me.profile.address);
   const shown: 4 | 5 | 6 = me?.state === "ok" ? (needsDetails || editing ? 5 : 6) : 4;
-  return { me, shown, reload, setEditing };
+  return { me, shown, reload, setEditing, needsDetails };
 }
 
 export function Finish({ account, siteKey, homeUrl, mealSizeId, c, order, quote, coins, coupon, onPickDate, onBack, onOrdered }: { account: ReturnType<typeof useAccount>; siteKey: string; homeUrl: string; mealSizeId?: string; c: ChoiceSearch; order: ComponentProps<typeof Review>["order"]; quote: ComponentProps<typeof Review>["quote"]; coins: ReturnType<typeof useUsableCoins>; coupon: ReturnType<typeof useCoupon>; onPickDate: () => void; onBack: () => void; onOrdered: (ordered: Ordered) => void }) {

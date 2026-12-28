@@ -16,7 +16,8 @@ export function PlanBar({ lines, quote, onBack, next }: { lines: BarLines; quote
   const { what, big, sub, rows } = lines;
   const Toggle = rows.length ? "button" : "div";
   return (
-    <div className={cn(BOTTOM_BAR, "lg:hidden")}>
+    // Sticky, not fixed: it takes its own room at the end of the page, so nothing can stay hidden behind it, however tall it is.
+    <div className={cn(BOTTOM_BAR, "-mx-5 max-lg:sticky max-lg:mt-auto sm:-mx-8 lg:hidden")}>
       {open && (
         <dl id={id} className="mb-2 flex flex-col gap-1 border-b border-dashed border-border pb-2 type-body-s">
           {rows.map(([k, v]) => (

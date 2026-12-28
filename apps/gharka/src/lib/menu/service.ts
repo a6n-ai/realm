@@ -635,13 +635,21 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
       const [key, time] = category.split("@");
       const at = now();
       // Gharka orders have no head count, so every choice is person 1, first pick.
-      const res = await db.run(sql`INSERT INTO meal_selections (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index, dish_id)
-        SELECT ${newId("msl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${week.id}, ${dayKey(date)}, c.id,
-          coalesce((SELECT id FROM meal_times WHERE organization_id = ${org} AND key = ${time ?? ""}), ''), 1, 1, ${dishId}
-        FROM dish_categories c WHERE c.organization_id = ${org} AND c.key = ${key}
-          AND EXISTS (SELECT 1 FROM deliveries d WHERE d.organization_id = ${org} AND d.order_id = ${orderId} AND d.date = ${date} AND d.status = 'scheduled' AND d.cutoff_at > ${at})
-        ON CONFLICT (order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index)
-        DO UPDATE SET dish_id = excluded.dish_id, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+      const logged = { date, meal: meal.category, dish: meal.options.find((o) => o.dishId === dishId)!.name };
+      const [res] = await atomic(db, () => [
+        sql`INSERT INTO meal_selections (id, created_at, created_by, updated_at, updated_by, organization_id, order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index, dish_id)
+          SELECT ${newId("msl")}, ${at}, ${actor.userId}, ${at}, ${actor.userId}, ${org}, ${orderId}, ${week.id}, ${dayKey(date)}, c.id,
+            coalesce((SELECT id FROM meal_times WHERE organization_id = ${org} AND key = ${time ?? ""}), ''), 1, 1, ${dishId}
+          FROM dish_categories c WHERE c.organization_id = ${org} AND c.key = ${key}
+            AND EXISTS (SELECT 1 FROM deliveries d WHERE d.organization_id = ${org} AND d.order_id = ${orderId} AND d.date = ${date} AND d.status = 'scheduled' AND d.cutoff_at > ${at})
+          ON CONFLICT (order_id, menu_week_id, day_of_week, category_id, meal_time_id, person_index, pick_index)
+          DO UPDATE SET dish_id = excluded.dish_id, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+        {
+          onlyIfPreviousChanged: 1 as const,
+          query: sql`INSERT INTO order_activity (id, created_at, created_by, organization_id, order_id, type, data)
+            SELECT ${newId("oac")}, ${at}, ${actor.userId}, ${org}, ${orderId}, 'meal', ${JSON.stringify(logged)}`,
+        },
+      ]);
       return changed(res) ? { ok: true } : { ok: false, code: "too_late" };
     },
 
@@ -656,12 +664,12 @@ export function createMenuService(db: CrmDb, org: string, now: () => number = Da
         db.all<Customer & { mealSizeId: string | null; mealPlanId: string | null; mealPlanKey: string | null; vegOnly: number | null }>(
           // The order's saved address when it has one, else the text typed on the order.
           sql`SELECT o.id AS orderId, c.id AS customerId, c.name AS customerName, c.phone, o.plan_key AS planKey, coalesce(p.name, o.plan_key) AS planName, o.tier, coalesce(z.name, '') AS sizeName, o.meals, o.delivery_slot AS deliverySlot,
-              coalesce(ca.building || coalesce(', ' || ca.street, '') || coalesce(' (' || ca.instructions || ')', ''), o.address_text) AS address, ca.area, ca.emirate,
+              coalesce(ca.building || coalesce(', ' || ca.street, '') || coalesce(' (' || ca.instructions || ')', ''), dl.address_text, o.address_text) AS address, ca.area, ca.emirate,
               o.notes, c.dietary,
               m.id AS mealSizeId, mp.id AS mealPlanId, mp.key AS mealPlanKey, mp.veg_only AS vegOnly
             FROM deliveries dl JOIN orders o ON o.id = dl.order_id AND o.organization_id = dl.organization_id
             JOIN customers c ON c.id = o.customer_id AND c.organization_id = o.organization_id
-            LEFT JOIN customer_addresses ca ON ca.id = o.address_id AND ca.organization_id = o.organization_id
+            LEFT JOIN customer_addresses ca ON ca.id = CASE WHEN dl.address_text IS NOT NULL THEN dl.address_id ELSE o.address_id END AND ca.organization_id = o.organization_id
             LEFT JOIN plans p ON p.organization_id = o.organization_id AND p.key = o.plan_key
             LEFT JOIN portion_sizes z ON z.organization_id = o.organization_id AND z.key = o.tier
             LEFT JOIN meal_sizes m ON m.id = o.meal_size_id AND m.organization_id = o.organization_id

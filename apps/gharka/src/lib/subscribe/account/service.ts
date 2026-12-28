@@ -75,11 +75,14 @@ export async function setDefaultAddress(db: CrmDb, org: string, customerId: stri
   return { ok: true };
 }
 
-export async function removeAddress(db: CrmDb, org: string, customerId: string, userId: string, id: string): Promise<AddressResult> {
+export async function removeAddress(db: CrmDb, org: string, customerId: string, userId: string, id: string, now = Date.now()): Promise<AddressResult> {
   if (!(await owns(db, org, customerId, id))) return { ok: false, code: "not_found" };
   await atomic(db, () => [
     // Orders point here by foreign key; their frozen address_text stays.
     sql`UPDATE orders SET address_id = NULL WHERE address_id = ${id} AND ${mine(org, customerId)}`,
+    // One-day picks of it go back to the order's address while the day can still change.
+    sql`UPDATE deliveries SET address_id = NULL, address_text = NULL WHERE address_id = ${id} AND cutoff_at > ${now}
+      AND order_id IN (SELECT id FROM orders WHERE ${mine(org, customerId)})`,
     sql`DELETE FROM customer_addresses WHERE id = ${id} AND ${mine(org, customerId)}`,
     // If that was the default, the newest one left takes over.
     sql`UPDATE customer_addresses SET is_default = 1

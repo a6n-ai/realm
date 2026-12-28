@@ -50,15 +50,8 @@ describe("campaigns list page", () => {
     expect(screen.queryByText(/not set up yet/)).not.toBeInTheDocument();
   });
 
-  it("tells the operator what to do when the email-group link lands on the Relay list", () => {
-    show({ relay: true, list: { rows: [], nextCursor: null }, mode: { brand: "tiffin", onRelay: true, anyOn: true, gated: true } }, { emailGroup: "grp_1" });
-    expect(screen.getByText("Relay list")).toBeInTheDocument();
-    expect(screen.getByText("Email this group: choose New campaign, then pick this customer group as the audience.")).toBeInTheDocument();
-  });
-
-  it("shows no group notice on the Relay list without the link", () => {
+  it("shows the Relay list with a way to earlier campaigns", () => {
     show({ relay: true, list: { rows: [], nextCursor: null }, mode: { brand: "tiffin", onRelay: true, anyOn: true, gated: true } });
-    expect(screen.queryByText(/Email this group/)).not.toBeInTheDocument();
     expect(screen.getByText("View earlier campaigns")).toBeInTheDocument();
   });
 });

@@ -464,6 +464,16 @@ body:has(.admin-ui) {
 [data-slot="select-trigger"][data-size="default"] {
   height: 2.25rem;
 }
+/* Staff pages only. A Button that opens a menu or dialog loses its "button" slot, so it is matched by size instead.
+   On touch, controls with Foundry's own 44px size keep it. */
+.admin-ui :is([data-variant][data-size="default"], [data-slot="toggle"], [data-slot="input-group"]).h-8 {
+  height: 2.25rem;
+}
+@media (pointer: coarse) {
+  .admin-ui :is([data-variant][data-size], [data-slot]).h-8.pointer-coarse\:h-11 {
+    height: 2.75rem;
+  }
+}
 /* Row actions, the "..." menus too: the icon grows a little under the pointer and dips when pressed. */
 [data-slot="table-cell"]:last-child :is(button, a) svg {
   transition: scale 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -595,9 +605,9 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
 .admin-ui section.break-inside-avoid:last-child { padding-bottom: 0; }
 
 @keyframes step-pop { from { scale: 0.6; opacity: 0.4; } 60% { scale: 1.18; } to { scale: 1; opacity: 1; } }
-[data-public] [data-step="now"] > span:first-child > svg,
-[data-public] [data-step="done"] > span:first-child > svg { animation: step-pop 450ms var(--ease-soft) both; }
-@media (prefers-reduced-motion: reduce) { [data-public] [data-step] > span:first-child > svg { animation: none; } }
+[data-public] [data-step="now"] > :first-child > span:first-child > svg,
+[data-public] [data-step="done"] > :first-child > span:first-child > svg { animation: step-pop 450ms var(--ease-soft) both; }
+@media (prefers-reduced-motion: reduce) { [data-public] [data-step] > :first-child > span:first-child > svg { animation: none; } }
 
 /* The browser's number arrows sit off centre in our fields; typing and the arrow keys still work. */
 .admin-ui input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
@@ -652,3 +662,44 @@ html:active-view-transition-type(page)::view-transition-new(thali):only-child { 
 .guide-svg .dot { fill: var(--brand); } .guide-svg .num { font: 600 12px var(--font-mono); fill: var(--brand-foreground); text-anchor: middle; }
 /* The loading bar at the top of every page. */
 .navigation-progress { --navigation-progress: var(--brand); }
+
+/* Status colours the analytics charts read. */
+:root,
+.admin-ui {
+  --chart-good: var(--ok);
+  --chart-warn: var(--warn, #b87800);
+  --chart-bad: var(--bad);
+}
+
+/* The order receipt: only on paper. */
+.print-receipt {
+  display: none;
+}
+@media print {
+  body:has(> .print-receipt) {
+    background: #fff;
+  }
+  body:has(> .print-receipt) > :not(.print-receipt) {
+    display: none !important;
+  }
+  .print-receipt {
+    display: block;
+    padding: 24px;
+    color: #000;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .print-receipt h1 {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .print-receipt h2 {
+    margin-top: 16px;
+    font-weight: 600;
+  }
+  .print-receipt-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+}

@@ -81,7 +81,7 @@ export const TEMPLATE_VARS: Record<NotifyEvent, Var[]> = {
   ticket_created: [...COMMON, SUBJECT, HOW_TO_REPLY],
   ticket_reply: [...COMMON, SUBJECT, fromPayload("reply", "Our reply", "We are sending a fresh meal today."), HOW_TO_REPLY],
   ticket_resolved: [...COMMON, SUBJECT, HOW_TO_REPLY],
-  payment_reminder: [...COMMON, PLAN, fromPayload("total", "Order total", "AED 540.00", aed)],
+  payment_reminder: [...COMMON, PLAN, fromPayload("total", "Amount due","AED 540.00", aed)],
   renewal_reminder: [...COMMON, PLAN, fromPayload("endDate", "Last delivery", "Tue 15 Dec", day)],
   order_completed: [...COMMON, PLAN, fromPayload("endDate", "Last delivery", "Tue 15 Dec", day)],
   sign_in_code: [...COMMON, CODE],
@@ -117,8 +117,8 @@ export const DEFAULT_TEMPLATES: Record<NotifyEvent, Template> = {
   ticket_resolved: { subject: "Resolved: {{subject}}", body: 'Your request "{{subject}}" is resolved.\n\n{{howToReply}}' },
   payment_reminder: {
     subject: "Your {{kitchen}} order is waiting for payment",
-    body: "We have not received payment for your {{planName}} order yet.\n\nIf you have already paid, thank you, and please ignore this note.",
-    details: "Plan: {{planName}}\nTotal: {{total}}",
+    body: "We have not received full payment for your {{planName}} order yet.\n\nIf you have already paid, thank you, and please ignore this note.",
+    details: "Plan: {{planName}}\nAmount due: {{total}}",
   },
   renewal_reminder: {
     subject: "Your {{kitchen}} plan ends on {{endDate}}",

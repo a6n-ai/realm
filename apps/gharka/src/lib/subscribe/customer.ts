@@ -289,14 +289,9 @@ export async function chooseMyDish(db: CrmDb, org: string, customerId: string, u
 
 /** Many days at once, one at a time through the same checks; stops at the first one refused. */
 export async function changeMyDays(db: CrmDb, org: string, customerId: string, user: LinkUser, input: { orderId: string; pause: string[]; resume: string[] }, now: () => number = Date.now) {
-  const todo = [...[...input.resume].sort().reverse().map((date) => ({ date, action: "resume" as const })), ...[...input.pause].sort().map((date) => ({ date, action: "pause" as const }))];
-  let done = 0;
-  for (const change of todo) {
-    const res = await changeMyDay(db, org, customerId, user, { orderId: input.orderId, ...change }, now);
-    if (!res.ok) return { ok: false as const, code: res.code, done };
-    done++;
-  }
-  return { ok: true as const, done };
+  if (!(await ownedOrder(db, org, customerId, input.orderId))) return { ok: false as const, code: "not_found" as const, done: 0 };
+  const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
+  return createOrderService(db, org, now).changeDays(input.orderId, input, actor, { limited: true });
 }
 
 export async function changeMyDay(
@@ -312,9 +307,6 @@ export async function changeMyDay(
   const actor = { userId: user.id, name: user.name, organizationId: org, role: "customer", permissions: [] };
   if (input.action === "resume") return orders.resumeDay(input.orderId, input.date, actor, { limited: true });
   if (input.action === "move" && !input.to) return { ok: false, code: "bad_day" };
-  if (input.action === "move") {
-    const [day] = await db.all<{ status: string }>(sql`SELECT status FROM deliveries WHERE order_id = ${input.orderId} AND organization_id = ${org} AND date = ${input.date}`);
-    if (day?.status === "paused") return orders.moveMakeup(input.orderId, input.date, input.to!, actor);
-  }
-  return orders.pauseDay(input.orderId, input.date, actor, { limited: true, to: input.action === "move" ? input.to : undefined });
+  if (input.action === "move") return orders.moveDay(input.orderId, input.date, input.to!, actor, { limited: true });
+  return orders.pauseDay(input.orderId, input.date, actor, { limited: true });
 }

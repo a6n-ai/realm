@@ -7,6 +7,8 @@ declare global {
     interface Env {
       DB: D1Database;
       RELAY: Fetcher & RelayRpcLike;
+      // Caravan (delivery planning) finds each address for the delivery map. Unbound in tests.
+      CARAVAN?: Fetcher;
       ASSETS: Fetcher;
       // Wakes the outbox sender for retries. Unbound in dev and tests: the cron alone sends there.
       OUTBOX?: Queue<OutboxMessage>;

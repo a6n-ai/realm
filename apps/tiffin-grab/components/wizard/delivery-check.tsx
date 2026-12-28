@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
+import { showError } from "@foundry/ui/toast";
 import { InfoBar } from "@/components/kit";
 import { validatePostal } from "@/lib/wizard/actions";
 import { parseWindow } from "@/lib/landing/areas";
 import { normalizePostal } from "@/lib/catalog/postal";
 import { CONTACT_EMAIL } from "@/lib/brand";
 import { wizardSession, type CheckedPostal as Served } from "@/lib/wizard/session";
+
+const INVALID = "Enter a postal code like M5V 2T6.";
 
 // A served postal code is kept for the tab; checkout still asks for the full address and checks the zone itself.
 type State = { status: "idle" } | { status: "checking" } | ({ status: "served" } & Served) | { status: "unserved" } | { status: "invalid" };
@@ -27,7 +30,10 @@ export function DeliveryCheck({ onlyWhenChecked = false }: { onlyWhenChecked?: b
 
   async function check() {
     const code = normalizePostal(postal);
-    if (!code) return setState({ status: "invalid" });
+    if (!code) {
+      showError(INVALID);
+      return setState({ status: "invalid" });
+    }
     setState({ status: "checking" });
     try {
       const r = await validatePostal(code);
@@ -38,6 +44,7 @@ export function DeliveryCheck({ onlyWhenChecked = false }: { onlyWhenChecked?: b
       setState({ status: "served", ...served });
     } catch {
       setState({ status: "idle" });
+      showError("Could not check this postal code. Try again.");
     }
   }
 
@@ -72,7 +79,7 @@ export function DeliveryCheck({ onlyWhenChecked = false }: { onlyWhenChecked?: b
 
   const busy = state.status === "checking";
   const message =
-    state.status === "invalid" ? "Enter a postal code like M5V 2T6." : state.status === "unserved" ? `We don't deliver there yet. Email ${CONTACT_EMAIL} and we'll tell you when we do.` : null;
+    state.status === "invalid" ? INVALID : state.status === "unserved" ? `We don't deliver there yet. Email ${CONTACT_EMAIL} and we'll tell you when we do.` : null;
   return (
     <form
       className="flex flex-col gap-1.5"

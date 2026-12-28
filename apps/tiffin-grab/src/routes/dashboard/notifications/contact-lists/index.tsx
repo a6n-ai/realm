@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import Loading from "@/app/(dashboard)/dashboard/notifications/contact-lists/(index)/loading";
 import { ContactListsTable } from "@/app/(dashboard)/dashboard/notifications/contact-lists/contact-lists-table";
 import { ContactListActions, ContactListStats } from "@/app/(dashboard)/dashboard/notifications/contact-lists/contact-lists-top";
+import { ListsUnavailable } from "@/components/campaigns/lists-unavailable";
 import { SectionCard } from "@/components/ds";
 import { SectionDateRange } from "@/components/filters/section-date-range";
 import { CONTACT_LISTS_SPEC } from "@/lib/notifications/list-specs";
@@ -13,7 +14,9 @@ export const Route = createFileRoute("/dashboard/notifications/contact-lists/")(
   loader: ({ deps }) => loadContactLists({ data: deps.query }),
   pendingComponent: Loading,
   component: function ContactListsPage() {
-    const { stats, table } = Route.useLoaderData();
+    const lists = Route.useLoaderData();
+    if (!lists.ok) return <ListsUnavailable />;
+    const { stats, table } = lists.data;
     return (
       <div className="space-y-6">
         <SectionDateRange />
