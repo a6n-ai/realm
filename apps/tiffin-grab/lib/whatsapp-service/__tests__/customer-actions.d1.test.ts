@@ -119,6 +119,18 @@ describe("disconnectMyWhatsApp", () => {
     expect(await linked()).toEqual([b.user.id]);
   });
 
+  it("is fine when called again, or with no link at all", async () => {
+    const [a, b, c] = [await customer(), await customer(), await customer()];
+    await connect(a.user.id);
+    await connect(b.user.id);
+    signIn(a.user.id);
+    expect(await disconnectMyWhatsApp()).toEqual({ ok: true });
+    expect(await disconnectMyWhatsApp()).toEqual({ ok: true });
+    signIn(c.user.id);
+    expect(await disconnectMyWhatsApp()).toEqual({ ok: true });
+    expect(await linked()).toEqual([b.user.id]);
+  });
+
   it("refuses when signed out, and changes nothing", async () => {
     const a = await customer();
     await connect(a.user.id);

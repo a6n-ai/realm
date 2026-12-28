@@ -9,6 +9,8 @@ vi.mock("@/lib/account/actions", () => ({}));
 vi.mock("@/lib/account/avatar-actions", () => ({}));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/web/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+const showError = vi.hoisted(() => vi.fn());
+vi.mock("@foundry/ui/toast", async (original) => ({ ...(await original<object>()), showError }));
 
 import { ContactForm } from "../forms";
 
@@ -18,7 +20,11 @@ const ui = (whatsapp: WhatsApp) => <ContactForm phone="+16475550142" email="asha
 const link = () => screen.queryByRole("link", { name: /Manage on WhatsApp/ });
 const button = (name: string) => screen.getByRole("button", { name });
 
-beforeEach(() => void disconnect.mockReset().mockResolvedValue({ ok: true }));
+beforeEach(() => {
+  disconnect.mockReset().mockResolvedValue({ ok: true });
+  refresh.mockClear();
+  showError.mockClear();
+});
 afterEach(cleanup);
 
 describe("WhatsApp in the account's Phone section", () => {
@@ -49,8 +55,9 @@ describe("WhatsApp in the account's Phone section", () => {
   it("says what disconnecting does, and does it only once confirmed", () => {
     render(ui({ href: HREF, connected: true }));
     fireEvent.click(button("Disconnect WhatsApp"));
-    expect(screen.getByText(/no longer be able to see or change your tiffins.*Your plan stays the same.*connect again/)).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Disconnect WhatsApp?" })).toHaveFocus();
+    const group = screen.getByRole("group", { name: "Disconnect WhatsApp?" });
+    expect(group).toHaveFocus();
+    expect(group).toHaveAccessibleDescription(/no longer be able to see or change your tiffins.*Your plan stays the same.*connect again/);
     fireEvent.click(button("Keep connected"));
     expect(button("Disconnect WhatsApp")).toHaveFocus();
     expect(disconnect).not.toHaveBeenCalled();
@@ -75,13 +82,58 @@ describe("WhatsApp in the account's Phone section", () => {
   it.each([
     ["a refusal", () => Promise.resolve({ error: "Session expired. Please log in again." }), "Session expired. Please log in again."],
     ["a lost connection", () => Promise.reject(new TypeError("Failed to fetch")), "Could not disconnect WhatsApp. Try again."],
-  ])("shows %s inline and stays connected", async (_name, fail, message) => {
+  ])("shows %s as a toast, and the confirm step stays open", async (_name, fail, message) => {
     disconnect.mockImplementation(fail);
     render(ui({ href: HREF, connected: true }));
     fireEvent.click(button("Disconnect WhatsApp"));
     fireEvent.click(button("Disconnect"));
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(message));
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByText("WhatsApp connected")).toBeInTheDocument();
-    expect(button("Disconnect")).toHaveAccessibleDescription(message);
+    expect(button("Disconnect")).toBeInTheDocument();
+  });
+
+  it("does not promise what WhatsApp cannot do while there is no link", () => {
+    render(ui({ href: null, connected: true }));
+    fireEvent.click(button("Disconnect WhatsApp"));
+    expect(screen.getByRole("group", { name: "Disconnect WhatsApp?" })).toHaveAccessibleDescription("Disconnect WhatsApp from this account? Your plan stays the same.");
+  });
+
+  it("lets fresh data that says connected win, even when it never said otherwise", async () => {
+    const view = render(ui({ href: HREF, connected: true }));
+    fireEvent.click(button("Disconnect WhatsApp"));
+    fireEvent.click(button("Disconnect"));
+    await screen.findByText(/WhatsApp is disconnected/);
+    view.rerender(ui({ href: HREF, connected: true }));
+    expect(screen.getByText("WhatsApp connected")).toBeInTheDocument();
+    expect(button("Disconnect WhatsApp")).toBeInTheDocument();
+    view.rerender(ui({ href: HREF, connected: false }));
+    expect(screen.queryByText(/WhatsApp is disconnected/)).toBeNull();
+  });
+
+  describe("coming back to the page", () => {
+    const show = (state: "visible" | "hidden") => {
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+      fireEvent(document, new Event("visibilitychange"));
+    };
+    afterEach(() => void vi.restoreAllMocks());
+
+    it("refreshes once it is visible again, keeping typed text", () => {
+      const view = render(ui({ href: HREF, connected: false }));
+      fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "6475550199" } });
+      show("hidden");
+      expect(refresh).not.toHaveBeenCalled();
+      show("visible");
+      expect(refresh).toHaveBeenCalledTimes(1);
+      view.rerender(ui({ href: HREF, connected: true }));
+      expect(button("Disconnect WhatsApp")).toBeInTheDocument();
+      expect(screen.getByLabelText("Phone number")).toHaveValue("6475550199");
+    });
+
+    it("leaves no listener behind", () => {
+      render(ui({ href: HREF, connected: false })).unmount();
+      show("visible");
+      expect(refresh).not.toHaveBeenCalled();
+    });
   });
 });

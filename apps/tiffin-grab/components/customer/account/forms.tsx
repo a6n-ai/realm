@@ -4,7 +4,7 @@ import { ValidationError } from "@foundry/commons/errors";
 import { GENERIC_CLIENT_ERROR } from "@foundry/commons/util/client-error";
 import dynamic from "@/lib/web/dynamic";
 import { useRouter } from "@/lib/web/navigation";
-import { useCallback, useId, useRef, useState, useTransition, type ComponentType, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useTransition, type ComponentType, type FormEvent, type ReactNode } from "react";
 import type { Area, CropperProps } from "react-easy-crop";
 import { BellIcon, KeyRoundIcon, LockIcon, MailIcon, Trash2Icon } from "lucide-react";
 import { Button, Field, IconTile, ListGroup, ListRow, Notice, Pill, Sheet, Textarea, Toggle, type IconTint } from "@/components/kit";
@@ -232,56 +232,64 @@ export type WhatsAppState = { href: string | null; connected: boolean };
 // The scroll margin keeps what takes the focus above the phone's tab bar.
 const FOCUSED = "scroll-mb-32 outline-none lg:scroll-mb-0";
 
-function WhatsAppItem({ href, connected }: WhatsAppState) {
+function WhatsAppItem({ whatsapp }: { whatsapp: WhatsAppState }) {
+  const { href } = whatsapp;
   const router = useRouter();
-  const [pending, start] = useTransition();
-  const [step, setStep] = useState<"idle" | "confirm" | "kept" | "done">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const errorId = useId();
-  const [was, setWas] = useState(connected);
-  if (was !== connected) {
-    setWas(connected);
-    // Connected again from the chat since the disconnect here.
-    if (connected) setStep("idle");
-  }
+  const s = useSave();
+  const [step, setStep] = useState<"idle" | "confirm" | "kept">("idle");
+  // The data a disconnect was made from says connected until the refresh. Anything newer is right, even if it says connected.
+  const [outdated, setOutdated] = useState<WhatsAppState | null>(null);
+  const textId = useId();
+  const on = whatsapp.connected && whatsapp !== outdated;
+  // A later change from the chat must not bring back an old question or message.
+  if (on && s.status) s.clear();
+  if (!on && step !== "idle") setStep("idle");
+
+  // Connecting happens in the chat, usually in another tab.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [router]);
   // The control that had the focus is gone by then.
   const focusOnMount = useCallback((el: HTMLDivElement | null) => el?.focus(), []);
 
-  const disconnect = () => {
-    setError(null);
-    start(async () => {
-      try {
-        await unwrapAction(disconnectMyWhatsApp());
-        setStep("done");
-        router.refresh();
-      } catch (e) {
-        setError(e instanceof ActionError || e instanceof ValidationError ? e.message : "Could not disconnect WhatsApp. Try again.");
-      }
-    });
-  };
+  const disconnect = () =>
+    s.run(
+      () =>
+        unwrapAction(disconnectMyWhatsApp()).catch((e) => {
+          throw e instanceof ActionError || e instanceof ValidationError ? e : new Error("Could not disconnect WhatsApp. Try again.");
+        }),
+      "WhatsApp is disconnected. Your plan hasn't changed.",
+      () => setOutdated(whatsapp),
+    );
 
-  const on = connected && step !== "done";
-  if (!on && !href && step !== "done") return null;
+  if (!on && !href && !s.status) return null;
   return (
     <ListGroup>
       <SettingsItem
         tint="green"
         icon={<WhatsAppGlyph />}
         title={on ? "WhatsApp connected" : "WhatsApp"}
-        footer={on ? "Your WhatsApp is connected to this account." : href ? "See your next delivery, and pause or move days, in a chat." : "Not connected to this account."}
+        footer={on ? "Your WhatsApp is connected to this account." : href ? "See your next delivery and manage your plan in a chat." : "Not connected to this account."}
       >
-        {step === "done" && (
+        {!on && s.status && (
           <div ref={focusOnMount} tabIndex={-1} className={FOCUSED}>
-            <Notice>WhatsApp is disconnected. Your plan hasn&apos;t changed.</Notice>
+            <Notice>{s.status}</Notice>
           </div>
         )}
         {on && step === "confirm" ? (
-          <div ref={focusOnMount} tabIndex={-1} role="group" aria-label="Disconnect WhatsApp?" className={cn("grid gap-3", FOCUSED)}>
-            <p className="text-sm">Disconnect WhatsApp? It will no longer be able to see or change your tiffins. Your plan stays the same, and you can connect again later.</p>
-            {error && <Notice id={errorId} tone="error">{error}</Notice>}
+          <div ref={focusOnMount} tabIndex={-1} role="group" aria-label="Disconnect WhatsApp?" aria-describedby={textId} className={cn("grid gap-3", FOCUSED)}>
+            <p id={textId} className="text-sm">
+              {href
+                ? "Disconnect WhatsApp? It will no longer be able to see or change your tiffins. Your plan stays the same, and you can connect again later."
+                : "Disconnect WhatsApp from this account? Your plan stays the same."}
+            </p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="danger" pending={pending} aria-describedby={error ? errorId : undefined} onClick={disconnect}>Disconnect</Button>
-              <Button variant="quiet" disabled={pending} onClick={() => { setError(null); setStep("kept"); }}>Keep connected</Button>
+              <Button variant="danger" pending={s.pending} onClick={disconnect}>Disconnect</Button>
+              <Button variant="quiet" disabled={s.pending} onClick={() => setStep("kept")}>Keep connected</Button>
             </div>
           </div>
         ) : (href || on) && (
@@ -310,7 +318,7 @@ export function ContactForm({ phone, email, emailVerified, phoneVerified, whatsa
           <ListRow icon={<MailIcon />} tint="teal" label="Email" sublabel={`${email}. Change it under Security`} value={<Pill tone={emailVerified ? "ok" : "neutral"}>{emailVerified ? "Verified" : "Unverified"}</Pill>} />
         </ListGroup>
       </Block>
-      {whatsapp && <WhatsAppItem {...whatsapp} />}
+      {whatsapp && <WhatsAppItem whatsapp={whatsapp} />}
     </div>
   );
 }

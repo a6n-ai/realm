@@ -12,11 +12,10 @@ export function Reason({ children, className }: { children: ReactNode; className
   );
 }
 
-export function Notice({ id, tone = "info", children, className }: { id?: string; tone?: "info" | "error"; children: ReactNode; className?: string }) {
+export function Notice({ tone = "info", children, className }: { tone?: "info" | "error"; children: ReactNode; className?: string }) {
   const error = tone === "error";
   return (
     <div
-      id={id}
       role={error ? "alert" : "status"}
       className={cn(
         FONT,
