@@ -24,34 +24,54 @@ const money = (paidAed: number, outstandingAed: number) => ({ paidAed, outstandi
 const cards = (o: OrderDetail, m: ReturnType<typeof money> | null = money(540, 0), today = "2026-12-10") => orderSummary(o, m, today);
 const text = (o: OrderDetail, m?: ReturnType<typeof money> | null, today?: string) => cards(o, m, today).map((s) => [s.label, s.value, s.hint]);
 
-test("a running order shows status, balance, days left, next delivery, hold days and the end", () => {
-  expect(text(order({}))).toEqual([
+test("a running order shows status, days left, next delivery, hold days and the end", () => {
+  expect(text(order({}), money(540, 0), "2026-12-09")).toEqual([
     ["Status", "Active", "Running"],
-    ["Balance due", "AED 0", "AED 540 paid of AED 540"],
     ["Days left", "2 / 3", "2 scheduled"],
     ["Next delivery", "11 Dec", "Scheduled"],
     ["Hold days used", "1", "No limit"],
-    ["Ends", "12 Dec", "In 2 days · Not renewed"],
+    ["Ends", "12 Dec", "In 3 days · Not renewed"],
+  ]);
+});
+
+test("money still owed on a running order shows under status", () => {
+  expect(text(order({}), money(140, 400), "2026-12-09")[0]).toEqual(["Status", "Active", "AED 400 still due"]);
+});
+
+test("an order ending within two days asks about renewal instead", () => {
+  expect(text(order({})).at(-1)).toEqual(["Renewed", "Not yet", "Ends 12 Dec · no next plan booked"]);
+  expect(text(order({ others: [other({})] })).at(-1)).toEqual(["Renewed", "Yes", "Lunch starts 14 Dec"]);
+  expect(text(order({ others: [other({ paymentStatus: "unpaid" })] })).at(-1)).toEqual(["Renewed", "Yes", "Lunch starts 14 Dec · unpaid"]);
+  expect(text(order({ others: [other({ status: "cancelled" }), other({ later: false })] })).at(-1)![1]).toBe("Not yet");
+});
+
+test("an order that has not started shows the balance, the start and the end", () => {
+  expect(text(order({}), money(0, 540), "2026-12-08")).toEqual([
+    ["Status", "Active", "Starts 9 Dec"],
+    ["Days left", "2 / 3", "2 scheduled"],
+    ["Balance due", "AED 540", "AED 0 paid of AED 540"],
+    ["Starts", "9 Dec", "In 1 day"],
+    ["Ends", "12 Dec", "Planned last delivery"],
   ]);
 });
 
 test("a hold limit shows what is left to pause, and kitchen closures do not count", () => {
   const o = order({ pauseLimits: { maxPauses: null, maxPauseDays: 4, maxPauseStretch: null }, deliveries: [day("2026-12-10", "paused"), day("2026-12-11", "paused", "hol_1")] });
-  expect(text(o)[4]).toEqual(["Hold days used", "1 / 4", "3 left to pause"]);
+  expect(text(o, money(540, 0), "2026-12-09")[3]).toEqual(["Hold days used", "1 / 4", "3 left to pause"]);
 });
 
-test("a later plan makes it renewed, an unpaid one says so, a cancelled or earlier one does not", () => {
-  expect(cards(order({ others: [other({})] })).at(-1)!.hint).toBe("In 2 days · Renewed");
-  expect(cards(order({ others: [other({ paymentStatus: "unpaid" })] })).at(-1)!.hint).toBe("In 2 days · Renewed, unpaid");
-  expect(cards(order({ others: [other({ status: "cancelled" }), other({ later: false })] })).at(-1)!.hint).toBe("In 2 days · Not renewed");
+test("a later plan is named on the end card", () => {
+  expect(cards(order({ others: [other({})] }), money(540, 0), "2026-12-09").at(-1)!.hint).toBe("In 3 days · Renewed");
+  expect(cards(order({ others: [other({ paymentStatus: "unpaid" })] }), money(540, 0), "2026-12-09").at(-1)!.hint).toBe("In 3 days · Renewed, unpaid");
 });
 
-test("a waiting order shows what it waits for, the balance, the first delivery and the days bought", () => {
-  expect(text(order({ status: "pending", awaitsPayment: true, deliveries: [] }), money(0, 540))).toEqual([
+test("a waiting order shows what it waits for, the balance, the start and the end", () => {
+  expect(text(order({ status: "pending", awaitsPayment: true, deliveries: [], remaining: 0, lastDate: null }), money(0, 540))).toEqual([
     ["Status", "Pending", "Waiting for payment"],
+    ["Days left", "3 / 3", "Not scheduled yet"],
     ["Balance due", "AED 540", "AED 0 paid of AED 540"],
-    ["First delivery", "9 Dec", "Once the order starts"],
-    ["Days", "3", "Bought"],
+    ["Starts", "9 Dec", "Once the order starts"],
+    ["Ends", "—", "Scheduled once the order is active"],
   ]);
 });
 
@@ -71,5 +91,5 @@ test("a cancelled order counts only days before today", () => {
 });
 
 test("a viewer without payments sees no balance", () => {
-  expect(cards(order({}), null).map((s) => s.label)).not.toContain("Balance due");
+  expect(cards(order({}), null, "2026-12-08").map((s) => s.label)).not.toContain("Balance due");
 });
