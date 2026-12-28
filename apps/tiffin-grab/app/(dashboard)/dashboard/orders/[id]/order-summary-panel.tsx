@@ -61,26 +61,22 @@ export function OrderOverview({
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel flush title="Plan & schedule">
           <DescriptionList layout="rows">
-            <Description title="Plan" content={<>{order.planName}</>} />
-            <Description title="Meal size" content={<>{order.mealSizeName}</>} />
+            <Description title="Plan" content={order.planName} />
+            <Description title="Meal size" content={order.mealSizeName} />
             {!quantity && (
-              <Description title="Items" content={<>
-                {categoryEntries.length > 0
+              <Description title="Items" content={categoryEntries.length > 0
                   ? categoryEntries.map(([key, qty]) => `${qty}× ${categoryLabels[key] ?? key}`).join(", ")
-                  : dash}
-              </>} />
+                  : dash} />
             )}
             {order.addons.length > 0 && (
-              <Description title="Add-ons" content={<>
-                {order.addons
+              <Description title="Add-ons" content={order.addons
                   .map((a) => `${a.qty}× ${a.name} · ${fmt(Number(a.pricePerTiffin), currency)}/tiffin`)
-                  .join(", ")}
-              </>} />
+                  .join(", ")} />
             )}
-            {!quantity && <Description title="Persons" content={<>{order.persons}</>} />}
-            <Description title="Meal slots" content={<>{order.mealSlots.map((m) => cap(m.replaceAll("_", " "))).join(", ")}</>} />
-            <Description title="Frequency" content={<>{order.frequencyName}</>} />
-            <Description title="Delivery days" content={<>{deliveryDays.map(cap).join(", ")}</>} />
+            {!quantity && <Description title="Persons" content={order.persons} />}
+            <Description title="Meal slots" content={order.mealSlots.map((m) => cap(m.replaceAll("_", " "))).join(", ")} />
+            <Description title="Frequency" content={order.frequencyName} />
+            <Description title="Delivery days" content={deliveryDays.map(cap).join(", ")} />
             {quantity ? (
               <>
                 <Description title="Meals per week" content={<><span className="tabular-nums">{weeklyUnitsOf(order.unitsPerDelivery)}</span></>} />
@@ -91,9 +87,7 @@ export function OrderOverview({
             )}
             {/* A trip is one truck run. Only worth a row when a run carries more than one eating day. */}
             {trips?.some((t) => t.units > 1) && (
-              <Description title="Combined trips" content={<>
-                {trips.filter((t) => t.units > 1).map((t) => `${cap(t.day)} brings ${t.days.map(cap).join(" + ")}`).join(" · ")}
-              </>} />
+              <Description title="Combined trips" content={trips.filter((t) => t.units > 1).map((t) => `${cap(t.day)} brings ${t.days.map(cap).join(" + ")}`).join(" · ")} />
             )}
             <Description title="Start" content={`${order.startDate} · ${order.durationWeeks} week${order.durationWeeks === 1 ? "" : "s"}`} action={startAction} />
             <Description title={quantity ? "Meals" : "Tiffins"} content={<>
@@ -120,13 +114,9 @@ export function OrderOverview({
           }
         >
           <DescriptionList layout="rows">
-            <Description title="Name" content={<>{order.fullName}</>} />
-            <Description title="Email" content={<>
-              {customer?.email ? <a className="hover:underline" href={`mailto:${customer.email}`}>{customer.email}</a> : dash}
-            </>} />
-            <Description title="Phone" content={<>
-              {customer?.phone ? <a className="tabular-nums hover:underline" href={`tel:${customer.phone}`}>{customer.phone}</a> : dash}
-            </>} />
+            <Description title="Name" content={order.fullName} />
+            <Description title="Email" content={customer?.email ? <a className="hover:underline" href={`mailto:${customer.email}`}>{customer.email}</a> : dash} />
+            <Description title="Phone" content={customer?.phone ? <a className="tabular-nums hover:underline" href={`tel:${customer.phone}`}>{customer.phone}</a> : dash} />
             <Description title="Address" content={<>
               {order.addressLine}
               {order.addressUnit ? `, Unit ${order.addressUnit}` : ""}
@@ -141,17 +131,17 @@ export function OrderOverview({
                 </Link>
               ) : null}
             </>} />
-            <Description title="Zone" content={<>{zoneName ?? dash}</>} />
-            <Description title="Drop-off" content={<>{details || dash}</>} />
-            <Description title="Instructions" content={<>{order.deliveryInstructions || dash}</>} />
+            <Description title="Zone" content={zoneName ?? dash} />
+            <Description title="Drop-off" content={details || dash} />
+            <Description title="Instructions" content={order.deliveryInstructions || dash} />
             <Description title="Order ref" content={<>
               <span className="font-mono text-xs">{order.deploymentId}</span>
             </>} />
             <Description title="Internal ID" content={<>
               <span className="text-muted-foreground font-mono text-xs">{order.publicId}</span>
             </>} />
-            <Description title="Created" content={<>{formatEpoch(order.createdAt, { mode: "datetime", timeZone: timezone })}</>} />
-            <Description title="Updated" content={<>{formatEpoch(order.updatedAt, { mode: "datetime", timeZone: timezone })}</>} />
+            <Description title="Created" content={formatEpoch(order.createdAt, { mode: "datetime", timeZone: timezone })} />
+            <Description title="Updated" content={formatEpoch(order.updatedAt, { mode: "datetime", timeZone: timezone })} />
           </DescriptionList>
         </Panel>
 
