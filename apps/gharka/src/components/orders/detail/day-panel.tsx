@@ -1,4 +1,5 @@
 import { Button } from "@foundry/ui/admin/button";
+import { Stepper } from "@foundry/ui/admin/stepper";
 import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -8,7 +9,7 @@ import { chooseDishFn, moveDayFn, orderDayFn, pauseDayFn, resumeDayFn, setDayAdd
 import type { DeliveryRow } from "../../../lib/orders/service";
 import { Choice } from "../../customers/forms";
 import { shortDate } from "../format";
-import { dayLabel } from "./day-label";
+import { dayLabel, dayStep } from "./day-label";
 import { Card, type OrderData } from "./parts";
 
 const ORDER_ADDRESS = "order";
@@ -24,6 +25,7 @@ export function DayPanel({ data, day }: { data: OrderData; day: DeliveryRow }) {
   const o = data.order;
   const open = data.canUpdate && o.status === "active" && data.now < day.cutoffAt && !day.holidayId;
   const targets = data.moveTo[day.date] ?? [];
+  const step = dayStep(day, data.today, data.now);
 
   // `o` is a new object after every reload, so the dishes are read again with it.
   useEffect(() => {
@@ -61,6 +63,17 @@ export function DayPanel({ data, day }: { data: OrderData; day: DeliveryRow }) {
           {note}
         </p>
       ))}
+      {step === null || o.status !== "active" ? null : (
+        <Stepper
+          current={step}
+          aria-label="Delivery progress"
+          steps={[
+            { label: "Scheduled", detail: step === 0 ? "Changes open" : null },
+            { label: "Changes closed", detail: step === 1 ? "Cooking" : null },
+            { label: "Delivery day", detail: shortDate(day.date) },
+          ]}
+        />
+      )}
       <div className="grid gap-1 text-sm">
         <h3 className="text-xs text-muted-foreground">Delivering to</h3>
         <p>{day.addressText ?? o.addressText ?? "No address on this order."}</p>
