@@ -33,7 +33,7 @@ export function OrderTabs({
     <div className="min-w-0">
       {/* The activity log's page and size belong to its own table, not the other tabs. */}
       <SearchTabs param="tab" reset={["page", "size"]} replace tabs={tabs.map((t) => ({ value: t, label: LABEL[t], count: counts?.[t] }))} />
-      <div className="space-y-4">{panels[value]}</div>
+      <section aria-label={LABEL[value]} className="space-y-4">{panels[value]}</section>
     </div>
   );
 }

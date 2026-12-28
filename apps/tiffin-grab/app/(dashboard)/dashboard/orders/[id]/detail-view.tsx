@@ -56,10 +56,9 @@ export function OrderDetailBody({ data, inquiryCard }: { data: OrderDetailPageDa
         )}
       </span>
       {data.trial && <TrialPill className="self-center" />}
-      <Button variant="secondary" size="small" render={<a href={data.receiptHref} download />}>
-          <FileDownIcon />
-          Receipt
-        </Button>
+      <Button variant="secondary" size="small" prefix={<FileDownIcon />} render={<a href={data.receiptHref} download />}>
+        Receipt
+      </Button>
       {data.lookOut == null && <LookOutControl orderId={data.publicId} />}
       {data.unpaidRenewal && (
         <Badge variant="outline" render={<Link href={`/dashboard/orders/${data.unpaidRenewal.publicId}`} />}>Renewal {data.unpaidRenewal.deploymentId} waiting for payment</Badge>

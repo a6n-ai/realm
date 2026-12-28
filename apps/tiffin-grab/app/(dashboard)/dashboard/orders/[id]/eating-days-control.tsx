@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/lib/web/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { cn } from "@foundry/ui/cn";
 import { ResponsiveDialog } from "@/components/ds";
 import { unwrapAction } from "@/lib/actions/unwrap";
@@ -62,14 +62,14 @@ export function EatingDaysControl({
         setOpen(o);
         if (o) setValue(eatingDays);
       }}
-      trigger={<Button size="sm" variant="ghost" className="-my-1 h-7 px-2">Edit</Button>}
+      trigger={<Button size="small" variant="tertiary" className="-my-1 h-7 px-2">Edit</Button>}
       title="Change eating days"
       description={toFiveDay
         ? "This WordPress plan is on Mon, Wed, Fri delivery. Saving moves it to 5 days a week. The number of tiffins stays the same; upcoming deliveries are rescheduled onto the days below."
         : "Delivery days and the number of tiffins stay the same. Upcoming deliveries are rescheduled onto the new days, so the last delivery date moves."}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
           <Button disabled={pending || unchanged || invalid != null} onClick={save}>{pending ? "Saving…" : "Save"}</Button>
         </div>
       }
