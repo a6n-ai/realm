@@ -74,21 +74,23 @@ export function DayPanel({ data, day }: { data: OrderData; day: DeliveryRow }) {
           ]}
         />
       )}
-      <div className="grid gap-1 text-sm">
-        <h3 className="text-xs text-muted-foreground">Delivering to</h3>
-        <p>{day.addressText ?? o.addressText ?? "No address on this order."}</p>
-        {day.addressText ? <p className="text-xs text-muted-foreground">This delivery only.</p> : null}
-        {open && day.status === "scheduled" && data.addresses.length ? (
-          <Choice
-            id="day-address"
-            value={day.addressId ?? ORDER_ADDRESS}
-            disabled={busy}
-            onChange={(v) => void run(() => setDayAddressFn({ data: { ...ref, addressId: v === ORDER_ADDRESS ? null : v } }), "Address saved for this day")}
-            placeholder="Deliver this day somewhere else"
-            options={[{ value: ORDER_ADDRESS, label: "The order's address" }, ...data.addresses.map((a) => ({ value: a.id, label: a.label }))]}
-          />
-        ) : null}
-      </div>
+      {data.canSeeContact ? (
+        <div className="grid gap-1 text-sm">
+          <h3 className="text-xs text-muted-foreground">Delivering to</h3>
+          <p>{day.addressText ?? o.addressText ?? "No address on this order."}</p>
+          {day.addressText ? <p className="text-xs text-muted-foreground">This delivery only.</p> : null}
+          {open && day.status === "scheduled" && data.addresses.length ? (
+            <Choice
+              id="day-address"
+              value={day.addressId ?? ORDER_ADDRESS}
+              disabled={busy}
+              onChange={(v) => void run(() => setDayAddressFn({ data: { ...ref, addressId: v === ORDER_ADDRESS ? null : v } }), "Address saved for this day")}
+              placeholder="Deliver this day somewhere else"
+              options={[{ value: ORDER_ADDRESS, label: "The order's address" }, ...data.addresses.map((a) => ({ value: a.id, label: a.label }))]}
+            />
+          ) : null}
+        </div>
+      ) : null}
       {open && (day.status === "scheduled" || day.status === "paused") ? (
         <div className="grid gap-2">
           <div className="flex flex-wrap gap-2">

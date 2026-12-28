@@ -313,6 +313,7 @@ function DayPanel({ detail, closed, date, day, today, isNext, moveTo, lastDate, 
         {kind ? <span className={cn("rounded-full px-3 py-1 type-caption font-semibold", KIND[kind].chip)}>{KIND[kind].label}</span> : null}
       </div>
       {note ? <p className="type-body-s text-muted-foreground">{note}</p> : null}
+      {day?.address ? <p className="type-body-s text-muted-foreground">Delivering to {day.address}</p> : null}
       {day?.movedTo ? (
         <Button type="button" variant="link" className="h-11 self-start px-0" onClick={() => onGo(day.movedTo!)}>
           Moved to {formatDay(fromIso(day.movedTo))}

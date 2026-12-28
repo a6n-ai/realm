@@ -78,11 +78,15 @@ export function Overview({ data }: { data: OrderData }) {
       >
         <DescriptionList layout="rows">
           <Description title="Name" content={o.customerName} />
-          <Description title="Phone" content={o.customerPhone ? <a href={`tel:${o.customerPhone}`} className="font-mono underline-offset-4 hover:underline">{o.customerPhone}</a> : null} />
-          <Description title="Email" content={o.customerEmail ? <a href={`mailto:${o.customerEmail}`} className="underline-offset-4 hover:underline">{o.customerEmail}</a> : null} />
-          <Description title="Address" content={<>
-            <Address data={data} />
-          </>} />
+          {data.canSeeContact ? (
+            <>
+              <Description title="Phone" content={o.customerPhone ? <a href={`tel:${o.customerPhone}`} className="font-mono underline-offset-4 hover:underline">{o.customerPhone}</a> : null} />
+              <Description title="Email" content={o.customerEmail ? <a href={`mailto:${o.customerEmail}`} className="underline-offset-4 hover:underline">{o.customerEmail}</a> : null} />
+              <Description title="Address" content={<>
+                <Address data={data} />
+              </>} />
+            </>
+          ) : null}
           <Description title="Notes" content={<>
             <Notes data={data} />
           </>} />
