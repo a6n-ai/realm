@@ -16,6 +16,8 @@
   "services": [
     { "binding": "WORKER_SELF_REFERENCE", "service": "tiffin-grab" },
     { "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" },
+    // The shared email editor (a6n-ai/foundry services/editor), forwarded at /_editor/.
+    { "binding": "EDITOR", "service": "editor" },
     // Caravan's RPC entrypoint: the Dispatch page's "Send to Caravan".
     { "binding": "CARAVAN", "service": "caravan", "entrypoint": "CaravanRpc" },
   ],

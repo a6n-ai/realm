@@ -1,4 +1,4 @@
-import type { ListSummary } from "@relay/sdk";
+import type { SegmentSummary } from "@relay/sdk";
 import type { CampaignsMode } from "./embed-mode";
 import type { RelayCampaign, RelayCampaignStats, RelayClient } from "./client";
 
@@ -7,7 +7,7 @@ export type CampaignPage =
   /** A campaign TiffinGrab made before the move: it keeps its old page. */
   | { state: "old"; mode: CampaignsMode }
   | { state: "missing"; mode: CampaignsMode }
-  | { state: "ready"; mode: CampaignsMode; campaign: RelayCampaign; stats: RelayCampaignStats; lists: ListSummary[] | undefined };
+  | { state: "ready"; mode: CampaignsMode; campaign: RelayCampaign; stats: RelayCampaignStats; lists: SegmentSummary[] | undefined };
 
 const notFound = (e: unknown) => e instanceof Error && e.message === "not found";
 const orNull = <T>(p: Promise<T>): Promise<T | null> =>

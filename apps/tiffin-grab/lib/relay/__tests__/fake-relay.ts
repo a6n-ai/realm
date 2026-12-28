@@ -1,4 +1,4 @@
-import type { ListSummary } from "@relay/sdk";
+import type { SegmentSummary } from "@relay/sdk";
 import type { RelayCampaignPatch, RelayClient, RelayMemberInput } from "../client";
 
 type Member = RelayMemberInput & { id: string };
@@ -8,7 +8,7 @@ let n = 0;
 /** Relay's list and draft calls in memory, with the refusals TiffinGrab relies on. Anything else throws when called. */
 export function fakeRelay() {
   const id = (prefix: string) => `${prefix}_${(n += 1)}`;
-  const lists = new Map<string, ListSummary & { rows: Member[] }>();
+  const lists = new Map<string, SegmentSummary & { rows: Member[] }>();
   const campaigns = new Map<string, { name: string } & RelayCampaignPatch>();
   const blocked = new Set<string>();
   const phones = new Map<string, string>();
@@ -19,7 +19,7 @@ export function fakeRelay() {
     if (!list) throw new Error("not found");
     return list;
   };
-  const view = ({ rows, ...l }: ListSummary & { rows: Member[] }): ListSummary => ({ ...l, members: rows.length });
+  const view = ({ rows, ...l }: SegmentSummary & { rows: Member[] }): SegmentSummary => ({ ...l, members: rows.length });
   const put = (listId: string, rows: RelayMemberInput[]) => {
     const list = own(listId);
     const total = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
