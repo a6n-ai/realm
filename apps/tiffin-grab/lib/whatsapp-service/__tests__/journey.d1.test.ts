@@ -1,6 +1,6 @@
 // The whole customer journey through the real webhook and menu, and the same changes made on the website: only Meta and the web session are faked.
 import { createHmac } from "node:crypto";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateKeyB64 } from "@foundry/commons/secret-box";
 
@@ -240,14 +240,16 @@ describe("the whole journey", () => {
     await silent("Thank you");
     expect(await plan()).toEqual(after);
 
-    // Switched off: one pointer to the website, and no more that day.
+    // Switched off while the menu is open: it stops at once, then one pointer to the website, and no more that day.
+    const last = await says("manage");
+    expect(last!.body).toContain(menuText);
     await setServiceOn(h.db, false, async () => ({ ok: true }));
     await silent("Hi");
     const changes = await planRows();
     expect(await says("manage")).toEqual({ to: PHONE, body: `You can manage your tiffins on our website: ${LINK}`, choices: [], form: null });
     const messages = await h.db.select().from(s.whatsappMessages);
     expect(await says("manage")).toBeUndefined();
-    expect(await tap(back, "Pause days")).toBeUndefined();
+    expect(await tap(last, "Pause days")).toBeUndefined();
     expect(await h.db.select().from(s.whatsappMessages)).toEqual(messages);
     expect(await planRows()).toBe(changes);
 
@@ -294,11 +296,13 @@ describe("chat and website give the same result", () => {
       deliveries: plain(rows),
       pauses: plain(await h.db.select().from(s.subscriptionPauses).where(eq(s.subscriptionPauses.orderId, order.id)).orderBy(written)),
       activity: plain(await h.db.select().from(s.orderActivities).where(eq(s.orderActivities.orderId, order.id)).orderBy(written)),
+      extras: plain(await h.db.select().from(s.deliveryExtraTiffins).where(inArray(s.deliveryExtraTiffins.deliveryId, rows.map((r) => r.id))).orderBy(written)),
       moves: plain(await h.db.select().from(s.deliveryMoves).where(eq(s.deliveryMoves.orderId, order.id)).orderBy(written)),
     };
   }
   async function same({ site, chat }: { site: Plan; chat: Plan }) {
     expect(await records(chat)).toEqual(await records(site));
+    expect(logged).toEqual([]);
   }
   const sources = async ({ order }: Plan) => [...new Set((await h.db.select().from(s.orderActivities).where(eq(s.orderActivities.orderId, order.id))).map((a) => a.source))];
 
@@ -381,6 +385,8 @@ describe("chat and website give the same result", () => {
     await website.move(plans.site, TUE, WED);
     expect((await whatsapp.move(TUE, WED))!.body).toContain("together with another delivery");
     expect(await deliveries(plans.site.order.id)).toEqual({ [MON]: "skipped", [TUE]: "skipped", [WED]: "scheduled", [THU]: "scheduled" });
+    // Wednesday now has two tiffins.
+    expect((await records(plans.site)).extras).toMatchObject([{ deliveryId: `the delivery of ${WED}`, eatDate: WED }]);
     await same(plans);
 
     expect(await sources(plans.site)).toEqual([null]);
