@@ -3,15 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "CLOUDFLARE_ENV=dev vite dev --port 3004",
+    "dev": "vite dev --port 3004",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply gharka --local",
     "db:migrate:remote": "wrangler d1 migrations apply gharka --remote",
-    "deploy": "node scripts/deploy.ts",
-    "deploy:apply": "node scripts/deploy.ts --apply",
     "images:migrate": "node scripts/migrate-images.ts"
   },
   "dependencies": {
