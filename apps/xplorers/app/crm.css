@@ -60,6 +60,12 @@
   --radius: 0.625rem;
 }
 
+/* Admin corners are 6px, the same as every other admin. The body selector covers menus and dialogs portaled outside the admin wrapper. */
+.admin-ui,
+body:has(.admin-ui) {
+  --radius: 0.375rem;
+}
+
 /* Hex sources (marketing.css .xl, Xplorers.Life design system): navy-900 #16295a ink,
    navy-800 #1e4aa6 brand blue, pink-600 #e8177a, sky-100 #e3f2fd, line-300 #e1e7f2. */
 body:has(.crm-app) {
