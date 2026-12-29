@@ -50,7 +50,6 @@ Migrations are generated with `pnpm db:generate` (drizzle-kit) and applied with 
 
 - **[AGENTS.md](AGENTS.md)**: package layering rules, the verify contract, migration rules and ReUI design rules. Read `apps/*/node_modules/@tanstack/*/skills/` before writing framework code.
 - **`apps/<client>`**: one TanStack Start app per client. Client-specific code stays here until a second client needs it.
-- **`deployment/`**: production, local, Cloudflare, DNS, email and CDN configuration.
 - **`scripts/`**: setup and CI checks.
 - **`.claude/skills/`**: committed agent skills (for example `scaffold-client`).
 
