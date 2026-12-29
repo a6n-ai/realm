@@ -6,7 +6,7 @@ import type {
   importMappingSchema,
   manualContactSchema,
 } from "@relay/engine";
-import type { ListSummary } from "@relay/sdk";
+import type { SegmentSummary } from "@relay/sdk";
 import { eq, isNotNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "@/db/d1/client";
@@ -51,7 +51,7 @@ export async function refusable<T>(work: () => Promise<T>): Promise<T | Failure>
 
 const detailsOf = async (db: Db, listId: string) => (await db.select().from(s.relayLists).where(eq(s.relayLists.listId, listId)))[0];
 
-const toRow = (l: ListSummary, d?: { consentAt: number; segmentDef: unknown }): ContactListRow => ({
+const toRow = (l: SegmentSummary, d?: { consentAt: number; segmentDef: unknown }): ContactListRow => ({
   publicId: l.id,
   name: l.name,
   consentSource: l.consentSource,
@@ -124,7 +124,7 @@ async function makeList(db: Db, relay: RelayClient, input: NewList, segmentDef: 
 export const createContactList = (db: Db, relay: RelayClient, input: NewList): Promise<{ publicId: string } | Failure> =>
   refusable(async () => ({ publicId: await makeList(db, relay, input, null) }));
 
-const consentAtOf = async (db: Db, list: ListSummary) => (await detailsOf(db, list.id))?.consentAt ?? list.createdAt;
+const consentAtOf = async (db: Db, list: SegmentSummary) => (await detailsOf(db, list.id))?.consentAt ?? list.createdAt;
 
 async function segmentPeople(db: Db, deps: CampaignRouteDeps, segment: Segment): Promise<Person[]> {
   const ids = [...new Set(await deps.resolveSegment(segment))];

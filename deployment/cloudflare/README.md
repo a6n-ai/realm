@@ -10,7 +10,7 @@ Everything Realm runs on Cloudflare. AWS pieces stay where they are (`prod/`, `d
 | Path | What |
 |---|---|
 | `dns/a6n.ai.zone` | Snapshot of the live a6n.ai zone. Edit with `cf dns records …`, then re-export: `cf dns records export -z a6n.ai`. |
-| `realtime/` | Per-app deploy config for the realtime Worker (code ships in foundry `services/realtime`). Deploy: `pnpm exec wrangler deploy --config deployment/cloudflare/realtime/wrangler.jsonc --env xplorers`. Secret: `REALTIME_SECRET` (`wrangler secret put`, never committed). Run from a checkout after `pnpm install` (config `main` points into `node_modules`); always pass `--env <app>`. |
+| (private) | The realtime Workers’ deploy config is private; their code ships in foundry `services/realtime`. |
 
 ## tiffingrab.ca
 
@@ -179,10 +179,10 @@ tiffin-grab (OpenNext era only): detach the Worker's custom domain and recreate 
 
 ## tiffin-grab: TanStack Start on Workers
 
-`apps/tiffin-grab` is TanStack Start (Vite). The production Worker `tiffin-grab` is configured by
-`wrangler.production.jsonc` and built by `pnpm start:build:production` (`TG_PRODUCTION=1`, then
-`scripts/check-production-config.mjs` fails the build if the generated `dist/server/wrangler.json` dropped a key); deploy is
-`pnpm start:deploy` (`wrangler deploy -c dist/server/wrangler.json`). `wrangler.start.jsonc` configures local runs and e2e
+`apps/tiffin-grab` is TanStack Start (Vite). The production config and deploy of the `tiffin-grab` Worker are private;
+`wrangler.production.jsonc` here is a test stub. The private build runs `pnpm start:build:production` (`TG_PRODUCTION=1`, then
+`scripts/check-production-config.mjs` fails the build if the generated `dist/server/wrangler.json` dropped a key).
+`wrangler.start.jsonc` configures local runs and e2e
 (`pnpm start:dev`, `pnpm start:build`, `pnpm start:preview` on :8788). Its Durable Object migrations v1 and v2 stay, so a
 `wrangler rollback` to a version from the OpenNext era is not refused. Always pass the config explicitly to wrangler
 commands (`-c dist/server/wrangler.json` after a build).

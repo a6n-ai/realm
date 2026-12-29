@@ -22,8 +22,7 @@
     "start:dev": "vite dev --port 3001",
     "start:build": "vite build && node scripts/check-client-bundle.mjs dist/client && rm -f .wrangler/deploy/config.json",
     "start:build:production": "TG_PRODUCTION=1 pnpm start:build && node scripts/check-production-config.mjs",
-    "start:preview": "wrangler dev -c dist/server/wrangler.json --port 8788",
-    "start:deploy": "wrangler deploy -c dist/server/wrangler.json"
+    "start:preview": "wrangler dev -c dist/server/wrangler.json --port 8788"
   },
   "dependencies": {
     "@caravan/sdk": "github:a6n-ai/caravan#path:packages/sdk",
@@ -42,6 +41,7 @@
     "@foundry/delivery": "github:a6n-ai/foundry#path:packages/delivery",
     "@foundry/design-system": "github:a6n-ai/foundry#path:packages/design-system",
     "@foundry/discounts": "github:a6n-ai/foundry#path:packages/discounts",
+    "@foundry/editor": "github:a6n-ai/foundry#path:packages/editor",
     "@foundry/google-analytics": "github:a6n-ai/foundry#path:packages/google-analytics",
     "@foundry/google-reviews": "github:a6n-ai/foundry#path:packages/google-reviews",
     "@foundry/meta-pixel": "github:a6n-ai/foundry#path:packages/meta-pixel",

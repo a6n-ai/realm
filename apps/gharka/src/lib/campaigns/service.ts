@@ -1,11 +1,11 @@
-import type { Campaign, CampaignFilter, CampaignPatch, CampaignStats, CampaignSummary, ListSummary } from "@relay/sdk";
+import type { Campaign, CampaignFilter, CampaignPatch, CampaignStats, CampaignSummary, SegmentSummary } from "@relay/sdk";
 import { isNotFound, relayFailure } from "./errors";
 import { campaignFilter } from "./filter";
 
 /** What a campaign screen asks of Relay, with the app's key already bound. */
 export type CampaignClient = {
   listCampaigns(cursor?: string, filter?: CampaignFilter): Promise<{ rows: CampaignSummary[]; nextCursor: string | null }>;
-  listLists(): Promise<ListSummary[]>;
+  listLists(): Promise<SegmentSummary[]>;
   getCampaign(id: string): Promise<Campaign>;
   campaignStats(id: string): Promise<CampaignStats>;
   createCampaign(input: { name: string }): Promise<{ id: string }>;
@@ -67,7 +67,7 @@ export function createCampaignService(client: CampaignClient) {
     },
 
     async editor(id?: string) {
-      const [lists, campaign] = await Promise.all([client.listLists().catch((): ListSummary[] => []), id ? orNull(client.getCampaign(id)) : null]);
+      const [lists, campaign] = await Promise.all([client.listLists().catch((): SegmentSummary[] => []), id ? orNull(client.getCampaign(id)) : null]);
       return { campaign, lists, missing: Boolean(id) && campaign === null };
     },
 

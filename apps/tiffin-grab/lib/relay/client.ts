@@ -1,4 +1,5 @@
-import type { Campaign, CampaignPatch, CampaignStats, ListSummary } from "@relay/sdk";
+import type { EmailValue } from "@foundry/editor/protocol";
+import type { Campaign, CampaignPatch, CampaignStats, SegmentSummary } from "@relay/sdk";
 import { cfEnv, type CfEnv } from "@/lib/runtime/cf-env";
 
 // Shapes copied by hand from relay-v2 (src/rpc/relay-rpc.ts, src/core/send-input.ts, src/do/templates.ts).
@@ -92,7 +93,7 @@ export type RelaySuppressionStatus = {
   brandOptOut: boolean;
 };
 
-export type RelayListInput = { name: string; consentSource: ListSummary["consentSource"]; consentNote?: string };
+export type RelayListInput = { name: string; consentSource: SegmentSummary["consentSource"]; consentNote?: string };
 /** An email, a phone or both. One bad row makes Relay refuse the whole call. */
 export type RelayMemberInput = { email?: string; phone?: string; firstName?: string; lastName?: string; consentAt?: number };
 export type RelayMember = {
@@ -126,9 +127,9 @@ export interface RelayClient {
   getMessage(id: string): Promise<unknown>;
   /** One page of the app's campaigns, newest first; `nextCursor` is null on the last page. */
   listCampaigns(cursor?: string, filter?: RelayCampaignFilter): Promise<{ rows: RelayCampaignRow[]; nextCursor: string | null }>;
-  listSegments(): Promise<ListSummary[]>;
-  getSegment(id: string): Promise<ListSummary>;
-  createSegment(input: RelayListInput): Promise<ListSummary>;
+  listSegments(): Promise<SegmentSummary[]>;
+  getSegment(id: string): Promise<SegmentSummary>;
+  createSegment(input: RelayListInput): Promise<SegmentSummary>;
   updateSegment(id: string, patch: Partial<RelayListInput>): Promise<unknown>;
   /** Relay refuses a list that a scheduled, sending or paused campaign uses. */
   deleteSegment(id: string): Promise<void>;
@@ -148,6 +149,19 @@ export interface RelayClient {
   campaignSenders(): Promise<string[]>;
   /** What the footer Relay adds will say. */
   campaignFooter(): Promise<RelayCampaignFooter>;
+  /** The campaign's email for the editor. An older HTML draft comes as blocks, with `imported` set. */
+  openCampaignEditor(id: string): Promise<RelayCampaignDesign & { campaign: RelayCampaign }>;
+  /** `rev` is the copy the edit started from: Relay refuses an older one. "conversion" keeps the email from before a switch. */
+  saveCampaignDraft(id: string, input: { rev: number; value: EmailValue; keep?: "conversion" }): Promise<{ rev: number }>;
+  undoCampaignConversion(id: string, rev: number): Promise<{ rev: number; value: EmailValue }>;
+  checkCampaign(id: string): Promise<{ checks: { id: string; text: string; blocking: boolean }[] }>;
+  /** Sends the saved email to one address, as a test. */
+  testCampaign(id: string, to: string): Promise<{ status: RelayStatus }>;
+  /** `event` is set on a template Relay uses for one kind of automatic email. */
+  listTemplates(): Promise<{ rows: { id: string; name: string; subject: string; event: string | null }[] }>;
+  templateEmail(id: string): Promise<EmailValue>;
+  /** PNG, JPEG, GIF or WebP, ≤5 MB. The address is public. */
+  uploadImage(bytes: ArrayBuffer): Promise<{ url: string }>;
   /** `at` is epoch ms, within the next year. */
   scheduleCampaign(id: string, at: number): Promise<{ runSeq: number }>;
   pauseCampaign(id: string): Promise<unknown>;
@@ -161,11 +175,8 @@ export type RelayCampaignStatus = "draft" | "scheduled" | "sending" | "paused" |
 export type RelayCampaignFooter = { address: string | null; names: Record<string, string> };
 export type RelayCampaign = Campaign;
 export type RelayCampaignStats = CampaignStats;
-// The pinned SDK still says lists. This becomes plain CampaignPatch once it is updated.
-export type RelayCampaignPatch = Omit<CampaignPatch, "audienceKind"> & {
-  audienceKind?: CampaignPatch["audienceKind"] | "segments";
-  segmentIds?: string[];
-};
+export type RelayCampaignPatch = CampaignPatch;
+export type RelayCampaignDesign = { value: EmailValue; rev: number; canUndo: boolean; imported: boolean };
 export type RelayCampaignRow = {
   id: string;
   name: string;
@@ -226,6 +237,14 @@ export function relayRpc(brand: "tiffin" | "health" = "tiffin"): RelayClient {
     campaignStats: (id) => call("campaignStats", id),
     createCampaign: (input) => call("createCampaign", input),
     updateCampaign: (id, patch) => call("updateCampaign", id, patch),
+    openCampaignEditor: (id) => call("openCampaignEditor", id),
+    saveCampaignDraft: (id, input) => call("saveCampaignDraft", id, input),
+    undoCampaignConversion: (id, rev) => call("undoCampaignConversion", id, rev),
+    checkCampaign: (id) => call("checkCampaign", id),
+    testCampaign: (id, to) => call("testCampaign", id, to),
+    listTemplates: () => call("listTemplates"),
+    templateEmail: (id) => call("templateEmail", id),
+    uploadImage: (bytes) => call("uploadImage", bytes),
     scheduleCampaign: (id, at) => call("scheduleCampaign", id, at),
     pauseCampaign: (id) => call("pauseCampaign", id),
     resumeCampaign: (id) => call("resumeCampaign", id),
