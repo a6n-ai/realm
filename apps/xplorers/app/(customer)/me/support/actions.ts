@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
-import { db } from "@/db/client";
-import { bookings } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { bookings } from "@/db/d1/schema";
 import { currentUserId } from "@/lib/services/session-service";
 import { ticketsService, type TicketCategory } from "@/lib/services/tickets.service";
 import { uploadAttachments } from "@/lib/services/ticket-attachments";
@@ -27,7 +27,7 @@ export async function createTicket(form: FormData): Promise<void> {
   const category = categoryRaw as TicketCategory;
   const subcategory = subcategoryRaw;
 
-  let bookingId: bigint | undefined;
+  let bookingId: string | undefined;
   if (bookingPublicId) {
     const userId = await currentUserId();
     if (userId != null) {

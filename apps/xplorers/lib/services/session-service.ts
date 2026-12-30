@@ -1,15 +1,15 @@
 import { BaseService, UpdatableService, stripManaged } from "@foundry/database";
 import { createLogger } from "@foundry/commons/logger";
 import { eq } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { getSession } from "@/lib/auth/session";
-import { db } from "@/db/client";
-import { auditLog, users } from "@/db/schema";
+import { db, type Db } from "@/db/d1/client";
+import { auditLog, users } from "@/db/d1/schema";
 import { AUDIT_UPDATE_SKIP } from "./audit-config";
 
 const log = createLogger("session-service");
 
-async function sessionActorId(): Promise<bigint | null> {
+async function sessionActorId(): Promise<string | null> {
   try {
     const session = await getSession();
     const publicId = session?.user?.id;
@@ -21,7 +21,7 @@ async function sessionActorId(): Promise<bigint | null> {
   }
 }
 
-export function currentUserId(): Promise<bigint | null> {
+export function currentUserId(): Promise<string | null> {
   return sessionActorId();
 }
 
@@ -30,7 +30,7 @@ export type AuditEntry = {
   entityPublicId: string;
   operation: "create" | "update" | "delete" | "read" | "login" | "logout" | "login_failed";
   changes: Record<string, unknown> | null;
-  createdBy: bigint | null;
+  createdBy: string | null;
 };
 
 export function diffChanges(
@@ -78,10 +78,10 @@ export async function recordAudit(entry: AuditEntry): Promise<void> {
   }
 }
 
-export class SessionBaseService<TTable extends PgTable> extends BaseService<TTable> {
+export class SessionBaseService<TTable extends SQLiteTable> extends BaseService<TTable, Db, string> {
   protected sensitive = false;
 
-  protected currentUserId(): Promise<bigint | null> {
+  protected currentUserId(): Promise<string | null> {
     return sessionActorId();
   }
 
@@ -125,10 +125,10 @@ export class SessionBaseService<TTable extends PgTable> extends BaseService<TTab
   }
 }
 
-export class SessionUpdatableService<TTable extends PgTable> extends UpdatableService<TTable> {
+export class SessionUpdatableService<TTable extends SQLiteTable> extends UpdatableService<TTable, Db, string> {
   protected sensitive = false;
 
-  protected currentUserId(): Promise<bigint | null> {
+  protected currentUserId(): Promise<string | null> {
     return sessionActorId();
   }
 

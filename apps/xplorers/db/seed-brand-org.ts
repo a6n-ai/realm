@@ -3,12 +3,13 @@
  * backfills staff into its member list.
  *
  * Run:
- *   DATABASE_URL="$DIRECT_DATABASE_URL" tsx apps/xplorers/db/seed-brand-org.ts
+ *   pnpm exec tsx db/seed-brand-org.ts   (from apps/xplorers, against the local D1)
  */
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { Role } from "@foundry/commons";
-import { db } from "./client";
-import { app, member, organization, users } from "./schema";
+import { db } from "./d1/client";
+import { runLocal } from "./d1/local";
+import { app, member, organization, users } from "./d1/schema";
 
 const BRAND_CLIENT_CODE = "XP";
 
@@ -69,9 +70,4 @@ async function main() {
   console.log(`brand org: ${brandId}, backfilled ${toBackfill.length} staff member rows`);
 }
 
-main()
-  .then(() => process.exit(0))
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  });
+runLocal(main);

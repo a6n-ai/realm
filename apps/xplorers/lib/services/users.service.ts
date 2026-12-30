@@ -3,8 +3,8 @@ import type { Condition, FilterCondition } from "@foundry/commons/model/conditio
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { columnResolver, conditionToSql, pageOrder } from "@foundry/database";
 import { and, eq, exists, getTableColumns, isNull, sql } from "drizzle-orm";
-import { db } from "@/db/client";
-import { member, organization, session as sessionTable, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { member, organization, session as sessionTable, users } from "@/db/d1/schema";
 import type { SortState } from "@foundry/design-system/list-sort";
 import { resolveOrgScopeMode } from "@/lib/services/org-scope";
 import { usersRepository, type UserRow } from "./users.repository";
@@ -33,7 +33,7 @@ function resolveUserFacet(f: FilterCondition) {
     status: users.status,
     name: users.name,
     email: users.email,
-  })(f);
+  }, "sqlite")(f);
 }
 
 /**
@@ -41,7 +41,7 @@ function resolveUserFacet(f: FilterCondition) {
  * the brand org (parentOrganizationId null). Staff already in a franchise are left
  * alone so a role change never widens their visibility.
  */
-async function ensureStaffMembership(userId: bigint, role: string): Promise<void> {
+async function ensureStaffMembership(userId: string, role: string): Promise<void> {
   const [existing] = await db.select({ id: member.id }).from(member).where(eq(member.userId, userId)).limit(1);
   if (existing) return;
   const [brand] = await db

@@ -2,4 +2,7 @@ import { createQueryRoute } from "@foundry/routes";
 import { requireAdmin } from "@/lib/auth/guards";
 import { discountsService } from "@/lib/services/discounts.service";
 
-export const { POST } = createQueryRoute(discountsService, { guard: () => requireAdmin() });
+// The factory is typed for Postgres tables; it only calls the service, which runs on D1 as it is.
+const service = discountsService as unknown as Parameters<typeof createQueryRoute>[0];
+
+export const { POST } = createQueryRoute(service, { guard: () => requireAdmin() });

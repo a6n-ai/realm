@@ -12,8 +12,8 @@ import {
 import { ac, roles } from "./permissions";
 import { Role } from "@foundry/commons";
 import { and, eq, isNull } from "drizzle-orm";
-import { db } from "@/db/client";
-import { account, invitation, member, organization, rateLimit, session, users, verification } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { account, invitation, member, organization, rateLimit, session, users, verification } from "@/db/d1/schema";
 import { recordAudit } from "@/lib/services/session-service";
 import { isWorkers } from "@foundry/commons/runtime/platform";
 import { trustedIpHeaders } from "@/lib/runtime/platform";
@@ -38,7 +38,7 @@ export function decideSessionAdmission(
   return { ok: true };
 }
 
-export async function assertSessionAllowed(userId: bigint): Promise<void> {
+export async function assertSessionAllowed(userId: string): Promise<void> {
   const [u] = await db
     .select({ status: users.status, role: users.role })
     .from(users)
@@ -53,7 +53,7 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {
-    provider: "pg",
+    provider: "sqlite",
     // organization/member/invitation must be listed too — the organization plugin's
     // own endpoints (acceptInvitation, createInvitation, ...) resolve models through
     // this adapter, and an explicit `schema` here takes precedence over the db's own
@@ -90,7 +90,7 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     onPasswordReset: async ({ user }) => {
       try {
-        await db.update(users).set({ passwordSet: true }).where(eq(users.id, BigInt(user.id)));
+        await db.update(users).set({ passwordSet: true }).where(eq(users.id, user.id));
       } catch (e) {
         log.error({ err: e }, "passwordSet flip after reset failed");
       }
@@ -150,7 +150,8 @@ export const auth = betterAuth({
     nextCookies(),
   ],
   databaseHooks: {
-    account: googleAccountHooks({
+    account: googleAccountHooks<string>({
+      parseId: (raw) => raw,
       isEmailVerified: async (userId) => {
         const [owner] = await db.select({ emailVerified: users.emailVerified }).from(users).where(eq(users.id, userId)).limit(1);
         return Boolean(owner?.emailVerified);
@@ -163,7 +164,7 @@ export const auth = betterAuth({
     session: {
       create: {
         before: async (sess) => {
-          await assertSessionAllowed(BigInt(sess.userId as string));
+          await assertSessionAllowed(sess.userId as string);
         },
       },
       delete: {
@@ -172,7 +173,7 @@ export const auth = betterAuth({
             const [user] = await db
               .select({ publicId: users.publicId })
               .from(users)
-              .where(eq(users.id, BigInt(sess.userId as string)))
+              .where(eq(users.id, sess.userId as string))
               .limit(1);
             await recordAudit({
               entity: "auth",

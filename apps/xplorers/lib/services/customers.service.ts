@@ -2,8 +2,9 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import type { Condition } from "@foundry/commons/model/condition";
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { columnResolver, conditionToSql, pageOrder } from "@foundry/database";
-import { db } from "@/db/client";
-import { bookings, friendships, ledgerEntries, payments, studioSessionOccurrences, studioSessions, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { centsToAmount } from "@/db/d1/money";
+import { bookings, friendships, ledgerEntries, payments, studioSessionOccurrences, studioSessions, users } from "@/db/d1/schema";
 import type { SortState } from "@foundry/design-system/list-sort";
 
 export type CustomerSortColumn = "name" | "email" | "joined" | "bookings" | "spent" | "lastBooking";
@@ -25,7 +26,7 @@ export type CustomerRow = {
 // is spelled out: drizzle drops the table prefix on single-table selects, which
 // would bind a bare "id" to the subquery's own table.
 // Only verified money counts: pending and rejected payments are not spend.
-const SPENT_SQL = sql<string>`(select coalesce(sum(p.amount), 0)::numeric(10,2)::text from ${payments} p where p.user_id = users.id and p.status = 'paid')`;
+const SPENT_SQL = sql<number>`(select coalesce(sum(p.amount), 0) from ${payments} p where p.user_id = users.id and p.status = 'paid')`;
 const BOOKINGS_SQL = sql<number>`count(${bookings.id}) filter (where ${bookings.status} <> 'cancelled')`;
 const LAST_BOOKING_SQL = sql<string | null>`max(${bookings.createdAt})`;
 
@@ -46,7 +47,7 @@ export async function listCustomersPage(
         phone: users.phone,
         status: users.status,
         createdAt: users.createdAt,
-      }),
+      }, "sqlite"),
     ),
   );
 
@@ -55,7 +56,7 @@ export async function listCustomersPage(
     email: users.email,
     joined: users.createdAt,
     bookings: BOOKINGS_SQL,
-    spent: sql`(${SPENT_SQL})::numeric`,
+    spent: SPENT_SQL,
     lastBooking: LAST_BOOKING_SQL,
   } as const;
 
@@ -83,7 +84,7 @@ export async function listCustomersPage(
     db.select({ count: sql<number>`cast(count(*) as int)` }).from(users).where(where),
   ]);
 
-  const items = rows.map((r) => ({ ...r, lastBookingAt: r.lastBookingAt == null ? null : Number(r.lastBookingAt) }));
+  const items = rows.map((r) => ({ ...r, totalSpent: centsToAmount(r.totalSpent), lastBookingAt: r.lastBookingAt == null ? null : Number(r.lastBookingAt) }));
   return { items, page: page.page, size: page.size, total: count };
 }
 

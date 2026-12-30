@@ -166,8 +166,7 @@ jobs:
       - run: pnpm --filter gharka test
       - run: pnpm --filter gharka build
 
-  # xplorers is TanStack Start on Workers (Postgres through Hyperdrive). Only the DB-free tests run here
-  # (the rest need a seeded Postgres: run `pnpm --filter xplorers test` locally); `start:build` catches
+  # xplorers is TanStack Start on Workers + D1; its tests run against a local D1. `start:build` catches
   # server code leaking into the client bundle and checks the built site url.
   xplorers:
     name: xplorers build
@@ -181,7 +180,7 @@ jobs:
           node-version: "22"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter xplorers exec vitest run src vite lib/routing lib/seo
+      - run: pnpm --filter xplorers test
       - run: pnpm --filter xplorers start:build
         env:
           NEXT_PUBLIC_SITE_URL: https://xplorers.a6n.ai

@@ -15,15 +15,18 @@ describe("wrangler.production.jsonc", () => {
   it("is the xplorers Worker", () => {
     expect(start.name).toBe("xplorers");
   });
-  it("binds Hyperdrive as HYPERDRIVE", () => {
-    expect(start.hyperdrive[0].binding).toBe("HYPERDRIVE");
-    expect(start.hyperdrive[0].id).toBeTruthy();
+  it("binds D1 as DB, with its migrations", () => {
+    expect(start.d1_databases[0].binding).toBe("DB");
+    expect(start.d1_databases[0].migrations_dir).toBe("db/d1/migrations");
+  });
+  it("carries no Postgres binding", () => {
+    expect(start.hyperdrive).toBeUndefined();
   });
   it("runs the Start entry with the Vite-managed assets binding", () => {
     expect(start.main).toBe("src/server.ts");
     expect(start.assets).toEqual({ binding: "ASSETS" });
   });
   it("adds no Durable Object, migration or other binding the live Worker lacks", () => {
-    for (const key of ["durable_objects", "migrations", "kv_namespaces", "r2_buckets", "d1_databases", "queues", "workflows"]) expect(start[key]).toBeUndefined();
+    for (const key of ["durable_objects", "migrations", "kv_namespaces", "r2_buckets", "queues", "workflows"]) expect(start[key]).toBeUndefined();
   });
 });

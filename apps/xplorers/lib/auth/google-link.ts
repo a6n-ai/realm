@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { account, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { account, users } from "@/db/d1/schema";
 
 /** Whether this user has Google sign-in linked, for the Security screens' Connect / Disconnect. */
 export async function hasGoogleLinked(publicId: string): Promise<boolean> {

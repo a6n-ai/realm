@@ -6,7 +6,7 @@ import { ticketsService } from "@/lib/services/tickets.service";
 import { formatSessionDay } from "@/lib/sessions/format";
 import { notFound } from "@/lib/web/navigation";
 
-export async function supportPageData(userPublicId: string, userId: bigint, bookingId: string | undefined) {
+export async function supportPageData(userPublicId: string, userId: string, bookingId: string | undefined) {
   const [bookings, { timezone }, tickets] = await Promise.all([
     bookingsService.listForUser(userPublicId),
     getAppClock(),

@@ -4,7 +4,7 @@ type Env = Record<string, string | undefined>;
 // url would bake in the xplorers.life fallback as every canonical and og:url. An empty auth url means same-origin.
 export function resolvePublicEnv(env: Env, command: "build" | "serve") {
   const siteUrl = env.NEXT_PUBLIC_SITE_URL ?? (command === "build" ? undefined : "http://localhost:3002");
-  if (!siteUrl) throw new Error("NEXT_PUBLIC_SITE_URL is required for vite build (deploy-worker.yml sets it from site-url)");
+  if (!siteUrl) throw new Error("NEXT_PUBLIC_SITE_URL is required for vite build (the deploy build sets it)");
   const authUrl = env.NEXT_PUBLIC_BETTER_AUTH_URL ?? (command === "build" ? "" : siteUrl);
   return { siteUrl, authUrl };
 }

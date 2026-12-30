@@ -1,4 +1,4 @@
-import type { Adjustment } from "@/db/schema/discounts";
+import type { Adjustment } from "@/db/d1/schema/discounts";
 
 export type ChildView = { publicId: string; name: string; dateOfBirth: string };
 

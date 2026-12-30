@@ -1,7 +1,7 @@
 import { ValidationError } from "@foundry/commons";
 import { UpdatableRepository } from "@foundry/database";
 import { and, count, desc, eq, getTableColumns } from "drizzle-orm";
-import { db } from "@/db/client";
+import { db, type Db } from "@/db/d1/client";
 import {
   couponRedemptions,
   coupons,
@@ -11,11 +11,10 @@ import {
   studioSessions,
   type DiscountScope,
   type SessionCategory,
-} from "@/db/schema";
+} from "@/db/d1/schema";
 import { type CouponRule, type DiscountRule } from "@/lib/discounts/quote";
 import { SessionUpdatableService } from "./session-service";
 
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type DiscountRow = typeof discounts.$inferSelect;
 export type CouponRow = typeof coupons.$inferSelect;
 
@@ -70,7 +69,7 @@ function normalizeValue(input: Record<string, unknown>, endKey: "endsAt" | "expi
   };
 }
 
-export function normalizeDiscountWrite(input: Record<string, unknown>, sessionId: bigint | null): Record<string, unknown> {
+export function normalizeDiscountWrite(input: Record<string, unknown>, sessionId: string | null): Record<string, unknown> {
   const scope = String(input.scope ?? "all") as DiscountScope;
   if (!DISCOUNT_SCOPES.includes(scope)) throw new ValidationError("Pick what the discount applies to.");
   const rawCategory = String(input.category ?? "");
@@ -144,7 +143,7 @@ function toCouponRule(r: CouponRow, userRedemptionCount: number): CouponRule {
 }
 
 class DiscountsService extends SessionUpdatableService<typeof discounts> {
-  async resolveSessionId(sessionPublicId: string | null): Promise<bigint | null> {
+  async resolveSessionId(sessionPublicId: string | null): Promise<string | null> {
     if (!sessionPublicId) return null;
     const [row] = await db
       .select({ id: studioSessions.id })
@@ -193,22 +192,21 @@ class DiscountsService extends SessionUpdatableService<typeof discounts> {
       .orderBy(desc(discounts.createdAt));
   }
 
-  /** Active rules (priceBooking filters by class). `lock` takes the coupon row FOR UPDATE inside a booking transaction. */
-  async loadPricing(
-    tx: Tx,
-    input: { code: string | null; userId: bigint | null; lock: boolean },
-  ): Promise<{ discounts: DiscountRule[]; coupon: CouponRule | null }> {
-    const discountRows = await tx.select().from(discounts).where(eq(discounts.active, true));
+  /** Active rules (priceBooking filters by class). A booking re-checks the coupon's redemption count when it saves. */
+  async loadPricing(input: {
+    code: string | null;
+    userId: string | null;
+  }): Promise<{ discounts: DiscountRule[]; coupon: CouponRule | null }> {
+    const discountRows = await db.select().from(discounts).where(eq(discounts.active, true));
     const code = input.code ? normalizeCode(input.code) : "";
     if (!code) return { discounts: discountRows.map(toDiscountRule), coupon: null };
 
-    const q = tx.select().from(coupons).where(eq(coupons.code, code)).limit(1);
-    const [row] = input.lock ? await q.for("update") : await q;
+    const [row] = await db.select().from(coupons).where(eq(coupons.code, code)).limit(1);
     if (!row) return { discounts: discountRows.map(toDiscountRule), coupon: null };
 
     let userRedemptionCount = 0;
     if (input.userId != null) {
-      const [c] = await tx
+      const [c] = await db
         .select({ n: count() })
         .from(couponRedemptions)
         .where(and(eq(couponRedemptions.couponId, row.id), eq(couponRedemptions.userId, input.userId)));
@@ -259,6 +257,6 @@ class CouponsService extends SessionUpdatableService<typeof coupons> {
 }
 
 export const discountsService = new DiscountsService(
-  new UpdatableRepository(db, discounts, discounts.publicId, discounts.id),
+  new UpdatableRepository<typeof discounts, Db, string>(db, discounts, discounts.publicId, discounts.id),
 );
-export const couponsService = new CouponsService(new UpdatableRepository(db, coupons, coupons.publicId, coupons.id));
+export const couponsService = new CouponsService(new UpdatableRepository<typeof coupons, Db, string>(db, coupons, coupons.publicId, coupons.id));

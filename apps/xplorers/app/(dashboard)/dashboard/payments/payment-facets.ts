@@ -1,5 +1,5 @@
 import type { PlainFacet } from "@/lib/list-search";
-import { PAYMENT_STATUSES } from "@/db/schema";
+import { PAYMENT_STATUSES } from "@/db/d1/schema";
 import { PAYMENT_STATUS_LABEL } from "@/lib/payments/labels";
 
 const METHOD_FACET: PlainFacet = {

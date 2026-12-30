@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inArray, like } from "drizzle-orm";
 
-let actor: bigint | null = null;
+let actor: string | null = null;
 vi.mock("@/lib/services/session-service", async (orig) => ({
   ...(await orig<typeof import("@/lib/services/session-service")>()),
   currentUserId: async () => actor,
@@ -11,13 +11,13 @@ vi.mock("@/lib/services/app-settings.service", async (orig) => ({
   getAppClock: async () => ({ timezone: "America/Toronto", currency: "CAD" }),
 }));
 
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { childrenService } = await import("../children.service");
 const { addDayKey, dayKey } = await import("@/lib/sessions/timezone");
 
 const MARK = "children-it";
-let a: bigint, b: bigint;
+let a: string, b: string;
 
 async function cleanup() {
   const ids = (await db.select({ id: schema.users.id }).from(schema.users).where(like(schema.users.email, `${MARK}-%`))).map((r) => r.id);

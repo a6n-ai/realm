@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/db/client", () => ({ db: {} }));
+vi.mock("@/db/d1/client", () => ({ db: {} }));
 vi.mock("@/lib/services/session-service", () => ({ recordAudit: vi.fn() }));
 vi.mock("@/lib/auth/security-events", () => ({}));
 

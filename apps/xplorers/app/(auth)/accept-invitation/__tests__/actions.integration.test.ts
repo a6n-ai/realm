@@ -13,8 +13,8 @@ vi.mock("@/lib/auth/security-events", () => ({
   sendStaffInvitation: async () => {},
 }));
 
-const { db } = await import("@/db/client");
-const { users, organization, member, invitation } = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const { users, organization, member, invitation } = await import("@/db/d1/schema");
 const { auth } = await import("@/lib/auth");
 const { acceptInvitationAction } = await import("../actions");
 

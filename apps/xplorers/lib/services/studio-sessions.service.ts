@@ -4,9 +4,10 @@ import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { columnResolver, conditionToSql, pageOrder } from "@foundry/database";
 import { and, asc, eq, gt, gte, inArray, isNotNull, lte, notExists, sql } from "drizzle-orm";
 import { pushInAppNotification } from "@/lib/notifications/push";
-import { db } from "@/db/client";
-import { bookings, studioSessionOccurrences, studioSessions } from "@/db/schema";
-import { ATTENDANCE_MODES, CLASS_BOOKING_TYPES, SESSION_CATEGORIES, type AttendanceMode, type SessionCategory } from "@/db/schema/studio";
+import { db } from "@/db/d1/client";
+import { atomic, chunk, inList, type Write } from "@/db/d1/atomic";
+import { bookings, studioSessionOccurrences, studioSessions } from "@/db/d1/schema";
+import { ATTENDANCE_MODES, CLASS_BOOKING_TYPES, SESSION_CATEGORIES, type AttendanceMode, type SessionCategory } from "@/db/d1/schema/studio";
 import type { SortState } from "@foundry/design-system/list-sort";
 import { CLASS_COLORS } from "@/lib/sessions/format";
 import { expandPattern, maxWindowMinutes, type RepeatPattern } from "@/lib/sessions/pattern";
@@ -95,7 +96,6 @@ const EMPTY_PRICING: ClassPricing = {
   adults: { free: 0, extraPrice: null },
 };
 
-type Executor = Pick<typeof db, "select" | "insert" | "delete">;
 
 const sameSet = (a: number[] | null, b: number[] | null) => {
   if (!a || !b) return a === b;
@@ -314,11 +314,15 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
    * Materialise sessions from today to min(endsOn, today + HORIZON_DAYS). Existing rows (including
    * cancelled ones) win the conflict, so a cancelled day is never recreated.
    */
-  async ensureHorizon(classPublicId?: string, exec: Executor = db): Promise<void> {
+  async ensureHorizon(classPublicId?: string): Promise<void> {
+    await atomic(await this.horizonWrites(classPublicId));
+  }
+
+  private async horizonWrites(classPublicId?: string): Promise<Write[]> {
     const zone = await this.timezone();
     const today = dayKey(new Date(), zone);
     const horizon = addDayKey(today, HORIZON_DAYS);
-    const classes = await exec
+    const classes = await db
       .select()
       .from(studioSessions)
       .where(
@@ -330,15 +334,16 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
       );
     // The all-classes sweep runs on every calendar read, so skip classes already filled to their target end.
     // A targeted call (class save, regenerate) always expands: its gaps matter more than the saved write.
-    const maxDay = new Map<bigint, string>();
+    const maxDay = new Map<string, string>();
     if (!classPublicId && classes.length > 0) {
-      const maxes = await exec
+      const maxes = await db
         .select({ sessionId: studioSessionOccurrences.sessionId, last: sql<string>`max(${studioSessionOccurrences.occursOn})` })
         .from(studioSessionOccurrences)
-        .where(inArray(studioSessionOccurrences.sessionId, classes.map((c) => c.id)))
+        .where(inList(studioSessionOccurrences.sessionId, classes.map((c) => c.id)))
         .groupBy(studioSessionOccurrences.sessionId);
       for (const m of maxes) maxDay.set(m.sessionId, m.last);
     }
+    const writes: Write[] = [];
     for (const klass of classes) {
       const pattern = klass.pattern;
       if (!pattern) continue;
@@ -352,12 +357,17 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
         endsAt: fromZonedLocal(`${day}T${pattern.endClock}`, zone),
         capacity: klass.capacity,
       }));
-      if (rows.length === 0) continue;
-      await exec
-        .insert(studioSessionOccurrences)
-        .values(rows)
-        .onConflictDoNothing({ target: [studioSessionOccurrences.sessionId, studioSessionOccurrences.occursOn] });
+      // Eight rows of about ten values each stays under D1's 100 bound parameters.
+      for (const part of chunk(rows, 8)) {
+        writes.push(
+          db
+            .insert(studioSessionOccurrences)
+            .values(part)
+            .onConflictDoNothing({ target: [studioSessionOccurrences.sessionId, studioSessionOccurrences.occursOn] }),
+        );
+      }
     }
+    return writes;
   }
 
   /** Drop untouched future sessions (strictly after today; today is left alone) and re-expand the pattern. */
@@ -370,29 +380,28 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
       .where(eq(studioSessions.publicId, classPublicId))
       .limit(1);
     if (!klass) throw new ValidationError("Class not found.");
-    const count = (x: Executor) =>
-      x
-        .select({ n: sql<number>`cast(count(*) as int)` })
+    const count = () =>
+      db
+        .select({ n: sql<number>`count(*)` })
         .from(studioSessionOccurrences)
         .where(eq(studioSessionOccurrences.sessionId, klass.id))
         .then(([r]) => r?.n ?? 0);
-    return db.transaction(async (tx) => {
-      const removed = await tx
-        .delete(studioSessionOccurrences)
-        .where(
-          and(
-            eq(studioSessionOccurrences.sessionId, klass.id),
-            gt(studioSessionOccurrences.occursOn, today),
-            eq(studioSessionOccurrences.edited, false),
-            eq(studioSessionOccurrences.status, "scheduled"),
-            notExists(tx.select({ one: sql`1` }).from(bookings).where(eq(bookings.occurrenceId, studioSessionOccurrences.id))),
-          ),
-        )
-        .returning({ id: studioSessionOccurrences.id });
-      const before = await count(tx);
-      await this.ensureHorizon(classPublicId, tx);
-      return { removed: removed.length, added: (await count(tx)) - before };
-    });
+    const before = await count();
+    // The booked check is part of the delete, so a booking made meanwhile keeps its day.
+    const remove = db
+      .delete(studioSessionOccurrences)
+      .where(
+        and(
+          eq(studioSessionOccurrences.sessionId, klass.id),
+          gt(studioSessionOccurrences.occursOn, today),
+          eq(studioSessionOccurrences.edited, false),
+          eq(studioSessionOccurrences.status, "scheduled"),
+          notExists(db.select({ one: sql`1` }).from(bookings).where(eq(bookings.occurrenceId, studioSessionOccurrences.id))),
+        ),
+      )
+      .returning({ id: studioSessionOccurrences.id });
+    const [removed] = await db.batch([remove, ...(await this.horizonWrites(classPublicId))]);
+    return { removed: removed.length, added: (await count()) - (before - removed.length) };
   }
 
   /** Only untouched days can be removed; anything that ever had a booking must be cancelled so the history stays. */
@@ -407,8 +416,19 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
     if (booked) throw new ValidationError(`${occurrence.occursOn} has bookings. Cancel the session instead of removing it.`);
     const [klass] = await db.select({ pattern: studioSessions.pattern }).from(studioSessions).where(eq(studioSessions.id, occurrence.sessionId)).limit(1);
     // A pattern day is cancelled, not deleted: a missing row would be re-materialised as a bookable session.
-    if (klass?.pattern) await this.lockAndSet(occurrence.id, { status: "cancelled" });
-    else await db.delete(studioSessionOccurrences).where(eq(studioSessionOccurrences.id, occurrence.id));
+    if (klass?.pattern) await this.setOccurrence(occurrence.id, { status: "cancelled" }, occurrence.version);
+    else {
+      const gone = await db
+        .delete(studioSessionOccurrences)
+        .where(
+          and(
+            eq(studioSessionOccurrences.id, occurrence.id),
+            notExists(db.select({ one: sql`1` }).from(bookings).where(eq(bookings.occurrenceId, occurrence.id))),
+          ),
+        )
+        .returning({ id: studioSessionOccurrences.id });
+      if (gone.length === 0) throw new ValidationError(`${occurrence.occursOn} has bookings. Cancel the session instead of removing it.`);
+    }
     return occurrence.occursOn;
   }
 
@@ -432,7 +452,7 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
     return { prices: occ.prices ?? {}, inherited, pricing: klass.pricing, cancelled: occ.status === "cancelled" };
   }
 
-  private reservedBookings(occurrenceId: bigint) {
+  private reservedBookings(occurrenceId: string) {
     return db
       .select({ id: bookings.id, publicId: bookings.publicId, userId: bookings.userId, seats: bookings.seats, startsAt: bookings.startsAt, endsAt: bookings.endsAt })
       .from(bookings)
@@ -445,7 +465,7 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
    * was cancelled by someone else in the meantime counts as done; real failures are collected.
    */
   private async cancelBookingsAndNotify(
-    occurrenceId: bigint,
+    occurrenceId: string,
     notice: { title: string; body: string },
     only: (b: { startsAt: Date; endsAt: Date }) => boolean = () => true,
   ): Promise<number> {
@@ -467,12 +487,27 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
     return done;
   }
 
-  private async lockAndSet(occurrenceId: bigint, set: Partial<typeof studioSessionOccurrences.$inferInsert>) {
+  /**
+   * Writes a session day and moves its version. With `expectVersion`, only if nothing (a booking or
+   * another edit) has touched the day since it was read.
+   */
+  private async setOccurrence(
+    occurrenceId: string,
+    set: Partial<typeof studioSessionOccurrences.$inferInsert>,
+    expectVersion?: number,
+  ) {
     const actorId = await currentUserId();
-    await db.transaction(async (tx) => {
-      await tx.select({ id: studioSessionOccurrences.id }).from(studioSessionOccurrences).where(eq(studioSessionOccurrences.id, occurrenceId)).for("update");
-      await tx.update(studioSessionOccurrences).set({ ...set, edited: true, updatedBy: actorId }).where(eq(studioSessionOccurrences.id, occurrenceId));
-    });
+    const done = await db
+      .update(studioSessionOccurrences)
+      .set({ ...set, edited: true, updatedBy: actorId, version: sql`${studioSessionOccurrences.version} + 1` })
+      .where(
+        and(
+          eq(studioSessionOccurrences.id, occurrenceId),
+          expectVersion === undefined ? undefined : eq(studioSessionOccurrences.version, expectVersion),
+        ),
+      )
+      .returning({ id: studioSessionOccurrences.id });
+    if (done.length === 0) throw new ValidationError("This session changed while you were saving. Please try again.");
   }
 
   async cancelSession(publicId: string, opts: { confirm: boolean }): Promise<{ cancelledBookings: number }> {
@@ -483,7 +518,7 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
     if (live.length > 0 && !opts.confirm) {
       throw new ValidationError(`${live.length} booking${live.length === 1 ? "" : "s"} will be cancelled. Confirm to continue.`);
     }
-    if (occ.status !== "cancelled") await this.lockAndSet(occ.id, { status: "cancelled" });
+    if (occ.status !== "cancelled") await this.setOccurrence(occ.id, { status: "cancelled" });
     const cancelledBookings = await this.cancelBookingsAndNotify(occ.id, {
       title: "Session cancelled",
       body: `${klass.title} on ${occ.occursOn} has been cancelled.`,
@@ -542,7 +577,7 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
       prices = normalized && Object.keys(normalized).length > 0 ? normalized : null;
     }
 
-    await this.lockAndSet(occ.id, { occursOn, startsAt, endsAt, capacity, prices });
+    await this.setOccurrence(occ.id, { occursOn, startsAt, endsAt, capacity, prices }, occ.version);
     if (occursOn !== occ.occursOn && klass.pattern) {
       // Placeholder on the vacated day so the pattern doesn't re-create it. The moved row already took the new date, so the unique index holds.
       const actorId = await currentUserId();
@@ -687,22 +722,22 @@ class StudioSessionsService extends SessionUpdatableService<typeof studioSession
 
 export const studioSessionsService = new StudioSessionsService(studioSessionsRepository);
 
-type OccurrenceFields = { id: bigint; publicId: string; occursOn: string; startsAt: Date; endsAt: Date; capacity: number; status: "scheduled" | "cancelled" };
+type OccurrenceFields = { id: string; publicId: string; occursOn: string; startsAt: Date; endsAt: Date; capacity: number; status: "scheduled" | "cancelled" };
 
 /** Places left per occurrence at the quietest half hour of its window, from one bookings read. */
-async function remainingByOccurrence(occurrences: OccurrenceFields[]): Promise<Map<bigint, number>> {
-  const left = new Map<bigint, number>();
+async function remainingByOccurrence(occurrences: OccurrenceFields[]): Promise<Map<string, number>> {
+  const left = new Map<string, number>();
   if (occurrences.length === 0) return left;
   const rows = await db
     .select({ occurrenceId: bookings.occurrenceId, startsAt: bookings.startsAt, endsAt: bookings.endsAt, seats: bookings.seats })
     .from(bookings)
     .where(
       and(
-        inArray(bookings.occurrenceId, occurrences.map((o) => o.id)),
+        inList(bookings.occurrenceId, occurrences.map((o) => o.id)),
         inArray(bookings.status, [...RESERVED_BOOKING_STATUSES]),
       ),
     );
-  const byOccurrence = new Map<bigint, Reserved[]>();
+  const byOccurrence = new Map<string, Reserved[]>();
   for (const r of rows) {
     if (r.occurrenceId == null) continue;
     const list = byOccurrence.get(r.occurrenceId) ?? [];
@@ -716,7 +751,7 @@ async function remainingByOccurrence(occurrences: OccurrenceFields[]): Promise<M
 function toPublicSession(
   session: StudioSessionRow,
   occurrence: OccurrenceFields,
-  left: Map<bigint, number>,
+  left: Map<string, number>,
 ): PublicSession {
   return {
     ...session,
@@ -732,7 +767,7 @@ function toPublicSession(
 function toAdminOccurrence(
   session: StudioSessionRow,
   occurrence: OccurrenceFields,
-  left: Map<bigint, number>,
+  left: Map<string, number>,
 ): AdminOccurrence {
   return {
     publicId: occurrence.publicId,
@@ -780,7 +815,7 @@ function resolveClassFacet(f: FilterCondition) {
     publicId: studioSessions.publicId,
     category: studioSessions.category,
     published: studioSessions.published,
-  })(f);
+  }, "sqlite")(f);
 }
 
 function resolveSessionFacet(timeZone: string) {
@@ -814,7 +849,7 @@ function resolveSessionFacet(timeZone: string) {
       category: studioSessions.category,
       published: studioSessions.published,
       occursOn: studioSessionOccurrences.occursOn,
-    })(f);
+    }, "sqlite")(f);
   };
 }
 

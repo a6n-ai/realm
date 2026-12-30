@@ -4,16 +4,16 @@ import { and as cAnd, eq as cEq, like as cLike } from "@foundry/commons/model/co
 import { bookingWindow, occurrenceWindow, TEST_PRICING } from "./test-fixtures";
 
 // Local dev DB.
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { paymentsService } = await import("../payments.service");
 const { ledgerService } = await import("../ledger.service");
 
 const MARK = "paylist-it";
 const mine = cLike("email", `%${MARK}%`);
-let userId: bigint;
+let userId: string;
 let userPublicId: string;
-let sessionId: bigint;
+let sessionId: string;
 
 beforeEach(async () => {
   const [u] = await db

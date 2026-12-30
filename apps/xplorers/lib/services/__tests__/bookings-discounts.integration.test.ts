@@ -18,18 +18,18 @@ vi.mock("@/lib/services/payments.service", async (orig) => {
   return mod;
 });
 
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { bookingsService } = await import("../bookings.service");
 const { couponsService, discountsService } = await import("../discounts.service");
 
 const MARK = "disc-it";
-let sessionId: bigint;
+let sessionId: string;
 let occ: TestOccurrence;
 let userPublicIds: string[];
 let kidIds: string[];
 // Discounts already active in the dev DB would also apply; park them for the test.
-let parkedDiscountIds: bigint[] = [];
+let parkedDiscountIds: string[] = [];
 
 beforeEach(async () => {
   parkedDiscountIds = (

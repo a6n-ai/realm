@@ -5,11 +5,12 @@
  * Then materialises sessions (ensureHorizon needs no signed-in user, so the service is called as-is).
  *
  * Run (local DB only):
- *   DATABASE_URL=postgres://localhost:5432/xplorers pnpm --filter xplorers exec tsx db/seed-programmes.ts
+ *   pnpm --filter xplorers exec tsx db/seed-programmes.ts
  */
 import { and, eq, inArray } from "drizzle-orm";
-import { db } from "./client";
-import { app, studioSessions } from "./schema";
+import { db } from "./d1/client";
+import { runLocal } from "./d1/local";
+import { app, studioSessions } from "./d1/schema";
 import { DEFAULT_PRICE_TABLE } from "@/lib/pricing/defaults";
 import type { ClassPricing, PriceTable } from "@/lib/pricing/types";
 import type { RepeatPattern } from "@/lib/sessions/pattern";
@@ -231,9 +232,4 @@ async function main() {
   }
 }
 
-main()
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
+runLocal(main);

@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { ValidationError } from "@foundry/commons";
-import { db } from "@/db/client";
-import { coinRate, eventPayout } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { coinRate, eventPayout } from "@/db/d1/schema";
 import { attempt } from "@/lib/actions/guard";
 import { requirePermission } from "@/lib/auth/guards";
 import { getAppClock, setMaxWalletBalance } from "@/lib/services/app-settings.service";

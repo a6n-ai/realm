@@ -22,7 +22,7 @@ describe("normalizeDiscountWrite", () => {
   });
 
   it("clears target columns that do not belong to the scope", () => {
-    expect(normalizeDiscountWrite({ name: "Kids", scope: "category", category: "kids", percentOff: "10" }, 5n)).toMatchObject({
+    expect(normalizeDiscountWrite({ name: "Kids", scope: "category", category: "kids", percentOff: "10" }, "5")).toMatchObject({
       scope: "category",
       category: "kids",
       sessionId: null,

@@ -1,8 +1,8 @@
 import { AuthError, ValidationError } from "@foundry/commons";
 import { UpdatableRepository } from "@foundry/database";
 import { asc, eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { children } from "@/db/schema";
+import { db, type Db } from "@/db/d1/client";
+import { children } from "@/db/d1/schema";
 import { dayKey } from "@/lib/sessions/timezone";
 import { getAppClock } from "./app-settings.service";
 import { currentUserId, SessionUpdatableService } from "./session-service";
@@ -10,7 +10,7 @@ import { currentUserId, SessionUpdatableService } from "./session-service";
 export type ChildRow = typeof children.$inferSelect;
 
 class ChildrenService extends SessionUpdatableService<typeof children> {
-  private async requireUserId(): Promise<bigint> {
+  private async requireUserId(): Promise<string> {
     const id = await currentUserId();
     if (id === null) throw new AuthError("Sign in to manage children.");
     return id;
@@ -35,4 +35,4 @@ class ChildrenService extends SessionUpdatableService<typeof children> {
   }
 }
 
-export const childrenService = new ChildrenService(new UpdatableRepository(db, children, children.publicId, children.id));
+export const childrenService = new ChildrenService(new UpdatableRepository<typeof children, Db, string>(db, children, children.publicId, children.id));

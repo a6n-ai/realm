@@ -8,7 +8,7 @@ vi.mock("@/lib/services/session-service", async (orig) => ({
   currentUserId: async () => 7n,
 }));
 const setCalls = vi.hoisted(() => [] as unknown[]);
-vi.mock("@/db/client", () => ({
+vi.mock("@/db/d1/client", () => ({
   db: {
     update: () => ({ set: (v: unknown) => ({ where: async () => void setCalls.push(v) }) }),
     insert: () => ({ values: async (v: unknown) => void setCalls.push(v) }),

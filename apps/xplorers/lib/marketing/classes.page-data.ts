@@ -1,7 +1,7 @@
 import { notFound } from "@/lib/web/navigation";
 import { getSession } from "@/lib/auth/session";
 import { loadPublicClasses } from "@/lib/sessions/public";
-import type { SessionCategory } from "@/db/schema/studio";
+import type { SessionCategory } from "@/db/d1/schema/studio";
 
 export const CLASS_SECTIONS = {
   families: ["private", "adults", "birthday"],

@@ -1,8 +1,9 @@
-import { and, eq, inArray } from "drizzle-orm";
-import { db } from "@/db/client";
-import { member, organization, users } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { db } from "@/db/d1/client";
+import { inList } from "@/db/d1/atomic";
+import { member, organization, users } from "@/db/d1/schema";
 
-async function resolveUserId(publicId: string): Promise<bigint | null> {
+async function resolveUserId(publicId: string): Promise<string | null> {
   const [row] = await db.select({ id: users.id }).from(users).where(eq(users.publicId, publicId)).limit(1);
   return row?.id ?? null;
 }
@@ -29,7 +30,7 @@ export async function getMemberOrganizations(session: { user: { id: string } } |
     ? await db
         .select({ id: organization.id, name: organization.name, clientCode: organization.clientCode })
         .from(organization)
-        .where(inArray(organization.parentOrganizationId, brandIds))
+        .where(inList(organization.parentOrganizationId, brandIds))
     : [];
 
   const byId = new Map<string, MemberOrganization>();
@@ -37,24 +38,8 @@ export async function getMemberOrganizations(session: { user: { id: string } } |
   return [...byId.values()];
 }
 
-function isMemberConflict(e: unknown): boolean {
-  return typeof e === "object" && e !== null && "code" in e && (e as { code?: string }).code === "23505";
-}
-
 export async function addMember(organizationId: string, userPublicId: string, role: string): Promise<void> {
   const userId = await resolveUserId(userPublicId);
   if (!userId) throw new Error("User not found");
-  try {
-    await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({ id: member.id })
-        .from(member)
-        .where(and(eq(member.organizationId, organizationId), eq(member.userId, userId)))
-        .limit(1);
-      if (existing) return;
-      await tx.insert(member).values({ organizationId, userId, role });
-    });
-  } catch (e) {
-    if (!isMemberConflict(e)) throw e;
-  }
+  await db.insert(member).values({ organizationId, userId, role }).onConflictDoNothing({ target: [member.organizationId, member.userId] });
 }

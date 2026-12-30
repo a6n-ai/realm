@@ -12,7 +12,7 @@ import {
 } from "@foundry/design-system";
 import type { SortState } from "@foundry/design-system/list-sort";
 import { CATEGORY_LABELS } from "@/lib/sessions/format";
-import type { SessionCategory } from "@/db/schema/studio";
+import type { SessionCategory } from "@/db/d1/schema/studio";
 import type { SessionSortColumn } from "@/lib/services/studio-sessions.service";
 import { SessionRowActions } from "./session-row-actions";
 

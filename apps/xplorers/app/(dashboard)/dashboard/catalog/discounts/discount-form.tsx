@@ -5,7 +5,7 @@ import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
-import { SESSION_CATEGORIES } from "@/db/schema/studio";
+import { SESSION_CATEGORIES } from "@/db/d1/schema/studio";
 import { CATEGORY_LABELS } from "@/lib/sessions/format";
 import { createDiscountAction, updateDiscountAction, type DiscountFormState } from "./actions";
 import { useActionError } from "@/components/use-action-error";
