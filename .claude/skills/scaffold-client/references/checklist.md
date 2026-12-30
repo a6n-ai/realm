@@ -39,7 +39,7 @@ Gold original: `apps/xplorers`. Diff against it after the rename pass.
 ## Repo docs / CI
 
 - `.github/workflows/ci.yml` — typecheck `--filter=<slug>`, plus a build job like the xplorers one
-- `.github/workflows/deploy-<slug>-workers.yml`, modelled on `deploy-xplorers-workers.yml`
+- Deploy files in the private deploy repository, modelled on Xplorers
 - App table in the root `README.md`; app `README.md`, `AGENTS.md`, `CLAUDE.md`
 - `konsistent.json` where it names apps
 

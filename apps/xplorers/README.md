@@ -35,4 +35,4 @@ pnpm --filter xplorers test   # needs a seeded Postgres (DATABASE_URL); CI runs 
 
 A build reads `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_BETTER_AUTH_URL` from the shell environment only, never from `.env.local`; leave the auth one unset for same-origin sign-in (CI does the same). A missing site url fails the build.
 
-Sign-in in preview needs `BETTER_AUTH_URL=http://localhost:8789` in `dist/server/.dev.vars`; see `.dev.vars.example`. Deploys run from `.github/workflows/deploy-xplorers-workers.yml` on push to main.
+Sign-in in preview needs `BETTER_AUTH_URL=http://localhost:8789` in `dist/server/.dev.vars`; see `.dev.vars.example`. Deploys run from the private deploy repository once `ci` passes on main.
