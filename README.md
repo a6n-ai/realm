@@ -50,7 +50,6 @@ Migrations are generated with `pnpm db:generate` (drizzle-kit) and applied with 
 
 - **[AGENTS.md](AGENTS.md)**: package layering rules, the verify contract, migration rules and ReUI design rules. Read `apps/*/node_modules/@tanstack/*/skills/` before writing framework code.
 - **`apps/<client>`**: one TanStack Start app per client. Client-specific code stays here until a second client needs it.
-- **`deployment/`**: production, local, Cloudflare, DNS, email and CDN configuration.
 - **`scripts/`**: setup and CI checks.
 - **`.claude/skills/`**: committed agent skills (for example `scaffold-client`).
 
@@ -63,6 +62,6 @@ Turborepo + pnpm · TanStack Start (Vite) on Cloudflare Workers · React 19 · T
 Realm is dual-licensed:
 
 - [Server Side Public License v1](LICENSE) (SSPL-1.0).
-- A commercial license, available on demand for anyone who cannot accept the SSPL. Email hrithikraj1997@gmail.com.
+- A commercial license, available on demand for anyone who cannot accept the SSPL.
 
 Shared UI and data packages live in [a6n-ai/foundry](https://github.com/a6n-ai/foundry) under Apache 2.0. Notifications live in [a6n-ai/relay](https://github.com/a6n-ai/relay), also SSPL-1.0 or commercial. Importing Foundry does not relicense Foundry.
