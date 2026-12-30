@@ -15,11 +15,10 @@ fixes. Older commits and branches are not maintained.
 
 **Do not open a public issue for security problems.**
 
-Report privately through either channel:
+Report privately through GitHub:
 
 - **GitHub** — [Report a vulnerability](https://github.com/a6n-ai/realm/security/advisories/new)
-  (Security → Advisories → Report a vulnerability). Preferred.
-- **Email** — hrithikraj1997@gmail.com with subject `SECURITY: realm`.
+  (Security → Advisories → Report a vulnerability).
 
 Please include:
 
