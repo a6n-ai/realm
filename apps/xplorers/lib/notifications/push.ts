@@ -1,12 +1,12 @@
-import type { AppEvent } from "@/db/schema/wallet";
-import { db } from "@/db/client";
-import { notifications } from "@/db/schema";
+import type { AppEvent } from "@/db/d1/schema/wallet";
+import { db } from "@/db/d1/client";
+import { notifications } from "@/db/d1/schema";
 import { runInBackground } from "@foundry/cloud/background";
 import { broadcastNotification } from "./broadcast";
 
 /** Materialize an in-app feed row and ping the user's SSE bell. */
 export async function pushInAppNotification(input: {
-  userId: bigint;
+  userId: string;
   event?: AppEvent | null;
   title: string;
   body: string;

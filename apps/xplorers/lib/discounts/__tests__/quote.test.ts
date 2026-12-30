@@ -3,7 +3,7 @@ import { CODE_ERROR_MESSAGE, capAdjustments, priceBooking, type CouponRule, type
 
 const NOW = Date.UTC(2026, 9, 5);
 const cash = { id: "cash", kind: "manual" as const, enabled: true, label: "Cash", taxes: [{ name: "GST", ratePct: 10 }] };
-const kids = { id: 1n, category: "kids" as const };
+const kids = { id: "1", category: "kids" as const };
 
 function rule(over: Partial<DiscountRule> = {}): DiscountRule {
   return {
@@ -72,7 +72,7 @@ describe("priceBooking", () => {
       discounts: [
         rule({ publicId: "dsc_cat", scope: "category", category: "kids" }),
         rule({ publicId: "dsc_adults", scope: "category", category: "adults", percentOff: 50 }),
-        rule({ publicId: "dsc_other", scope: "session", sessionId: 2n, percentOff: 50 }),
+        rule({ publicId: "dsc_other", scope: "session", sessionId: "2", percentOff: 50 }),
       ],
     });
     expect(q.adjustments.map((a) => a.publicId)).toEqual(["dsc_cat"]);

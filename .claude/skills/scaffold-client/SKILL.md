@@ -51,8 +51,8 @@ unless adding a package (packages do not live in Realm).
    splice them back in if a generate drops them. Follow the migration rules in
    the root `AGENTS.md`.
 5. Wire CI and deploy: the typecheck `--filter` and a build job in
-   `.github/workflows/ci.yml`, a deploy workflow modelled on
-   `deploy-xplorers-workers.yml`, the app table in the root `README.md`, and
+   `.github/workflows/ci.yml`, deploy files in the private deploy repository
+   modelled on Xplorers, the app table in the root `README.md`, and
    `konsistent.json` where it names apps.
 6. `createdb`, migrate, seed admin (`passwordSet: false`) + brand org.
 7. Verify: `pnpm turbo typecheck --filter=<slug>...`, `pnpm --filter <slug> test`

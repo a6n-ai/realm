@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { googleSignInEnabled } from "@foundry/auth";
-import { db } from "@/db/client";
-import { users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { users } from "@/db/d1/schema";
 import { hasGoogleLinked } from "@/lib/auth/google-link";
 import { personalizationService } from "@/lib/services/personalization.service";
 import { redirect } from "@/lib/web/navigation";

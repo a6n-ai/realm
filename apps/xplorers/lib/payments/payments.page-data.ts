@@ -1,7 +1,7 @@
 import { and as cAnd, eq as cEq } from "@foundry/commons/model/condition";
 import { parseFilterState } from "@foundry/design-system";
 import { parseSort } from "@foundry/design-system/list-sort";
-import { LEDGER_DIRECTIONS, LEDGER_ENTRY_TYPES } from "@/db/schema";
+import { LEDGER_DIRECTIONS, LEDGER_ENTRY_TYPES } from "@/db/d1/schema";
 import { formatAppWhen } from "@/lib/app-clock";
 import type { ListSearch, PlainFacet } from "@/lib/list-search";
 import { getAppClock } from "@/lib/services/app-settings.service";

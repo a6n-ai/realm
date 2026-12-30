@@ -6,7 +6,7 @@ const getSession = vi.fn();
 const limit = vi.fn();
 vi.mock("@/lib/auth/guards", () => ({ requirePermission, requireAdmin }));
 vi.mock("@/lib/auth/session", () => ({ getSession }));
-vi.mock("@/db/client", () => ({ db: { select: () => ({ from: () => ({ where: () => ({ limit }) }) }) } }));
+vi.mock("@/db/d1/client", () => ({ db: { select: () => ({ from: () => ({ where: () => ({ limit }) }) }) } }));
 
 const { guard, guardAdmin, publicAccess, staffSession, customerSession } = await import("../lib/guarded");
 

@@ -1,5 +1,5 @@
 import { formatSessionTime } from "@/lib/sessions/format";
-import type { SessionCategory } from "@/db/schema/studio";
+import type { SessionCategory } from "@/db/d1/schema/studio";
 
 export type SessionRowSource = {
   publicId: string;

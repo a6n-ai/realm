@@ -2,8 +2,8 @@
 
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { db } from "@/db/client";
-import { session as sessionTable } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { session as sessionTable } from "@/db/d1/schema";
 import { getMemberOrganizations } from "@/lib/services/organizations.service";
 import { auth } from "./index";
 import { getSession } from "./session";

@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
 import { LAST_USER_COOKIE, googleSignInEnabled } from "@foundry/auth";
-import { db } from "@/db/client";
-import { users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { users } from "@/db/d1/schema";
 import { loginPageData } from "@/lib/auth/login.page-data";
 import { noAccessPageData } from "@/lib/auth/no-access.page-data";
 import { getSession } from "@/lib/auth/session";

@@ -13,12 +13,12 @@ vi.mock("@/lib/files", () => ({
   filesSecuredAccess: { mint: async () => ({ accessKey: "k" }) },
 }));
 
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { replyTicket } = await import("../actions");
 
 const MARK = "reply-ticket-it";
-let owner: { id: bigint; publicId: string }, other: { id: bigint; publicId: string };
+let owner: { id: string; publicId: string }, other: { id: string; publicId: string };
 let ticketPublicId: string;
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);

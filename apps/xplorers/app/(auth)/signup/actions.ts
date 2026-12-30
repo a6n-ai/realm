@@ -3,8 +3,10 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { emailSchema, passwordSchema } from "@foundry/commons";
-import { db } from "@/db/client";
-import { account, users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { atomic } from "@/db/d1/atomic";
+import { makePublicId } from "@foundry/database";
+import { account, users } from "@/db/d1/schema";
 import { hashPassword } from "@/lib/auth/password";
 
 const signUpSchema = z.object({
@@ -27,15 +29,17 @@ export async function signUpCustomer(input: {
   const passwordHash = await hashPassword(password);
 
   try {
-    const result = await db.transaction(async (tx) => {
-      const [existingEmail] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+    const result = await (async () => {
+      const [existingEmail] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
       if (existingEmail) {
         return { ok: false as const, error: "An account with this email already exists." };
       }
 
-      const [inserted] = await tx
-        .insert(users)
-        .values({
+      // Both rows or neither. The unique email index settles two signups racing for one address.
+      const userId = makePublicId("usr")();
+      await atomic([
+        db.insert(users).values({
+          id: userId,
           email,
           name,
           role: "user",
@@ -44,18 +48,12 @@ export async function signUpCustomer(input: {
           // squatter keep their password when the real owner links Google.
           emailVerified: false,
           passwordSet: true,
-        })
-        .returning({ id: users.id });
-
-      await tx.insert(account).values({
-        accountId: String(inserted.id),
-        providerId: "credential",
-        userId: inserted.id,
-        password: passwordHash,
-      });
+        }),
+        db.insert(account).values({ accountId: userId, providerId: "credential", userId, password: passwordHash }),
+      ]);
 
       return { ok: true as const };
-    });
+    })();
     return result;
   } catch {
     return { ok: false, error: "Could not create the account. Try again." };

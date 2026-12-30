@@ -1,4 +1,4 @@
-import type { PersonalizationAnswerValue, PersonalizationOption } from "@/db/schema";
+import type { PersonalizationAnswerValue, PersonalizationOption } from "@/db/d1/schema";
 import type { QuestionType } from "@/lib/services/personalization.service";
 
 export function formatPersonalizationAnswer(

@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { assertE2eDb } from "./disposable-db";
 
 const pkg = process.cwd();
 export const PREVIEW_URL = "http://localhost:8789";
@@ -11,9 +10,8 @@ process.env.E2E_ADMIN_PASSWORD ??= randomUUID();
 process.env.E2E_FAMILY_PASSWORD ??= randomUUID();
 const authSecret = `${randomUUID()}${randomUUID()}`;
 
-// Local only (not in CI). Builds the Worker, seeds the disposable DB, serves it with workerd.
-// `pnpm test:e2e` with DATABASE_URL=postgres://<user>:<pw>@127.0.0.1:<port>/<name>_e2e (the preview needs a password in the string).
-const db = assertE2eDb(process.env.DATABASE_URL);
+// Local only (not in CI). Builds the Worker, seeds a fresh local D1, serves it with workerd. `pnpm test:e2e`.
+const D1_DIR = "e2e/.d1";
 
 export default defineConfig({
   testDir: path.join(pkg, "e2e"),
@@ -36,15 +34,17 @@ export default defineConfig({
       NEXT_PUBLIC_SITE_URL: "https://xplorers.a6n.ai",
       // Empty = same origin; otherwise a .env.local value (localhost:3002) is baked into the browser bundle and sign-in posts there.
       NEXT_PUBLIC_BETTER_AUTH_URL: "",
-      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: db,
+      D1_PERSIST_DIR: D1_DIR,
       E2E_AUTH_SECRET: authSecret,
     },
     // The build copies .env.local into dist/server/.dev.vars, and that beats wrangler vars: replace it with this run's own.
     command: [
       "pnpm start:build",
+      `node -e "fs.rmSync('${D1_DIR}',{recursive:true,force:true})"`,
+      `pnpm exec wrangler d1 migrations apply DB --local -c wrangler.production.jsonc --persist-to ${D1_DIR}`,
       "pnpm exec tsx e2e/seed.ts",
       `printf 'BETTER_AUTH_URL=${PREVIEW_URL}\\nBETTER_AUTH_SECRET=%s\\nNODE_ENV=development\\n' "$E2E_AUTH_SECRET" > dist/server/.dev.vars`,
-      "pnpm start:preview",
+      `pnpm start:preview --persist-to ${D1_DIR}`,
     ].join(" && "),
     url: `${PREVIEW_URL}/api/health`,
   },

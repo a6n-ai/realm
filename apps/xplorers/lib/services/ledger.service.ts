@@ -3,19 +3,20 @@ import type { Condition } from "@foundry/commons/model/condition";
 import type { Page, PageRequest } from "@foundry/commons/util/pagination";
 import { BaseRepository, columnResolver, conditionToSql, pageOrder } from "@foundry/database";
 import type { SortState } from "@foundry/design-system/list-sort";
-import { db } from "@/db/client";
-import { ledgerEntries, users } from "@/db/schema";
+import { db, type Db } from "@/db/d1/client";
+import { centsToAmount } from "@/db/d1/money";
+import type { Write } from "@/db/d1/atomic";
+import { ledgerEntries, users } from "@/db/d1/schema";
 import { SessionBaseService } from "./session-service";
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-type LedgerDirection = (typeof ledgerEntries.direction.enumValues)[number];
-type LedgerEntryType = (typeof ledgerEntries.type.enumValues)[number];
+type LedgerDirection = (typeof ledgerEntries.$inferSelect)["direction"];
+type LedgerEntryType = (typeof ledgerEntries.$inferSelect)["type"];
 
 export type LedgerRecordInput = {
-  userId: bigint;
-  bookingId?: bigint | null;
-  paymentId?: bigint | null;
+  userId: string;
+  bookingId?: string | null;
+  paymentId?: string | null;
   direction: LedgerDirection;
   type: LedgerEntryType;
   amount: string;
@@ -46,21 +47,16 @@ const ledgerColumns = columnResolver({
   createdAt: ledgerEntries.createdAt,
   name: users.name,
   email: users.email,
-});
+}, "sqlite");
 
 class LedgerService extends SessionBaseService<typeof ledgerEntries> {
   protected sensitive = true;
 
-  async record(tx: Tx, input: LedgerRecordInput): Promise<void> {
-    if (input.providerEventId) {
-      const [existing] = await tx
-        .select({ id: ledgerEntries.id })
-        .from(ledgerEntries)
-        .where(eq(ledgerEntries.providerEventId, input.providerEventId))
-        .limit(1);
-      if (existing) return;
-    }
-    await tx.insert(ledgerEntries).values({
+  /** The ledger row as a write for the caller's batch; a provider event already recorded is skipped. */
+  record(input: LedgerRecordInput): Write {
+    return db
+      .insert(ledgerEntries)
+      .values({
       userId: input.userId,
       bookingId: input.bookingId ?? null,
       paymentId: input.paymentId ?? null,
@@ -70,7 +66,8 @@ class LedgerService extends SessionBaseService<typeof ledgerEntries> {
       currency: input.currency,
       memo: input.memo ?? null,
       providerEventId: input.providerEventId ?? null,
-    });
+      })
+      .onConflictDoNothing();
   }
 
   async delete(): Promise<number> {
@@ -140,17 +137,17 @@ class LedgerService extends SessionBaseService<typeof ledgerEntries> {
     const debit = sql`coalesce(sum(${ledgerEntries.amount}) filter (where ${ledgerEntries.direction} = 'debit'), 0)`;
     const [row] = await db
       .select({
-        credit: sql<string>`(${credit})::numeric(10,2)::text`,
-        debit: sql<string>`(${debit})::numeric(10,2)::text`,
-        net: sql<string>`(${credit} - ${debit})::numeric(10,2)::text`,
+        credit: sql<number>`${credit}`,
+        debit: sql<number>`${debit}`,
+        net: sql<number>`${credit} - ${debit}`,
       })
       .from(ledgerEntries)
       .innerJoin(users, eq(users.id, ledgerEntries.userId))
       .where(conditionToSql(condition, ledgerColumns));
-    return row!;
+    return { credit: centsToAmount(row!.credit), debit: centsToAmount(row!.debit), net: centsToAmount(row!.net) };
   }
 }
 
 export const ledgerService = new LedgerService(
-  new BaseRepository(db, ledgerEntries, ledgerEntries.publicId, ledgerEntries.id),
+  new BaseRepository<typeof ledgerEntries, Db, string>(db, ledgerEntries, ledgerEntries.publicId, ledgerEntries.id),
 );

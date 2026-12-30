@@ -6,7 +6,7 @@ import { walletService } from "@/lib/services/wallet.service";
 import { cookies } from "@/lib/web/headers";
 
 /** What the /me header and invite banner draw. The welcome-question redirects are the gate's job, not this loader's. */
-export async function customerShellData(userPublicId: string, userId: bigint) {
+export async function customerShellData(userPublicId: string, userId: string) {
   const [{ timezone }, jar, wallet, notificationFeed] = await Promise.all([
     getAppClock(),
     cookies(),

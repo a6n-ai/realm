@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid";
 import { ValidationError } from "@foundry/commons";
 import { filesSecuredAccess, filesService, securedFilesService } from "@/lib/files";
-import type { Attachment } from "@/db/schema";
+import type { Attachment } from "@/db/d1/schema";
 import { sniffUploadImage } from "@foundry/commons/util/image-sniff";
 
 const MAX_BYTES = 5 * 1024 * 1024;

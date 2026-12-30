@@ -6,7 +6,10 @@ import {
   SecuredAccessService,
   type StorageProvider,
 } from "@foundry/storage";
-import { db } from "@/db/client";
+import { db } from "@/db/d1/client";
+
+// The storage services query through Drizzle and run on D1 as they are; only their types say Postgres.
+const sqlDb = db as unknown as ConstructorParameters<typeof AccessPathService>[0];
 
 // Storage env. If FILES_S3_BUCKET is set, use S3 (AWS S3, Cloudflare R2, MinIO,
 // Backblaze); otherwise fall back to on-disk LocalStorageProvider so files work
@@ -51,7 +54,7 @@ export function makeStorage(): StorageProvider {
 let cached: FileSystemService | undefined;
 export function filesService(): FileSystemService {
   if (!cached) {
-    cached = new FileSystemService(makeStorage(), db, {
+    cached = new FileSystemService(makeStorage(), sqlDb, {
       publicBaseUrl: process.env.FILES_PUBLIC_BASE_URL ?? "/api/files",
       // Static files under public/* so a CDN can be scoped there without
       // reaching secured ticket originals under tickets/*.
@@ -64,7 +67,7 @@ export function filesService(): FileSystemService {
 let securedCached: FileSystemService | undefined;
 export function securedFilesService(): FileSystemService {
   if (!securedCached) {
-    securedCached = new FileSystemService(makeStorage(), db, {
+    securedCached = new FileSystemService(makeStorage(), sqlDb, {
       resourceType: "secured",
       signedUrlTtlSeconds: 3600,
     });
@@ -72,5 +75,5 @@ export function securedFilesService(): FileSystemService {
   return securedCached;
 }
 
-export const filesAccess = new AccessPathService(db);
-export const filesSecuredAccess = new SecuredAccessService(db);
+export const filesAccess = new AccessPathService(sqlDb);
+export const filesSecuredAccess = new SecuredAccessService(sqlDb);

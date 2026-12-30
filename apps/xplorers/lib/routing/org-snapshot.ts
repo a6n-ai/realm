@@ -1,5 +1,5 @@
-import { db } from "@/db/client";
-import { organization } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { organization } from "@/db/d1/schema";
 import type { OrgSnapshot } from "./front-door";
 
 // The organization table is a handful of rows, but every public request (and every

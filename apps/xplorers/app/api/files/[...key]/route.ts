@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { fileSystem } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { fileSystem } from "@/db/d1/schema";
 import { filesSecuredAccess, filesService } from "@/lib/files";
 
 export async function GET(

@@ -14,9 +14,9 @@ const zone = "Asia/Singapore";
 
 function session(over: Partial<PublicSession> & Pick<PublicSession, "startsAt" | "title">): PublicSession {
   return {
-    id: 1n,
+    id: "1",
     publicId: over.publicId ?? "stn_test",
-    appId: 1n,
+    appId: "1",
     createdAt: 0,
     createdBy: null,
     updatedAt: 0,
@@ -36,6 +36,7 @@ function session(over: Partial<PublicSession> & Pick<PublicSession, "startsAt" |
     prices: { "len:60": { weekday: 35 } },
     pattern: null,
     sortOrder: 0,
+    version: 0,
     capacity: 8,
     location: "Bench 01",
     attendanceMode: "drop_off",

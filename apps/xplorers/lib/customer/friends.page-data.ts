@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { users } from "@/db/schema";
+import { db } from "@/db/d1/client";
+import { users } from "@/db/d1/schema";
 import { friendsService } from "@/lib/services/friends.service";
 
 export async function friendsPageData(userPublicId: string, fallbackName: string | null) {

@@ -14,13 +14,13 @@ vi.mock("@/lib/services/app-settings.service", async (orig) => ({
 }));
 
 // Local test DB.
-const { db } = await import("@/db/client");
-const schema = await import("@/db/schema");
+const { db } = await import("@/db/d1/client");
+const schema = await import("@/db/d1/schema");
 const { payPageData } = await import("../pay.page-data");
 const { ticketPageData } = await import("../support.page-data");
 
 const MARK = "foreign-ids-it";
-let a: { id: bigint; publicId: string }, b: { id: bigint; publicId: string };
+let a: { id: string; publicId: string }, b: { id: string; publicId: string };
 let paymentPublicId: string, ticketPublicId: string;
 
 const isNotFound = (e: unknown) => (e as { isNotFound?: boolean })?.isNotFound === true;

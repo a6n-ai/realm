@@ -2,14 +2,14 @@ import { ValidationError } from "@foundry/commons";
 import { resolveCoupons, type CouponCandidate, type IneligibleReason } from "@foundry/coupons";
 import { computeTax, type PaymentMethodConfig } from "@foundry/payments";
 import { capRedemption } from "@foundry/wallet";
-import type { Adjustment, BookingPricing, DiscountScope, SessionCategory } from "@/db/schema";
+import type { Adjustment, BookingPricing, DiscountScope, SessionCategory } from "@/db/d1/schema";
 
 export type DiscountRule = {
   publicId: string;
   name: string;
   scope: DiscountScope;
   category: SessionCategory | null;
-  sessionId: bigint | null;
+  sessionId: string | null;
   percentOff: number | null;
   amountOff: number | null;
   minSubtotal: number | null;
@@ -43,7 +43,7 @@ export type BookingQuote = BookingPricing & { codeError: CodeError | null };
 export type PriceBookingInput = {
   unitPrice: string | number;
   seats: number;
-  session: { id: bigint; category: SessionCategory };
+  session: { id: string; category: SessionCategory };
   method: PaymentMethodConfig | null;
   discounts: DiscountRule[];
   coupon: CouponRule | null;
@@ -73,7 +73,7 @@ export function round2(n: number): number {
 
 export function appliesToSession(
   rule: Pick<DiscountRule, "scope" | "category" | "sessionId">,
-  session: { id: bigint; category: SessionCategory },
+  session: { id: string; category: SessionCategory },
 ): boolean {
   if (rule.scope === "all") return true;
   if (rule.scope === "category") return rule.category === session.category;

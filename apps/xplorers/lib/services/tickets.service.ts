@@ -8,26 +8,26 @@ import {
   type RoleValue,
 } from "@foundry/commons";
 import { and, asc, desc, eq } from "drizzle-orm";
-import { db } from "@/db/client";
-import { ticketMessages, tickets, users, type Attachment } from "@/db/schema";
+import { db, type Db } from "@/db/d1/client";
+import { ticketMessages, tickets, users, type Attachment } from "@/db/d1/schema";
 import { getSession } from "@/lib/auth/session";
 import { SessionBaseService, SessionUpdatableService } from "./session-service";
 
-export type TicketStatus = (typeof tickets.status.enumValues)[number];
-export type TicketCategory = (typeof tickets.category.enumValues)[number];
-export type TicketPriority = (typeof tickets.priority.enumValues)[number];
-export type TicketMessageAuthor = (typeof ticketMessages.authorType.enumValues)[number];
+export type TicketStatus = (typeof tickets.$inferSelect)["status"];
+export type TicketCategory = (typeof tickets.$inferSelect)["category"];
+export type TicketPriority = (typeof tickets.$inferSelect)["priority"];
+export type TicketMessageAuthor = (typeof ticketMessages.$inferSelect)["authorType"];
 
 export type CreateTicketInput = {
   subject: string;
   category: TicketCategory;
   subcategory: string;
   body: string;
-  bookingId?: bigint;
+  bookingId?: string;
   attachments?: Attachment[];
 };
 
-type Actor = { id: bigint; role: RoleValue; isStaff: boolean };
+type Actor = { id: string; role: RoleValue; isStaff: boolean };
 
 class TicketsService extends SessionUpdatableService<typeof tickets> {
   private async actor(): Promise<Actor> {
@@ -46,8 +46,8 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
   }
 
   private message(
-    ticketId: bigint,
-    authorId: bigint,
+    ticketId: string,
+    authorId: string,
     authorType: TicketMessageAuthor,
     body: string,
     attachments?: Attachment[],
@@ -113,7 +113,7 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
     }
   }
 
-  async listForCustomer(userId: bigint) {
+  async listForCustomer(userId: string) {
     return db
       .select()
       .from(tickets)
@@ -176,11 +176,11 @@ class TicketsService extends SessionUpdatableService<typeof tickets> {
   }
 }
 
-const repo = new UpdatableRepository(db, tickets, tickets.publicId, tickets.id);
+const repo = new UpdatableRepository<typeof tickets, Db, string>(db, tickets, tickets.publicId, tickets.id);
 export const ticketsService = new TicketsService(repo);
 
 const ticketMessagesService = new SessionBaseService(
-  new BaseRepository(db, ticketMessages, ticketMessages.publicId, ticketMessages.id),
+  new BaseRepository<typeof ticketMessages, Db, string>(db, ticketMessages, ticketMessages.publicId, ticketMessages.id),
 );
 
 export type CustomerTicketRow = Awaited<ReturnType<TicketsService["listForCustomer"]>>[number];

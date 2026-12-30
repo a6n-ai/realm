@@ -1,13 +1,14 @@
 import { AuthError, ForbiddenError, NotFoundError, Role, ValidationError } from "@foundry/commons";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { db } from "@/db/client";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { db } from "@/db/d1/client";
+import { atomic, inList } from "@/db/d1/atomic";
 import {
   personalizationAnswers,
   personalizationQuestions,
   users,
   type PersonalizationAnswerValue,
   type PersonalizationOption,
-} from "@/db/schema";
+} from "@/db/d1/schema";
 import { getSession } from "@/lib/auth/session";
 import { formatPersonalizationAnswer } from "@/lib/personalization/format-answer";
 import { currentUserId } from "./session-service";
@@ -73,7 +74,7 @@ function toDto(row: typeof personalizationQuestions.$inferSelect): QuestionDto {
   };
 }
 
-async function requireStaff(): Promise<bigint> {
+async function requireStaff(): Promise<string> {
   const session = await getSession();
   const id = await currentUserId();
   if (!session || id == null) throw new AuthError();
@@ -82,7 +83,7 @@ async function requireStaff(): Promise<bigint> {
   return id;
 }
 
-async function requireCustomer(): Promise<{ publicId: string; id: bigint }> {
+async function requireCustomer(): Promise<{ publicId: string; id: string }> {
   const session = await getSession();
   const id = await currentUserId();
   if (!session || id == null) throw new AuthError();
@@ -90,7 +91,7 @@ async function requireCustomer(): Promise<{ publicId: string; id: bigint }> {
   return { publicId: session.user.id, id };
 }
 
-async function resolveCustomerUserId(userPublicId: string): Promise<bigint> {
+async function resolveCustomerUserId(userPublicId: string): Promise<string> {
   const [row] = await db
     .select({ id: users.id, role: users.role })
     .from(users)
@@ -234,19 +235,21 @@ export const personalizationService = {
     const rows = await db
       .select({ id: personalizationQuestions.id, publicId: personalizationQuestions.publicId })
       .from(personalizationQuestions)
-      .where(inArray(personalizationQuestions.publicId, publicIds));
+      .where(inList(personalizationQuestions.publicId, publicIds));
     if (rows.length !== publicIds.length) throw new ValidationError("Unknown question in order");
     const byPublic = new Map(rows.map((r) => [r.publicId, r.id]));
-    await db.transaction(async (tx) => {
-      for (let i = 0; i < publicIds.length; i++) {
-        const id = byPublic.get(publicIds[i]!);
-        if (id == null) continue;
-        await tx
-          .update(personalizationQuestions)
-          .set({ sortOrder: i, updatedBy: actor, updatedAt: Date.now() })
-          .where(eq(personalizationQuestions.id, id));
-      }
-    });
+    await atomic(
+      publicIds.flatMap((publicId, i) => {
+        const id = byPublic.get(publicId);
+        if (id == null) return [];
+        return [
+          db
+            .update(personalizationQuestions)
+            .set({ sortOrder: i, updatedBy: actor, updatedAt: Date.now() })
+            .where(eq(personalizationQuestions.id, id)),
+        ];
+      }),
+    );
   },
 
   /** Active questions the customer still needs, or the next edit screen when `edit` is set. */
@@ -363,10 +366,7 @@ export const personalizationService = {
       .where(
         and(
           eq(personalizationAnswers.userId, id),
-          inArray(
-            personalizationAnswers.questionId,
-            required.map((q) => q.id),
-          ),
+          inList(personalizationAnswers.questionId, required.map((q) => q.id)),
         ),
       );
     return answered.length >= required.length;
